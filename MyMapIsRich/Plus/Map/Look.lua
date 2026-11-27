@@ -23,7 +23,7 @@ local Get = Settings.Get
 local RANGES = {
     iconsFrom = { 0, 20, 0.5 },     -- (0 : chaque icône dès son propre zoom, « Auto » ; 1 : le monde entier)
     iconScale = { 0.6, 2, 0.05 },
-    maxZoom = { 16, 192, 8 },       -- (fois la vue du monde entier)
+    maxZoom = { 16, 384, 8 },       -- (fois la vue du monde entier)
 }
 
 local KEYS = {
@@ -45,7 +45,8 @@ local KEYS = {
 }
 for key, default in pairs(KEYS) do Settings.Own(key, default) end
 -- (fois le zoom du client : un monde de petites zones va d'autant plus loin)
-Settings.Own("maxZoom", 48 * ns.Map.Data.ClientZoom())
+Settings.Own("maxZoom", 96 * ns.Map.Data.ClientZoom())
+local OLD_MAX_ZOOM = 48 * ns.Map.Data.ClientZoom()   -- (celui d'avant la 1.4.6 : rendu une fois au nouveau)
 -- (ce personnage : ses zones inexplorées à lui, s'il en a)
 Settings.Own("unexploredOwn", nil)
 Settings.Own("unexploredChar", nil)
@@ -140,6 +141,12 @@ ns.On("MAP_ATTACHED", function()
         end
         if old.maxZoom ~= nil then new.settings.maxZoom = old.maxZoom end
     end)
+    -- (le zoom d'origine est passé de ×48 à ×96 : qui l'avait gardé, ou remis par le bouton du bas, va au
+    -- nouveau, une fois ; un autre choix reste le sien)
+    if not Get("maxZoomRaised") then
+        if Get("maxZoom") == OLD_MAX_ZOOM then Settings.Set("maxZoom", nil) end
+        Settings.Set("maxZoomRaised", true)
+    end
     ns.Map.Migrate("lookChar", function(old, new)
         if old.unexploredOwn then new.settings.unexploredOwn = true end
         if old.unexplored ~= nil then new.settings.unexploredChar = old.unexplored end

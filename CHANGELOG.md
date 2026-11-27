@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.4.6
+
+**La carte se rapproche deux fois plus.** Jusqu'ici, le zoom s'arrêtait à ×48 par défaut et le réglage ne dépassait pas ×192.
+
+Après la mise à jour, un `/reload` suffit.
+
+- **Le zoom va jusqu'à ×96 par défaut**, au lieu de ×48. Les capitales vont toujours moitié plus loin (×144).
+- **Le réglage « Zoom maximal »** (onglet Carte, « Le zoom et les icônes ») monte jusqu'à ×384, au lieu de ×192. Au-delà de ×48 environ, l'image est seulement agrandie, sans plus de détail.
+- Un réglage resté à ×48, ou remis à ×48 par le bouton du bas de l'onglet, passe une fois à ×96. Un autre choix reste le tien : si la carte ne se rapproche toujours pas assez, monte ce curseur.
+- **La carte d'un donjon** se rapproche jusqu'à ×8, au lieu de ×4.
+
 ## 1.4.5
 
 **La carte garde ton zoom.** Jusqu'ici, recentrée sur toi, elle rouvrait toujours sur ta zone entière.
