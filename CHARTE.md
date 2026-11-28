@@ -20,7 +20,7 @@ Différence propre à cet addon : aucune fenêtre n'entre dans `UISpecialFrames`
 1. **Aucune texture du jeu en fond.** Ni marbre, ni pierre, ni fond de boîte de dialogue, ni modèle `BasicFrameTemplate`, ni bouton `UIPanelButtonTemplate`, ni barre `UIPanelScrollFrameTemplate`. Seulement des aplats de couleur en léger dégradé vertical, dessinés par l'addon.
 2. **Du brun très sombre (ou la couleur du thème choisi), des liserés d'un pixel, de l'or pour ce qui compte.** L'or signale le titre, la sélection, ce qui a été trouvé.
 3. **Les polices du jeu** (`GameFont…`) : or pour les libellés, blanc pour les valeurs, gris pour le secondaire.
-4. **Les couleurs qui ont un sens restent** : les pastilles des boutons de la manette (Glyphs.lua), la couleur de chaque type de bouton dans le tutoriel, le vert du type par défaut, le rouge de ce qui ne marche pas, le rose vif des quêtes élites.
+4. **Les couleurs qui ont un sens restent** : les pastilles des boutons de la manette (Glyphs.lua), la couleur de chaque type de bouton dans le tutoriel, le vert du type par défaut, le rouge de ce qui ne marche pas, le rose vif des quêtes élites, l'orange des quêtes de donjon et de raid.
 5. **Des panneaux, pas des traits.** Chaque zone d'un écran (liste, détail, réglages) est un panneau bordé, séparé des autres par 6 px de fond.
 
 ## La palette
@@ -38,6 +38,7 @@ Différence propre à cet addon : aucune fenêtre n'entre dans `UISpecialFrames`
 | Positif (rempli, par défaut, utilisé) | `#40ff40` | `good` |
 | Il manque quelque chose | `#ff7060` | `bad` |
 | Quête élite (le mot « Élite » après son titre, partout où une quête s'écrit) | `#ff5ac8` | `Db.EliteTag` (en chiffres : aucune difficulté ni qualité d'objet du jeu ne prend ce rose) |
+| Quête de donjon ou de raid (le « ! » de son donneur, le mot « Donjon » ou « Raid » de son info-bulle) | `#ff8020` | `LOOKS.dungeon`, `DUNGEON_HEX` de `Layers/QuestMarks.lua` (en chiffres : le « ! » est jaune, une teinte ne peut qu'y ôter de la couleur, donc ni bleu ni violet, déjà pris par les répétables et les bientôt prêtes) |
 | Fenêtre par-dessus l'écran | `#0a0806` à 98 %, liseré `#6b5a3d` | `dialog`, `dialogEdge` |
 | Bord d'une case d'action | `#8a734f` (doré si trouvée, éteint si réservée au jeu) | `edgeLight`, `offRing` |
 

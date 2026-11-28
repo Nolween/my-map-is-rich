@@ -316,6 +316,7 @@ function Offers.Why(id)
     if not key then
         if Offers.Hidden(id) then return L.WHY_Q_YOURS end
         if Offers.Trivial(id) and ns.Map.Settings.Get("questOffersGrey") ~= true then return L.WHY_Q_GREY end
+        if Db.Instance(id) and ns.Map.Settings.Get("questOffersDungeon") == false then return L.WHY_Q_DUNGEON end
         return L.WHY_Q_OFFERED
     end
     local q = Db.Quest(id)

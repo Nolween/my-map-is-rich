@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.4.7
+
+**Les quêtes de donjon et de raid se voient, et les distances s'écrivent en mètres si tu veux.** Deux demandes de joueurs sur CurseForge.
+
+Après la mise à jour, un `/reload` suffit.
+
+- **Un « ! » orange** marque, sur la carte et la minimap, un donneur qui n'a que des quêtes de donjon ou de raid. Il a des quêtes ordinaires aussi ? Son « ! » reste jaune, et son info-bulle dit lesquelles sont de donjon.
+- **L'info-bulle** dit « Donjon » ou « Raid », en orange, après le titre de ces quêtes. Jusqu'ici, elle ne disait jamais « Raid ».
+- **Les cacher** : décoche « ... donjons et raids compris » dans les détails du calque Quêtes (clic droit ou Y sur le calque, dans le rail de la carte). Elles sont montrées par défaut. `/mmir pourquoi` dit pourquoi une quête cachée ainsi n'a pas de « ! ».
+- Une quête est de donjon ou de raid d'après la base des quêtes : son étiquette (corrigée par Questie) ou sa zone, celle d'un donjon. Le mot « Raid » vient de son étiquette.
+- **Le réglage « Distances »** (onglet Réglages, rubrique Apparence, sous « Icônes des boutons ») passe toutes les distances de l'addon des yards aux mètres : le panneau de trajet, le suivi des quêtes, la liste des quêtes de la carte, les lieux, le filtre « Les plus proches ». Au-delà de 1 000 m, elles s'écrivent en kilomètres (« 1,2 km »). Les yards restent le choix par défaut : c'est l'unité du jeu (la portée des sorts, par exemple).
+- En russe, les yards s'écrivaient « м », comme le jeu le fait : ils s'écrivent maintenant « ярд. », pour ne pas les confondre avec les vrais mètres.
+- La base des quêtes passe à QuestieDB 1.1.7 (liste noire et étiquettes de Questie 12.16.0).
+
 ## 1.4.6
 
 **La carte se rapproche deux fois plus.** Jusqu'ici, le zoom s'arrêtait à ×48 par défaut et le réglage ne dépassait pas ×192.

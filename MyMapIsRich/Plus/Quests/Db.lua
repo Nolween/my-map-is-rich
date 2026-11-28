@@ -13,6 +13,7 @@
 --   Db.DungeonQuests(mapID)   les quêtes d'un donjon (le mapID de son instance)
 --   Db.Tag(id), Db.IsElite(id) son étiquette (1 élite, 81 donjon...), est-elle élite ?
 --   Db.EliteTag(id)           le mot « Élite » en couleur, à écrire après son titre, ou nil
+--   Db.Instance(id)           "raid", "dungeon" (une quête de donjon ou de raid) ou nil
 --   Db.Services(kind, class)  les PNJ de service (aubergistes, réparateurs...)
 --   Db.SubName(id)            le sous-titre d'un PNJ de service
 --   Db.Rares(), Db.Mailboxes() les monstres rares, les boîtes aux lettres
@@ -161,6 +162,29 @@ function Db.IsElite(id) return Db.Tag(id) == ELITE end
 -- par leur niveau)
 function Db.EliteTag(id)
     if Db.IsElite(id) then return "|cffff5ac8" .. ns.L.QUESTS_ELITE .. "|r" end
+end
+
+-- Une quête de raid ou de donjon : "raid", "dungeon", ou nil. Par la base
+-- seule (l'étiquette corrigée par Questie, la zone de la quête), sans
+-- demander au jeu : elle sert aux « ! » de centaines de quêtes, et le jeu
+-- chargerait chacune. Les raids, par leur étiquette : la zone d'une quête ne
+-- dit pas si son instance est un raid (pas de liste à tenir à la main)
+local RAID, DUNGEON = 62, 81
+local instanceOf = {}           -- questID -> "raid" | "dungeon" | false
+function Db.Instance(id)
+    if not id then return end
+    local known = instanceOf[id]
+    if known ~= nil then return known or nil end
+    local q = Db.Quest(id)
+    if not q then return end
+    local kind = false
+    if q.tag == RAID then
+        kind = "raid"
+    elseif q.tag == DUNGEON or Db.IsDungeonQuest(id) then
+        kind = "dungeon"
+    end
+    instanceOf[id] = kind
+    return kind or nil
 end
 
 -- Sa chaîne : { questID, ... } dans l'ordre (elle seule : { id }), et sa place

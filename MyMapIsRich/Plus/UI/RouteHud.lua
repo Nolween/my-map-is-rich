@@ -59,9 +59,21 @@ local function Arrival(secs)
     return L.HUD_ARRIVAL:format(date("%H:%M", time() + math.floor(secs or 0)))
 end
 
--- Une distance : « 380 yd », « 1 240 yd »
+-- Une distance (donnée en yards, l'unité du jeu), comme le réglage
+-- « Distances » (onglet Réglages) : « 380 yd », « 1 240 yd », ou en mètres,
+-- « 347 m », « 1,1 km » (le kilomètre au-delà de 1 000 m, au dixième). Toutes
+-- les distances de l'addon passent par ici : le panneau de trajet, le suivi,
+-- la liste des quêtes de la carte, les lieux
+local METER = 0.9144            -- m par yard
 function H.Yards(d)
-    d = math.floor((d or 0) + 0.5)
+    d = d or 0
+    if ns.db and ns.db.options and ns.db.options.distances == "meters" then
+        local m = math.floor(d * METER + 0.5)
+        if m < 1000 then return L.HUD_METERS:format(tostring(m)) end
+        local tenths = math.floor(m / 100 + 0.5)
+        return L.HUD_KM:format(math.floor(tenths / 10), tenths % 10)
+    end
+    d = math.floor(d + 0.5)
     local s = tostring(d)
     if d >= 1000 then s = ("%d %03d"):format(math.floor(d / 1000), d % 1000) end
     return L.HUD_YARDS:format(s)

@@ -59,6 +59,7 @@ local view = "list"          -- "list" ou "quest" (la fiche de la quête choisie
 local readCache = {}         -- questID → ce que le journal dit de la quête (Details)
 local openedAt, userAt = -10, -10
 local focused = false        -- la manette dans le panneau (QP.Focus)
+local focusedAt = 0          -- ... depuis quand (GetTime)
 local armed                  -- le questID dont l'abandon attend sa confirmation (AbandonPress)
 local menuFrame              -- le cadre du menu d'une quête (UI.ShowMenu)
 local menuQuest              -- le questID du menu ouvert (nil : pas de menu à nous)
@@ -1828,6 +1829,7 @@ function QP.MouseOver() return panel and panel:IsVisible() and panel:IsMouseOver
 -- le fait pas lui-même : voir plus bas, la manette n'est jamais donnée à la
 -- carte par l'addon)
 function SetFocused(on)
+    if on and not focused then focusedAt = GetTime() end
     focused = on and true or false
     if not focused then moved = false end
     if panel then panel.padPassive = not focused end
@@ -2259,6 +2261,11 @@ end
 -- ligne visible. Dès que son focus y arrive, la manette passe dans notre
 -- liste, qui défile. Sortie de la liste (B, la croix gauche), elle n'y est
 -- reprise que si le jeu y déplace de nouveau son focus.
+-- La croix gauche reste au jeu, mais il ne donne pas toujours son curseur à
+-- la carte : parfois son focus part vers un bouton à gauche (une icône, un
+-- bouton de la carte). La liste rend alors la manette aussi, sinon la croix
+-- droite, restée à la liste, ne ramènerait jamais ce focus.
+local FOCUS_SETTLE = 0.5     -- s après l'entrée dans la liste où le focus du jeu peut encore bouger seul
 local function Within(f, frame)
     for _ = 1, 15 do
         if not f then return false end
@@ -2285,6 +2292,14 @@ logWatch:SetScript("OnUpdate", function(_, elapsed)
     if not ok or type(button) ~= "table" or type(button.GetParent) ~= "function" then button = nil end
     if button == gameButton then return end
     gameButton = button
+    -- (le focus du jeu parti hors de la liste et de son journal, par sa croix
+    -- gauche : la manette lui revient, toute la croix avec. Pas juste après
+    -- l'entrée dans la liste : le jeu y range parfois son focus)
+    if focused and view == "list" and button and GetTime() - focusedAt > FOCUS_SETTLE
+        and not Within(button, panel) and not Within(button, _G.QuestMapFrame) then
+        QP.Blur()
+        return
+    end
     if not button or focused or InCombatLockdown() or not ns.PadUI() then return end
     if not (panel and QP.Shown() and view == "list" and Free()) then return end
     local inPanel = Within(button, panel)

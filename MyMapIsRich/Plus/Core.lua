@@ -60,6 +60,7 @@ local DEFAULTS = {
     mapCameraInvert = false, -- ... l'axe vertical inversé
     keyboard = "auto",     -- disposition du clavier : auto, azerty, qwerty
     glyphs = "auto",       -- icônes des boutons : auto, xbox, ps
+    distances = "yards",   -- les distances écrites : yards (l'unité du jeu) ou meters (UI/RouteHud.lua : H.Yards)
     theme = "brown",
     travel = true,         -- R3 sur la carte : un itinéraire jusqu'au curseur
     travelSpeed = "auto",  -- la vitesse de marche : auto, walk, slow, fast

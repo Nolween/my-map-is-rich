@@ -70,6 +70,7 @@ local LAYERS = {
             { "LAYER_D_ENDS", "questEnds", base = true },
             { "LAYER_D_OFFERS", "questOffers", base = true },
             { "LAYER_D_OFFERS_GREY", "questOffersGrey", base = true },
+            { "LAYER_D_OFFERS_DUNGEON", "questOffersDungeon", base = true },
             { "LAYER_D_SOON", "questOffersSoon", base = true },
             { "LAYER_D_CAMPS", "questCamps", base = true },
             { "LAYER_D_AREAS", "questAreas", base = true },

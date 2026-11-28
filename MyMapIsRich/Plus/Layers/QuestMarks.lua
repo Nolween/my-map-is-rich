@@ -27,9 +27,11 @@
 --   - les quêtes bientôt prêtes (questOffersSoon) : un « ! » violet et pâle,
 --     son info-bulle dit ce qui manque (Quests/Offers.lua : Offers.Soon).
 -- Les « ! » disent aussi ce qu'une quête a de particulier (QM.Tags : de
--- classe, de donjon, répétable, sa place dans une chaîne ; les répétables
--- seules : un « ! » bleu), et s'ajoutent ceux des quêtes apprises en jouant,
--- sans ceux qu'un PNJ a démentis (Quests/Learn.lua).
+-- classe, de donjon ou de raid, répétable, sa place dans une chaîne ; les
+-- répétables seules : un « ! » bleu ; les quêtes de donjon ou de raid seules :
+-- un « ! » orange, cachées avec questOffersDungeon décoché), et s'ajoutent
+-- ceux des quêtes apprises en jouant, sans ceux qu'un PNJ a démentis
+-- (Quests/Learn.lua).
 -- Une icône peut être cachée depuis sa fiche (UI/PointCard.lua) : ses quêtes
 -- n'ont plus d'icône pour ce personnage (Quests/Offers.lua : Offers.Hide), et
 -- l'onglet Carte de /mmir les rend.
@@ -55,6 +57,7 @@ Settings.Own("questGoals", true)
 Settings.Own("questEnds", true)
 Settings.Own("questOffers", true)
 Settings.Own("questOffersGrey", false)
+Settings.Own("questOffersDungeon", true)
 Settings.Own("questCamps", true)
 Settings.Own("questTracked", false)
 Settings.Own("questSpotlight", true)
@@ -72,7 +75,11 @@ local LOOKS = {
     offer = { atlas = "QuestNormal", texture = "Interface\\GossipFrame\\AvailableQuestIcon", size = 18 },
     daily = { atlas = "QuestDaily", texture = "Interface\\GossipFrame\\DailyQuestIcon", fallback = "Interface\\GossipFrame\\AvailableQuestIcon", size = 18 },
     soon = { atlas = "QuestNormal", texture = "Interface\\GossipFrame\\AvailableQuestIcon", size = 15, color = { 0.78, 0.55, 1, 0.8 } },
+    -- (de donjon ou de raid : le « ! » jaune teinté d'orange ; une teinte ne
+    -- fait qu'ôter du jaune, le bleu et le violet sont pris : CHARTE.md)
+    dungeon = { atlas = "QuestNormal", texture = "Interface\\GossipFrame\\AvailableQuestIcon", size = 18, color = { 1, 0.5, 0.1, 1 } },
 }
+local DUNGEON_HEX = "ff8020"    -- (le mot « Donjon » ou « Raid » des info-bulles, du même orange)
 local ORDER = { kill = 1, use = 2, loot = 3, buy = 4, explore = 5 }      -- (l'icône d'un PNJ qui sert à plusieurs objectifs)
 local MANY = 20                 -- au-delà de ce nombre d'endroits, des icônes plus petites
 local SMALL = 0.75
@@ -200,7 +207,8 @@ local function Entry(into, what, ref, kind)
 end
 
 -- Ce qu'une quête à prendre a de particulier, pour son info-bulle : de ta
--- classe (sa couleur), de donjon, répétable, sa place dans une chaîne
+-- classe (sa couleur), de donjon ou de raid (en orange), répétable, sa place
+-- dans une chaîne
 local tagsOf = {}               -- (ce qu'une quête a de particulier ne change pas : gardé)
 function QM.Tags(id)
     if tagsOf[id] ~= nil then return tagsOf[id] or nil end
@@ -213,7 +221,11 @@ function QM.Tags(id)
         local c = _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[class]
         if name then tags[#tags + 1] = c and c.colorStr and ("|c%s%s|r"):format(c.colorStr, name) or name end
     end
-    if Db.IsDungeonQuest(id) then tags[#tags + 1] = L.QUESTMARK_TAG_DUNGEON end
+    local instance = Db.Instance(id)
+    if instance then
+        local word = instance == "raid" and L.QUESTMARK_TAG_RAID or L.QUESTMARK_TAG_DUNGEON
+        tags[#tags + 1] = "|cff" .. DUNGEON_HEX .. word .. "|r"
+    end
     if q.repeatable then tags[#tags + 1] = L.QUESTMARK_TAG_REPEAT end
     local step, total = Db.ChainPlace(id)
     if total > 1 then tags[#tags + 1] = L.QUESTMARK_TAG_CHAIN:format(step, total) end
@@ -282,11 +294,13 @@ end
 
 local function OffersOf(out)
     local grey = Settings.Get("questOffersGrey") == true
+    local dungeons = Settings.Get("questOffersDungeon") ~= false
     local side = UnitFactionGroup("player") == "Horde" and 2 or 1
     local Learn = ns.Quests.Learn
     for _, o in ipairs(Offers.List()) do
         ns.Slice()                              -- (un long travail, QM.EntriesSoon : par tranches)
-        if (grey or not o.trivial) and not Offers.Hidden(o.id) then
+        local instance = Db.Instance(o.id) and true or false
+        if (grey or not o.trivial) and (dungeons or not instance) and not Offers.Hidden(o.id) then
             local base = Db.Quest(o.id)
             for _, ref in ipairs(base and base.starts or {}) do
                 -- (pas chez un PNJ qui a démenti cette quête : Quests/Learn.lua)
@@ -294,8 +308,10 @@ local function OffersOf(out)
                     local e = Entry(out, "offer", ref, "offer")
                     e.lines[#e.lines + 1] = { quest = o.id, tags = QM.Tags(o.id) }
                     e.trivial = (e.trivial ~= false) and o.trivial
-                    -- (seulement des quêtes répétables : le « ! » bleu)
+                    -- (seulement des quêtes répétables : le « ! » bleu ; seulement
+                    -- de donjon ou de raid : le « ! » orange)
                     e.daily = (e.daily ~= false) and base.repeatable or false
+                    e.dungeon = (e.dungeon ~= false) and instance
                 end
             end
         end
@@ -310,13 +326,13 @@ local function OffersOf(out)
             e.label = e.label or (not Db.Name(o.ref) and o.name) or nil
 
             e.lines[#e.lines + 1] = { quest = o.id, learned = true }
-            e.daily = false
+            e.daily, e.dungeon = false, false
         end
     end
     -- (les quêtes bientôt prêtes, à part : un « ! » violet, pâle ; Quests/Offers.lua)
     if Settings.Get("questOffersSoon") == true then
         for _, o in ipairs(Offers.Soon()) do
-            local base = not Offers.Hidden(o.id) and Db.Quest(o.id)
+            local base = not Offers.Hidden(o.id) and (dungeons or not Db.Instance(o.id)) and Db.Quest(o.id)
             for _, ref in ipairs(base and base.starts or {}) do
                 if bit.band(Db.React(ref), side) ~= 0 then
                     local e = Entry(out, "offer", "s" .. ref, "soon")
@@ -328,7 +344,11 @@ local function OffersOf(out)
         end
     end
     for _, e in ipairs(out.list) do
-        if e.daily then e.kind = "daily" end
+        if e.dungeon then
+            e.kind = "dungeon"
+        elseif e.daily then
+            e.kind = "daily"
+        end
     end
 end
 

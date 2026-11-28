@@ -220,6 +220,11 @@ local function BuildSettings(page)
     Cycle(right, "glyphs", L.OPT_GLYPHS, {
         { "auto", L.OPT_AUTO }, { "xbox", "Xbox" }, { "ps", "PlayStation" },
     }, y)
+    y = y - 38
+    -- (les distances : le panneau de trajet, le suivi, la liste des quêtes, les lieux)
+    Cycle(right, "distances", L.OPT_DISTANCES, {
+        { "yards", L.OPT_DIST_YARDS }, { "meters", L.OPT_DIST_METERS },
+    }, y)
     y = y - 42
     -- (le thème, comme dans My Gamepad Is Rich : son libellé et, en or, celui
     -- qui est choisi ; ce qu'il change ; une pastille par thème)
