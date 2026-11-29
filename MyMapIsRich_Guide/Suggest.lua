@@ -17,8 +17,6 @@
 -- difficulté, du plus proche au plus loin.
 --   S.Get(done)      { cards, take, level, lo, hi, pace } ; nil tant qu'il se
 --                    calcule (done(result) une fois fait)
---   S.Launch(card)   l'itinéraire : la file des donneurs et des objectifs de la
---                    zone (Travel/Guide.lua : T.EnqueueMany), la zone, le donjon
 --   S.ShowOnMap(x)   la carte glisse jusqu'à une proposition ou un donneur
 --   S.GoTo(giver)    l'itinéraire jusqu'à un donneur
 --   S.Explain()      /mmir guide pourquoi : les propositions et leurs raisons
@@ -482,59 +480,6 @@ local function TravelOff()
     return true
 end
 
-function S.Launch(card)
-    if not card or TravelOff() then return end
-    local goals = {}
-    if card.kind == "dungeon" then
-        -- (les donneurs de ses quêtes d'abord, puis l'entrée)
-        local seen = {}
-        for _, g in ipairs(card.givers) do
-            local spot = not seen[g.ref] and Nearest(Db.Places(g.ref))
-            if spot and not spot.inside then
-                seen[g.ref] = true
-                goals[#goals + 1] = PointAt(spot, Db.Name(g.ref))
-            end
-        end
-        if #goals == 0 then
-            T().Go(T().Copy(card.entrance))
-            ns.Print(L.GUIDE_LAUNCHED_GO, card.title)
-            return
-        end
-        goals[#goals + 1] = card.entrance
-    elseif card.kind == "zone" then
-        local b = card.bucket
-        if b.hubPoint then
-            T().Go(T().Copy(b.hubPoint))
-            ns.Print(L.GUIDE_LAUNCHED_GO, card.title)
-        end
-        return
-    else
-        -- (rester ici : chaque donneur une fois, puis les quêtes du journal de la zone)
-        local b, seen = card.bucket, {}
-        for _, o in ipairs(b.chosen or {}) do
-            if not seen[o.ref] then
-                seen[o.ref] = true
-                goals[#goals + 1] = PointAt(o.spot, Db.Name(o.ref))
-            end
-        end
-        local Where = ns.Quests.Where
-        for _, e in ipairs(b.log) do
-            local goal = Where and Where.Point(e.id)
-            if goal then goals[#goals + 1] = goal end
-        end
-    end
-    local list = {}
-    for _, g in ipairs(goals) do
-        if g then list[#list + 1] = T().Copy(g) end
-    end
-    if #list == 0 then
-        ns.Print(L.TRAVEL_NO_THERE)
-        return
-    end
-    T().EnqueueMany(list)
-    ns.Print(L.GUIDE_LAUNCHED_QUEUE, card.title, #list)
-end
-
 function S.GoTo(giver)
     if not (giver and giver.point) or TravelOff() then return end
     T().Go(T().Copy(giver.point))
@@ -572,7 +517,7 @@ function S.Explain()
             ns.Print("|cffffd100%s|r · %s%s", L["GUIDE_KIND_" .. c.kind:upper()], c.title,
                 c.best and ("  |cff40ff40" .. L.GUIDE_BEST .. "|r") or "")
             for _, w in ipairs(c.why) do
-                ns.Print("   %s %s", w[1] and "|cff40ff40+|r" or "|cffff7060−|r", w[2])
+                ns.Print("   %s %s", w[1] and "|cff40ff40+|r" or "|cffff7060-|r", w[2])
             end
         end
     end)

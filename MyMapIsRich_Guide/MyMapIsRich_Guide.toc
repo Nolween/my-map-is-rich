@@ -38,5 +38,6 @@
 Data\Zones.lua
 Plan.lua
 Suggest.lua
+Circuit.lua
 Panel.lua
 Module.lua

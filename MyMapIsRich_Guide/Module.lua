@@ -3,6 +3,8 @@
 --   Show, Hide, Toggle   son panneau sur la carte (Panel.lua)
 --   Command(sub)         /mmir guide [pourquoi | sonde]
 --   MapButton            son bouton en haut à droite de la carte (UI/MapChrome.lua)
+--   HudButton            son bouton dans le panneau de trajet (UI/RouteHud.lua) :
+--                        le Guide en fenêtre sur le côté de l'écran, en jeu
 --   Wheel                son action dans la roue des actions, View (UI/ActionBar.lua)
 -- Décoché dans la liste des AddOns, rien de tout cela n'est là.
 local _, mod = ...
@@ -42,5 +44,7 @@ ns.Modules.Register("guide", {
     Toggle = function() GP.Toggle() end,
     Command = Command,
     MapButton = { texture = ICON, title = L.GUIDE_TITLE, tip = L.GUIDE_BUTTON_TIP, onClick = function() GP.Toggle() end },
+    -- (le bouton du panneau de trajet, en jeu : le Guide en fenêtre sur le côté de l'écran ; UI/RouteHud.lua)
+    HudButton = { texture = ICON, title = L.GUIDE_TITLE, tip = L.GUIDE_HUD_TIP, onClick = function() GP.Toggle() end },
     Wheel = { "ACT_GUIDE", "ACT_GUIDE_TIP", ICON, function() GP.Show() end },
 })

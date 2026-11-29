@@ -1,6 +1,8 @@
 -- Le panneau de trajet : pendant un itinéraire, un petit cadre à la charte
 -- qui dit où on en est, sans ouvrir la carte.
---   l'en-tête   « Itinéraire » (ou « En vol », « Retour au corps ») et la destination
+--   l'en-tête   « Itinéraire » (ou « En vol », « Retour au corps ») et la destination ;
+--               dans le coin, le Guide s'il est là (la carte s'ouvre, puis son
+--               panneau) et la flèche qui replie
 --   l'étape     sa couleur (celle du tracé), « Étape 1 / 3 · à pied », ce qu'il
 --               faut faire, et ce qu'il reste d'une marche (yd)
 --   le temps    le temps qu'il reste, et l'heure d'arrivée
@@ -118,6 +120,28 @@ function H.ResetPosition()
     Place()
 end
 
+-- Le bouton du Guide, à gauche de la flèche qui replie, quand son module est
+-- là (MyMapIsRich_Guide, Plus/Modules.lua : son HudButton) : la carte
+-- s'ouvre, puis le panneau du Guide
+function H.GuideButton()
+    if not frame or frame.guide then return end
+    local G = ns.Modules and ns.Modules.Get("guide")
+    local spec = G and G.HudButton
+    if not spec then return end
+    local b = UI.Button(frame, "", 20, 20, "grey")
+    b:SetPoint("RIGHT", frame.fold, "LEFT", -4, 0)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(14, 14)
+    b.icon:SetPoint("CENTER")
+    b.icon:SetTexture(spec.texture)
+    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    b:SetScript("OnClick", function() spec.onClick() end)
+    UI.Tip(b, spec.title, spec.tip)
+    frame.guide = b
+    frame.dest:SetPoint("RIGHT", b, "LEFT", -6, 0)
+end
+ns.On("MODULES", function() H.GuideButton() end)
+
 local function Build()
     if frame then return end
     local f = CreateFrame("Frame", "MyMapIsRichPlusRouteHud", UIParent)
@@ -157,6 +181,7 @@ local function Build()
     f.dest:SetPoint("RIGHT", f.fold, "LEFT", -6, 0)
     f.dest:SetJustifyH("RIGHT")
     f.dest:SetWordWrap(false)
+    H.GuideButton()
 
     -- (l'étape en cours, en retrait)
     local well = UI.Well(f)

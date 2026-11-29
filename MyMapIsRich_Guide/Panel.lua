@@ -11,8 +11,14 @@
 --   Ta route      tes zones jusqu'au niveau 60 (Plan.lua), l'autre choix de
 --                 chaque étape, les donjons de la route : A montre la zone.
 -- Il s'ouvre par le bouton du Guide en haut à droite de la carte, par la roue
--- des actions (View), par « Où aller » des lieux, par /mmir guide. B le ferme.
--- Rien n'est pris ni rendu à ta place.
+-- des actions (View), par « Où aller » des lieux, par /mmir guide. En jeu,
+-- carte fermée (le bouton du panneau de trajet, /mmir guide), il s'ouvre en
+-- fenêtre sur le côté de l'écran, qu'on glisse : il passe sur la carte quand on
+-- l'ouvre et revient sur le côté quand on la ferme ; « voir sur la carte » ouvre
+-- alors la carte. Là, il se joue à la souris : la manette reste au jeu tant que
+-- la carte est fermée. Il reste ouvert quand on lance un itinéraire ou qu'on
+-- montre un lieu : B et sa croix le ferment (ouvert sur la carte : la fermer
+-- aussi). Rien n'est pris ni rendu à ta place.
 local _, mod = ...
 local ns = MyMapIsRich and MyMapIsRich.Plus
 if not ns then return end
@@ -29,18 +35,23 @@ local S, Plan = mod.Suggest, mod.Plan
 local W, H = 440, 580
 local CARD_H, CARD_GAP = 88, 6
 local ROW_H = 26
-local TAKE_ROWS, ROUTE_ROWS = 15, 13
-local LEFT, TOP = 64, -66        -- px : la place sur la carte, à droite du rail des calques
+local TAKE_ROWS, ROUTE_ROWS, CIRCUIT_ROWS = 15, 13, 14
+local LEFT, TOP = 74, -66        -- px : la colonne de gauche de la carte, à droite du rail des calques (CHARTE)
+local SCREEN_POS = { "LEFT", 24, 40 }  -- en jeu, carte fermée : sur le côté gauche de l'écran
 local REFRESH_DELAY = 0.6        -- s : ce qui change (une quête, la zone) refait le panneau une fois
-local TABS = { "now", "take", "route" }
+local TABS = { "now", "circuit", "take", "route" }
 local PACES = { "fast", "balanced", "all" }
 local GOLD = "|cffffd100"
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"   -- (la coche : la police du jeu n'a pas « ✓ »)
 
 local frame, tabs, bodies, foot
 local tab = "now"
 local cards = {}                 -- les boutons des propositions
 local takeList, routeList        -- les listes
+local circuitList, circuitHead, circuitInfo, circuitEmpty, skipButton, stopButton
 local xpBar, xpLeft, xpRight, diffLine, paceButton, nowEmpty, routeDungeons, routeNote, takeIntro
+local ShowThere                  -- (voir sur la carte, en l'ouvrant s'il le faut : plus bas)
+local MapView                    -- (la vue de la carte ouverte, ou nil : plus bas)
 
 ---------------------------------------------------------------------------
 -- Les textes
@@ -72,7 +83,7 @@ local function CardTip(self)
         if w[1] then
             GameTooltip:AddLine("+ " .. w[2], 0.25, 1, 0.25, true)
         else
-            GameTooltip:AddLine("− " .. w[2], 1, 0.44, 0.38, true)
+            GameTooltip:AddLine("- " .. w[2], 1, 0.44, 0.38, true)
         end
     end
     GameTooltip:AddLine(" ")
@@ -116,11 +127,13 @@ local function Card(parent, i)
     b.short:SetWordWrap(false)
     b:SetScript("OnClick", function(self, button)
         if not self.card then return end
+        -- (le panneau reste ouvert : seuls B et sa croix le ferment)
         if button == "RightButton" then
-            S.ShowOnMap(self.card)
+            ShowThere(self.card)
         else
-            S.Launch(self.card)
-            GP.Hide()
+            -- (son circuit : prendre, faire, rendre, dans l'ordre le plus court ; Circuit.lua)
+            local Circuit = mod.Circuit
+            if Circuit.Start(Circuit.Build(self.card)) then GP.SetTab("circuit") end
         end
     end)
     b:SetScript("OnEnter", CardTip)
@@ -262,6 +275,56 @@ local function FillRoute(route)
 end
 
 ---------------------------------------------------------------------------
+-- L'onglet Circuit : les étapes de la proposition lancée (Circuit.lua)
+---------------------------------------------------------------------------
+local function StopTip(row, item)
+    local s = item.stop
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetText(s.label or "", 1, 0.82, 0)
+    local Db = ns.Quests.Db
+    for _, id in ipairs(s.quests or {}) do GameTooltip:AddLine(Db.Title(id), 1, 1, 1, true) end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.GUIDE_CIRCUIT_CLICKS, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end
+
+local function FillCircuit()
+    local Circuit = mod.Circuit
+    local c = Circuit.Active()
+    circuitEmpty:SetShown(c == nil)
+    skipButton:SetShown(c ~= nil)
+    stopButton:SetShown(c ~= nil)
+    if not c then
+        circuitHead:SetText("")
+        circuitInfo:SetText("")
+        circuitList:SetItems({})
+        return
+    end
+    circuitHead:SetText(c.title or "")
+    circuitInfo:SetText(L.GUIDE_CIRCUIT_HEAD:format(math.min(c.at, #c.stops), #c.stops,
+        Circuit.Duration(Circuit.Remaining())))
+    local items, Db = {}, ns.Quests.Db
+    for i, s in ipairs(c.stops) do
+        local mark
+        if i < c.at or (i > c.at and Circuit.StopDone(s)) then
+            mark = CHECK
+        elseif i == c.at then
+            mark = GOLD .. "> " .. i .. "|r"
+        else
+            mark = UI.Hex("textFaint") .. i .. "|r"
+        end
+        local first = s.quests and s.quests[1]
+        local right = first and Db.Title(first) or ""
+        if s.quests and #s.quests > 1 then right = right .. (" +%d"):format(#s.quests - 1) end
+        items[#items + 1] = { label = mark .. "  " .. (s.label or ""), right = right, stop = s, index = i,
+            selected = i == c.at }
+    end
+    circuitList:SetItems(items)
+    -- (l'étape en cours en vue)
+    if c.at > #circuitList.rows then circuitList:SetOffset(c.at - 3) end
+end
+
+---------------------------------------------------------------------------
 -- L'onglet Que faire ?
 ---------------------------------------------------------------------------
 local function FillXP()
@@ -301,11 +364,14 @@ end
 ---------------------------------------------------------------------------
 local HINTS = {
     now = { { "PAD1", "GUIDE_HINT_LAUNCH" }, { "PAD4", "GUIDE_HINT_SHOW" }, { "PADLTRIGGER", "GUIDE_HINT_PACE" }, { "PAD2", "HINT_CLOSE" } },
+    circuit = { { "PAD1", "GUIDE_HINT_JUMP" }, { "PAD4", "GUIDE_HINT_SHOW" }, { "PADBACK", "GUIDE_HINT_SKIP" }, { "PAD2", "HINT_CLOSE" } },
     take = { { "PAD1", "GUIDE_HINT_GO" }, { "PAD4", "GUIDE_HINT_SHOW" }, { "PAD2", "HINT_CLOSE" } },
     route = { { "PAD1", "GUIDE_HINT_SHOW" }, { "PAD2", "HINT_CLOSE" } },
 }
 
 local function DrawFoot()
+    -- (en jeu, carte fermée, la manette est au jeu : pas de boutons de manette à dire)
+    foot:SetShown(MapView() ~= nil)
     for i, g in ipairs(foot.items) do
         local hint = HINTS[tab][i]
         if hint then
@@ -337,6 +403,8 @@ local function Fill()
             nowEmpty:SetText(L.GUIDE_COMPUTING)
             nowEmpty:Show()
         end
+    elseif tab == "circuit" then
+        FillCircuit()
     elseif tab == "take" then
         if r then FillTake(r) else
             takeList:SetItems({ { label = UI.Hex("textDim") .. L.GUIDE_COMPUTING .. "|r", note = true } })
@@ -363,13 +431,22 @@ local function FirstFocus()
         for _, b in ipairs(cards) do if b:IsShown() then return b end end
         return paceButton
     end
+    if tab == "circuit" then
+        local c = mod.Circuit.Active()
+        if not c then return nil end
+        for _, row in ipairs(circuitList.rows) do
+            if row.item and row.item.index == c.at then return row end
+        end
+        return circuitList.rows[1]
+    end
     local l = tab == "take" and takeList or routeList
     return l.rows[1]
 end
 
 local function FocusFirst()
     C_Timer.After(0.05, function()
-        if not (frame and frame:IsShown()) then return end
+        -- (en jeu, carte fermée, la manette est au jeu : pas de croix à poser)
+        if not (frame and frame:IsShown()) or not MapView() then return end
         local f = FirstFocus()
         if f and f:IsVisible() then F.SetCurrent(f) end
     end)
@@ -380,6 +457,8 @@ local function SetTab(key)
     Fill()
     FocusFirst()
 end
+
+GP.SetTab = SetTab
 
 local function CycleTab(dir)
     local at = 1
@@ -396,27 +475,63 @@ local function CyclePace(dir)
     Fill()
 end
 
+-- La vue de la carte, si elle est ouverte (plein écran ou réduite), sinon nil
+MapView = function()
+    return ns.FullMap() and ns.MapShown() and ns.Map.View.Frame() or nil
+end
+
+-- Le panneau a deux places : sur la carte, dans sa colonne de gauche ; en jeu,
+-- carte fermée, une fenêtre sur le côté de l'écran, qu'on glisse par sa barre
+-- de titre et qui garde sa place (ns.db.options.guidePos). Ouvert en jeu, il
+-- passe sur la carte quand on l'ouvre et revient sur le côté quand on la ferme ;
+-- ouvert sur la carte, il se ferme avec elle.
+local onScreen = false           -- ouvert en jeu (sinon : sur la carte)
+local function Place()
+    frame:ClearAllPoints()
+    local view = MapView()
+    if view then
+        frame:SetPoint("TOPLEFT", view, "TOPLEFT", LEFT, TOP)
+        return
+    end
+    local pos = ns.db and ns.db.options.guidePos
+    if type(pos) ~= "table" then pos = SCREEN_POS end
+    frame:SetPoint(pos[1] or "LEFT", UIParent, pos[1] or "LEFT", pos[2] or 24, pos[3] or 40)
+end
+
+local function SavePos()
+    if not (frame and ns.db) or MapView() then return end
+    local point, _, _, x, y = frame:GetPoint(1)
+    ns.db.options.guidePos = { point or "LEFT", math.floor(x or 0), math.floor(y or 0) }
+end
+
+-- Voir sur la carte : la carte fermée (le panneau en jeu), elle s'ouvre d'abord,
+-- hors combat (la carte du jeu est protégée ; un geste noté, ns.Risky, comme
+-- ailleurs), et la vue y glisse une fois là
+local pendingShow
+ShowThere = function(what)
+    if not what then return end
+    if MapView() then
+        S.ShowOnMap(what)
+        return
+    end
+    if InCombatLockdown() or not ToggleWorldMap or not ns.Risky("OpenMap") then return end
+    pendingShow = what
+    pcall(ToggleWorldMap)
+end
+
 -- Y : la proposition, le donneur ou la zone choisis, sur la carte
 local function ShowFocused()
     local f = F.Current()
     if not f then return end
     if f.card then
-        S.ShowOnMap(f.card)
+        ShowThere(f.card)
     elseif f.item and f.item.giver then
-        S.ShowOnMap(f.item.giver)
+        ShowThere(f.item.giver)
+    elseif f.item and f.item.stop then
+        ShowThere({ spot = { f.item.stop.u, f.item.stop.v } })
     elseif f.item and f.item.step then
-        S.ShowOnMap({ zone = f.item.step.zone })
+        ShowThere({ zone = f.item.step.zone })
     end
-end
-
-local function Host()
-    local view = ns.FullMap() and ns.MapShown() and ns.Map.View.Frame()
-    return view or UIParent
-end
-
-local function Place()
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", Host(), "TOPLEFT", LEFT, TOP)
 end
 
 local function Tab(parent, key, label, prev)
@@ -439,6 +554,11 @@ local function Build()
     if frame then return end
     frame = UI.MapWindow("MyMapIsRichGuidePanel", W, H, L.GUIDE_TITLE)
     frame.close:SetScript("OnClick", function() GP.Hide() end)
+    -- (glissé en jeu : il garde sa place sur le côté de l'écran)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        SavePos()
+    end)
     local c = frame.content
 
     -- (les onglets, entre les pastilles LB et RB)
@@ -446,7 +566,8 @@ local function Build()
     lb:SetKey("PADLSHOULDER")
     lb:SetPoint("TOPLEFT", 4, -6)
     tabs = {}
-    local labels = { now = L.GUIDE_TAB_NOW, take = L.GUIDE_TAB_TAKE, route = L.GUIDE_TAB_ROUTE }
+    local labels = { now = L.GUIDE_TAB_NOW, circuit = L.GUIDE_TAB_CIRCUIT, take = L.GUIDE_TAB_TAKE,
+        route = L.GUIDE_TAB_ROUTE }
     local prev
     for _, key in ipairs(TABS) do
         local t = Tab(c, key, labels[key], prev)
@@ -516,13 +637,42 @@ local function Build()
     takeIntro:SetJustifyH("LEFT")
     takeList = List(take, TAKE_ROWS, function(item, button)
         if item.note then return end
-        if button == "RightButton" then S.ShowOnMap(item.giver) else
-            S.GoTo(item.giver)
-            GP.Hide()
-        end
+        if button == "RightButton" then ShowThere(item.giver) else S.GoTo(item.giver) end
     end, GiverTip)
     takeList:SetPoint("TOPLEFT", 0, -34)
     takeList:SetPoint("BOTTOMRIGHT", 0, 0)
+
+    -- Circuit : les étapes de la proposition lancée
+    local circuit = bodies.circuit
+    circuitHead = UI.Text(circuit, "GameFontNormalLarge")
+    circuitHead:SetPoint("TOPLEFT", 0, 0)
+    circuitHead:SetPoint("RIGHT", circuit, "RIGHT", -170, 0)
+    circuitHead:SetJustifyH("LEFT")
+    circuitHead:SetWordWrap(false)
+    circuitInfo = UI.DimText(circuit, "")
+    circuitInfo:SetPoint("TOPRIGHT", 0, -3)
+    circuitInfo:SetJustifyH("RIGHT")
+    circuitEmpty = UI.DimText(circuit, L.GUIDE_CIRCUIT_NONE, "GameFontHighlight")
+    circuitEmpty:SetPoint("TOPLEFT", 8, -16)
+    circuitEmpty:SetPoint("RIGHT", circuit, "RIGHT", -8, 0)
+    circuitEmpty:SetJustifyH("LEFT")
+    circuitList = List(circuit, CIRCUIT_ROWS, function(item, button)
+        if not item.stop then return end
+        if button == "RightButton" then
+            ShowThere({ spot = { item.stop.u, item.stop.v } })
+        else
+            mod.Circuit.Jump(item.index)
+        end
+    end, StopTip)
+    circuitList:SetPoint("TOPLEFT", 0, -28)
+    circuitList:SetPoint("RIGHT", circuit, "RIGHT", 0, 0)
+    circuitList:SetHeight(CIRCUIT_ROWS * ROW_H)
+    skipButton = UI.Button(circuit, L.GUIDE_CIRCUIT_SKIP, 200, 24, "grey")
+    skipButton:SetPoint("BOTTOMLEFT", 0, 4)
+    skipButton:SetScript("OnClick", function() mod.Circuit.Skip() end)
+    stopButton = UI.Button(circuit, L.GUIDE_CIRCUIT_STOP, 200, 24, "grey")
+    stopButton:SetPoint("BOTTOMRIGHT", 0, 4)
+    stopButton:SetScript("OnClick", function() mod.Circuit.Stop() end)
 
     -- Ta route
     local route = bodies.route
@@ -531,7 +681,7 @@ local function Build()
     routeNote:SetPoint("RIGHT", route, "RIGHT", 0, 0)
     routeNote:SetJustifyH("LEFT")
     routeList = List(route, ROUTE_ROWS, function(item)
-        if item.step then S.ShowOnMap({ zone = item.step.zone }) end
+        if item.step then ShowThere({ zone = item.step.zone }) end
     end)
     routeList:SetPoint("TOPLEFT", 0, -34)
     routeList:SetPoint("RIGHT", route, "RIGHT", 0, 0)
@@ -573,6 +723,7 @@ function GP.Show(which)
     if not ns.Ready() then return end
     Build()
     if which then tab = which end
+    onScreen = MapView() == nil
     Place()
     frame:Show()
     Fill()
@@ -592,6 +743,31 @@ function GP.Toggle()
     if GP.Shown() then GP.Hide() else GP.Show() end
 end
 
+-- La carte s'ouvre : le panneau ouvert en jeu passe dessus (la vue posée
+-- d'abord), et y glisse vers ce qu'on voulait voir ; elle se ferme : il
+-- revient sur le côté de l'écran, ou se ferme s'il avait été ouvert sur elle
+ns.On("MAP_SHOW", function()
+    C_Timer.After(0.1, function()
+        if GP.Shown() then
+            Place()
+            Fill()
+        end
+        local what = pendingShow
+        pendingShow = nil
+        if what and MapView() then S.ShowOnMap(what) end
+    end)
+end)
+ns.On("MAP_HIDE", function()
+    pendingShow = nil
+    if not GP.Shown() then return end
+    if onScreen then
+        Place()
+        Fill()
+    else
+        GP.Hide()
+    end
+end)
+
 -- Le contexte du panneau : celui des fenêtres (la croix, A, LB / RB les
 -- onglets), plus Y (voir sur la carte), LT / RT (le rythme), X (la taille de
 -- la carte), B (fermer)
@@ -601,12 +777,14 @@ P.SetAction("guide", "PADLTRIGGER", function() if tab == "now" then CyclePace(-1
 P.SetAction("guide", "PADRTRIGGER", function() if tab == "now" then CyclePace(1) end end,
     function() return tab == "now" and "GUIDE_HINT_PACE" or nil end)
 P.SetAction("guide", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
+-- (View, dans l'onglet Circuit : passer l'étape en cours)
+P.SetAction("guide", "PADBACK", function() if tab == "circuit" then mod.Circuit.Skip() end end,
+    function() return tab == "circuit" and mod.Circuit.Active() and "GUIDE_HINT_SKIP" or nil end)
 P.SetAction("guide", "PAD2", function() GP.Hide() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.guide = true
 
 -- (ce qui change le panneau ouvert)
-for _, e in ipairs({ "QUESTS_CHANGED", "OPTIONS", "GUIDE_ROUTE", "GUIDE_SUGGEST", "TRAVEL" }) do ns.On(e, Soon) end
-ns.On("MAP_HIDE", function() GP.Hide() end)
+for _, e in ipairs({ "QUESTS_CHANGED", "OPTIONS", "GUIDE_ROUTE", "GUIDE_SUGGEST", "TRAVEL", "GUIDE_CIRCUIT" }) do ns.On(e, Soon) end
 ns.On("MAP_SIZE", function() if GP.Shown() then Place() end end)
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA" }) do events:RegisterEvent(e) end

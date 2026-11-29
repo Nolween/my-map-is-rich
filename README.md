@@ -106,8 +106,9 @@ Il reste en jeu et avec la carte réduite ; la carte plein écran le cache (sa l
 
 Depuis la 1.5.0, un guide de montée de niveau, de 1 à 60, dans un module à part : **My Map Is Rich - Guide** (le dossier `MyMapIsRich_Guide`), rangé sous My Map Is Rich dans la liste des AddOns. Décoché, il n'est pas chargé : rien du guide à l'écran. Il est **calculé**, pas écrit à l'avance : il part de ton niveau, de ta zone, de ton journal et des quêtes que tu peux prendre (la base des quêtes de l'addon), et se refait quand l'un d'eux change. Il ne prend ni ne rend jamais une quête à ta place.
 
-Son panneau s'ouvre sur la carte (son bouton en haut à droite, la roue des actions à la manette, « Où aller » des lieux, `/mmir guide`), à côté du rail des calques ; LB / RB changent d'onglet :
-- **Que faire ?** : ta barre d'XP, ta difficulté et ton rythme, puis deux ou trois propositions : rester ici, changer de zone, un donjon de ton niveau. Chacune dit son temps (trajet compris), l'XP, les niveaux gagnés et pourquoi ; la meilleure est « Conseillée ». A (un clic) lance l'itinéraire (rester ici : les donneurs et les objectifs de la zone dans la file du trajet), Y (un clic droit) la montre ; LT / RT changent le rythme.
+Son panneau s'ouvre sur la carte (son bouton en haut à droite, la roue des actions à la manette, « Où aller » des lieux, `/mmir guide`), à côté du rail des calques ; il reste ouvert quand on lance un itinéraire, B ou sa croix le ferment ; LB / RB changent d'onglet. En jouant, carte fermée, le bouton du panneau de trajet (ou `/mmir guide`) l'ouvre **en fenêtre sur le côté de l'écran**, qui garde la place où on la glisse, passe sur la carte quand on l'ouvre et revient sur le côté ensuite (à la souris : la manette reste au jeu tant que la carte est fermée) :
+- **Que faire ?** : ta barre d'XP, ta difficulté et ton rythme, puis deux ou trois propositions : rester ici, changer de zone, un donjon de ton niveau. Chacune dit son temps (trajet compris), l'XP, les niveaux gagnés et pourquoi ; la meilleure est « Conseillée ». A (un clic) lance **son circuit**, Y (un clic droit) la montre ; LT / RT changent le rythme.
+- **Circuit** (`Circuit.lua`) : la proposition lancée, enchaînée dans l'ordre le plus court qui prend une quête avant ses objectifs et fait ses objectifs avant de la rendre (le plus proche d'abord, puis chaque étape essayée ailleurs tant que le circuit raccourcit) : prendre, tuer, ramasser, utiliser, explorer, rendre, l'entrée d'un donjon. L'itinéraire va à l'étape en cours ; le circuit passe à la suivante quand elle est faite (le journal du jeu relié à la base : `Log.Goals`). Il remplace la file du trajet et reprend après un `/reload` (`ns.char.guideCircuit`). A sur une étape y va, View passe celle en cours.
 - **À prendre** : les donneurs des quêtes que tu peux prendre, dans ta difficulté, du plus proche au plus loin.
 - **Ta route** : tes zones jusqu'au niveau 60, avec l'autre choix de chaque étape et les donjons de la route.
 
@@ -146,7 +147,8 @@ MyMapIsRich/                le dossier de l'addon
   LICENSE  LICENSES/ (OpenMap.txt, QuestieDB.txt, README.txt)
 MyMapIsRich_Guide/          le module Guide (un sous-addon : ## Dependencies: MyMapIsRich)
   MyMapIsRich_Guide.toc
-  Plan.lua Suggest.lua Panel.lua Module.lua   la route, les propositions, le panneau, l'inscription
+  Plan.lua Suggest.lua Circuit.lua Panel.lua Module.lua
+                            la route, les propositions, le circuit, le panneau, l'inscription
   Data/Zones.lua            les quêtes de chaque carte (tools/guide/build_guide.py)
 tools/                      roads/ et nav/ : les données de marche (voir plus bas) ;
                             hazards/ : les villes de l'autre faction (voir plus bas) ;

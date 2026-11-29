@@ -1,0 +1,519 @@
+-- Le Guide de My Map Is Rich (module MyMapIsRich_Guide) : le circuit d'une
+-- proposition. Un clic sur une proposition de « Que faire ? » en fait la suite
+-- d'étapes la plus courte pour tout enchaîner :
+--   Prendre    chez chaque donneur, ses quêtes à prendre (une étape par donneur)
+--   Tuer, Ramasser, Utiliser, Explorer
+--              chaque objectif, là où il est le plus proche (une étape par
+--              monstre ou objet : deux quêtes qui demandent le même n'en font qu'une)
+--   Rendre     chez chaque preneur, ses quêtes à rendre
+--   Aller      l'entrée d'un donjon
+-- L'ordre : le plus proche d'abord, depuis toi, en prenant une quête avant d'en
+-- faire les objectifs, et en les faisant avant de la rendre ; puis chaque étape
+-- est essayée ailleurs dans la suite, tant que le circuit raccourcit et que cet
+-- ordre tient. Les quêtes de ton journal y sont, là où il reste à faire.
+-- Le trajet va à l'étape en cours (Travel/Guide.lua : T.Go) ; le circuit passe à
+-- la suivante quand elle est faite, pas quand on y arrive : la quête prise, son
+-- objectif rempli (le journal du jeu, relié à la base : Quests/Log.lua,
+-- Log.Goals), la quête rendue ; l'entrée du donjon, une fois atteinte. Une étape
+-- déjà faite, ou devenue inutile (la quête prise ailleurs, abandonnée), est
+-- passée. Il est gardé par personnage (ns.char.guideCircuit) : il reprend après
+-- un /reload.
+--   C.Build(card)  le circuit d'une proposition (Suggest.lua), sans le lancer
+--   C.Start(c)     le lancer : la file du trajet est remplacée par lui
+--   C.Active()     le circuit en cours, ou nil ; c.at : l'étape en cours
+--   C.Skip(), C.Jump(i), C.Stop()
+--   C.Remaining()  le temps qu'il reste (s), depuis l'étape en cours
+local _, mod = ...
+local ns = MyMapIsRich and MyMapIsRich.Plus
+if not ns then return end
+local L = ns.L
+
+local C = {}
+mod.Circuit = C
+
+local Db, Log, Offers = ns.Quests.Db, ns.Quests.Log, ns.Quests.Offers
+
+local MAX_STOPS = 40
+local TAKE_SECS, TURNIN_SECS = 15, 15   -- s : parler à un donneur, à un preneur
+local GOAL_SECS = 150        -- s : un objectif (le combat, la récolte)
+local FAR_SECS = 600         -- s : une étape sur un autre continent
+local DETOUR = 1.3           -- la marche réelle par rapport à la ligne droite
+local RELOCATE_PASSES = 4
+local NEXT_DELAY = 0.8       -- s : une étape faite, le trajet part vers la suivante
+
+local function Pl() return ns.TravelPlanner end
+local function T() return ns.Travel end
+
+-- (« 12 min » : la durée comme le panneau de trajet l'écrit)
+local function Duration(secs)
+    local H = ns.RouteHud
+    if H and H.Duration then return H.Duration(secs) end
+    return ("%d min"):format(math.max(1, math.floor((secs or 0) / 60 + 0.5)))
+end
+C.Duration = Duration
+
+local active                 -- le circuit en cours (ns.char.guideCircuit)
+local restored = false
+
+---------------------------------------------------------------------------
+-- Les étapes
+---------------------------------------------------------------------------
+-- Le point d'un PNJ ou d'un objet (ref) le plus proche de (u, v) : son point
+-- { u, v } ; around nil : le premier
+local function Nearest(ref, u, v)
+    local best, bestD
+    for _, p in ipairs(Db.Places(ref)) do
+        local d = u and (p[1] - u) ^ 2 + (p[2] - v) ^ 2 or 0
+        if not bestD or d < bestD then best, bestD = p, d end
+    end
+    return best, bestD
+end
+
+-- Le plus proche de plusieurs refs : ref, point
+local function NearestOf(refs, u, v)
+    local bestRef, bestP, bestD
+    for _, ref in ipairs(refs or {}) do
+        local p, d = Nearest(ref, u, v)
+        if p and (not bestD or d < bestD) then bestRef, bestP, bestD = ref, p, d end
+    end
+    return bestRef, bestP
+end
+
+-- Ce que demande un objectif : « kill » (un monstre), « use » (un PNJ à qui
+-- parler, un objet du monde), « loot » (un objet à trouver), « explore »
+local function GoalKind(ref)
+    if ref and ref > 0 and Db.React(ref) == 0 then return "kill" end
+    return "use"
+end
+
+-- Les objectifs d'une quête, chacun avec où le faire et ce qui dit qu'il est
+-- fait : { { kind, ref, spot, check = { quest, refs | item | explore } } }.
+-- Une quête du journal : seulement ceux qui restent (le jeu le dit) ; sinon,
+-- ceux de la base. around : là où on la prend (les plus proches de là)
+local function Objectives(id, u, v)
+    local out = {}
+    local q = Db.Quest(id)
+    local inLog = Log.Quests()[id]
+    local function Add(kind, ref, spot, check)
+        if spot then out[#out + 1] = { kind = kind, ref = ref, spot = spot, check = check } end
+    end
+    local function Item(item)
+        local refs, vendors = {}, {}
+        for _, s in ipairs(Db.Sources(item)) do
+            if s.vendor then vendors[#vendors + 1] = s[1] else refs[#refs + 1] = s[1] end
+        end
+        local ref, spot = NearestOf(#refs > 0 and refs or vendors, u, v)
+        Add(#refs > 0 and "loot" or "use", ref, spot, { quest = id, item = item })
+    end
+    local function Explore()
+        local best, bestD
+        for _, p in ipairs(Db.Explore(id)) do
+            local d = u and (p[1] - u) ^ 2 + (p[2] - v) ^ 2 or 0
+            if not bestD or d < bestD then best, bestD = p, d end
+        end
+        Add("explore", nil, best, { quest = id, explore = true })
+    end
+    if inLog then
+        if inLog.complete then return out end
+        for _, o in ipairs(Log.Goals(id)) do
+            if not o.finished then
+                if o.refs then
+                    local ref, spot = NearestOf(o.refs, u, v)
+                    Add(GoalKind(ref), ref, spot, { quest = id, refs = o.refs })
+                elseif o.item then
+                    Item(o.item)
+                elseif o.explore then
+                    Explore()
+                end
+            end
+        end
+        return out
+    end
+    for _, group in ipairs(q and q.goals or {}) do
+        local ref, spot = NearestOf(group, u, v)
+        Add(GoalKind(ref), ref, spot, { quest = id, refs = group })
+    end
+    for _, item in ipairs(q and q.items or {}) do Item(item) end
+    if q and q.explore then Explore() end
+    return out
+end
+
+-- Le preneur d'une quête le plus proche de (u, v) : ref, point
+local function Taker(id, u, v)
+    local q = Db.Quest(id)
+    return NearestOf(q and q.ends or {}, u, v)
+end
+
+---------------------------------------------------------------------------
+-- Ce qui dit qu'une étape est faite
+---------------------------------------------------------------------------
+local function Overlap(a, b)
+    for _, x in ipairs(a or {}) do
+        for _, y in ipairs(b or {}) do
+            if x == y then return true end
+        end
+    end
+    return false
+end
+
+local function GoalDone(chk)
+    local inLog = Log.Quests()[chk.quest]
+    -- (plus dans le journal : rendue, abandonnée, ou jamais prise ; l'objectif ne sert plus)
+    if not inLog or inLog.complete then return true end
+    for _, o in ipairs(Log.Goals(chk.quest)) do
+        if (chk.item and o.item == chk.item) or (chk.explore and o.explore)
+            or (chk.refs and o.refs and Overlap(o.refs, chk.refs)) then
+            return o.finished and true or false
+        end
+    end
+    return false
+end
+
+local function StopDone(s)
+    local inLog = Log.Quests()
+    if s.kind == "take" then
+        for _, id in ipairs(s.quests) do
+            -- (prise, faite, ou plus proposée : rien à prendre ici)
+            if not (inLog[id] or Log.Done(id) or Offers.Check(id) ~= nil) then return false end
+        end
+        return true
+    elseif s.kind == "turnin" then
+        for _, id in ipairs(s.quests) do
+            if inLog[id] then return false end
+        end
+        return true
+    elseif s.kind == "go" then
+        local inside = IsInInstance and IsInInstance()
+        return s.arrived or inside or false
+    end
+    for _, chk in ipairs(s.checks) do
+        if not GoalDone(chk) then return false end
+    end
+    return true
+end
+C.StopDone = StopDone
+
+---------------------------------------------------------------------------
+-- L'ordre
+---------------------------------------------------------------------------
+local function Dist(a, b)
+    return math.sqrt((a.u - b.u) ^ 2 + (a.v - b.v) ^ 2)
+end
+
+-- (l'ordre tient : chaque étape après celles qu'elle demande)
+local function Valid(order)
+    local seen = {}
+    for _, s in ipairs(order) do
+        for need in pairs(s.needs) do
+            if not seen[need] then return false end
+        end
+        seen[s] = true
+    end
+    return true
+end
+
+local function Length(start, order)
+    local n, at = 0, start
+    for _, s in ipairs(order) do
+        n = n + Dist(at, s)
+        at = s
+    end
+    return n
+end
+
+local function Order(start, stops)
+    -- (le plus proche d'abord, parmi les étapes dont tout ce qu'elles demandent est fait)
+    local left, order, placed, at = {}, {}, {}, start
+    for _, s in ipairs(stops) do left[#left + 1] = s end
+    while #left > 0 do
+        local best, bestD
+        for i, s in ipairs(left) do
+            local ready = true
+            for need in pairs(s.needs) do
+                if not placed[need] then
+                    ready = false
+                    break
+                end
+            end
+            if ready then
+                local d = Dist(at, s)
+                if not bestD or d < bestD then best, bestD = i, d end
+            end
+        end
+        if not best then break end      -- (ne devrait pas arriver : rien ne se demande en boucle)
+        at = table.remove(left, best)
+        placed[at] = true
+        order[#order + 1] = at
+    end
+    -- (puis chaque étape essayée à une autre place, tant que le circuit raccourcit)
+    local length = Length(start, order)
+    for _ = 1, RELOCATE_PASSES do
+        local better = false
+        for i = 1, #order do
+            local s = table.remove(order, i)
+            local bestJ, bestLen = i, nil
+            for j = 1, #order + 1 do
+                table.insert(order, j, s)
+                if Valid(order) then
+                    local len = Length(start, order)
+                    if len < (bestLen or math.huge) then bestJ, bestLen = j, len end
+                end
+                table.remove(order, j)
+            end
+            table.insert(order, bestJ, s)
+            if bestLen and bestLen < length - 1e-9 then
+                length = bestLen
+                better = true
+            end
+        end
+        if not better then break end
+    end
+    return order
+end
+
+---------------------------------------------------------------------------
+-- Le circuit d'une proposition
+---------------------------------------------------------------------------
+local function Label(s)
+    local kind = L["GUIDE_STEP_" .. s.kind:upper()] or s.kind
+    local name = s.name or (s.ref and Db.Name(s.ref)) or ""
+    return name ~= "" and (kind .. " · " .. name) or kind
+end
+C.Label = Label
+
+function C.Build(card)
+    if not card then return end
+    local here = Pl() and Pl().PlayerPoint()
+    local hu, hv
+    if here then hu, hv = Pl().UV(here) end
+    local stops = {}
+    local takeOf, turninOf, goalOf = {}, {}, {}     -- (par ref : les étapes, à fusionner)
+    local takeStopOf, goalsOf = {}, {}               -- (par quête : son étape Prendre, ses objectifs)
+
+    local function Stop(kind, ref, spot)
+        local s = { kind = kind, ref = ref, u = spot[1], v = spot[2], quests = {}, checks = {}, needs = {} }
+        stops[#stops + 1] = s
+        return s
+    end
+    local function AddQuest(s, id)
+        for _, q in ipairs(s.quests) do if q == id then return end end
+        s.quests[#s.quests + 1] = id
+    end
+    -- (une quête : son donneur si elle est à prendre, ses objectifs, son preneur)
+    local function Quest(id, giver, giverSpot)
+        local u, v = hu, hv
+        if giverSpot then
+            u, v = giverSpot[1], giverSpot[2]
+            local s = takeOf[giver]
+            if not s then
+                s = Stop("take", giver, giverSpot)
+                takeOf[giver] = s
+            end
+            AddQuest(s, id)
+            takeStopOf[id] = s
+        end
+        goalsOf[id] = goalsOf[id] or {}
+        for _, o in ipairs(Objectives(id, u, v)) do
+            local key = (o.ref or "x") .. ":" .. o.kind .. (o.ref and "" or (":" .. id))
+            local s = goalOf[key]
+            if not s then
+                s = Stop(o.kind, o.ref, o.spot)
+                goalOf[key] = s
+            end
+            AddQuest(s, id)
+            s.checks[#s.checks + 1] = o.check
+            goalsOf[id][#goalsOf[id] + 1] = s
+        end
+        local ref, spot = Taker(id, u, v)
+        if ref then
+            local s = turninOf[ref]
+            if not s then
+                s = Stop("turnin", ref, spot)
+                turninOf[ref] = s
+            end
+            AddQuest(s, id)
+        end
+    end
+
+    if card.kind == "dungeon" then
+        for _, g in ipairs(card.givers or {}) do
+            local spot = Nearest(g.ref, hu, hv)
+            if spot and not spot.inside then
+                local s = takeOf[g.ref] or Stop("take", g.ref, spot)
+                takeOf[g.ref] = s
+                AddQuest(s, g.id)
+            end
+        end
+        if card.eu then
+            local s = Stop("go", nil, { card.eu, card.ev })
+            s.name = card.title
+            for _, t in pairs(takeOf) do s.needs[t] = true end
+        end
+    else
+        local b = card.bucket or {}
+        for _, o in ipairs(b.chosen or {}) do Quest(o.id, o.ref, o.spot) end
+        for _, e in ipairs(b.log or {}) do Quest(e.id) end
+    end
+    -- (ce que chaque étape demande : la quête prise avant ses objectifs, ses objectifs avant de la rendre)
+    for _, s in ipairs(stops) do
+        if s.kind ~= "take" and s.kind ~= "go" then
+            for _, id in ipairs(s.quests) do
+                local take = takeStopOf[id]
+                if take and take ~= s then s.needs[take] = true end
+                if s.kind == "turnin" then
+                    for _, g in ipairs(goalsOf[id] or {}) do
+                        if g ~= s then s.needs[g] = true end
+                    end
+                end
+            end
+        end
+    end
+    -- (une étape qui se demande elle-même par une fusion, Prendre et Rendre chez le même PNJ, ne bloque pas)
+    for _, s in ipairs(stops) do s.needs[s] = nil end
+    local start = { u = hu or (stops[1] and stops[1].u) or 0, v = hv or (stops[1] and stops[1].v) or 0 }
+    local order = Order(start, stops)
+    while #order > MAX_STOPS do table.remove(order) end
+    -- (les points du monde, pour le trajet, et le temps)
+    for _, s in ipairs(order) do
+        s.needs = nil                 -- (l'ordre est fait : rien de plus à garder, ni de boucle à sauver)
+        s.point = Pl() and Pl().PointAtUV(s.u, s.v)
+        s.label = Label(s)
+        if s.point then s.point.name = s.label end
+    end
+    local c = { title = card.title, kind = card.kind, zone = card.zone, stops = order, at = 1 }
+    C.Times(c, here)
+    return c
+end
+
+-- Le temps de chaque étape (s.secs : y aller depuis la précédente, puis la faire)
+function C.Times(c, here)
+    local speed = Pl() and Pl().Speed() or 7
+    local prev = here
+    for _, s in ipairs(c.stops) do
+        local walk = FAR_SECS
+        if prev and s.point and prev.cont == s.point.cont then
+            walk = math.sqrt((prev.x - s.point.x) ^ 2 + (prev.y - s.point.y) ^ 2) * DETOUR / speed
+        end
+        local act = (s.kind == "take" and TAKE_SECS) or (s.kind == "turnin" and TURNIN_SECS)
+            or (s.kind == "go" and 0) or GOAL_SECS
+        s.secs = walk + act
+        prev = s.point or prev
+    end
+end
+
+function C.Remaining()
+    if not active then return 0 end
+    local n = 0
+    for i = active.at, #active.stops do n = n + (active.stops[i].secs or 0) end
+    return n
+end
+
+---------------------------------------------------------------------------
+-- Le circuit en cours
+---------------------------------------------------------------------------
+local function Save()
+    if ns.char then ns.char.guideCircuit = active end
+end
+
+function C.Active()
+    if not restored and ns.char then
+        restored = true
+        local saved = ns.char.guideCircuit
+        if type(saved) == "table" and type(saved.stops) == "table" and #saved.stops > 0 then active = saved end
+    end
+    return active
+end
+
+local function Done()
+    ns.Print(L.GUIDE_CIRCUIT_DONE, active.title or "")
+    active = nil
+    Save()
+    ns.Fire("GUIDE_CIRCUIT")
+end
+
+-- L'étape en cours : passée si elle est faite ; sinon le trajet y va
+local function Advance(go)
+    if not active then return end
+    while active.stops[active.at] and StopDone(active.stops[active.at]) do active.at = active.at + 1 end
+    local s = active.stops[active.at]
+    if not s then
+        Done()
+        return
+    end
+    Save()
+    ns.Fire("GUIDE_CIRCUIT")
+    if not go then return end
+    if not (ns.db and ns.db.options.travel) then
+        ns.Print(L.GUIDE_TRAVEL_OFF)
+        return
+    end
+    local point = s.point or (Pl() and Pl().PointAtUV(s.u, s.v))
+    if point then
+        point.name = s.label
+        T().Go(T().Copy(point), true)
+    end
+end
+
+function C.Start(c)
+    if not (c and #c.stops > 0) then
+        ns.Print(L.GUIDE_CIRCUIT_EMPTY)
+        return false
+    end
+    active = c
+    restored = true
+    -- (la file du trajet laisse la place au circuit, qui mène lui-même d'une étape à l'autre)
+    if T() and #T().Queue() > 0 then T().ClearQueue() end
+    ns.Print(L.GUIDE_CIRCUIT_STARTED, c.title or "", #c.stops, Duration(C.Remaining()))
+    Advance(true)
+    return true
+end
+
+function C.Skip()
+    if not active then return end
+    active.at = active.at + 1
+    -- (passée exprès : la suivante, même si elle n'est pas faite)
+    local s = active.stops[active.at]
+    if not s then
+        Done()
+        return
+    end
+    Advance(true)
+end
+
+function C.Jump(i)
+    if not (active and active.stops[i]) then return end
+    active.at = i
+    Advance(true)
+end
+
+function C.Stop()
+    if not active then return end
+    -- (le trajet vers l'étape en cours s'arrête aussi)
+    local s = active.stops[active.at]
+    local goal = T() and T().Goal()
+    if s and goal and s.point and goal.x == s.point.x and goal.y == s.point.y then T().Cancel(false) end
+    active = nil
+    Save()
+    ns.Fire("GUIDE_CIRCUIT")
+end
+
+-- (une étape faite : la suivante, un peu après, le temps que le jeu ait tout dit)
+local pending = false
+ns.On("QUESTS_CHANGED", function()
+    if pending or not C.Active() then return end
+    pending = true
+    C_Timer.After(NEXT_DELAY, function()
+        pending = false
+        if not active then return end
+        local s = active.stops[active.at]
+        if s and StopDone(s) then Advance(true) else ns.Fire("GUIDE_CIRCUIT") end
+    end)
+end)
+-- (l'entrée d'un donjon atteinte)
+ns.On("TRAVEL_ARRIVED", function(goal)
+    local s = active and active.stops[active.at]
+    if s and s.kind == "go" and goal and s.point and goal.x == s.point.x and goal.y == s.point.y then
+        s.arrived = true
+        Advance(true)
+    end
+end)
