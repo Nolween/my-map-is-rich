@@ -1,5 +1,9 @@
 # Journal des versions — My Map Is Rich
 
+## 1.4.8
+
+- **Onglet Découvrir** : My Minigame Is Rich, cinq mini-jeux à jouer en groupe (pour l'or ou pour le fun), rejoint « Mes projets », avec le lien de sa page CurseForge (https://www.curseforge.com/wow/addons/my-minigame-is-rich-forever). Les rangées sont un peu plus serrées pour que les cinq projets tiennent.
+
 ## 1.4.7
 
 **Les quêtes de donjon et de raid se voient, et les distances s'écrivent en mètres si tu veux.** Deux demandes de joueurs sur CurseForge.

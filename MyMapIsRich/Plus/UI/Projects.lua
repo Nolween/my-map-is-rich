@@ -2,9 +2,9 @@
 -- lien de sa page CurseForge, à copier (WoW n'ouvre pas de navigateur).
 -- Affiché en haut de l'onglet Découvrir (UI/DonateTab.lua).
 -- Ce fichier est le même dans chaque addon (My Gamepad Is Rich, My Guild Is
--- Rich, OpenMap On Gamepad) : un projet de plus, ou un lien qui change, se
--- reporte dans les trois. N'utilise que des éléments présents partout
--- (UI.Text, UI.Border).
+-- Rich, My Map Is Rich, My Minigame Is Rich, OpenMap On Gamepad) : un projet
+-- de plus, ou un lien qui change, se reporte dans tous. N'utilise que des
+-- éléments présents partout (UI.Text, UI.Border).
 local addonName, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -22,12 +22,16 @@ UI.PROJECTS = {
     { addon = "MyMapIsRich", name = "My Map Is Rich", desc = "PROJECT_MMIR",
         icon = "Interface\\Icons\\INV_Misc_Map_01",
         url = "https://www.curseforge.com/wow/addons/my-map-is-rich-forever" },
+    { addon = "MyMinigameIsRich", name = "My Minigame Is Rich", desc = "PROJECT_MMGIR",
+        icon = "Interface\\Icons\\INV_Misc_Dice_01",
+        url = "https://www.curseforge.com/wow/addons/my-minigame-is-rich-forever" },
     { addon = "OpenMapOnGamepad", name = "OpenMap On Gamepad", desc = "PROJECT_OMGP",
         icon = "Interface\\Icons\\INV_Misc_Map02",
         url = "https://www.curseforge.com/wow/addons/openmap-on-gamepad-forever" },
 }
 
-local ROW_H = 46
+-- (cinq projets : un peu plus serrés qu'à quatre, pour que tout tienne)
+local ROW_H = 44
 local LINK_W = 330
 
 local function Loaded(name)
