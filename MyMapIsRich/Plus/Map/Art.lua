@@ -1813,6 +1813,103 @@ function Shade.Show(mapID)
 end
 
 --------------------------------------------------------------------------------
+-- Les zones à ton niveau (Layers/LevelSpots.lua). De loin, une teinte sur la terre de la zone (MapZoneLand,
+-- comme l'ombre de l'inexploré), au-dessus de cette ombre : une zone pas encore trouvée mais à ton niveau se
+-- voit quand même. De près, sur la même couche, les taches des monstres de ton niveau. Les deux en fondu selon
+-- le zoom (S.SetLevelFade) ; une teinte n'est ancrée que tant qu'elle se montre et que sa zone est près de la vue.
+--------------------------------------------------------------------------------
+-- (dans la table de Shade : le fichier est à la limite de 200 variables locales de Lua)
+-- zones : mapID -> { frame, tex, recs, want, near } ou false (pas de masque de terre) ; root : la couche ;
+-- tint, mobs : ses deux cadres, la teinte de loin et les taches de près
+Shade.Level = { zones = {} }
+
+function Shade.Level.Root()
+    local LV = Shade.Level
+    if not LV.root and root and shadeRoot then
+        LV.root = CreateFrame("Frame", nil, root)
+        LV.root:SetAllPoints(root)
+        LV.root:SetFrameLevel(shadeRoot:GetFrameLevel() + 2)   -- (au-dessus des ombres : shadeRoot + 1)
+        LV.tint = CreateFrame("Frame", nil, LV.root)
+        LV.tint:SetAllPoints(root)
+        LV.tint:SetFrameLevel(LV.root:GetFrameLevel())
+        LV.mobs = CreateFrame("Frame", nil, LV.root)
+        LV.mobs:SetAllPoints(root)
+        LV.mobs:SetFrameLevel(LV.root:GetFrameLevel() + 1)
+        LV.mobs:Hide()
+    end
+    return LV.root
+end
+
+function Shade.Level.Zone(mapID)
+    local LV = Shade.Level
+    local z = LV.zones[mapID]
+    if z ~= nil then return z end
+    z = false
+    local p = Place(mapID)
+    if p and LV.Root() then
+        local frame = CreateFrame("Frame", nil, LV.tint)
+        frame:SetAllPoints(root)
+        local recs, prev = Shade.Collect()
+        local land = ZoneMask(frame, p, ZONELAND)
+        if land then
+            local tex = frame:CreateTexture(nil, "ARTWORK")
+            Record(tex, p.left, p.top, p.layer.layerWidth * p.sx, p.layer.layerHeight * p.sy)
+            tex:AddMaskTexture(land)
+            z = { frame = frame, tex = tex, recs = recs, want = false }
+        end
+        S.recCollect = prev
+        Shade.Anchor(recs, false)          -- (faite cachée : ancrée quand elle se montre)
+        frame:Hide()
+    end
+    LV.zones[mapID] = z
+    return z
+end
+
+function Shade.Level.Show(mapID)
+    local z = Shade.Level.zones[mapID]
+    if not z then return end
+    z.near = Shade.Near(mapID)
+    local shown = z.want and z.near
+    Shade.Anchor(z.recs, shown)
+    z.frame:SetShown(shown)
+end
+
+-- la teinte d'une zone (a = 0 : aucune) ; false : elle n'a pas de masque de terre
+function S.SetLevelTint(mapID, r, g, b, a)
+    local z = Shade.Level.Zone(mapID)
+    if not z then return false end
+    z.want = (a or 0) > 0
+    if z.want then z.tex:SetColorTexture(r, g, b, a) end
+    Shade.Level.Show(mapID)
+    return true
+end
+
+function S.ClearLevelTints()
+    for mapID, z in pairs(Shade.Level.zones) do
+        if z and z.want then
+            z.want = false
+            Shade.Level.Show(mapID)
+        end
+    end
+end
+
+-- les fondus : la teinte de loin, les taches de près (0..1 chacun)
+function S.SetLevelFade(tint, mobs)
+    local LV = Shade.Level
+    if not LV.Root() then return end
+    LV.tint:SetAlpha(tint)
+    LV.tint:SetShown(tint > 0.003)
+    LV.mobs:SetAlpha(mobs)
+    LV.mobs:SetShown(mobs > 0.003)
+end
+
+-- la couche des taches : Layers/LevelSpots.lua y pose ses textures par S.PlaceWorld
+function S.LevelMobLayer()
+    if not Shade.Level.Root() then return nil end
+    return Shade.Level.mobs
+end
+
+--------------------------------------------------------------------------------
 -- La terre inexplorée de près, cachée ou assombrie. Le détail de la minicarte (Close.lua) est dessiné sur l'art
 -- des zones, et montrait la terre que les morceaux cachés laissent vide, ou telle quelle là où ils sont assombris.
 -- Par-dessus, tant qu'il se montre : cachée, là où sont les morceaux inexplorés d'une zone et aucun exploré (la
@@ -2178,6 +2275,10 @@ function S.Cull(u0, v0, u1, v1)
         for mapID, z in pairs(Shade.zones) do
             if z and z.near ~= Shade.Near(mapID) then Shade.Show(mapID) end
         end
+    end
+    -- les teintes des zones à ton niveau (Shade.Level)
+    for mapID, z in pairs(Shade.Level.zones) do
+        if z and z.want and z.near ~= Shade.Near(mapID) then Shade.Level.Show(mapID) end
     end
     -- les cases des icônes (Map/PinSets.lua)
     if S.OnCullIcons then S.OnCullIcons(u0, v0, u1, v1) end

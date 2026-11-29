@@ -525,6 +525,37 @@ function QM.EntriesSoon()
     end
 end
 
+-- Les quêtes à prendre par zone (sans les grises ni celles bientôt prêtes) :
+-- { [mapID] = { mapID, n, best, ref } } et ces zones en liste ; best : le
+-- point où un donneur en a le plus, ref : ce donneur. Pour « Où aller »
+-- (UI/Places.lua) et les zones à ton niveau (Layers/LevelSpots.lua)
+function QM.OffersByZone(list)
+    local zones, order = {}, {}
+    for _, e in ipairs((list or QM.Entries()).offer or {}) do
+        if not (e.trivial or e.soon) then
+            for _, p in ipairs((QM.Spots(e))) do
+                local mapID = not p.inside and K.ZoneAt(p[1], p[2])
+                if mapID then
+                    local z = zones[mapID]
+                    if not z then
+                        z = { mapID = mapID, quests = {}, n = 0, bestN = 0 }
+                        zones[mapID] = z
+                        order[#order + 1] = z
+                    end
+                    for _, line in ipairs(e.lines) do
+                        if not z.quests[line.quest] then
+                            z.quests[line.quest] = true
+                            z.n = z.n + 1
+                        end
+                    end
+                    if #e.lines > z.bestN then z.best, z.bestN, z.ref = p, #e.lines, e.ref end
+                end
+            end
+        end
+    end
+    return zones, order
+end
+
 -- (ce qu'il faut marquer a changé : à refaire, le travail en cours abandonné)
 local function Forget()
     entries, entriesGen = nil, entriesGen + 1

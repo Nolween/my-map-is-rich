@@ -629,29 +629,11 @@ local NEXT_MAX = 15
 
 local function FillNext()
     crumb:SetText(L.PLACES_NEXT_INTRO)
-    local QM, K, ZI = ns.Quests and ns.Quests.Marks, ns.Map.Coords, ns.ZoneInfo
-    local zones, order = {}, {}
-    for _, e in ipairs(QM and QM.Entries().offer or {}) do
-        if not (e.trivial or e.soon) then
-            for _, p in ipairs((QM.Spots(e))) do
-                local mapID = not p.inside and K.ZoneAt(p[1], p[2])
-                if mapID then
-                    local z = zones[mapID]
-                    if not z then
-                        z = { mapID = mapID, quests = {}, n = 0, bestN = 0 }
-                        zones[mapID] = z
-                        order[#order + 1] = z
-                    end
-                    for _, line in ipairs(e.lines) do
-                        if not z.quests[line.quest] then
-                            z.quests[line.quest] = true
-                            z.n = z.n + 1
-                        end
-                    end
-                    if #e.lines > z.bestN then z.best, z.bestN, z.ref = p, #e.lines, e.ref end
-                end
-            end
-        end
+    local QM, ZI = ns.Quests and ns.Quests.Marks, ns.ZoneInfo
+    local order = {}
+    if QM then
+        local _, list = QM.OffersByZone()
+        order = list
     end
     table.sort(order, function(a, b) return a.n > b.n end)
     local items = {}

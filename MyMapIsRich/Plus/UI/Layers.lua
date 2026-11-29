@@ -83,6 +83,13 @@ local LAYERS = {
             { "LAYER_D_BUTTONS", "questButtons", base = true },
             { "LAYER_D_QUESTIE", questie = true },
         } },
+    -- (les zones et les monstres à ton niveau : Layers/LevelSpots.lua)
+    { id = "levels", label = "LAYER_LEVELS", texture = Icon("Ability_Hunter_SniperShot"),
+        keys = { "levelSpots" },
+        details = {
+            { "LAYER_D_LEVEL_TINT", "levelTint" },
+            { "LAYER_D_LEVEL_MOBS", "levelMobs", base = true },
+        } },
     { id = "townsfolk", label = "LAYER_TOWNSFOLK", texture = Icon("INV_Misc_Bag_10"),
         folk = { "vendor", "repair", "innkeeper", "stable", "banker", "mailbox", "classTrainer", "profTrainer",
             "spirit", "rare" },

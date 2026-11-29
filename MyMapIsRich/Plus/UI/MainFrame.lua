@@ -225,6 +225,19 @@ local function BuildSettings(page)
     Cycle(right, "distances", L.OPT_DISTANCES, {
         { "yards", L.OPT_DIST_YARDS }, { "meters", L.OPT_DIST_METERS },
     }, y)
+    y = y - 38
+    -- (la fourchette des zones et des monstres à ton niveau : le calque
+    -- « À ton niveau » de la carte, Layers/LevelSpots.lua)
+    local function LevelsChanged()
+        if ns.Map.LevelSpots then ns.Map.LevelSpots.Refresh() end
+    end
+    Cycle(right, "levelBelow", L.OPT_LEVEL_BELOW, {
+        { 2, "-2" }, { 3, "-3" }, { 4, "-4" }, { 5, "-5" }, { 6, "-6" }, { 8, "-8" }, { 10, "-10" },
+    }, y, LevelsChanged)
+    y = y - 38
+    Cycle(right, "levelAbove", L.OPT_LEVEL_ABOVE, {
+        { 0, "+0" }, { 1, "+1" }, { 2, "+2" }, { 3, "+3" }, { 4, "+4" }, { 5, "+5" },
+    }, y, LevelsChanged)
     y = y - 42
     -- (le thème, comme dans My Gamepad Is Rich : son libellé et, en or, celui
     -- qui est choisi ; ce qu'il change ; une pastille par thème)
@@ -263,6 +276,7 @@ local function BuildSettings(page)
     reset:SetScript("OnClick", function()
         ns.ResetOptions()
         UI.SetTheme(ns.db.options.theme, true)
+        if ns.Map.LevelSpots then ns.Map.LevelSpots.Refresh() end
         Changed()
     end)
 end

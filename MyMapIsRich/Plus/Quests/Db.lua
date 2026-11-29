@@ -275,6 +275,13 @@ function Db.Npc(id)
     return { id = id, name = r[1], minLevel = r[2], maxLevel = r[3], rank = r[4], react = r[5] or 0, inst = r[7] }
 end
 
+-- Tous les PNJ de la base : fn(id, niveau mini, niveau maxi, rang, réaction)
+-- (les monstres à ton niveau : Layers/LevelSpots.lua)
+function Db.EachNpc(fn)
+    if not data then return end
+    for id, r in pairs(data.npcs) do fn(id, r[2], r[3], r[4], r[5] or 0) end
+end
+
 function Db.Object(id)
     local r = data and data.objects[id]
     if not r then return end

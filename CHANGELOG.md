@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.4.9
+
+**La carte montre où aller à ton niveau.** Dès qu'elle s'ouvre, tu vois les zones et les monstres faits pour toi, et combien de quêtes t'y attendent.
+
+Après la mise à jour, **relance le jeu** : un fichier est ajouté, un `/reload` ne le charge pas.
+
+- **De loin** (le monde, un continent), les zones à ton niveau sont teintées aux couleurs des quêtes du jeu : vert, jaune, orange. Au milieu de chacune, le nombre de quêtes que tu peux y prendre (« 12 quêtes », sans les grises). Son info-bulle dit la zone et ses niveaux. Les autres zones sont assombries : les tiennes ressortent, même quand leur teinte est jaune sur le parchemin de la carte.
+- **En zoomant**, la teinte s'efface et des taches douces montrent où vivent les monstres de ton niveau, chacune à la couleur de leur niveau. Ce sont les monstres normaux hostiles à ta faction que la base des quêtes connaît : ceux qu'une quête envoie chercher. Les élites et les rares n'y sont pas.
+- **Ta fourchette** : 6 niveaux en dessous du tien et 3 au-dessus, au départ. Elle se règle dans l'onglet Réglages (« Niveaux sous le tien », « Niveaux au-dessus du tien »). Tout se refait quand tu gagnes un niveau.
+- **Le calque « À ton niveau »** est dans le rail de la carte, sous Quêtes, allumé par défaut. Un clic l'éteint ; ses détails (clic droit, ou Y à la manette) gardent seulement les zones ou seulement les monstres.
+
 ## 1.4.8
 
 - **Onglet Découvrir** : My Minigame Is Rich, cinq mini-jeux à jouer en groupe (pour l'or ou pour le fun), rejoint « Mes projets », avec le lien de sa page CurseForge (https://www.curseforge.com/wow/addons/my-minigame-is-rich-forever). Les rangées sont un peu plus serrées pour que les cinq projets tiennent.

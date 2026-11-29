@@ -29,9 +29,9 @@ local function MapName(mapID)
     return info and info.name
 end
 
--- Une tranche de niveaux dans les couleurs des quêtes du jeu pour toi : le
--- code de couleur, et la tranche (« 30-40 »)
-function ZI.LevelColor(lo, hi)
+-- Une tranche de niveaux dans les couleurs des quêtes du jeu pour toi : r, g, b
+-- (aussi pour la teinte des zones à ton niveau, Layers/LevelSpots.lua)
+function ZI.LevelRGB(lo, hi)
     hi = hi or lo
     local level = Plain(UnitLevel("player")) or 1
     local color
@@ -41,7 +41,14 @@ function ZI.LevelColor(lo, hi)
         color = GetQuestDifficultyColor and GetQuestDifficultyColor(hi - 2)   -- (tout en dessous de toi : vert ou gris, pas jaune)
     end
     color = color or (QuestDifficultyColors and QuestDifficultyColors.difficult) or { r = 1, g = 0.5, b = 0.25 }
-    return ("|cff%02x%02x%02x"):format(color.r * 255, color.g * 255, color.b * 255), lo == hi and tostring(hi) or (lo .. "-" .. hi)
+    return color.r, color.g, color.b
+end
+
+-- ... le code de couleur, et la tranche (« 30-40 »)
+function ZI.LevelColor(lo, hi)
+    hi = hi or lo
+    local r, g, b = ZI.LevelRGB(lo, hi)
+    return ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255), lo == hi and tostring(hi) or (lo .. "-" .. hi)
 end
 
 local function On() return ns.Map.Settings.Get("zoneLevels") ~= false end
