@@ -1,6 +1,6 @@
 -- Généré par tools/nav/build_nav.py : ne pas modifier à la main.
 -- Les passages des itinéraires (Travel/Graph.lua) : un portail ou un tram entre deux points d'un
--- continent. Source : Shortest Path Forever 1.45.13 de cjber (Data/Portals.lua, Data/Transports.lua),
+-- continent. Source : Shortest Path Forever 1.50.4 de cjber (Data/Portals.lua, Data/Transports.lua),
 -- sous licence GPL-3.0-or-later (voir LICENSE).
 -- { kind, name, faction, secs, a = { cont, x, y, couche }, b = { ... } } : on va dans les deux sens.
 local _, root = ...

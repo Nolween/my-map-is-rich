@@ -1443,6 +1443,7 @@ loader:Hide()
 loader:SetScript("OnUpdate", function(self)
     local n, now = 0, GetTime()
     local L_ = LOAD_PER_FRAME
+    local t0 = debugprofilestop and loadAt <= #loadQueue and debugprofilestop()   -- (ce que coûtent les fichiers posés : /mmir carte temps)
     local most = math.min(L_.most, math.max(L_[1], math.ceil((#loadQueue - loadAt + 1) / L_.frames)))
     while loadAt <= #loadQueue and n < most do
         local tex = loadQueue[loadAt]
@@ -1457,6 +1458,7 @@ loader:SetScript("OnUpdate", function(self)
             n = n + 1
         end
     end
+    if t0 and n > 0 and ns.Span then ns.Span("Art.Load", debugprofilestop() - t0, true) end
     if loadAt > #loadQueue then wipe(loadQueue) loadAt = 1 end
     for tex, t0 in pairs(fading) do
         local t = (now - t0) / LOAD_FADE

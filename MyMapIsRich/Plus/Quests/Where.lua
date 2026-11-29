@@ -208,6 +208,9 @@ function Where.Point(questID)
     goal.questID = questID
     goal.title = (q and q.title) or Db.Title(questID)
     goal.name = nil
+    -- (l'apparition d'un PNJ, d'un monstre ou d'un objet, sans hauteur : visée
+    -- dessous si elle est sur une grotte, Travel/Nav.lua)
+    goal.spawn = w.spot.ref and true or nil
     return goal
 end
 

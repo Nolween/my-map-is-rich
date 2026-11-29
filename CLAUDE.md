@@ -95,7 +95,7 @@ Commits : seulement quand on le demande, sur le modèle `Version X.Y.Z : résum�
 
 - Pas de Lua ni de luacheck sur ce poste : relire soigneusement les fins de blocs (`end`), les virgules des tables de Locales et les guillemets dans les traductions (une apostrophe typographique ou un `"` non échappé casse tout le fichier, donc toute la langue).
 - [.luacheckrc](.luacheckrc) et [.github/workflows/luacheck.yml](.github/workflows/luacheck.yml) (repris de My Guild Is Rich) : GitHub vérifie la syntaxe à chaque envoi, données générées exclues. Les avertissements (globales, variables inutilisées) sont encore ignorés.
-- Test en jeu par les jonctions décrites dans le README (`K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich` et `...\MyMapIsRich_Guide`). Tester aussi **le module décoché** : aucune erreur, rien du Guide à l'écran. Diagnostics : `/mmir etat`, `/mmir sonde`, `/mmir sonde carte`, `/mmir sonde terrain`, `/mmir test`, `/mmir focus`, `/mmir carte status`, `/mmir guide sonde` et `/mmir guide pourquoi` (le Guide).
+- Test en jeu par les jonctions décrites dans le README (`K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich` et `...\MyMapIsRich_Guide`). Tester aussi **le module décoché** : aucune erreur, rien du Guide à l'écran. Diagnostics : `/mmir etat`, `/mmir sonde`, `/mmir sonde carte`, `/mmir sonde terrain`, `/mmir test`, `/mmir focus`, `/mmir carte status`, `/mmir carte temps` (qui a pris combien à la dernière ouverture de la carte et à la pire, gardé aussi dans `MyMapIsRichPlusDB.openTimes`), `/mmir guide sonde` et `/mmir guide pourquoi` (le Guide).
 - Après un changement, dire au joueur s'il faut `/reload` ou relancer le jeu (fichier ajouté au `.toc`).
 
 ## Fichiers partagés avec les autres addons

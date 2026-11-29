@@ -260,6 +260,28 @@ local function BuildSettings(page)
     refreshers[#refreshers + 1] = function()
         mm:SetChecked(not ns.MinimapButton or ns.MinimapButton.IsShown())
     end
+    -- (la minimap qui tourne avec toi : le réglage du jeu, le CVar
+    -- rotateMinimap, pas une sauvegarde de l'addon ; « Réglages par défaut »
+    -- n'y touche pas. Nos points sur la minimap le suivent déjà
+    -- (Travel/Minimap.lua, Layers/QuestMinimap.lua). Pas de case si le jeu
+    -- n'a pas ce réglage.)
+    if GetCVar and SetCVar and GetCVar("rotateMinimap") ~= nil then
+        y = y - 62
+        local rot = UI.Check(right, L.OPT_MINIMAP_ROTATE)
+        rot:SetPoint("TOPLEFT", 16, y)
+        rot:SetScript("OnClick", function(self)
+            local want = self:GetChecked() and "1" or "0"
+            pcall(SetCVar, "rotateMinimap", want)
+            self:SetChecked(GetCVar("rotateMinimap") == "1")
+        end)
+        local rotHelp = UI.DimText(right, L.OPT_MINIMAP_ROTATE_TIP)
+        rotHelp:SetPoint("TOPLEFT", rot, "BOTTOMLEFT", 30, 0)
+        rotHelp:SetPoint("RIGHT", right, "RIGHT", -16, 0)
+        rotHelp:SetJustifyH("LEFT")
+        refreshers[#refreshers + 1] = function()
+            rot:SetChecked(GetCVar("rotateMinimap") == "1")
+        end
+    end
 
     -- (en bas de la colonne de gauche)
     local reset = UI.Button(left, L.OPT_RESET, 220, 24, "grey")

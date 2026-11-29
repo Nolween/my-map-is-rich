@@ -132,23 +132,37 @@ local function Middle(mapID, best)
     return u, v
 end
 
-local function DrawZones()
-    if zoneSet then Pins.Clear(zoneSet) end
+-- Les teintes, et les étiquettes des quêtes à prendre. Les marqueurs de quêtes
+-- pas encore prêts (Layers/QuestMarks.lua) ne sont pas pressés : les teintes
+-- seules, les étiquettes d'avant restent, et les comptes arrivent avec
+-- « QUEST_MARKS » (plus bas), demandés ici par tranches
+local function DrawZonesNow()
     A.ClearLevelTints()
     local levels = TintOn() and ns.Map.Data.Levels()
     if not levels then
-        if zoneSet then Pins.SetOn(zoneSet, false) end
+        if zoneSet then
+            Pins.Clear(zoneSet)
+            Pins.SetOn(zoneSet, false)
+        end
         return
     end
     local lo, hi = LS.Window()
     local QM = ns.Quests and ns.Quests.Marks
-    local counts = QM and QM.OffersByZone and QM.OffersByZone() or {}
+    local counts
+    if not (QM and QM.OffersByZone) then
+        counts = {}
+    elseif not QM.Ready or QM.Ready() then
+        counts = QM.OffersByZone()
+    elseif QM.EntriesSoon then
+        QM.EntriesSoon(ns.MapShown())
+    end
+    if zoneSet and counts then Pins.Clear(zoneSet) end
     for mapID, lv in pairs(levels) do
         local zlo, zhi = lv[1], lv[2]
         if zlo and zhi and zhi >= lo and zlo <= hi then
             local r, g, b = ns.ZoneInfo.LevelRGB(zlo, zhi)
             A.SetLevelTint(mapID, r, g, b, TINT_ALPHA)
-            local c = counts[mapID]
+            local c = counts and counts[mapID]
             local u, v
             if zoneSet and c and c.n > 0 then u, v = Middle(mapID, c.best) end
             local pin = u and Pins.Add(zoneSet, u, v, LOOK)
@@ -171,6 +185,8 @@ local function DrawZones()
     end
     if zoneSet then Pins.SetOn(zoneSet, true) end
 end
+
+local function DrawZones() return ns.Timed("LS.DrawZones", DrawZonesNow) end
 
 ---------------------------------------------------------------------------
 -- Les taches des monstres
@@ -335,7 +351,14 @@ ns.On("MAP_BUILT", function()
         end)
     end
     dirty = true
-    LS.Refresh()
+    -- (la carte fermée : les teintes posées dès maintenant, le cadre et le masque
+    -- de chaque zone se font là et pas à la première ouverture, qui n'aura qu'à
+    -- les recolorer ; les taches et les fondus à l'ouverture, LS.Refresh)
+    if ns.MapShown() then
+        LS.Refresh()
+    elseif not ns.Conflict() then
+        DrawZones()
+    end
 end)
 ns.On("MAP_SHOW", function() if dirty then LS.Refresh() end end)
 ns.On("MAP_REFRESH", LS.Refresh)

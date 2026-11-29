@@ -57,6 +57,8 @@ La pierre de foyer n'est plus dans les itinéraires depuis la 1.4.0.
 
 **Les longues marches** (plus de 900 yd à vol d'oiseau) passent d'abord par un graphe des passages entre tuiles de la grille (533 yd de côté) : il donne les tuiles par où aller, et le chemin exact se cherche dans ces tuiles et leurs voisines. Hors du jeu, sur des marches de 4 000 à 10 000 yd (Marche de l'Ouest → Baie-du-Butin, Hurlevent → Forgefer à pied, le Carrefour → les Pitons-du-Tonnerre), ce chemin est celui de toute la grille, à moins de 1 % près. Avant, une marche aussi longue dépassait la limite de la recherche et retombait sur une ligne droite. Une marche encore estimée, pendant le calcul, se dessine pâle, et le panneau de trajet dit « Calcul du chemin… ».
 
+**Dessus ou dessous** : là où deux surfaces s'empilent (une grotte sous la montagne, le dessous d'un pont), la grille sait laquelle recouvre l'autre. QuestieDB ne donne pas la hauteur des monstres ni des PNJ. Un itinéraire vers l'un d'eux (une quête, une étape du circuit du Guide, un PNJ cherché dans les lieux) **vise donc le dessous** : c'est juste dans 85 % des cas, d'après les vraies hauteurs (`tools/nav/check_depth.py`, ci-dessous). Un point cliqué sur la carte vise toujours la surface qu'on y voit. Dans les deux cas, le bouton à flèche du panneau de trajet, ou « Viser dessus » / « Viser dessous » dans la roue (View sur la carte), choisit l'autre. Sur la carte, la partie sous terre du tracé est en pointillés, et l'entrée de la grotte a son rond doré. Le panneau de trajet dit « Entrée de la grotte dans 120 yd » tant qu'elle n'est pas passée. On n'est arrivé sous terre qu'à l'intérieur (`IsIndoors`), ou l'entrée passée sur le tracé. À l'intérieur, une grotte ou un bâtiment, le trajet part de la surface recouverte. Une destination que la marche n'atteint pas (un plateau, le fond d'un trou) est dite en rouge, « Hors d'atteinte ». Le tracé s'y arrête au plus près.
+
 **Les camps de l'autre faction sont fermés** : ses capitales, ses villes et ses camps, ceux sans maître de vol compris (Bourg-Hurlant, Sabot-de-Sang, Brill, Comté-de-l'Or, Kharanos, Dolanaar…). Un pas dedans compte 1 000 fois, ses abords (30 yd) 20 fois, dans la grille comme dans l'estimation. Seul celui de ton départ ou de ta destination reste ouvert. S'il n'existe vraiment aucun autre chemin, le panneau de trajet le dit en rouge.
 
 La carte du jeu reste ouverte dessous, invisible : c'est elle que M, Échap et B ferment. La carte classique d'OpenMap (dessinée dans la fenêtre de carte du jeu) n'existe plus depuis la 0.5.0.
@@ -90,6 +92,8 @@ Pendant un itinéraire, en jeu (la carte plein écran le cache, la carte réduit
 
 **Les distances** (le panneau de trajet, le suivi, la liste des quêtes de la carte, les lieux) sont en yards, l'unité du jeu, ou en mètres et kilomètres depuis la 1.4.7 : réglage « Distances », onglet Réglages, rubrique Apparence.
 
+**La minimap qui tourne avec toi** (1.5.0) : la case « La minimap tourne avec toi », onglet Réglages, rubrique Apparence, pose le réglage du jeu (le CVar `rotateMinimap`, le même que SexyMap) ; ce n'est pas une sauvegarde de l'addon, « Réglages par défaut » n'y touche pas, et la case n'est pas là si le jeu n'a pas ce réglage. L'itinéraire et les quêtes dessinés sur la minimap tournent avec elle.
+
 ## Le suivi des quêtes
 
 Depuis la 1.2.0, à droite de l'écran, **le suivi des quêtes de My Map Is Rich** remplace celui du jeu :
@@ -108,7 +112,7 @@ Depuis la 1.5.0, un guide de montée de niveau, de 1 à 60, dans un module à pa
 
 Son panneau s'ouvre sur la carte (son bouton en haut à droite, la roue des actions à la manette, « Où aller » des lieux, `/mmir guide`), à côté du rail des calques ; il reste ouvert quand on lance un itinéraire, B ou sa croix le ferment ; LB / RB changent d'onglet. En jouant, carte fermée, le bouton du panneau de trajet (ou `/mmir guide`) l'ouvre **en fenêtre sur le côté de l'écran**, qui garde la place où on la glisse, passe sur la carte quand on l'ouvre et revient sur le côté ensuite (à la souris : la manette reste au jeu tant que la carte est fermée) :
 - **Que faire ?** : ta barre d'XP, ta difficulté et ton rythme, puis deux ou trois propositions : rester ici, changer de zone, un donjon de ton niveau. Chacune dit son temps (trajet compris), l'XP, les niveaux gagnés et pourquoi ; la meilleure est « Conseillée ». A (un clic) lance **son circuit**, Y (un clic droit) la montre ; LT / RT changent le rythme.
-- **Circuit** (`Circuit.lua`) : la proposition lancée, enchaînée dans l'ordre le plus court qui prend une quête avant ses objectifs et fait ses objectifs avant de la rendre (le plus proche d'abord, puis chaque étape essayée ailleurs tant que le circuit raccourcit) : prendre, tuer, ramasser, utiliser, explorer, rendre, l'entrée d'un donjon. L'itinéraire va à l'étape en cours ; le circuit passe à la suivante quand elle est faite (le journal du jeu relié à la base : `Log.Goals`). Il remplace la file du trajet et reprend après un `/reload` (`ns.char.guideCircuit`). A sur une étape y va, View passe celle en cours.
+- **Circuit** (`Circuit.lua`) : la proposition lancée, enchaînée dans l'ordre le plus court qui prend une quête avant ses objectifs et fait ses objectifs avant de la rendre (le plus proche d'abord, puis chaque étape essayée ailleurs tant que le circuit raccourcit) : prendre, tuer, ramasser, utiliser, explorer, rendre, l'entrée d'un donjon. L'itinéraire va à l'étape en cours ; le circuit passe à la suivante quand elle est faite (le journal du jeu relié à la base : `Log.Goals`). Il remplace la file du trajet et reprend après un `/reload` (`ns.char.guideCircuit`). Une étape réussie sonne et vibre, et l'itinéraire part tout seul vers la suivante ; sous l'étape en cours, où on en est (les quêtes à prendre ou à rendre, les objectifs avec le texte du jeu, « Gnoll tués : 4/10 »). A sur une étape y va, View passe celle en cours.
 - **À prendre** : les donneurs des quêtes que tu peux prendre, dans ta difficulté, du plus proche au plus loin.
 - **Ta route** : tes zones jusqu'au niveau 60, avec l'autre choix de chaque étape et les donjons de la route.
 
@@ -126,7 +130,7 @@ Son panneau s'ouvre sur la carte (son bouton en haut à droite, la roue des acti
 - `/mmir suivi` : le suivi des quêtes montré ou coupé (`suivi replacer` : remis en place ; `suivi replier`)
 - `/mmir tuto` : le tutoriel du premier lancement (la carte d'un seul tenant, la base des quêtes, les itinéraires, les premiers réglages, et les addons qui font la même chose, à désactiver d'un bouton), aussi par « Revoir le tutoriel » dans l'onglet Aide ; il répond même en veille
 - `/mmir lieux`, `/mmir file` (`file vider`), `/mmir panneau`, `/mmir news`, `/mmir minimap`, `/mmir on` / `off`, `/mmir reset`
-- Diagnostic : `/mmir sonde`, `/mmir sonde carte` (les coordonnées comparées à celles du dessin de la carte), `/mmir sonde terrain` (le terrain de la grille de marche là où tu es, et ce qu'un yard y coûte dans chaque style), `/mmir sonde quetes` (tes quêtes du journal dans la base des quêtes, et où tu es sur la carte), `/mmir test`, `/mmir focus`, `/mmir camera sonde`, `/mmir camera trace`
+- Diagnostic : `/mmir sonde`, `/mmir sonde carte` (les coordonnées comparées à celles du dessin de la carte), `/mmir sonde terrain` (le terrain de la grille de marche là où tu es, et ce qu'un yard y coûte dans chaque style), `/mmir sonde quetes` (tes quêtes du journal dans la base des quêtes, et où tu es sur la carte), `/mmir test`, `/mmir focus`, `/mmir camera sonde`, `/mmir camera trace`, `/mmir carte status` (où en est la vue de la carte, le temps de son dessin), `/mmir carte temps` (ce qui a pris du temps à la dernière ouverture de la carte et à la pire depuis la connexion : l'image la plus longue de sa première seconde, le temps de l'addon, ses étapes les plus longues)
 
 ## Avec OpenMap ou OpenMap On Gamepad
 
@@ -185,6 +189,14 @@ Depuis la 1.4.0, `build_nav.py` lit le **format 4** des cartes de marche de Shor
 - **intérieur de cité** : le même, dans une capitale de `Hazards.lua`.
 
 Ces seuils sont en tête du script, et `/mmir sonde terrain` dit en jeu le terrain de la case où tu es, pour les régler.
+
+Il marque aussi chaque surface **recouverte** : une autre surface de sa case est au moins 10 yd plus haut (`COVER_GAP`). Il garde **les chutes depuis le sol** (sauter d'un rebord, dans une fosse) avec leur coût dans le maillage de SPF (`drops`). Le bout d'un ascenseur est la surface à sa hauteur d'où la marche mène quelque part, pas sa cage.
+
+Le choix « dessous » des apparitions se mesure hors du jeu. `tools/nav/check_depth.py` compare la règle aux vraies hauteurs des apparitions (`Data/Heights.lua` de Shortest Path Forever, tirées de cMaNGOS classic-db), pour les cibles des quêtes. Ces hauteurs ne servent qu'à mesurer : elles ne sont pas livrées (classic-db est sous GPL v3 seule).
+
+```
+.venv\Scripts\python tools\nav\check_depth.py ["K:\World of Warcraft\_forever_\Interface\AddOns\ShortestPathForever"]
+```
 
 `Camps.lua` (les camps de chaque faction) est écrit par `tools/hazards/build_camps.py`, en Python : un camp est un groupe d'au moins 4 PNJ d'une seule faction distants de moins de 40 yd de proche en proche, dont au moins un PNJ de ville (aubergiste, marchand, maître de vol, garde…), d'après la base Forever de QuestieDB déjà copiée par `tools/quests` ; son terrain, les morceaux de 33 yd à moins de 35 yd d'un de ses PNJ.
 

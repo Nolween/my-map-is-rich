@@ -339,6 +339,8 @@ local function Resolve(e)
             end
         end
     end
+    -- (une apparition, sans hauteur : visée dessous si elle est sur une grotte, Travel/Nav.lua)
+    if best then best.spawn = true end
     return best
 end
 

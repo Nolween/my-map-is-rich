@@ -14,7 +14,10 @@
 --   en bas à gauche      Plume
 --   en haut à gauche     Réglages de la carte (l'onglet Carte de /mmir)
 --   (puis, s'il est là)  Le Guide (le module MyMapIsRich_Guide : Plus/Modules.lua) ;
---                        les actions se répartissent alors sur le cercle
+--   (puis, si le trajet  Viser dessus / Viser dessous : la destination est sur
+--    le permet)          une grotte (Travel/Guide.lua : T.FlipDepth) ;
+--                        les actions se répartissent alors sur le cercle,
+--                        replacées à chaque ouverture
 -- Au milieu, le nom de l'action choisie et ce qu'elle fait. Le point sous le
 -- curseur est retenu à l'ouverture de la roue. LB (lieux) et RB (me suivre)
 -- restent sur la carte.
@@ -37,6 +40,7 @@ local BADGE = 62             -- la pastille ronde d'une action
 local STICK_MIN = 0.5        -- l'inclinaison du stick qui choisit une action
 
 local frame, tiles = nil, {}
+local shown = 0              -- les cases montrées (les premières de tiles)
 local selected               -- la case choisie
 local point                  -- le point sous le curseur
 
@@ -63,6 +67,14 @@ local ACTIONS = {
     { "ACT_QUILL", "ACT_QUILL_TIP", "Interface\\Icons\\INV_Inscription_Tradeskill01", function() ns.Map.Sketch.Toggle(true) end },
     { "ACT_MENU", "ACT_MENU_TIP", "Interface\\Icons\\INV_Misc_Gear_01", function() F.ToggleMenu() end },
 }
+
+-- (dessus ou dessous, quand la destination du trajet est sur une grotte)
+local FLIP_OVER = { "ACT_AIM_OVER", "ACT_AIM_OVER_TIP", "Interface\\Icons\\Ability_Hunter_EagleEye", function()
+    if ns.Travel then ns.Travel.FlipDepth() end
+end }
+local FLIP_UNDER = { "ACT_AIM_UNDER", "ACT_AIM_UNDER_TIP", "Interface\\Icons\\Trade_Mining", function()
+    if ns.Travel then ns.Travel.FlipDepth() end
+end }
 
 local function ShowChoice(tile)
     if not frame then return end
@@ -92,10 +104,9 @@ local function Paint(b, on)
     end
 end
 
-local function Tile(i, a)
+local function Tile()
     local b = CreateFrame("Button", nil, frame)
     b:SetSize(TILE_W, TILE_H)
-    b.action = a
     b.noFocusFrame = true   -- (la pastille s'allume elle-même : pas de cadre carré)
     local badge = CreateFrame("Frame", nil, b)
     badge:SetSize(BADGE + 16, BADGE + 16)
@@ -106,8 +117,7 @@ local function Tile(i, a)
     local inner = UI.Disc(badge, BADGE - 4, "BORDER", 0)
     UI.Fill(inner, "well", 1)
     b.icon = UI.Disc(badge, BADGE - 10, "ARTWORK", 0)
-    b.icon:SetTexture(a[3])
-    b.text = UI.Text(b, "GameFontHighlightSmall", L[a[1]])
+    b.text = UI.Text(b, "GameFontHighlightSmall", "")
     b.text:SetPoint("TOP", badge, "BOTTOM", 0, 0)
     b.text:SetPoint("LEFT", 0, 0)
     b.text:SetPoint("RIGHT", 0, 0)
@@ -121,14 +131,43 @@ local function Tile(i, a)
         if not ok and geterrorhandler then geterrorhandler()(err) end
         P.Dirty()
     end)
-    -- (sa place sur le cercle : l'angle depuis le haut, dans le sens des
-    -- aiguilles d'une montre ; c'est le centre de la pastille qui y est)
-    local angle = math.rad((i - 1) * 360 / #ACTIONS)
+    return b
+end
+
+-- Une case : son action, et sa place sur le cercle (la i-ième de n : l'angle
+-- depuis le haut, dans le sens des aiguilles d'une montre ; c'est le centre
+-- de la pastille qui y est)
+local function Place(b, i, n, a)
+    b.action = a
+    b.icon:SetTexture(a[3])
+    b.text:SetText(L[a[1]])
+    local angle = math.rad((i - 1) * 360 / n)
     local dy = TILE_H / 2 - (BADGE + 16) / 2
     -- (sept actions et plus : un cercle un peu plus large, qu'elles ne se touchent pas)
-    local radius = #ACTIONS > 6 and RADIUS_WIDE or RADIUS
+    local radius = n > 6 and RADIUS_WIDE or RADIUS
+    b:ClearAllPoints()
     b:SetPoint("CENTER", frame, "CENTER", math.sin(angle) * radius, math.cos(angle) * radius - dy)
-    return b
+    Paint(b, false)
+    b:Show()
+end
+
+-- Les actions du moment : les six, celle du Guide s'il est là (en haut à
+-- gauche, après les réglages), puis dessus / dessous si le trajet le permet
+local function Layout()
+    local list = {}
+    for _, a in ipairs(ACTIONS) do list[#list + 1] = a end
+    local G = ns.Modules and ns.Modules.Get("guide")
+    if G and G.Wheel then list[#list + 1] = G.Wheel end
+    local T = ns.Travel
+    if T and T.CanFlip and T.CanFlip() then
+        list[#list + 1] = T.Depth() == "under" and FLIP_OVER or FLIP_UNDER
+    end
+    for i, a in ipairs(list) do
+        tiles[i] = tiles[i] or Tile()
+        Place(tiles[i], i, #list, a)
+    end
+    for i = #list + 1, #tiles do tiles[i]:Hide() end
+    shown = #list
 end
 
 local function Build()
@@ -159,10 +198,7 @@ local function Build()
     f.sub:SetPoint("TOP", hub, "CENTER", 0, -4)
     f.sub:SetWidth(HUB - 26)
     if f.sub.SetMaxLines then f.sub:SetMaxLines(2) end
-    -- (l'action d'un module, s'il est là : le Guide, en haut à gauche, après les réglages)
-    local G = ns.Modules and ns.Modules.Get("guide")
-    if G and G.Wheel then ACTIONS[#ACTIONS + 1] = G.Wheel end
-    for i, a in ipairs(ACTIONS) do tiles[i] = Tile(i, a) end
+    -- (les cases : posées à chaque ouverture, Layout)
     -- (les sticks reçus par la roue quand elle les garde : rien à en faire,
     -- ils ne vont simplement pas au jeu)
     pcall(f.SetScript, f, "OnGamePadStick", function() end)
@@ -181,7 +217,8 @@ local function Build()
         local x, y = stick()
         if not x or x * x + y * y < STICK_MIN * STICK_MIN then return end
         local deg = math.deg(math.atan2(x, y)) % 360
-        local step = 360 / #tiles
+        if shown == 0 then return end
+        local step = 360 / shown
         AB.Select(tiles[math.floor(((deg + step / 2) % 360) / step) + 1])
     end)
     f:Hide()
@@ -222,6 +259,7 @@ function AB.Show()
     Build()
     point = ns.TravelPlanner and ns.TravelPlanner.CursorPoint() or nil
     AB.Select(nil)
+    Layout()
     frame:ClearAllPoints()
     frame:SetPoint("CENTER")
     frame:Show()

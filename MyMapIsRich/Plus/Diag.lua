@@ -385,6 +385,8 @@ function Diag.ProbeTerrain()
     for _, s in ipairs(cell) do
         local what = s.kind == 2 and L.TRAVEL_GROUND_WATER or L[GROUND[s.class] or "TRAVEL_GROUND_NORMAL"]
         if s.road then what = L.PROBE_TERRAIN_ROAD:format(what) end
+        -- (une autre surface de la case au-dessus : une grotte, le dessous d'un pont)
+        if s.covered then what = L.PROBE_TERRAIN_COVERED:format(what) end
         -- (le prix d'un yard : la route compte hors de l'intérieur, l'eau à part)
         local prices = {}
         for i, name in ipairs(Nav.STYLE_ORDER) do

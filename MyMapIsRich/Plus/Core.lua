@@ -133,17 +133,107 @@ local function Took(name, ms, frames)
     ns.fireTimes[name] = t
 end
 
+---------------------------------------------------------------------------
+-- Qui prend combien (1.5.1) : chaque morceau de travail chronométré range sa
+-- durée ici (la dernière, la pire, combien de fois), et dans le relevé de
+-- l'ouverture de la carte en cours. /mmir carte temps montre la dernière
+-- ouverture et la pire depuis la connexion (Map/View.lua : V.Times).
+--   ns.Span(nom, ms[, top])  une durée ; top : pas à l'intérieur d'une autre
+--                            (elle compte dans le temps de l'addon)
+--   ns.Timed(nom, fn, ...)   appelle fn et range sa durée ; rien de mesuré
+--                            dans un long travail (ns.Job), qui s'arrête en route
+--   ns.OpenBegin() / ns.OpenFrame(ms) / ns.OpenEnd()   le relevé d'une
+--                            ouverture : son image la plus longue, le temps
+--                            de l'addon, ses durées
+---------------------------------------------------------------------------
+ns.spans = {}
+ns.openTimes = { n = 0 }        -- last, worst : les relevés gardés
+local opening                   -- le relevé en cours
+local depth = 0                 -- les durées en cours, l'une dans l'autre
+
+function ns.Span(name, ms, top)
+    local s = ns.spans[name]
+    if not s then
+        s = { worst = 0, n = 0 }
+        ns.spans[name] = s
+    end
+    s.last, s.n = ms, s.n + 1
+    if ms > s.worst then s.worst = ms end
+    if opening then
+        opening.spans[name] = (opening.spans[name] or 0) + ms
+        if top then opening.ours = opening.ours + ms end
+    end
+end
+
+local function TimedDone(name, t0, ok, ...)
+    depth = math.max(0, depth - 1)
+    ns.Span(name, Clock() - t0, depth == 0)
+    if not ok then error((...), 0) end
+    return ...
+end
+
+function ns.Timed(name, fn, ...)
+    if not Clock or coroutine.running() then return fn(...) end
+    depth = depth + 1
+    return TimedDone(name, Clock(), pcall(fn, ...))
+end
+
+function ns.OpenEnd()
+    local o = opening
+    if not o then return end
+    opening = nil
+    local kept = ns.openTimes
+    kept.last = o
+    if not kept.worst or o.frame > kept.worst.frame then kept.worst = o end
+end
+
+function ns.OpenBegin()
+    ns.OpenEnd()
+    depth = 0
+    ns.openTimes.n = ns.openTimes.n + 1
+    opening = { n = ns.openTimes.n, frame = 0, ours = 0, spans = {} }
+end
+
+function ns.OpenFrame(ms)
+    if opening and ms > opening.frame then opening.frame = ms end
+end
+
+-- (d'où vient un écouteur, pour nommer sa durée : « UI/MapChrome.lua:729 »)
+local labels = {}               -- nom de l'avis -> { le nom de la durée de chaque écouteur }
+-- (le premier fichier de la pile qui n'est pas celui-ci : qui a appelé ns.On)
+local function Source()
+    if not debugstack then return "?" end
+    local stack = debugstack(2, 4, 0)
+    if type(stack) ~= "string" then return "?" end
+    local own
+    for file, line in stack:gmatch("([%w_%-]+[/\\][%w_%-]+%.lua)[\"%]]*:(%d+)") do
+        file = file:gsub("\\", "/")
+        if file ~= "Plus/Core.lua" then return file .. ":" .. line end
+        own = own or (file .. ":" .. line)
+    end
+    return own or "?"
+end
+
 function ns.On(name, fn)
     listeners[name] = listeners[name] or {}
+    labels[name] = labels[name] or {}
     table.insert(listeners[name], fn)
+    table.insert(labels[name], name .. " " .. Source())
+end
+
+-- (un écouteur appelé, sa durée rangée)
+local function Call(name, at, fn, ...)
+    local t0 = Clock and Clock()
+    depth = depth + 1
+    local ok, err = pcall(fn, ...)
+    depth = math.max(0, depth - 1)
+    if t0 then ns.Span(labels[name][at] or name, Clock() - t0, depth == 0) end
+    if not ok and geterrorhandler then geterrorhandler()(err) end
 end
 
 function ns.Fire(name, ...)
     local t0 = Clock and Clock()
-    for _, fn in ipairs(listeners[name] or {}) do
-        local ok, err = pcall(fn, ...)
-        if not ok and geterrorhandler then geterrorhandler()(err) end
-    end
+    for at, fn in ipairs(listeners[name] or {}) do Call(name, at, fn, ...) end
     if t0 then Took(name, Clock() - t0) end
 end
 
@@ -159,8 +249,7 @@ function ns.FireSpread(name, done)
         local fn = list[at]
         if not fn then return end
         local t0 = Clock and Clock()
-        local ok, err = pcall(fn)
-        if not ok and geterrorhandler then geterrorhandler()(err) end
+        Call(name, at, fn)
         if t0 then ms = ms + Clock() - t0 end
     end
     local function Finish()
@@ -199,6 +288,8 @@ end
 -- travers). job.Rush() finit tout maintenant (quelqu'un attend la réponse),
 -- job.Cancel() l'abandonne (ce qu'il calculait a changé). Un à la fois, dans
 -- l'ordre où ils sont lancés ; ns.Slice() hors d'un travail ne fait rien.
+-- ns.Job(fn, done, true) : devant les autres (la carte ouverte attend ses
+-- marqueurs : pas derrière les taches des monstres ni le Guide).
 ---------------------------------------------------------------------------
 local JOB_MS = 3
 local jobs, jobOf = {}, {}      -- les travaux en attente ; coroutine -> travail
@@ -236,20 +327,33 @@ function ns.Slice()
     if job and not job.rush and Clock and Clock() - job.t0 > JOB_MS then coroutine.yield() end
 end
 
-function ns.Job(fn, done)
+function ns.Job(fn, done, first)
     local job = { co = coroutine.create(fn), done = done }
     jobOf[job.co] = job
-    jobs[#jobs + 1] = job
+    if first then table.insert(jobs, 1, job) else jobs[#jobs + 1] = job end
     runner:Show()
     function job.Rush()
         -- (pas depuis lui-même, ni depuis ce qu'il a lancé : il attend déjà)
         if job.dead or coroutine.status(job.co) ~= "suspended" then return end
         job.rush = true
+        local t0 = Clock and Clock()
         while not job.dead do Resume(job) end
+        -- (tout fini d'un coup : c'est une image longue, /mmir carte temps la montre)
+        if t0 and not coroutine.running() then ns.Span("Job.Rush", Clock() - t0, depth == 0) end
     end
     function job.Cancel()
         job.cancelled, job.dead = true, true
         jobOf[job.co] = nil
+    end
+    -- (devant les autres, après coup : quelqu'un l'attend maintenant)
+    function job.First()
+        for i, other in ipairs(jobs) do
+            if other == job then
+                table.remove(jobs, i)
+                table.insert(jobs, 1, job)
+                return
+            end
+        end
     end
     return job
 end
@@ -480,6 +584,9 @@ end
 local MAP_COMMANDS = {
     status = function() ns.Map.View.Diag() end,
     padview = function() ns.Map.View.Diag() end,
+    -- (qui prend combien à l'ouverture de la carte : la dernière et la pire)
+    temps = function() ns.Map.View.Times() end,
+    times = function() ns.Map.View.Times() end,
     pins = function() ns.Map.MyPins.Toggle() end,
     draw = function() ns.Map.Sketch.Toggle() end,
     replacer = PlaceAgain,

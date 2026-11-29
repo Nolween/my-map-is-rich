@@ -23,6 +23,10 @@
 --   C.Active()     le circuit en cours, ou nil ; c.at : l'étape en cours
 --   C.Skip(), C.Jump(i), C.Stop()
 --   C.Remaining()  le temps qu'il reste (s), depuis l'étape en cours
+--   C.Progress(s)  où on en est dans une étape (le texte des objectifs du jeu)
+-- Tout s'enchaîne : une étape réussie sonne et vibre (le signal d'une étape du
+-- trajet), et le trajet part vers la suivante ; après un /reload, le circuit
+-- repart vers l'étape en cours si le trajet ne l'a pas gardé.
 local _, mod = ...
 local ns = MyMapIsRich and MyMapIsRich.Plus
 if not ns then return end
@@ -156,17 +160,52 @@ local function Overlap(a, b)
     return false
 end
 
+-- L'objectif du journal qu'une étape vise (le texte du jeu, « Gnoll tués : 4/10 »,
+-- et s'il est rempli), ou nil
+local function Objective(chk)
+    for _, o in ipairs(Log.Goals(chk.quest)) do
+        if (chk.item and o.item == chk.item) or (chk.explore and o.explore)
+            or (chk.refs and o.refs and Overlap(o.refs, chk.refs)) then
+            return o
+        end
+    end
+end
+
 local function GoalDone(chk)
     local inLog = Log.Quests()[chk.quest]
     -- (plus dans le journal : rendue, abandonnée, ou jamais prise ; l'objectif ne sert plus)
     if not inLog or inLog.complete then return true end
-    for _, o in ipairs(Log.Goals(chk.quest)) do
-        if (chk.item and o.item == chk.item) or (chk.explore and o.explore)
-            or (chk.refs and o.refs and Overlap(o.refs, chk.refs)) then
-            return o.finished and true or false
+    local o = Objective(chk)
+    return o and o.finished and true or false
+end
+
+-- Où on en est dans une étape, ligne par ligne : { { text, done } } ; Prendre et
+-- Rendre : chaque quête ; un objectif : le texte du jeu (« Gnoll tués : 4/10 »)
+function C.Progress(s)
+    local out = {}
+    if not s then return out end
+    local inLog = Log.Quests()
+    if s.kind == "take" then
+        for _, id in ipairs(s.quests) do
+            out[#out + 1] = { text = L.GUIDE_PROGRESS_TAKE:format(Db.Title(id)), done = (inLog[id] or Log.Done(id)) and true or false }
+        end
+    elseif s.kind == "turnin" then
+        for _, id in ipairs(s.quests) do
+            local q = inLog[id]
+            out[#out + 1] = { text = L.GUIDE_PROGRESS_TURNIN:format(Db.Title(id)), done = not q, ready = q and q.complete }
+        end
+    elseif s.kind ~= "go" then
+        for _, chk in ipairs(s.checks) do
+            local q = inLog[chk.quest]
+            local o = q and not q.complete and Objective(chk)
+            if o then
+                out[#out + 1] = { text = o.text, done = o.finished and true or false }
+            elseif q and q.complete then
+                out[#out + 1] = { text = Db.Title(chk.quest), done = true }
+            end
         end
     end
-    return false
+    return out
 end
 
 local function StopDone(s)
@@ -192,6 +231,31 @@ local function StopDone(s)
     return true
 end
 C.StopDone = StopDone
+
+-- Une étape vraiment faite (sa coche dans la liste) : StopDone dit aussi
+-- « plus rien à faire ici » pour une quête pas encore prise ; pas celle-ci
+function C.StopFinished(s)
+    local inLog = Log.Quests()
+    if s.kind == "go" then return s.arrived or false end
+    if s.kind == "take" then
+        for _, id in ipairs(s.quests) do
+            if not (inLog[id] or Log.Done(id)) then return false end
+        end
+        return true
+    end
+    if s.kind == "turnin" then
+        for _, id in ipairs(s.quests) do
+            if not Log.Done(id) then return false end
+        end
+        return true
+    end
+    for _, chk in ipairs(s.checks) do
+        local q = inLog[chk.quest]
+        local o = q and not q.complete and Objective(chk)
+        if not (Log.Done(chk.quest) or (q and (q.complete or (o and o.finished)))) then return false end
+    end
+    return true
+end
 
 ---------------------------------------------------------------------------
 -- L'ordre
@@ -379,6 +443,8 @@ function C.Build(card)
         s.point = Pl() and Pl().PointAtUV(s.u, s.v)
         s.label = Label(s)
         if s.point then s.point.name = s.label end
+        -- (l'apparition d'un PNJ, d'un monstre, d'un objet, sans hauteur : visée dessous si elle est sur une grotte)
+        if s.point and s.ref then s.point.spawn = true end
     end
     local c = { title = card.title, kind = card.kind, zone = card.zone, stops = order, at = 1 }
     C.Times(c, here)
@@ -450,6 +516,7 @@ local function Advance(go)
     local point = s.point or (Pl() and Pl().PointAtUV(s.u, s.v))
     if point then
         point.name = s.label
+        if s.ref then point.spawn = true end
         T().Go(T().Copy(point), true)
     end
 end
@@ -506,7 +573,24 @@ ns.On("QUESTS_CHANGED", function()
         pending = false
         if not active then return end
         local s = active.stops[active.at]
-        if s and StopDone(s) then Advance(true) else ns.Fire("GUIDE_CIRCUIT") end
+        if s and StopDone(s) then
+            -- (l'étape réussie : le signal du trajet, son et vibration ; la suivante part toute seule)
+            if T() and T().Feedback then T().Feedback("step") end
+            Advance(true)
+            local nxt = active and active.stops[active.at]
+            if nxt and T() and T().Say then T().Say(L.GUIDE_CIRCUIT_STEP_DONE, nxt.label or "") end
+        else
+            ns.Fire("GUIDE_CIRCUIT")
+        end
+    end)
+end)
+-- (après un /reload ou une connexion : le circuit repris ; si le trajet ne l'a
+-- pas gardé, il repart vers l'étape en cours, une fois le trajet lui-même repris)
+local RESUME = 5             -- s après que la carte est prête (le trajet reprend à 3 s : Travel/Guide.lua)
+ns.On("READY", function()
+    C_Timer.After(RESUME, function()
+        if not C.Active() then return end
+        if T() and not T().Active() then Advance(true) else ns.Fire("GUIDE_CIRCUIT") end
     end)
 end)
 -- (l'entrée d'un donjon atteinte)

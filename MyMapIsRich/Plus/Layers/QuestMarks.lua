@@ -388,6 +388,7 @@ end
 -- rejoignent ; un camp est posé à leur milieu, avec leur nombre (camp). Les
 -- entrées de donjon restent seules. Une grille de cases d'un camp de large :
 -- un point ne regarde que les camps des cases voisines.
+local NONE = {}                 -- (une case de la grille sans camp : rien à parcourir, rien à jeter)
 local function Camps(spots)
     local du, dv = Yard()
     if not du or #spots < 2 then return spots end
@@ -401,7 +402,7 @@ local function Camps(spots)
             local into
             for di = -1, 1 do
                 for dj = -1, 1 do
-                    for _, c in ipairs(grid[(i + di) * 65536 + (j + dj)] or {}) do
+                    for _, c in ipairs(grid[(i + di) * 65536 + (j + dj)] or NONE) do
                         local x, y = (p[1] - c.u) / du, (p[2] - c.v) / dv
                         if not into and x * x + y * y <= CAMP * CAMP then into = c end
                     end
@@ -423,6 +424,17 @@ local function Camps(spots)
         out[#out + 1] = { c.su / c.n, c.sv / c.n, camp = c.n > 1 and c.n or nil, pts = c.pts }
     end
     return out
+end
+
+-- Les camps d'une icône, gardés avec elle : ses icônes, les comptes par zone
+-- et les zones de chasse les demandent tour à tour (une icône est refaite
+-- quand le journal ou un réglage change : QM.Entries)
+local function CampsOf(e)
+    if e.camps then return e.camps end
+    local spots = e.spots or Db.Places(e.ref)
+    local camps = Camps(spots)
+    if camps ~= spots then e.camps = camps end   -- (pas de camps faits : les mètres du jeu pas encore connus)
+    return camps
 end
 
 -- L'enveloppe convexe de points du monde (la chaîne monotone d'Andrew) : ses
@@ -454,8 +466,8 @@ end
 -- donjon d'un donneur que ton niveau n'atteint pas encore ; et son allure
 -- (plus petite quand elle a beaucoup de points)
 function QM.Spots(e)
-    local spots = e.spots or Db.Places(e.ref)
-    if Settings.Get("questCamps") ~= false then spots = Camps(spots) end
+    local spots
+    if Settings.Get("questCamps") ~= false then spots = CampsOf(e) else spots = e.spots or Db.Places(e.ref) end
     local look = LOOKS[e.kind] or LOOKS.kill
     if #spots > MANY then
         look = { texture = look.texture, atlas = look.atlas, fallback = look.fallback, size = look.size * SMALL, color = look.color }
@@ -498,9 +510,13 @@ local function Fade(pin) pin.Icon:SetAlpha(QM.Alpha(pin.data)) end
 -- maintenant (la carte ouverte, un PNJ qui parle), QM.EntriesSoon() quelques ms
 -- par image (la minimap, les barres de nom, les info-bulles : rien jusque-là,
 -- puis « QUEST_MARKS »). Celui-ci en cours, QM.Entries() le finit d'un coup
+-- Depuis la 1.5.1, la carte qui s'ouvre ne les presse plus : ses icônes
+-- attendent le travail par tranches (celles d'avant restent d'ici là), et
+-- carte fermée ils sont refaits en arrière-plan peu après un changement
 local entries
 local entriesJob, entriesGen = nil, 0
-local waitEntries = false       -- (la carte fermée, ses icônes attendent les marqueurs : QM.Refresh)
+local waitEntries = false       -- (les icônes de la carte attendent les marqueurs : QM.Refresh)
+local ZonesOf
 
 local function BuildEntries()
     local out = { goal = {}, ["end"] = {}, offer = {} }
@@ -511,40 +527,54 @@ local function BuildEntries()
         out[what] = into.list
         ns.Slice()
     end
+    -- (les quêtes à prendre par zone, faites une fois avec eux : QM.OffersByZone)
+    out.zones, out.order = ZonesOf(out)
     return out
 end
 
-function QM.Entries()
-    if entries then return entries end
+local function EntriesNow()
     if entriesJob then entriesJob.Rush() end
     if not entries then entries = BuildEntries() end
     return entries
 end
 
-function QM.EntriesSoon()
+function QM.Entries()
     if entries then return entries end
-    if not entriesJob then
-        local mine = entriesGen
-        entriesJob = ns.Job(BuildEntries, function(result)
-            entriesJob = nil
-            if mine ~= entriesGen or entries then return end
-            entries = result
-            ns.Fire("QUEST_MARKS")
-            if waitEntries then
-                waitEntries = false
-                if ns.Map.IsBuilt() then QM.Refresh() end
-            end
-        end)
+    return ns.Timed("QM.Entries", EntriesNow)
+end
+
+-- (prêts : rien à calculer pour les lire)
+function QM.Ready() return entries ~= nil end
+
+-- first : devant les autres longs travaux (la carte ouverte les attend)
+function QM.EntriesSoon(first)
+    if entries then return entries end
+    if entriesJob then
+        if first then entriesJob.First() end
+        return
     end
+    local mine = entriesGen
+    entriesJob = ns.Job(BuildEntries, function(result)
+        entriesJob = nil
+        if mine ~= entriesGen or entries then return end
+        entries = result
+        ns.Fire("QUEST_MARKS")
+        if waitEntries then
+            waitEntries = false
+            if ns.Map.IsBuilt() then QM.Refresh() end
+        end
+    end, first)
 end
 
 -- Les quêtes à prendre par zone (sans les grises ni celles bientôt prêtes) :
 -- { [mapID] = { mapID, n, best, ref } } et ces zones en liste ; best : le
 -- point où un donneur en a le plus, ref : ce donneur. Pour « Où aller »
--- (UI/Places.lua) et les zones à ton niveau (Layers/LevelSpots.lua)
-function QM.OffersByZone(list)
+-- (UI/Places.lua) et les zones à ton niveau (Layers/LevelSpots.lua). Chaque
+-- point demande sa zone au jeu : fait une fois par jeu de marqueurs, par tranches
+function ZonesOf(list)
     local zones, order = {}, {}
-    for _, e in ipairs((list or QM.Entries()).offer or {}) do
+    for _, e in ipairs(list.offer or {}) do
+        ns.Slice()
         if not (e.trivial or e.soon) then
             for _, p in ipairs((QM.Spots(e))) do
                 local mapID = not p.inside and K.ZoneAt(p[1], p[2])
@@ -569,6 +599,13 @@ function QM.OffersByZone(list)
     return zones, order
 end
 
+function QM.OffersByZone(list)
+    if list then return ZonesOf(list) end
+    local all = QM.Entries()
+    if not all.zones then all.zones, all.order = ZonesOf(all) end
+    return all.zones, all.order
+end
+
 -- (ce qu'il faut marquer a changé : à refaire, le travail en cours abandonné)
 local function Forget()
     entries, entriesGen = nil, entriesGen + 1
@@ -576,6 +613,26 @@ local function Forget()
         entriesJob.Cancel()
         entriesJob = nil
     end
+end
+
+-- La carte fermée, les marqueurs oubliés : refaits en arrière-plan, par
+-- tranches, un instant après le dernier changement (un monstre tué en change
+-- beaucoup à la suite), pour que la carte les trouve prêts en s'ouvrant. Pas
+-- lancés pendant un combat : une image y vaut plus
+local WARM_AFTER = 2            -- secondes
+local warmToken = 0
+local function Warm(token)
+    if token ~= warmToken or entries or not Db.Has() then return end
+    if InCombatLockdown() then
+        C_Timer.After(WARM_AFTER, function() Warm(token) end)
+        return
+    end
+    QM.EntriesSoon()
+end
+local function WarmSoon()
+    warmToken = warmToken + 1
+    local token = warmToken
+    C_Timer.After(WARM_AFTER, function() Warm(token) end)
 end
 
 -- Un jeu montré : le calque Quêtes allumé, et le détail de ce jeu
@@ -589,6 +646,7 @@ end
 local function Build(token, todo, at)
     if token ~= building then return end
     local stop = math.min(at + PER_FRAME - 1, #todo)
+    local t0 = debugprofilestop and at > 1 and debugprofilestop()   -- (les images d'après : la première est dans QM.Refresh ; /mmir carte temps)
     for i = at, stop do
         local t = todo[i]
         local pin = Pins.Add(t[1], t[2][1], t[2][2], t[3], t[4])
@@ -603,6 +661,7 @@ local function Build(token, todo, at)
             pin.OnClick = Click
         end
     end
+    if t0 then ns.Span("QM.Pins", debugprofilestop() - t0, true) end
     if stop < #todo then C_Timer.After(0, function() Build(token, todo, stop + 1) end) end
 end
 
@@ -619,14 +678,16 @@ local function DrawAreas()
         areaSet = Pins.Set("qm_area", 3, 2)
         if not areaSet then return end
     end
-    Pins.Clear(areaSet)
     local on = On() and QM.Want("goal") and Settings.Get("questAreas") ~= false
+    -- (les marqueurs pas encore prêts : les zones d'avant restent, QM.Refresh les refait avec eux)
+    if on and not entries then return end
+    Pins.Clear(areaSet)
     Pins.SetOn(areaSet, on)
     if not on then return end
-    for _, e in ipairs(QM.Entries().goal or {}) do
+    for _, e in ipairs(entries.goal or {}) do
         local color = AREA_COLORS[e.kind]
         if color and (not spot or About(e, spot)) then
-            for _, c in ipairs(Camps(e.spots or Db.Places(e.ref))) do
+            for _, c in ipairs(CampsOf(e)) do
                 if c.pts and #c.pts >= AREA_MIN then
                     local h = Hull(c.pts)
                     if #h >= 3 then
@@ -652,13 +713,14 @@ local function Sets()
     return sets.goal ~= nil
 end
 
-function QM.Refresh()
+local function Refresh()
     if not Sets() then return end
-    -- (la carte fermée, la carte dessinée en arrière-plan : ses icônes attendent les
-    -- marqueurs faits par tranches, sans les presser ; ouverte d'ici là, MAP_SHOW)
-    if On() and not entries and not ns.MapShown() then
+    -- (les marqueurs pas prêts : les icônes les attendent, faits par tranches, sans
+    -- les presser, la carte ouverte aussi (devant les autres longs travaux) ; les
+    -- icônes d'avant restent d'ici là, puis sont refaites, QM.EntriesSoon)
+    if On() and not entries then
         waitEntries, dirty = true, true
-        QM.EntriesSoon()
+        QM.EntriesSoon(ns.MapShown())
         return
     end
     waitEntries = false
@@ -681,11 +743,19 @@ function QM.Refresh()
     DrawAreas()
 end
 
--- Ce qu'il faut marquer a changé : à refaire, la carte (ouverte) aussi
+function QM.Refresh() return ns.Timed("QM.Refresh", Refresh) end
+
+-- Ce qu'il faut marquer a changé : à refaire, la carte (ouverte) aussi ;
+-- fermée, en arrière-plan un instant après (WarmSoon)
 local function Changed()
     Forget()
-    if ns.Map.IsBuilt() and ns.MapShown() then QM.Refresh() else dirty = true end
-    if waitEntries then QM.EntriesSoon() end   -- (les icônes de la carte attendent toujours : refaits)
+    if ns.Map.IsBuilt() and ns.MapShown() then
+        QM.Refresh()
+    else
+        dirty = true
+        WarmSoon()
+    end
+    if waitEntries then QM.EntriesSoon(ns.MapShown()) end   -- (les icônes de la carte attendent toujours : refaits)
     ns.Fire("QUEST_MARKS")
 end
 

@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 1.5.1
+
+**La carte n'attend plus les quêtes pour s'ouvrir.** Un `/reload` suffit.
+
+- **Les marqueurs de quêtes** (les « ! », les objectifs, les zones de chasse) ne se calculent plus dans l'image où la carte s'ouvre. Après un monstre tué, un objet ramassé, une quête prise ou rendue, ils se préparent pendant que tu joues, quelques millisecondes par image (jamais lancés pendant un combat). Si tu ouvres la carte juste après, elle montre les marqueurs d'avant et les met à jour un instant plus tard.
+- **Le calque « À ton niveau »** fait de même : ses teintes sont prêtes avant la première ouverture, et le nombre de quêtes à prendre par zone arrive avec les marqueurs, sans arrêter la carte.
+- **À chaque ouverture**, les touches qui ferment la carte ne sont plus cherchées deux fois de suite.
+- **`/mmir carte temps`** dit ce qui a pris du temps à la dernière ouverture de la carte, et à la pire depuis ta connexion : l'image la plus longue de sa première seconde, le temps passé par l'addon, puis ses étapes les plus longues. Si la carte rame encore, joins ces deux lignes à ton message : elles disent où chercher.
+
 ## 1.5.0
 
 **Le Guide : de 1 à 60, quoi faire maintenant, où aller et pourquoi.** C'est un module à part, « My Map Is Rich - Guide », rangé sous My Map Is Rich dans la liste des AddOns : décoche-le si tu n'en veux pas.
@@ -7,10 +16,12 @@
 Après la mise à jour, **relance le jeu** : un module et un fichier sont ajoutés, un `/reload` ne les charge pas.
 
 - **Le panneau du Guide**, sur la carte, à côté du rail des calques. Il s'ouvre par son bouton en haut à droite de la carte (à gauche des autres), par la roue des actions (View à la manette, puis « Le Guide »), par « Où aller » des lieux (la première ligne), ou par `/mmir guide`. Il reste ouvert quand tu lances un itinéraire ou montres un lieu : B ou sa croix le ferment.
-- **En jouant**, sans ouvrir la carte : le petit bouton du panneau de trajet (ou `/mmir guide`, carte fermée) ouvre le Guide **en fenêtre sur le côté de l'écran**. Glisse-la par sa barre de titre : elle garde sa place. Tu ouvres la carte, elle passe dessus ; tu la refermes, elle revient sur le côté. « Voir sur la carte » (clic droit) ouvre alors la carte. Cette fenêtre se joue à la souris : tant que la carte est fermée, la manette reste au jeu.
+- **En jouant**, sans ouvrir la carte : le petit bouton du panneau de trajet (ou `/mmir guide`, carte fermée) ouvre le Guide **en fenêtre sur le côté de l'écran**. Glisse-la par sa barre de titre : elle garde sa place. Tu ouvres la carte, elle passe dessus ; tu la refermes, elle revient sur le côté. « Voir sur la carte » (clic droit) retient l'endroit : la carte le montre quand tu l'ouvres. Cette fenêtre se joue à la souris : tant que la carte est fermée, la manette reste au jeu.
 - **Que faire ?** : ta barre d'XP, ta difficulté, ton rythme, puis deux ou trois propositions. **Rester ici** (les quêtes à prendre dans ta zone et celles de ton journal à y finir ou à rendre), **changer de zone** (celle qui rapporte le plus pour le temps, trajet compris), **un donjon** de ton niveau avec ses quêtes. Chacune dit son temps, l'XP, les niveaux gagnés et une raison ; la meilleure est marquée « Conseillé ». Son info-bulle donne tout le « Pourquoi » : ce qui joue pour (le trajet, les quêtes, les chaînes commencées, l'XP par heure) et contre (les quêtes laissées parce que trop dures ou trop faciles, les élites).
   - Un clic (A à la manette) lance **son circuit** : tout ce qu'il y a à faire, enchaîné dans l'ordre le plus court. Prendre chez chaque donneur, tuer, ramasser, utiliser ou explorer chaque objectif (deux quêtes qui demandent le même monstre n'en font qu'une étape), rendre chez chaque preneur. Une quête est toujours prise avant ses objectifs, et ses objectifs faits avant de la rendre. Les quêtes de ton journal y sont aussi, là où il reste à faire. Un clic droit (Y) montre la proposition sur la carte.
 - **L'onglet Circuit** : les étapes dans l'ordre, la faite cochée, celle en cours en or, le temps qu'il reste. L'itinéraire va à l'étape en cours, et le circuit passe à la suivante **quand elle est faite** (la quête prise, l'objectif rempli, la quête rendue), pas quand tu arrives. Une étape déjà faite, ou devenue inutile, est passée. Un clic sur une étape y va, « Passer l'étape » (View à la manette) saute celle en cours, « Arrêter le circuit » l'arrête. Le circuit remplace la file du trajet, et il reprend après un `/reload`.
+  - **Tout s'enchaîne** : une étape réussie sonne et vibre, comme une étape du trajet, et l'itinéraire part tout seul vers la suivante. Après un `/reload` ou une connexion, il repart vers l'étape en cours.
+  - **Sous l'étape en cours, où tu en es** : chaque quête à prendre (cochée une fois prise) ou à rendre (en vert quand elle est prête), chaque objectif avec le texte du jeu (« Gnoll tués : 4/10 »), mis à jour à chaque monstre tué.
 - **À prendre** : les donneurs des quêtes que tu peux prendre et que tu n'as pas encore, dans ta difficulté, du plus proche au plus loin, avec leur zone et la distance. Leur info-bulle dit leurs quêtes et l'XP de chacune. Un clic y va, un clic droit les montre.
 - **Ta route** : tes zones jusqu'au niveau 60, calculées d'après ta zone, ton niveau et les quêtes qui te restent (pas une liste écrite d'avance : elle se refait quand tu fais une quête ailleurs). Chaque étape a son autre choix (« ou les Paluns ») ; dessous, les donjons de la route.
 - **La difficulté** : le niveau des monstres que tu veux combattre, de 6 niveaux sous le tien à 3 au-dessus au départ. Le guide ne propose que les quêtes dont les monstres sont dans cette fourchette. C'est la même que celle du calque « À ton niveau » : elle passe de l'onglet Réglages au nouvel onglet **Guide** de `/mmir`.
@@ -19,6 +30,19 @@ Après la mise à jour, **relance le jeu** : un module et un fichier sont ajout�
 - **L'XP de chaque quête** (celle de Forever, mesurée en jeu par la communauté de Questie) s'affiche à ton niveau dans les info-bulles des marqueurs de quêtes et sur la fiche d'un « ! ». Elle baisse comme dans le jeu quand la quête est sous ton niveau.
 - Le guide montre et emmène : il ne prend ni ne rend jamais une quête à ta place.
 - `/mmir guide pourquoi` écrit les propositions et leurs raisons dans la discussion ; `/mmir guide sonde`, la route.
+
+**Et aussi : les itinéraires descendent dans les grottes.** Un monstre ou un PNJ qui vit sous la montagne (les incendosaures du Puits des scories, les mineurs d'une mine) n'est plus visé sur la montagne au-dessus de lui.
+- Une quête, une étape du circuit ou un PNJ cherché dans les lieux sont **visés dessous** quand il y a une grotte sous leur point. Le chemin passe alors par l'entrée de la grotte.
+- **Sur la carte**, la partie sous terre du tracé est en pointillés, et l'entrée de la grotte a un rond doré. Le panneau de trajet dit « Entrée de la grotte dans 120 yd ».
+- **Si c'était le dessus**, le bouton à flèche du panneau de trajet, ou « Viser dessus » dans la roue des actions (View sur la carte), refait le chemin vers la surface. « Viser dessous » fait l'inverse, même pour un point cliqué sur la carte.
+- Dans une grotte ou une maison, le trajet part de l'intérieur, et l'arrivée sous terre ne se dit qu'une fois dedans, plus en passant au-dessus.
+- **Plus d'équerre quand tu coupes tout droit** : le tracé (carte et minimap) te rejoint en biais, un peu plus loin devant toi, au lieu de partir à angle droit vers le point le plus proche. Si tu restes à plus de 40 yd du chemin pendant 3 secondes, la marche est refaite depuis là où tu es, sans bruit (avant, il fallait t'en écarter de 150 yd).
+- Parti d'une pente, le chemin ne la quitte plus à angle droit avant de tourner : près du départ et de l'arrivée, une pente compte comme le sol, et le premier bout du tracé va en ligne droite s'il ne coûte qu'un peu plus.
+- Le chemin saute les petits rebords au lieu d'en faire le tour, et une destination qu'il n'atteint pas (un plateau, le fond d'un trou) est dite en rouge dans le panneau de trajet, « Hors d'atteinte ».
+- La liste des quêtes de la carte lance l'itinéraire vers l'apparition la plus proche, celle dont elle affiche la distance.
+- La grille de marche suit la dernière version de Shortest Path Forever ; les ascenseurs des Pitons-du-Tonnerre y restent reliés.
+
+**Et aussi : la minimap peut tourner avec toi.** Dans `/mmir`, onglet Réglages, rubrique Apparence, coche « La minimap tourne avec toi » : ce qui est devant toi reste en haut. C'est le réglage du jeu lui-même (celui que pose SexyMap), et l'itinéraire et les quêtes de la minimap tournent avec elle.
 
 ## 1.4.9
 

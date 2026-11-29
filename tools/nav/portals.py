@@ -3,7 +3,7 @@ Travel/Nav.lua cherche d'abord sur ce graphe, puis précise le chemin tuile par 
 
 Les pas sont ceux que le jeu lit dans la grille (Travel/Nav.lua : Expand) : de base à base (le masque du
 maillage, diagonales comprises), de la base vers un étage voisin, d'un étage vers la base, vers le même
-étage ou ailleurs (sauts, chutes), et les ascenseurs. Chacun coûte sa longueur fois le prix du terrain où
+étage ou ailleurs (sauts, chutes), les chutes depuis la base (au coût de SPF), et les ascenseurs. Chacun coûte sa longueur fois le prix du terrain où
 il entre, au style Équilibré (Travel/Nav.lua : Nav.STYLES.balanced ; l'eau au pas d'un marcheur).
 
 Un passage : le long du bord de deux tuiles voisines (ou d'un coin), les pas qui le traversent d'une tuile
@@ -78,6 +78,7 @@ def build(ctx):
         dst.append(((b_x * GY + b_y) * 64).astype(np.int64))
         cost.append(length * price[b_x, b_y])
     extra_s, extra_d, extra_c = [], [], []
+    drops = ctx.get("drops", {})                          # (les chutes livrées depuis la base : leur coût en yd)
     for nid, es in out.items():
         own = nid % 64
         if own and nid not in kept:
@@ -85,8 +86,10 @@ def build(ctx):
         cell = nid // 64
         gx, gy = cell // GY, cell % GY
         for dx, dy, to in es:
-            if own == 0 and to == 0:
-                continue                                  # (dans le masque de la base)
+            near = abs(dx) <= 1 and abs(dy) <= 1 and (dx or dy)
+            if own == 0 and (to == 0 or not near):
+                if (nid, dx, dy, to) not in drops:
+                    continue                              # (dans le masque de la base, ou une chute non livrée)
             tx, ty = gx + dx, gy + dy
             if not (0 <= tx < GX and 0 <= ty < GY):
                 continue
@@ -95,10 +98,10 @@ def build(ctx):
                 continue
             if not to and not walk[tx, ty]:
                 continue
-            if own == 0 and (abs(dx) > 1 or abs(dy) > 1):
-                continue                                  # (les chutes depuis la base ne sont pas livrées)
-            near = abs(dx) <= 1 and abs(dy) <= 1 and (dx or dy)
-            length = cs * (math.sqrt(2) if dx and dy else 1) if near else cs * max(0.5, math.hypot(dx, dy))
+            if own == 0 and not near:
+                length = drops[(nid, dx, dy, to)]         # (une chute depuis la base : son coût, Travel/Nav.lua)
+            else:
+                length = cs * (math.sqrt(2) if dx and dy else 1) if near else cs * max(0.5, math.hypot(dx, dy))
             p = floor_price(b) if to else price[tx, ty]
             extra_s.append(nid)
             extra_d.append(b)

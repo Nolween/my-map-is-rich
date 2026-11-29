@@ -70,7 +70,8 @@ local artBase                   -- le niveau de la vue, que le dessin prend au-d
 local rushIcons                 -- MAP_BUILT en cours, un calque par image : « tout le reste maintenant »
 local covered = false           -- les niveaux revus à la première ouverture (Recover)
 local warmed = false            -- la vue posée carte fermée (Warm) : pas celle où ouvrir
-local openAt                    -- la première ouverture : quand elle a commencé (Clock)
+local open = {}                 -- l'ouverture en cours de mesure : { at (Clock), t (secondes depuis), first (sa première vue pas encore posée) }
+local OPEN_WATCH = 1            -- secondes d'une ouverture mesurées, son image la plus longue (/mmir carte temps)
 local u, v, zoom                -- la vue : son centre (le monde, 0..1) et son zoom (1 : le monde entier)
 local glide                     -- la glissade de A ou X en cours
 local lastX, lastY              -- le curseur de la manette à l'image d'avant (px de l'écran)
@@ -673,6 +674,15 @@ end
 -- Chaque image
 ---------------------------------------------------------------------------
 local function OnUpdate(_, elapsed)
+    -- (l'ouverture mesurée : sa seconde, son image la plus longue, ce que fait le jeu compris)
+    if open.t then
+        ns.OpenFrame(elapsed * 1000)
+        open.t = open.t + elapsed
+        if open.t >= OPEN_WATCH then
+            open.t = nil
+            ns.OpenEnd()
+        end
+    end
     Move()
     -- (la souris qui tire la vue : elle suit le curseur, passé quelques px)
     if drag then
@@ -730,11 +740,22 @@ local function OnUpdate(_, elapsed)
         playerWait = PLAYER_EVERY
         UpdatePlayer()
     end
-    if dirty then Apply() end
-    -- (la première ouverture : de son début à sa première image posée, pour /mmir carte status)
-    if openAt then
-        diag.openMs = Clock() - openAt
-        openAt = nil
+    if dirty then
+        -- (la première vue d'une ouverture : son tri complet, ses images demandées)
+        if open.first then
+            open.first = false
+            ns.Timed("View.Apply 1", Apply)
+        else
+            Apply()
+        end
+    end
+    -- (une ouverture : de son début à sa première image posée ; la première
+    -- pour /mmir carte status, chacune pour /mmir carte temps)
+    if open.at then
+        local ms = Clock() - open.at
+        open.at = nil
+        diag.lastOpenMs = ms
+        if not diag.openMs then diag.openMs = ms end
     end
     Pointer(x, y)
     hbdWait = hbdWait - elapsed
@@ -958,21 +979,26 @@ end
 
 local function Show()
     diag.shows = diag.shows + 1
-    if diag.shows == 1 and Clock then openAt = Clock() end
-    if not Build() then
+    -- (chaque ouverture mesurée, ses étapes une par une : /mmir carte temps)
+    ns.OpenBegin()
+    open.at, open.t, open.first = Clock and Clock() or nil, 0, true
+    if not ns.Timed("View.Build", Build) then
         view:Hide()
         if built then sc.Child:SetAlpha(1) end
+        open.at, open.t = nil, nil
+        ns.OpenEnd()
         return
     end
     if not covered then
         covered = true
-        Recover()
+        ns.Timed("View.Recover", Recover)
     end
-    Target()
+    ns.Timed("View.Target", Target)
     -- (la prochaine vue trie tout de nouveau et remontre les villes, leurs cadres, textures et fondus : une
     -- ville restée cachée montrait la peinture de sa zone jusqu'à un /reload, #30 d'OpenMap)
-    if A.Recull then pcall(A.Recull) end
-    HB.Show()
+    if A.Recull then ns.Timed("View.Recull", pcall, A.Recull) end
+    ns.Timed("View.HbShow", HB.Show)
+    hbdWait = 0.5             -- (les icônes des autres addons viennent d'être lues : pas de nouveau à la première image)
     glide = nil
     sc.Child:SetAlpha(0)      -- (la carte du jeu dessous : là, invisible ; rien d'elle n'est écrit)
     pcall(GameLabel, 0)
@@ -987,6 +1013,9 @@ local function Hide()
     HB.Hide()
     if ns.Map.Dungeons.Shown() then pcall(ns.Map.Dungeons.Close, true) end
     view:Hide()
+    -- (fermée avant la fin de sa seconde : son relevé gardé tel quel)
+    open.at, open.t = nil, nil
+    ns.OpenEnd()
     if pointer then pointer:Hide() end
     place.key, place.fishKey, place.zone, place.continent = nil, nil, nil, nil
     area.hoverQ, area.hoverM = nil, nil
@@ -1285,4 +1314,38 @@ function V.Diag()
     ns.Print(L.VIEW_DIAG_BUILD, how, Ms(A.paceMs), tostring(A.paceFrames or "-"),
         Ms(icons and icons.last), tostring(icons and icons.frames or "-"),
         Ms(diag.openMs), Ms(shown and shown.worst))
+end
+
+-- /mmir carte temps : qui a pris combien à l'ouverture de la carte, la dernière
+-- et la pire depuis la connexion (ns.OpenBegin, Core.lua). L'image la plus
+-- longue de sa première seconde, le temps de l'addon, puis ses durées les plus
+-- longues (des noms de code : le fichier et la ligne d'un écouteur, une étape).
+-- Gardé aussi dans les sauvegardes (openTimes), pour le lire hors du jeu
+local TIMES_MOST = 8
+local function Longest(o)
+    local list = {}
+    for name, ms in pairs(o.spans) do list[#list + 1] = { name, ms } end
+    table.sort(list, function(a, b) return a[2] > b[2] end)
+    local parts = {}
+    for i = 1, math.min(TIMES_MOST, #list) do parts[i] = ("%s %.1f"):format(list[i][1], list[i][2]) end
+    return table.concat(parts, " ; ")
+end
+
+function V.Times()
+    local kept = ns.openTimes
+    if not (kept and kept.last) then
+        ns.Print(L.VIEW_DIAG_OPEN_NONE)
+        return
+    end
+    local saved = { build = A.paceMs and (A.paceRushed and "open" or "early") or "no", buildMs = A.paceMs }
+    for _, which in ipairs({ "last", "worst" }) do
+        local o = kept[which]
+        if o then
+            local text = Longest(o)
+            ns.Print(which == "last" and L.VIEW_DIAG_OPEN_LAST or L.VIEW_DIAG_OPEN_WORST,
+                o.n, ("%.0f"):format(o.frame), ("%.0f"):format(o.ours), text)
+            saved[which] = { n = o.n, frame = o.frame, ours = o.ours, spans = o.spans }
+        end
+    end
+    if ns.db then ns.db.openTimes = saved end
 end

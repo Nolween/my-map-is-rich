@@ -183,6 +183,21 @@ local function Build()
     f.dest:SetWordWrap(false)
     H.GuideButton()
 
+    -- (dessus ou dessous : la destination sur une grotte, Travel/Guide.lua :
+    -- T.FlipDepth ; montré seulement quand le choix est possible)
+    f.flip = UI.Button(f, "", 20, 20, "grey")
+    f.flip.icon = f.flip:CreateTexture(nil, "ARTWORK")
+    f.flip.icon:SetSize(10, 9)
+    f.flip.icon:SetPoint("CENTER")
+    f.flip.icon:SetTexture("Interface\\Buttons\\UI-SortArrow")
+    f.flip:SetScript("OnClick", function() T().FlipDepth() end)
+    UI.Tip(f.flip, function()
+        return T().Depth() == "under" and L.TRAVEL_AIM_OVER or L.TRAVEL_AIM_UNDER
+    end, function()
+        return T().Depth() == "under" and L.TRAVEL_AIM_OVER_TIP or L.TRAVEL_AIM_UNDER_TIP
+    end)
+    f.flip:Hide()
+
     -- (l'étape en cours, en retrait)
     local well = UI.Well(f)
     well:SetPoint("TOPLEFT", PAD, -40)
@@ -403,6 +418,16 @@ function H.Refresh()
         local flying = st.flight ~= nil
         f.title:SetText(st.corpse and L.HUD_CORPSE or flying and L.HUD_FLIGHT or L.HUD_TITLE)
         f.dest:SetText(st.corpse and "" or L.HUD_TO:format(T().GoalName(st.goal)))
+        -- (dessus ou dessous, à gauche du Guide ou de la flèche qui replie : la
+        -- flèche montre où le bouton fait viser, vers le haut si c'est visé dessous)
+        local flip = st.canFlip and not st.corpse and not flying
+        f.flip:ClearAllPoints()
+        f.flip:SetPoint("RIGHT", f.guide or f.fold, "LEFT", -4, 0)
+        f.flip:SetShown(flip and true or false)
+        if flip then
+            if st.depth == "under" then f.flip.icon:SetTexCoord(0, 0.5625, 1, 0) else f.flip.icon:SetTexCoord(0, 0.5625, 0, 1) end
+        end
+        f.dest:SetPoint("RIGHT", flip and f.flip or f.guide or f.fold, "LEFT", -6, 0)
         f.well:Show()
         f.dot:SetVertexColor(KindColor(leg and leg.kind or "walk"))
         local kind = L[KINDS[leg and leg.kind or "walk"]] or ""
@@ -476,6 +501,12 @@ function H.Refresh()
                 foot = UI.Hex("bad") .. (through == "Horde" and L.TRAVEL_THROUGH_HORDE or L.TRAVEL_THROUGH_ALLIANCE) .. "|r"
             elseif not foot and (leg.refined == "searching" or leg.refined == "retry") then
                 foot = L.TRAVEL_COMPUTING_PATH
+            elseif st.unreachable then
+                -- (la destination sur un plateau, au fond d'un trou : le tracé s'arrête au plus près)
+                foot = UI.Hex("bad") .. L.TRAVEL_UNREACHABLE .. "|r"
+            elseif st.entranceLeft then
+                -- (la destination est sous terre : où descendre)
+                foot = L.TRAVEL_CAVE_AHEAD:format(H.Yards(st.entranceLeft))
             end
         end
         if foot then
@@ -497,6 +528,8 @@ function H.Refresh()
         -- (un ralliement sans trajet en cours : arrivé, on attend les autres)
         f.title:SetText(L.HUD_RALLY)
         f.dest:SetText("")
+        f.flip:Hide()
+        f.dest:SetPoint("RIGHT", f.guide or f.fold, "LEFT", -6, 0)
         f.well:Hide()
         f.time:Hide()
         f.timeSub:SetText("")

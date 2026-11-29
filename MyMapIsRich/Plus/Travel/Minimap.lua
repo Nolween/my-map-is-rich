@@ -205,10 +205,9 @@ local function Update()
             -- (une marche que la grille n'a pas encore précisée : une estimation, pâle)
             estimate = leg.kind == "walk" and leg.refined ~= true
             if i == index and proj and leg.kind == "walk" and proj.j < #geom then
-                -- (l'étape en cours : du joueur au point du tracé le plus proche, puis la suite)
-                local pts = { { x = px, y = py }, { x = proj.x, y = proj.y } }
-                for k = proj.j + 1, #geom do pts[#pts + 1] = geom[k] end
-                Trail(pts, 1, color)
+                -- (l'étape en cours : du joueur, il rejoint le tracé en biais un peu
+                -- plus loin que son point le plus proche, puis la suite : Route.Rejoin)
+                Trail(R.Rejoin(geom, { j = proj.j, x = proj.x, y = proj.y, px = px, py = py }), 1, color)
             else
                 Trail(geom, 1, color)
             end

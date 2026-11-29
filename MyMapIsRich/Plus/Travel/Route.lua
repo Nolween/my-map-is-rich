@@ -7,6 +7,9 @@
 --   portail : violet · tram : gris acier (en ligne droite d'un bout à l'autre)
 -- Le tracé attend que la carte assemblée existe (ns.Map.Pins.Ready) : sinon il est
 -- fait à la prochaine ouverture de la carte.
+-- Une marche qui passe sous une autre surface (une grotte sous la montagne,
+-- le dessous d'un pont : Travel/Nav.lua) y est en pointillés ; l'entrée sous
+-- terre qui mène à la destination a son repère doré.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -28,6 +31,9 @@ R.COLORS = COLORS            -- (le panneau de trajet : UI/RouteHud.lua)
 local DONE_ALPHA = 0.35      -- une étape déjà faite
 local ESTIMATE_ALPHA = 0.4   -- une marche estimée, pas encore suivie sur la grille
 local STOP = { atlas = "WhiteCircle-RaidBlips", texture = "Interface\\Buttons\\WHITE8X8", size = 9 }
+local ENTRANCE = { atlas = "WhiteCircle-RaidBlips", texture = "Interface\\Buttons\\WHITE8X8", size = 13 }
+local DASH, DASH_GAP = 5, 4  -- yd : les tirets d'une marche sous terre, et leurs jours...
+local MAX_DASHES = 60        -- ... au plus autant par segment (sinon plus longs)
 local GOAL = { atlas = "Waypoint-MapPin-Untracked", texture = "Interface\\Minimap\\Ping\\ping5", size = 26 }
 
 local set
@@ -88,12 +94,66 @@ function R.Geometry(leg)
     return geom or nil
 end
 
+-- Un segment en pointillés (sous terre) : des tirets de DASH yards, séparés
+-- de DASH_GAP, au plus MAX_DASHES
+local function Dashed(pu, pv, u, v, yards, color, alpha)
+    local period = DASH + DASH_GAP
+    local n = math.floor(yards / period)
+    if n > MAX_DASHES then
+        n, period = MAX_DASHES, yards / MAX_DASHES
+    end
+    if n < 1 then
+        Line(pu, pv, u, v, color, alpha)
+        return
+    end
+    local on = period * DASH / (DASH + DASH_GAP) / yards
+    local step = period / yards
+    for k = 0, n - 1 do
+        local a, b = k * step, math.min(1, k * step + on)
+        Line(pu + (u - pu) * a, pv + (v - pv) * a, pu + (u - pu) * b, pv + (v - pv) * b, color, alpha)
+    end
+end
+
+-- Ce qu'il reste d'une marche, depuis le joueur : live = { j, x, y, px, py,
+-- dist } (le point du tracé le plus proche de lui, sur le segment j, et son
+-- écart). Le joueur rejoint le tracé en biais, aussi loin devant ce point
+-- qu'il en est écarté (pas à angle droit : une équerre quand il coupe tout
+-- droit) ; la partie faite n'est plus dessinée. Aussi pour la minimap
+-- (Travel/Minimap.lua)
+function R.Rejoin(geom, live)
+    local j, x, y = live.j, live.x, live.y
+    local left = live.dist or math.sqrt((live.px - x) ^ 2 + (live.py - y) ^ 2)
+    while j < #geom do
+        local nx, ny = geom[j + 1].x, geom[j + 1].y
+        local seg = math.sqrt((nx - x) ^ 2 + (ny - y) ^ 2)
+        if seg > left then
+            local f = seg > 0 and left / seg or 0
+            x, y = x + (nx - x) * f, y + (ny - y) * f
+            break
+        end
+        left = left - seg
+        x, y, j = nx, ny, j + 1
+    end
+    -- (le joueur sur un segment sous terre : le bout jusqu'à lui aussi)
+    local under = j < #geom and geom[j].under and geom[j + 1].under or (j == #geom and geom[j].under) or nil
+    local pts = { { x = live.px, y = live.py, under = under }, { x = x, y = y, under = under } }
+    for i = j + 1, #geom do pts[#pts + 1] = geom[i] end
+    return pts
+end
+
 local function Polyline(cont, pts, color, alpha)
     local FromYards = ns.Map.Coords.FromYards
     local pu, pv = FromYards(cont, pts[1].x, pts[1].y)
     for i = 2, #pts do
         local u, v = FromYards(cont, pts[i].x, pts[i].y)
-        if pu and u then Line(pu, pv, u, v, color, alpha) end
+        if pu and u then
+            if pts[i].under and pts[i - 1].under then
+                local yards = math.sqrt((pts[i].x - pts[i - 1].x) ^ 2 + (pts[i].y - pts[i - 1].y) ^ 2)
+                Dashed(pu, pv, u, v, yards, color, alpha)
+            else
+                Line(pu, pv, u, v, color, alpha)
+            end
+        end
         pu, pv = u, v
     end
 end
@@ -116,11 +176,7 @@ local function DrawLeg(leg, alpha, live)
         if u1 and u2 then Line(u1, v1, u2, v2, color, alpha) end
         return
     end
-    if live and live.j and live.j < #geom then
-        local pts = { { x = live.px, y = live.py }, { x = live.x, y = live.y } }
-        for i = live.j + 1, #geom do pts[#pts + 1] = geom[i] end
-        geom = pts
-    end
+    if live and live.j and live.j < #geom then geom = R.Rejoin(geom, live) end
     Polyline(leg.from.cont, geom, color, alpha)
 end
 
@@ -158,6 +214,27 @@ local function Draw()
             -- (les icônes sont réutilisées : la légende de la destination d'avant)
             if pin.caption then pin.caption:Hide() end
             pin.plan = nil
+        end
+    end
+    -- (l'entrée sous terre d'une marche à faire : un rond doré, son info-bulle)
+    for i = index, #plan.legs do
+        local leg = plan.legs[i]
+        local at = leg.kind == "walk" and leg.refined == true and leg.nav and leg.nav.entrance
+        local eu, ev
+        if at then eu, ev = ns.Map.Coords.FromYards(leg.from.cont, at.x, at.y) end
+        local pin = eu and Pins.Add(set, eu, ev, ENTRANCE)
+        if pin then
+            pin.Icon:SetVertexColor(1, 0.82, 0, 1)
+            if pin.caption then pin.caption:Hide() end
+            pin.plan = nil
+            pin:EnableMouse(true)
+            pin:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(L.TRAVEL_CAVE_ENTRANCE, 1, 0.82, 0)
+                GameTooltip:AddLine(L.TRAVEL_CAVE_ENTRANCE_TIP, 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            pin:SetScript("OnLeave", GameTooltip_Hide)
         end
     end
     local goal = plan.legs[#plan.legs].to

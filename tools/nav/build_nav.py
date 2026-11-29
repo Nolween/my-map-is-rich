@@ -27,7 +27,15 @@ S'y ajoutent :
   - la couche du sol de chaque case à étages (le terrain de SPF) et sa couche
     la plus basse ;
   - les ascenseurs (Data/Transports.lua de SPF) : un saut entre le haut et le
-    bas, au même endroit de la carte.
+    bas, au même endroit de la carte ;
+  - la surface recouverte : une autre surface de la même case (de SPF, avant
+    l'élagage) est au moins COVER_GAP yards plus haut. Une grotte sous la
+    montagne, le dessous d'un pont, le rez-de-chaussée d'une grande auberge.
+    Le jeu y vise une apparition de monstre ou de PNJ (QuestieDB n'a pas de
+    hauteur) : mesuré avec tools/nav/check_depth.py, l'apparition est dessous
+    dans 85 % des cas où deux surfaces s'empilent ;
+  - les chutes depuis la base (sauter d'un rebord, dans une fosse), avec leur
+    coût dans le maillage de SPF.
 Les passages (le portail de Darnassus, le tram des profondeurs) vont dans
 Data/Passages.lua : ce sont des étapes de l'itinéraire, pas des pas.
 
@@ -40,7 +48,8 @@ Le terrain et les diagonales de la base (terrain), un octet par case de même :
 terrain (0 normal, 2 pente douce, 3 pente raide, 4 intérieur, 5 intérieur de
 cité ; 1, la route, est dit par l'octet de base) + 8 * diagonales à inverser
 (1 +x+y, 2 +x-y, 4 -x+y, 8 -x-y) : un pas en diagonale de base à base passe
-si l'un des deux chemins en L passe, sauf si son bit le dit à l'inverse.
+si l'un des deux chemins en L passe, sauf si son bit le dit à l'inverse ;
++ 128 si la base est recouverte.
 
 Les étages d'une tuile (floors), compressés de même : des groupes par case,
 dans l'ordre des cases. Un groupe : l'écart à la case du groupe d'avant
@@ -49,10 +58,14 @@ couche la plus basse, le nombre de nœuds, puis chaque nœud : sa couche (0 la
 base, i le i-ème étage depuis le bas), son type (1 sol, 2 eau, + 4 * route),
 le masque de ses pas d'une case (1 +x, 2 -x, 4 +y, 8 -y, 16 +x+y, 32 +x-y,
 64 -x+y, 128 -x-y), la couche d'arrivée de chacun dans l'ordre des bits,
-son terrain (comme cls, sans diagonales), puis ses autres pas : leur nombre
-et, pour chacun, dx + 64, dy + 64, couche.
+son terrain (comme cls, sans diagonales ; + 16 s'il est recouvert), puis ses
+autres pas : leur nombre et, pour chacun, dx + 64, dy + 64, couche.
 Un nœud de couche 0 n'y a que les pas que l'octet de base ne dit pas (vers un
-étage, une chute).
+étage).
+
+Les chutes depuis la base d'une tuile (drops), compressées de même : leur
+nombre (2 octets), puis chacune : la case (2 octets, x d'abord), dx + 64,
+dy + 64, la couche d'arrivée, le coût en yards (2 octets).
 
     python build_nav.py [dossier de ShortestPathForever]
 """
@@ -84,7 +97,8 @@ CONTINENTS = {0: "Royaumes de l'Est", 1: "Kalimdor"}
 TILE = 1600 / 3
 ROAD_MIN = 1                 # couverture minimale d'une case de route (sur 63)
 LIFT_SECS = 22               # s : l'attente moyenne et la montée d'un ascenseur
-LIFT_REACH = 3               # cases : la plateforme d'un ascenseur est cherchée jusque-là
+LIFT_REACH = 3               # cases : la plateforme d'un ascenseur est cherchée jusque-là...
+LIFT_OPEN = 200              # ... d'où la marche atteint au moins autant de nœuds (pas sa cage)
 PASSAGE_REACH = 4            # cases : de même pour le bout d'un passage
 ISLAND = 30                  # étages : un îlot plus petit, au-dessus d'un sol sec, est élagué
 # Le terrain (à régler en jeu : /mmir sonde terrain)
@@ -94,6 +108,8 @@ SMOOTH = 5                   # cases : le côté du carré où les hauteurs sont
 INDOOR_GAP = 15              # yd : un plafond plus bas que ça au-dessus de la surface, c'est l'intérieur...
 INDOOR_MIN = 12              # cases : ... sur un morceau d'au moins autant de cases (la base)
 CAP_CELL = 64                # yd : les carrés des capitales (Data/Hazards.lua)
+COVER_GAP = 10               # yd : une surface est recouverte si une autre de sa case est au moins autant plus haut
+WALK_MARK = 2048             # (SPF : ajouté au coût d'une chute quand c'est une marche à sec, pas une chute)
 NORMAL, GENTLE, STEEP, INDOOR, CITY = 0, 2, 3, 4, 5
 
 DX = [1, -1, 0, 0, 1, 1, -1, -1]
@@ -325,14 +341,18 @@ def decode_floors(s, C, val, implicit):
         directed(frm)
     pos = state["pos"]
 
-    # (les chutes : d'un nœud, sur dx, dy cases, vers une couche)
+    # (les chutes : d'un nœud, sur dx, dy cases, vers une couche ; leur coût en yards, sans la marque
+    # d'une marche à sec)
     drops = num(s, pos, 3)
     pos += 3
+    costs = {}
     for _ in range(drops):
         frm = num(s, pos, 3)
-        links.append((frm, B64[s[pos + 3]] - 8, B64[s[pos + 4]] - 8, B64[s[pos + 5]]))
+        link = (frm, B64[s[pos + 3]] - 8, B64[s[pos + 4]] - 8, B64[s[pos + 5]])
+        links.append(link)
+        costs[link] = num(s, pos + 6, 2) % WALK_MARK
         pos += 8
-    return cells, vals, zs, layers, links
+    return cells, vals, zs, layers, links, costs
 
 
 def decode_terrain(s):
@@ -458,16 +478,33 @@ def build(spf, cont, roads):
     # --- Les étages : leurs nœuds, puis leurs pas ----------------------------
     # un nœud : (gx * GY + gy) * 64 + couche ; fz, fval : hauteur et type d'un étage
     fz, fval = {}, {}
-    raw = []                                              # (k, cells, layers, links)
+    raw = []                                              # (k, cells, layers, links, costs)
     for k, s in floor_data.items():
         val = V[(k // ny) * C:(k // ny + 1) * C, (k % ny) * C:(k % ny + 1) * C].reshape(-1)
-        cells, vals, zs, layers, links = decode_floors(s, C, val, implicit)
+        cells, vals, zs, layers, links, costs = decode_floors(s, C, val, implicit)
         kx, ky = k // ny, k % ny
         for c, v, z, layer in zip(cells, vals, zs, layers):
             gx, gy = kx * C + c // C, ky * C + c % C
             nid = (gx * GY + gy) * 64 + layer
             fz[nid], fval[nid] = z, v
-        raw.append((k, cells, layers, links))
+        raw.append((k, cells, layers, links, costs))
+
+    # --- La surface recouverte : une autre de sa case au moins COVER_GAP plus haut ---
+    # (toutes les surfaces de SPF, avant l'élagage : la plus haute de chaque case)
+    zhigh = np.where(walk, Z, -np.inf).astype(np.float64)
+    for nid, z in fz.items():
+        cell = nid // 64
+        gx, gy = cell // GY, cell % GY
+        if z > zhigh[gx, gy]:
+            zhigh[gx, gy] = z
+    base_covered = walk & (zhigh - np.where(walk, Z, np.inf) >= COVER_GAP)
+
+    def covered(nid):
+        cell = nid // 64
+        gx, gy = cell // GY, cell % GY
+        if nid % 64 == 0:
+            return bool(base_covered[gx, gy])
+        return zhigh[gx, gy] - fz[nid] >= COVER_GAP
 
     def exists(gx, gy, layer):
         if gx < 0 or gy < 0 or gx >= GX or gy >= GY:
@@ -492,8 +529,9 @@ def build(spf, cont, roads):
 
     out = {}                                              # nœud -> { (dx, dy, couche) }
     linked = set()                                        # les nœuds touchés par un pas
+    drop_cost = {}                                        # (nœud, dx, dy, couche) -> yd : les chutes de SPF
     rejected, folded = 0, 0
-    for k, cells, layers, links in raw:
+    for k, cells, layers, links, costs in raw:
         kx, ky = k // ny, k % ny
         for node, dx, dy, layer in links:
             if node < N:
@@ -512,6 +550,8 @@ def build(spf, cont, roads):
             a = (gx * GY + gy) * 64 + own
             b = ((gx + dx) * GY + gy + dy) * 64 + layer
             out.setdefault(a, set()).add((dx, dy, layer))
+            if (node, dx, dy, layer) in costs:
+                drop_cost[(a, dx, dy, layer)] = costs[(node, dx, dy, layer)]
             linked.add(a)
             linked.add(b)
 
@@ -612,11 +652,32 @@ def build(spf, cont, roads):
             ground[(kx * C + c // C, ky * C + c % C)] = layer
 
     # --- Les ascenseurs ------------------------------------------------------
-    def nearest_node(x, y, z, reach):
-        """le nœud (relié) le plus proche d'un point du monde et d'une hauteur"""
+    def opens(nid, need=LIFT_OPEN):
+        """depuis ce nœud, la marche atteint-elle au moins `need` nœuds ? (pas une cage, un recoin)"""
+        seen, stack = {nid}, [nid]
+        while stack and len(seen) < need:
+            a = stack.pop()
+            cell, layer = a // 64, a % 64
+            gx, gy = cell // GY, cell % GY
+            nexts = []
+            if layer == 0:
+                for d in range(8):
+                    if step[d][gx, gy]:
+                        nexts.append(((gx + DX[d]) * GY + gy + DY[d]) * 64)
+            for dx, dy, to in out.get(a, ()):
+                nexts.append(((gx + dx) * GY + gy + dy) * 64 + to)
+            for b in nexts:
+                if b not in seen:
+                    seen.add(b)
+                    stack.append(b)
+        return len(seen) >= need
+
+    def nearest_node(x, y, z, reach, open_only=False):
+        """le nœud (relié) le plus proche d'un point du monde et d'une hauteur ; open_only : d'où la
+        marche mène quelque part (le bas d'un ascenseur peut tomber dans sa cage)"""
         gx0 = int((x - head["cx0"] * TILE) // cs)
         gy0 = int((y - head["cy0"] * TILE) // cs)
-        best, best_cost = None, None
+        cands = []
         for gx in range(gx0 - reach, gx0 + reach + 1):
             for gy in range(gy0 - reach, gy0 + reach + 1):
                 if not (0 <= gx < GX and 0 <= gy < GY):
@@ -633,15 +694,22 @@ def build(spf, cont, roads):
                         break                             # (les étages d'une case se suivent)
                     elif nid not in linked:
                         continue
-                    cost = flat + 2 * abs(height(nid) - z)
-                    if best_cost is None or cost < best_cost:
-                        best, best_cost = nid, cost
-        return best, best_cost
+                    cands.append((flat + 2 * abs(height(nid) - z), nid))
+        cands.sort()
+        for cost, nid in cands:
+            if not open_only or opens(nid):
+                return nid, cost
+        # (aucun ne mène loin, une plateforme qu'on ne quitte que par l'ascenseur : le plus proche)
+        return cands[0][1] if cands else None, cands[0][0] if cands else None
 
     lifts = []
     for x, y, ztop, zbot, site in lift_pairs(spf, cont):
-        top, ct = nearest_node(x, y, ztop, LIFT_REACH)
-        bot, cb = nearest_node(x, y, zbot, LIFT_REACH)
+        top, ct = nearest_node(x, y, ztop, LIFT_REACH, True)
+        bot, cb = nearest_node(x, y, zbot, LIFT_REACH, True)
+        if top == bot:
+            # (les deux bouts sur le même nœud qui mène loin : les plus proches, sans cette condition)
+            top, ct = nearest_node(x, y, ztop, LIFT_REACH)
+            bot, cb = nearest_node(x, y, zbot, LIFT_REACH)
         if top is None or bot is None or top == bot:
             print("  ascenseur ignoré : %s" % site)
             continue
@@ -655,20 +723,17 @@ def build(spf, cont, roads):
     # Seuls les étages sont listés. Les pas d'une base vers un étage voisin sont
     # écrits sur l'étage, comme pas entrants (le jeu les retrouve en regardant
     # les étages des huit cases voisines). Les pas de la base de plus d'une case
-    # (des chutes) sont laissés de côté, comme avant.
+    # (des chutes) vont dans les chutes de leur tuile (drops).
     inward = {}                                           # étage -> { (dx, dy) : depuis la base de la case à (dx, dy) }
-    dropped = 0
+    base_drops = []                                       # (nœud de la base, dx, dy, couche)
     for nid, es in out.items():
         if nid % 64:
             continue
         cell = nid // 64
         gx, gy = cell // GY, cell % GY
         for dx, dy, to in es:
-            if to == 0:
-                dropped += 1
-                continue
-            if (dx, dy) not in DIRECTION:
-                dropped += 1
+            if to == 0 or (dx, dy) not in DIRECTION:
+                base_drops.append((nid, dx, dy, to))
                 continue
             target = ((gx + dx) * GY + gy + dy) * 64 + to
             inward.setdefault(target, set()).add((-dx, -dy))
@@ -787,7 +852,7 @@ def build(spf, cont, roads):
                 cols["same"].append(same)
                 cols["inmask"].append(inmask)
                 cols["nextra"].append(len(extra))
-                cols["cls"].append(c)
+                cols["cls"].append(c + 16 * covered(nid))
                 for dx, dy, to in extra:
                     cols["extra"] += bytes((dx + 64, dy + 64, to))
                 kept_floors += 1
@@ -795,16 +860,47 @@ def build(spf, cont, roads):
         buf = bytes((n >> 8, n & 255)) + b"".join(bytes(cols[name]) for name in columns)
         tiles[k] = base64.b64encode(zlib.compress(buf, 9)).decode("ascii")
 
-    # --- Le graphe des passages entre tuiles (les longues marches) -----------
     kept = {nid for k in by_tile for lst in by_tile[k].values() for nid in lst}
+
+    # --- Les chutes depuis la base -------------------------------------------
+    # (vers une base praticable ou un étage gardé ; leur coût, celui de SPF, ou
+    # leur longueur s'il n'en a pas)
+    drops = {}                                            # (nœud, dx, dy, couche) -> yd
+    drop_tiles = {}                                       # k -> [(case locale, dx, dy, couche, yd), ...]
+    for nid, dx, dy, to in base_drops:
+        cell = nid // 64
+        gx, gy = cell // GY, cell % GY
+        tx, ty = gx + dx, gy + dy
+        if not (0 <= tx < GX and 0 <= ty < GY) or abs(dx) > 63 or abs(dy) > 63:
+            continue
+        if to == 0 and not walk[tx, ty]:
+            continue
+        if to and ((tx * GY + ty) * 64 + to) not in kept:
+            continue
+        yd = drop_cost.get((nid, dx, dy, to))
+        if yd is None:
+            yd = cs * max(0.5, math.hypot(dx, dy))
+        yd = int(min(65535, max(1, round(yd))))
+        drops[(nid, dx, dy, to)] = yd
+        k = (gx // C) * ny + gy // C
+        drop_tiles.setdefault(k, []).append(((gx % C) * C + gy % C, dx, dy, to, yd))
+    drop_data = {}
+    for k, rows in drop_tiles.items():
+        rows.sort()
+        buf = bytearray((len(rows) >> 8, len(rows) & 255))
+        for lc, dx, dy, to, yd in rows:
+            buf += bytes((lc >> 8, lc & 255, dx + 64, dy + 64, to, yd >> 8, yd & 255))
+        drop_data[k] = base64.b64encode(zlib.compress(bytes(buf), 9)).decode("ascii")
+
+    # --- Le graphe des passages entre tuiles (les longues marches) -----------
     portal_tiles, portal_stats, _ = portals.build({
         "GX": GX, "GY": GY, "C": C, "ny": ny, "cs": cs, "walk": walk, "V": V, "step": step, "road": road,
         "roadcov": roadcov, "cls": cls, "out": out, "kept": kept, "fval": fval, "node_class": node_class,
-        "lifts": lifts,
+        "lifts": lifts, "drops": drops,
     })
 
     clusters, terrain = {}, {}
-    clsbyte = (cls + 8 * diagbits).astype(np.uint8)
+    clsbyte = (cls + 8 * diagbits + 128 * base_covered).astype(np.uint8)
     for k in grids:
         kx, ky = k // ny, k % ny
         sl = (slice(kx * C, (kx + 1) * C), slice(ky * C, (ky + 1) * C))
@@ -831,7 +927,10 @@ def build(spf, cont, roads):
         "étages à l'intérieur": floor_classes.get(INDOOR, 0) + floor_classes.get(CITY, 0),
         "pas refusés": rejected,
         "pas de base repliés dans le masque": folded,
-        "pas de la base laissés de côté": dropped,
+        "bases recouvertes": int((base_covered & (kind > 0)).sum()),
+        "étages gardés recouverts": sum(1 for nid in kept if covered(nid)),
+        "chutes de la base": len(base_drops),
+        "chutes de la base gardées": len(drops),
         "diagonales sans chemin en L": lonly,
         "diagonales différentes de la règle": int(np.unpackbits(diagbits[..., None], axis=-1).sum()),
         "ascenseurs": len(lifts),
@@ -843,7 +942,7 @@ def build(spf, cont, roads):
     for top, bot, secs in lifts:
         a, b = top // 64, bot // 64
         lift_rows.append((a // GY, a % GY, top % 64, b // GY, b % GY, bot % 64, secs))
-    return head, clusters, terrain, tiles, lift_rows, endpoint, stats, portal_tiles
+    return head, clusters, terrain, tiles, lift_rows, endpoint, stats, portal_tiles, drop_data
 
 
 def main():
@@ -853,7 +952,7 @@ def main():
     endpoints = {}
     for cont, name in CONTINENTS.items():
         print(name)
-        head, clusters, terrain, tiles, lifts, endpoint, stats, portal_tiles = build(spf, cont, roads.get(cont, {}))
+        head, clusters, terrain, tiles, lifts, endpoint, stats, portal_tiles, drop_data = build(spf, cont, roads.get(cont, {}))
         for p in PASSAGES:
             for side in ("a", "b"):
                 c, x, y, z = p[side]
@@ -871,8 +970,10 @@ def main():
             "-- 48 + type (0 bloquée, 1 sol, 2 eau) + 4 * pas permis (1 +x, 2 -x, 4 +y, 8 -y) + 64 * route.",
             "-- terrain : un octet par case, terrain (0 normal, 2 pente douce, 3 pente raide, 4 intérieur,",
             "-- 5 intérieur de cité) + 8 * diagonales à inverser (1 +x+y, 2 +x-y, 4 -x+y, 8 -x-y) : un pas en",
-            "-- diagonale de base à base passe si l'un des deux chemins en L passe, sauf si son bit dit l'inverse.",
+            "-- diagonale de base à base passe si l'un des deux chemins en L passe, sauf si son bit dit l'inverse ;",
+            "-- + 128 si la base est recouverte (une autre surface de la case au moins %d yd plus haut)." % COVER_GAP,
             "-- floors : les étages et les pas de plus (le format est décrit dans tools/nav/build_nav.py).",
+            "-- drops : les chutes depuis la base (case, dx, dy, couche, coût en yd ; même endroit).",
             "-- portals : le graphe des passages entre tuiles, pour les longues marches (tools/nav/portals.py).",
             "-- lifts : { gx, gy, couche du haut, gx, gy, couche du bas, secondes } (cases de la grille).",
             "-- Chaque tuile est compressée (zlib) puis en base64. x vers le nord, y vers l'ouest (UnitPosition).",
@@ -896,6 +997,9 @@ def main():
         lines += ["\t},", "\tfloors = {"]
         for k in sorted(tiles):
             lines.append('\t\t[%d] = "%s",' % (k + 1, tiles[k]))
+        lines += ["\t},", "\tdrops = {"]
+        for k in sorted(drop_data):
+            lines.append('\t\t[%d] = "%s",' % (k + 1, drop_data[k]))
         lines += ["\t},", "\tportals = {"]
         for k in sorted(portal_tiles):
             lines.append('\t\t[%d] = "%s",' % (k + 1, portal_tiles[k]))
@@ -906,9 +1010,10 @@ def main():
         floors_kb = sum(len(s) for s in tiles.values()) / 1024
         terrain_kb = sum(len(s) for s in terrain.values()) / 1024
         portals_kb = sum(len(s) for s in portal_tiles.values()) / 1024
-        print("  %s ; étages : %.0f Ko ; terrain : %.0f Ko ; passages : %.0f Ko ; %s : %.0f Ko" % (
-            ", ".join("%s %s" % (v, k) for k, v in stats.items()), floors_kb, terrain_kb, portals_kb, path,
-            os.path.getsize(path) / 1024))
+        drops_kb = sum(len(s) for s in drop_data.values()) / 1024
+        print("  %s ; étages : %.0f Ko ; terrain : %.0f Ko ; passages : %.0f Ko ; chutes : %.0f Ko ; %s : %.0f Ko" % (
+            ", ".join("%s %s" % (v, k) for k, v in stats.items()), floors_kb, terrain_kb, portals_kb, drops_kb,
+            path, os.path.getsize(path) / 1024))
 
     lines = [
         "-- Généré par tools/nav/build_nav.py : ne pas modifier à la main.",

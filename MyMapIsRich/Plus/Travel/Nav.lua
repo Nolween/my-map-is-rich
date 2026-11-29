@@ -39,10 +39,21 @@
 --       qui l'annule. unreachable : l'arrivée n'est pas atteinte, le tracé
 --       s'arrête au point atteint le plus proche (sans ligne droite par-dessus
 --       le relief).
---       from, to : { cont, x, y, layer?, map? }. La surface d'un bout : sa
---       couche si elle est donnée, sinon la plus basse dans une ville sous terre
---       (sa carte), sinon le sol. On ne connaît pas la hauteur du joueur : le
---       départ part aussi des autres surfaces de sa case, un peu plus cher.
+--       from, to : { cont, x, y, layer?, map?, depth?, spawn?, indoors? }. La
+--       surface d'un bout : sa couche si elle est donnée, sinon la plus basse
+--       dans une ville sous terre (sa carte), sinon la sorte demandée (depth :
+--       « under », une surface recouverte, « over », une à ciel ouvert), sinon
+--       le sol. Une apparition (spawn : un monstre, un PNJ, un objet de quête,
+--       dont on ne sait pas la hauteur) vise le dessous quand sa case a les deux
+--       sortes : c'est juste dans 85 % des cas (tools/nav/check_depth.py). On ne
+--       connaît pas la hauteur du joueur : le départ part aussi des autres
+--       surfaces de sa case, un peu plus cher ; à l'intérieur (indoors : une
+--       grotte, un bâtiment), il part des surfaces recouvertes.
+--       Le chemin rendu : chaque point dit s'il est sous une autre surface
+--       (under) ; entrance, le point où il entre sous terre pour de bon ; depth,
+--       la sorte visée ; stack, l'arrivée a les deux sortes (le choix est possible).
+--   Nav.Stack(cont, x, y)              la case d'un point a-t-elle une surface
+--                                      recouverte et une à ciel ouvert ?
 -- Un nœud : (gx * GY + gy) * 64 + couche (0 la base, i le i-ème étage depuis
 -- le bas). Les tuiles sont décodées à la demande (C_EncodingUtil : base64 puis
 -- zlib) et gardées.
@@ -77,6 +88,10 @@ local SNAP = 8               -- cases : un départ ou une arrivée sur une case 
 local LOOK = 96              -- cases : la portée du lissage
 local SLACK = 1              -- yd : un raccourci peut coûter autant que le chemin, à ça près
 local STRAIGHT = 3           -- yd : un point du tracé aussi près de la ligne de ses voisins est retiré
+local EASE = 6               -- cases (48 yd) : autour du départ et de l'arrivée, une pente compte comme le sol
+local START_SLACK = 1.1      -- le départ en ligne droite peut coûter 10 % de plus que le chemin...
+local START_YARDS = 15       -- ... et autant de yards...
+local START_REACH = 250      -- ... jusqu'à un point du tracé à ce coût du départ au plus
 -- Les villes de l'autre faction (Data/Hazards.lua) : un maître de vol de
 -- l'autre faction sans aucun des tiens à moins de SHARED ; son terrain, ou un
 -- cercle de TOWN_RADIUS autour de lui
@@ -88,6 +103,9 @@ local OTHER_START = 60       -- yd : partir d'une autre surface que celle suppos
 local OTHER_FAR = 2000       -- ... ou bien plus, quand on sait où est le bout (une couche donnée, sous terre)
 local ALT_EXTRA = 60000      -- nœuds : l'arrivée atteinte sur une autre surface que la voulue, on
                              -- cherche encore la bonne jusque-là
+local CAVE_MIN = 40          -- yd : le chemin entre sous terre (l'entrée d'une grotte) s'il y reste au moins ça
+local COVERED = 128          -- le bit d'une base recouverte dans son terrain (tools/nav/build_nav.py)...
+local FLOOR_COVERED = 16     -- ... et celui d'un étage dans le sien
 -- Les villes sous terre (cartes du jeu) : un bout y est sur la surface la plus basse
 local UNDERGROUND = { [1458] = true }   -- Fossoyeuse
 
@@ -146,7 +164,8 @@ local function Map(cont)
             local C = d.cells
             m = { d = d, C = C, nx = d.nx, ny = d.ny, GX = d.nx * C, GY = d.ny * C,
                 x0 = d.cx0 * TILE, y0 = d.cy0 * TILE, cs = TILE / C, tiles = {}, terrain = {}, floors = {}, lift = {},
-                hasTerrain = type(d.terrain) == "table", portals = {}, hasPortals = type(d.portals) == "table" }
+                hasTerrain = type(d.terrain) == "table", portals = {}, hasPortals = type(d.portals) == "table",
+                drops = {}, hasDrops = type(d.drops) == "table" }
             -- (les ascenseurs : un saut dans les deux sens)
             for _, row in ipairs(d.lifts or {}) do
                 local a = (row[1] * m.GY + row[2]) * 64 + row[3]
@@ -198,16 +217,48 @@ local function TerrainTile(m, k)
     return t
 end
 
+-- Les chutes depuis la base d'une tuile : { [case] = { dx, dy, couche, yd, ... } },
+-- false s'il n'y en a pas
+local function DropTile(m, k)
+    local t = m.drops[k]
+    if t == nil then
+        t = false
+        local s = m.hasDrops and m.d.drops[k + 1]
+        local raw = s and Unpack(s)
+        if raw and #raw >= 2 then
+            local ok, parsed = pcall(function()
+                local out = {}
+                local n = byte(raw, 1) * 256 + byte(raw, 2)
+                for i = 0, n - 1 do
+                    local p = 3 + i * 7
+                    local lc = byte(raw, p) * 256 + byte(raw, p + 1)
+                    local list = out[lc] or {}
+                    out[lc] = list
+                    list[#list + 1] = byte(raw, p + 2) - 64
+                    list[#list + 1] = byte(raw, p + 3) - 64
+                    list[#list + 1] = byte(raw, p + 4)
+                    list[#list + 1] = byte(raw, p + 5) * 256 + byte(raw, p + 6)
+                end
+                return out
+            end)
+            if ok then t = parsed end
+        end
+        m.drops[k] = t
+    end
+    return t
+end
+
 -- Les étages d'une tuile (le format est décrit dans tools/nav/build_nav.py) :
 -- cell[case] = { g (la couche du sol, nil : inconnue), low (la plus basse),
 -- first, count } ; pour chaque étage i : lay, wat, road, bm (pas vers la base),
 -- sm (pas vers la même couche), im (pas entrants depuis la base), cls (son
--- terrain), ex (les autres pas : dx, dy, couche, ...) ; idx[case * 64 + couche] = i.
+-- terrain), cov (recouvert), ex (les autres pas : dx, dy, couche, ...) ;
+-- idx[case * 64 + couche] = i.
 -- withClass : la colonne du terrain est là (les données qui ont un terrain)
 local function ParseFloors(raw, withClass)
     local n = byte(raw, 1) * 256 + byte(raw, 2)
     local pos = 3
-    local f = { cell = {}, idx = {}, lay = {}, wat = {}, road = {}, bm = {}, sm = {}, im = {}, cls = {}, ex = {} }
+    local f = { cell = {}, idx = {}, lay = {}, wat = {}, road = {}, bm = {}, sm = {}, im = {}, cls = {}, cov = {}, ex = {} }
     local cells, lc = {}, -1
     for i = 1, n do
         local d = byte(raw, pos)
@@ -239,7 +290,8 @@ local function ParseFloors(raw, withClass)
             local layer = b % 64
             f.lay[i], f.wat[i], f.road[i] = layer, floor(b / 64) % 2 == 1, b >= 128
             f.bm[i], f.sm[i], f.im[i] = byte(raw, pBase + i - 1), byte(raw, pSame + i - 1), byte(raw, pIn + i - 1)
-            f.cls[i] = pCls and byte(raw, pCls + i - 1) or 0
+            local cls = pCls and byte(raw, pCls + i - 1) or 0
+            f.cls[i], f.cov[i] = cls % FLOOR_COVERED, cls >= FLOOR_COVERED
             local ne = byte(raw, pEx + i - 1)
             if ne > 0 then
                 local ex = {}
@@ -290,7 +342,8 @@ local function Code(m, gx, gy)
 end
 
 -- Le terrain de la base d'une case : terrain (0 normal, 2 pente douce, 3 pente
--- raide, 4 intérieur, 5 intérieur de cité) + 8 * diagonales à inverser ; 0 sans données
+-- raide, 4 intérieur, 5 intérieur de cité) + 8 * diagonales à inverser
+-- (+ COVERED, recouverte) ; 0 sans données
 local function Cls(m, gx, gy)
     if not m.hasTerrain or gx < 0 or gy < 0 or gx >= m.GX or gy >= m.GY then return 0 end
     local C = m.C
@@ -336,6 +389,18 @@ local function Info(m, id)
     local i = f and f.idx[lc * 64 + layer]
     if not i then return 0, false, 0 end
     return f.wat[i] and 2 or 1, f.road[i], f.cls[i] or 0
+end
+
+-- Un nœud est-il recouvert (une autre surface de sa case au moins 10 yd plus
+-- haut : une grotte sous la montagne, le dessous d'un pont) ?
+local function Covered(m, id)
+    local layer = id % 64
+    local cell = (id - layer) / 64
+    local gx, gy = floor(cell / m.GY), cell % m.GY
+    if layer == 0 then return Cls(m, gx, gy) >= COVERED end
+    local f, lc = FloorsAt(m, gx, gy)
+    local i = f and f.idx[lc * 64 + layer]
+    return i and f.cov[i] or false
 end
 
 -- Les nœuds de la case voisine (direction d) qu'un pas depuis ce nœud atteint :
@@ -388,8 +453,9 @@ local function StepTo(m, gx, gy, layer, d, out, n)
 end
 
 -- Tous les voisins d'un nœud : NB (les nœuds), ND (la distance, yd), NL (les
--- secondes d'un ascenseur, sinon false) ; rend leur nombre
-local NB, ND, NL = {}, {}, {}
+-- secondes d'un ascenseur, sinon false), NJ (une chute depuis la base : un
+-- saut, pas un pas) ; rend leur nombre
+local NB, ND, NL, NJ = {}, {}, {}, {}
 local function Expand(m, id)
     local layer = id % 64
     local cell = (id - layer) / 64
@@ -399,7 +465,23 @@ local function Expand(m, id)
         local n0 = n
         n = StepTo(m, gx, gy, layer, d, NB, n)
         local dist = d > 4 and cs * SQRT2 or cs
-        for j = n0 + 1, n do ND[j], NL[j] = dist, false end
+        for j = n0 + 1, n do ND[j], NL[j], NJ[j] = dist, false, false end
+    end
+    if layer == 0 and m.hasDrops then
+        -- (les chutes depuis la base : sauter d'un rebord, dans une fosse ; leur
+        -- coût, celui du maillage de SPF)
+        local C = m.C
+        local t = DropTile(m, floor(gx / C) * m.ny + floor(gy / C))
+        local list = t and t[(gx % C) * C + gy % C]
+        if list then
+            for j = 1, #list, 4 do
+                local nx, ny = gx + list[j], gy + list[j + 1]
+                if nx >= 0 and ny >= 0 and nx < m.GX and ny < m.GY then
+                    n = n + 1
+                    NB[n], ND[n], NL[n], NJ[n] = (nx * m.GY + ny) * 64 + list[j + 2], math.max(0.5 * cs, list[j + 3]), false, true
+                end
+            end
+        end
     end
     if layer > 0 then
         -- (les sauts de plus d'une case, ou sur place : une chute)
@@ -413,7 +495,7 @@ local function Expand(m, id)
                     local nx, ny = gx + dx, gy + dy
                     if nx >= 0 and ny >= 0 and nx < m.GX and ny < m.GY then
                         n = n + 1
-                        NB[n], ND[n], NL[n] = (nx * m.GY + ny) * 64 + ex[j + 2], cs * math.max(0.5, sqrt(dx * dx + dy * dy)), false
+                        NB[n], ND[n], NL[n], NJ[n] = (nx * m.GY + ny) * 64 + ex[j + 2], cs * math.max(0.5, sqrt(dx * dx + dy * dy)), false, true
                     end
                 end
             end
@@ -423,7 +505,7 @@ local function Expand(m, id)
     if lift then
         for j = 1, #lift, 2 do
             n = n + 1
-            NB[n], ND[n], NL[n] = lift[j], 0, lift[j + 1]
+            NB[n], ND[n], NL[n], NJ[n] = lift[j], 0, lift[j + 1], false
         end
     end
     return n
@@ -731,7 +813,9 @@ end
 
 -- Le coût d'un pas de d yards jusqu'au nœud nid, pour choisir le chemin : d
 -- fois le prix du terrain où il entre (l'eau, l'intérieur, la route, la pente),
--- fois celui d'une ville de l'autre faction
+-- fois celui d'une ville de l'autre faction. Près du départ et de l'arrivée
+-- (EASE cases), une pente compte comme le sol : déjà sur la pente, le chemin
+-- ne la fuit pas à angle droit avant de tourner (une équerre au départ)
 local function Cost(job, nid, d)
     local kind, onRoad, class = Info(job.m, nid)
     local mult = job.mult
@@ -742,6 +826,15 @@ local function Cost(job, nid, d)
     elseif onRoad then
         d = d * mult[ROAD]
     else
+        local ease = job.ease
+        if ease and class > ROAD then
+            local cell = floor(nid / 64)
+            local gx, gy = floor(cell / job.m.GY), cell % job.m.GY
+            if (abs(gx - ease[1]) <= EASE and abs(gy - ease[2]) <= EASE)
+                or (abs(gx - ease[3]) <= EASE and abs(gy - ease[4]) <= EASE) then
+                class = 0
+            end
+        end
         d = d * (mult[class] or 1)
     end
     local danger = job.danger
@@ -753,7 +846,8 @@ end
 local function Surfaces(m, gx, gy)
     local list = {}
     local c = Code(m, gx, gy)
-    if Kind(c) ~= 0 and (floor(c / 4) % 16 ~= 0 or Cls(m, gx, gy) >= 8) then list[1] = 0 end
+    -- (une base avec un pas, droit ou en diagonale ; le bit « recouverte » n'en est pas un)
+    if Kind(c) ~= 0 and (floor(c / 4) % 16 ~= 0 or floor(Cls(m, gx, gy) / 8) % 16 ~= 0) then list[1] = 0 end
     local f, lc = FloorsAt(m, gx, gy)
     local cell = f and f.cell[lc]
     if cell then
@@ -769,25 +863,57 @@ local function Has(list, layer)
     return false
 end
 
+-- Les surfaces d'une case de la sorte voulue (« under » : recouvertes ;
+-- « over » : à ciel ouvert) : { [couche] = true } et leur nombre
+local function OfSort(m, gx, gy, list, sort)
+    local set, n, base = {}, 0, (gx * m.GY + gy) * 64
+    for _, layer in ipairs(list) do
+        if Covered(m, base + layer) == (sort == "under") then
+            set[layer], n = true, n + 1
+        end
+    end
+    return set, n
+end
+
+-- La case a-t-elle les deux sortes de surfaces (une recouverte, une à ciel ouvert) ?
+local function Stacked(m, gx, gy, list)
+    local _, under = OfSort(m, gx, gy, list, "under")
+    return under > 0 and under < #list
+end
+
 -- La surface voulue d'un bout : sa couche donnée, la plus basse (une ville
--- sous terre), ou le sol
+-- sous terre), la sorte demandée (« under », « over »), le dessous si c'est
+-- une apparition sur deux sortes de surfaces (« spawn », décidé au Snap), ou le sol
 local function Want(point)
     if type(point.layer) == "number" then return point.layer end
     if point.map and UNDERGROUND[point.map] then return "lowest" end
+    if point.depth == "under" or point.depth == "over" then return point.depth end
+    if point.spawn then return "spawn" end
     return "ground"
 end
 
-local function Pick(list, cell, want)
+local function Pick(m, gx, gy, list, cell, want)
     if type(want) == "number" and Has(list, want) then return want end
     if want == "lowest" and cell and Has(list, cell.low) then return cell.low end
+    if want == "under" or want == "over" then
+        -- (le sol s'il est de la sorte voulue, sinon la première)
+        local set = OfSort(m, gx, gy, list, want)
+        if cell and cell.g and set[cell.g] then return cell.g end
+        if set[0] then return 0 end
+        for _, layer in ipairs(list) do
+            if set[layer] then return layer end
+        end
+    end
     if cell and cell.g and Has(list, cell.g) then return cell.g end
     if Has(list, 0) then return 0 end
     return list[1]
 end
 
 -- La case praticable la plus proche (au plus SNAP cases) : gx, gy, la couche
--- voulue, et toutes ses surfaces ; une couche donnée est cherchée d'abord
+-- voulue, et toutes ses surfaces ; une couche donnée, ou une surface de la
+-- sorte voulue, est cherchée d'abord
 local function Snap(m, gx, gy, want)
+    local strict = type(want) == "number" or want == "under" or want == "over"
     for pass = 1, 2 do
         for r = 0, SNAP do
             local best, bestD, bestList, bestCell
@@ -795,7 +921,16 @@ local function Snap(m, gx, gy, want)
                 for dy = -r, r do
                     if math.max(abs(dx), abs(dy)) == r then
                         local list, cell = Surfaces(m, gx + dx, gy + dy)
-                        if #list > 0 and (pass == 2 or type(want) ~= "number" or Has(list, want)) then
+                        local ok = #list > 0
+                        if ok and pass == 1 and strict then
+                            if type(want) == "number" then
+                                ok = Has(list, want)
+                            else
+                                local _, n = OfSort(m, gx + dx, gy + dy, list, want)
+                                ok = n > 0
+                            end
+                        end
+                        if ok then
                             local d = dx * dx + dy * dy
                             if not bestD or d < bestD then
                                 best, bestD, bestList, bestCell = { gx + dx, gy + dy }, d, list, cell
@@ -804,9 +939,11 @@ local function Snap(m, gx, gy, want)
                     end
                 end
             end
-            if best then return best[1], best[2], Pick(bestList, bestCell, want), bestList end
+            if best then
+                return best[1], best[2], Pick(m, best[1], best[2], bestList, bestCell, want), bestList, bestCell
+            end
         end
-        if type(want) ~= "number" then return end
+        if not strict then return end
     end
 end
 
@@ -890,7 +1027,8 @@ local Widen, PortalCorridor     -- (plus bas : le graphe des passages)
 -- préparé (le départ, l'arrivée) ; p : { hw (le poids de l'heuristique),
 -- inside, per (les blocs du couloir permis), tiles (les tuiles permises : le
 -- couloir d'une longue marche), goal (le nœud d'arrivée imposé) }.
--- Rend goal (le nœud atteint), came, lifted, count ; ou nil, la raison.
+-- Rend goal (le nœud atteint), came, lifted, count, jumped (les nœuds où l'on
+-- arrive par un saut : leur longueur) ; ou nil, la raison.
 local function Run(job, S, p)
     local m = job.m
     local GY, cs = m.GY, m.cs
@@ -904,15 +1042,16 @@ local function Run(job, S, p)
     local goal = p.goal or S.goal
     local goalCell = floor(goal / 64)
     local anyGoal = not p.goal and S.anyGoal
+    local goalSet = not p.goal and S.goalSet
     local inside, per = p.inside, p.per
     local tiles, C, ny = p.tiles, m.C, m.ny
-    local gcost, came, lifted, closed = {}, {}, {}, {}
+    local gcost, came, lifted, closed, jumped = {}, {}, {}, {}, {}
     local heap = G.Heap()
     -- (le départ : la surface supposée, et les autres de la case un peu plus cher)
     local h0 = H(S.sx, S.sy)
     for _, layer in ipairs(S.sList) do
         local id = (S.sx * GY + S.sy) * 64 + layer
-        local g = layer == S.sLayer and 0 or S.other
+        local g = S.sCost[layer]
         gcost[id] = g
         heap.Push(g + h0, id)
     end
@@ -938,7 +1077,9 @@ local function Run(job, S, p)
             return nil, "noway"
         end
         if id == goal then break end
-        if anyGoal and floor(id / 64) == goalCell then
+        -- (une arrivée au sol : la première surface de sa case ; une sorte
+        -- voulue : la première de cette sorte)
+        if (anyGoal or (goalSet and goalSet[id % 64])) and floor(id / 64) == goalCell then
             goal = id
             break
         end
@@ -983,6 +1124,7 @@ local function Run(job, S, p)
                         local old = gcost[nid]
                         if not old or g < old then
                             gcost[nid], came[nid], lifted[nid] = g, id, secs
+                            jumped[nid] = NJ[j] and ND[j] or nil
                             heap.Push(g + H(ngx, ngy), nid)
                         end
                     end
@@ -990,7 +1132,7 @@ local function Run(job, S, p)
             end
         end
     end
-    return goal, came, lifted, count
+    return goal, came, lifted, count, jumped
 end
 
 -- Les nœuds d'un chemin, du départ à l'arrivée
@@ -1127,7 +1269,7 @@ local function ReachPortals(job, S, k, wanted)
     local heap = G.Heap()
     for _, layer in ipairs(S.sList) do
         local id = (S.sx * GY + S.sy) * 64 + layer
-        local g = layer == S.sLayer and 0 or S.other
+        local g = S.sCost[layer]
         gcost[id] = g
         heap.Push(g, id)
     end
@@ -1263,18 +1405,46 @@ local function Search(job)
     local GY, cs = m.GY, m.cs
     local fx, fy = CellOf(m, job.from.x, job.from.y)
     local gx0, gy0 = CellOf(m, job.to.x, job.to.y)
-    local sx, sy, sLayer, sList = Snap(m, fx, fy, Want(job.from))
+    local wantFrom = Want(job.from)
+    local sx, sy, sLayer, sList = Snap(m, fx, fy, wantFrom)
     local wantGoal = Want(job.to)
-    local tx, ty, tLayer = Snap(m, gx0, gy0, wantGoal)
+    local tx, ty, tLayer, tList, tCell = Snap(m, gx0, gy0, wantGoal == "spawn" and "ground" or wantGoal)
     if not (sx and tx) then return nil, "nocell" end
     job.danger = Danger(job)
-    -- (une arrivée au sol : la première surface atteinte de sa case convient ;
-    -- une couche donnée ou la plus basse est cherchée)
-    local S = { sx = sx, sy = sy, sLayer = sLayer, sList = sList, tx = tx, ty = ty, tLayer = tLayer,
+    job.ease = { sx, sy, tx, ty }
+    -- (l'arrivée : une apparition sur une case aux deux sortes de surfaces vise
+    -- le dessous ; une sorte voulue, la première surface atteinte de cette
+    -- sorte ; au sol, la première surface atteinte de sa case ; une couche
+    -- donnée ou la plus basse est cherchée)
+    local stack = Stacked(m, tx, ty, tList)
+    if wantGoal == "spawn" then wantGoal = stack and "under" or "ground" end
+    local goalSet, depth
+    if wantGoal == "under" or wantGoal == "over" then
+        local set, n = OfSort(m, tx, ty, tList, wantGoal)
+        if n > 0 then
+            goalSet, depth = set, wantGoal
+            tLayer = Pick(m, tx, ty, tList, tCell, wantGoal)
+        else
+            wantGoal = "ground"
+        end
+    end
+    -- (le départ : les autres surfaces de sa case un peu plus cher, ou bien
+    -- plus quand on sait où il est ; à l'intérieur, une grotte, un bâtiment,
+    -- les surfaces recouvertes d'abord)
+    local other = wantFrom == "ground" and OTHER_START or OTHER_FAR
+    local sCost = {}
+    local inside = job.from.indoors and wantFrom == "ground" and OfSort(m, sx, sy, sList, "under")
+    if inside and next(inside) then
+        for _, layer in ipairs(sList) do sCost[layer] = inside[layer] and 0 or OTHER_FAR end
+        sLayer = Pick(m, sx, sy, sList, nil, "under")
+    else
+        for _, layer in ipairs(sList) do sCost[layer] = layer == sLayer and 0 or other end
+    end
+    local S = { sx = sx, sy = sy, sLayer = sLayer, sList = sList, sCost = sCost, tx = tx, ty = ty, tLayer = tLayer,
         goal = (tx * GY + ty) * 64 + tLayer, goalCell = tx * GY + ty, anyGoal = wantGoal == "ground",
-        other = Want(job.from) == "ground" and OTHER_START or OTHER_FAR }
+        goalSet = goalSet, depth = depth, stack = stack, other = other }
 
-    local goal, came, lifted, count, nodes
+    local goal, came, lifted, count, nodes, jumped
     -- (une longue marche : le graphe des passages donne son couloir de tuiles,
     -- où l'A* est exact ; s'il n'y trouve rien, le couloir s'élargit une fois)
     local far = sqrt((tx - sx) ^ 2 + (ty - sy) ^ 2) * cs
@@ -1285,7 +1455,7 @@ local function Search(job)
         for wide = 1, 2 do
             if not tiles then break end
             local why
-            goal, why, lifted, count = Run(job, S, { hw = job.min, tiles = tiles })
+            goal, why, lifted, count, jumped = Run(job, S, { hw = job.min, tiles = tiles })
             if job.cancelled then return nil, "cancelled" end
             if goal then
                 came = why
@@ -1301,16 +1471,16 @@ local function Search(job)
     else
         -- (une marche courte, ou sans graphe des passages : le premier temps,
         -- pondéré ; le second, exact, au plus petit prix du style)
-        goal, came, lifted, count = Run(job, S, { hw = WEIGHT })
+        goal, came, lifted, count, jumped = Run(job, S, { hw = WEIGHT })
         if not goal then return nil, came end
         nodes = PathNodes(goal, came)
         -- (le second temps : exact, dans le couloir du premier chemin ; il en
         -- retire les grands tours. S'il échoue, le premier chemin reste)
-        local inside, per = Corridor(m, nodes)
-        local goal2, came2, lifted2, count2 = Run(job, S, { hw = job.min, inside = inside, per = per, goal = goal })
+        local blocks, per = Corridor(m, nodes)
+        local goal2, came2, lifted2, count2, jumped2 = Run(job, S, { hw = job.min, inside = blocks, per = per, goal = goal })
         if job.cancelled then return nil, "cancelled" end
         if goal2 then
-            came, lifted, count = came2, lifted2, count + count2
+            came, lifted, count, jumped = came2, lifted2, count + count2, jumped2
             nodes = PathNodes(goal2, came2)
         end
     end
@@ -1318,17 +1488,44 @@ local function Search(job)
     -- (le coût cumulé du chemin, comme la recherche le compte, et le prix du
     -- yard de chaque nœud : un raccourci n'entre pas sur plus cher)
     local N = #nodes
+    jumped = jumped or {}
+    -- (la longueur d'un pas jusqu'au i-ème nœud : celle d'un saut, ou de case à case)
+    local function StepLength(i)
+        local id = nodes[i]
+        if jumped[id] then return jumped[id] end
+        local a, b = floor(nodes[i - 1] / 64), floor(id / 64)
+        local dx, dy = floor(b / GY) - floor(a / GY), b % GY - a % GY
+        return cs * math.max(0.5, sqrt(dx * dx + dy * dy))
+    end
     local cum, unit = { 0 }, { 0 }
     for i = 2, N do
         local id = nodes[i]
         if lifted[id] then
             cum[i], unit[i] = cum[i - 1] + lifted[id] * job.speed, 0
         else
-            local a, b = floor(nodes[i - 1] / 64), floor(id / 64)
-            local dx, dy = floor(b / GY) - floor(a / GY), b % GY - a % GY
-            cum[i] = cum[i - 1] + Cost(job, id, cs * math.max(0.5, sqrt(dx * dx + dy * dy)))
+            cum[i] = cum[i - 1] + Cost(job, id, StepLength(i))
             unit[i] = Cost(job, id, 1)
         end
+    end
+
+    -- (l'entrée sous terre : là où le chemin passe d'une surface à ciel ouvert
+    -- à une recouverte pour ne plus en sortir jusqu'à l'arrivée, au moins
+    -- CAVE_MIN yards ; un pont, une passerelle en chemin n'en sont pas)
+    local under = {}
+    for i = 1, N do under[i] = Covered(m, nodes[i]) end
+    local entrance
+    do
+        local runStart, runLength = nil, 0
+        for i = 2, N do
+            if under[i] and not under[i - 1] then
+                runStart, runLength = i, 0
+            elseif under[i] and runStart then
+                runLength = runLength + StepLength(i)
+            elseif not under[i] then
+                runStart = nil
+            end
+        end
+        if runStart and runLength >= CAVE_MIN then entrance = runStart end
     end
     -- (le plus cher des nœuds de i + 1 à j)
     local function Dearest(i, j)
@@ -1344,13 +1541,11 @@ local function Search(job)
     for i = 1, N do
         if nodes[i] % 64 > 0 then floors = floors + 1 end
         if i > 1 then
-            local a, b = floor(nodes[i - 1] / 64), floor(nodes[i] / 64)
             if lifted[nodes[i]] then
                 secs = secs + lifted[nodes[i]]
                 lifts = lifts + 1
             else
-                local dx, dy = floor(b / GY) - floor(a / GY), b % GY - a % GY
-                local d = cs * math.max(0.5, sqrt(dx * dx + dy * dy))
+                local d = StepLength(i)
                 length = length + d
                 secs = secs + d / (Info(m, nodes[i]) == 2 and SWIM or job.speed)
             end
@@ -1358,14 +1553,19 @@ local function Search(job)
     end
 
     -- (lissé : d'un nœud, aussi loin que la ligne droite reste praticable sans
-    -- coûter plus que le chemin ; un ascenseur est un point du tracé)
+    -- coûter plus que le chemin ; un ascenseur, un saut, l'entrée sous terre
+    -- sont des points du tracé)
     local keep, i, steps = { 1 }, 1, 0
     while i < N do
         local j = math.min(N, i + LOOK)
-        -- (pas au-delà d'un ascenseur)
+        -- (pas au-delà d'un ascenseur, d'un saut ; jusqu'à l'entrée)
         for q = i + 1, j do
-            if lifted[nodes[q]] then
+            if lifted[nodes[q]] or jumped[nodes[q]] then
                 j = q == i + 1 and q or q - 1
+                break
+            end
+            if q == entrance then
+                j = q
                 break
             end
         end
@@ -1382,7 +1582,8 @@ local function Search(job)
         i = j
     end
     -- (une seconde passe : un point est retiré si ses deux voisins se
-    -- rejoignent en ligne droite, sans coûter plus ; jamais un ascenseur)
+    -- rejoignent en ligne droite, sans coûter plus ; jamais un ascenseur, un
+    -- saut ni l'entrée)
     local k = 2
     while k < #keep do
         local a, b = keep[k - 1], keep[k + 1]
@@ -1391,19 +1592,47 @@ local function Search(job)
             coroutine.yield()
             if job.cancelled then return nil, "cancelled" end
         end
-        if not lifted[nodes[keep[k]]] and not lifted[nodes[b]]
-            and Clear(job, nodes[a], nodes[b], cum[b] - cum[a] + SLACK, Dearest(a, b)) then
+        if not lifted[nodes[keep[k]]] and not lifted[nodes[b]] and not jumped[nodes[keep[k]]] and not jumped[nodes[b]]
+            and keep[k] ~= entrance and Clear(job, nodes[a], nodes[b], cum[b] - cum[a] + SLACK, Dearest(a, b)) then
             table.remove(keep, k)
         else
             k = k + 1
         end
     end
+    -- (le départ : le chemin sort de sa case par le côté le moins cher, une
+    -- pente, un coin, puis tourne ; vu du joueur, une équerre. Une ligne
+    -- droite du départ au point le plus loin qu'elle atteint la remplace si
+    -- elle ne coûte qu'un peu plus ; le terrain du départ compte dans le
+    -- plus cher permis, et jamais au-delà d'un ascenseur, d'un saut ou de l'entrée)
+    local startUnit = Cost(job, nodes[1], 1)
+    local upto = 2
+    while upto < #keep and keep[upto] ~= entrance and not lifted[nodes[keep[upto]]] and not jumped[nodes[keep[upto]]]
+        and cum[keep[upto]] <= START_REACH do
+        upto = upto + 1
+    end
+    for q = upto, 3, -1 do
+        local b = keep[q]
+        steps = steps + 1
+        if steps % 32 == 0 then
+            coroutine.yield()
+            if job.cancelled then return nil, "cancelled" end
+        end
+        if not lifted[nodes[b]] and not jumped[nodes[b]]
+            and Clear(job, nodes[1], nodes[b], cum[b] * START_SLACK + START_YARDS, math.max(startUnit, Dearest(1, b))) then
+            for _ = 2, q - 1 do table.remove(keep, 2) end
+            break
+        end
+    end
 
-    local points = { { x = job.from.x, y = job.from.y } }
+    -- (chaque point dit s'il est sous une autre surface : le tracé y est en
+    -- pointillés, Travel/Route.lua)
+    local points = { { x = job.from.x, y = job.from.y, under = under[1] } }
+    local entrancePoint
     for q = 2, #keep do
         local c = floor(nodes[keep[q]] / 64)
         local x, y = Center(m, floor(c / GY), c % GY)
-        points[#points + 1] = { x = x, y = y }
+        points[#points + 1] = { x = x, y = y, under = under[keep[q]], entrance = keep[q] == entrance or nil }
+        if keep[q] == entrance then entrancePoint = { x = x, y = y } end
     end
     -- (l'arrivée : le tracé y va si sa case est atteinte, ou presque ; sinon il
     -- s'arrête à la case atteinte la plus proche, sans ligne droite par-dessus
@@ -1413,13 +1642,20 @@ local function Search(job)
     local unreachable = sqrt(gapX * gapX + gapY * gapY) * cs > END_GAP
     if #points < 2 then
         local x, y = Center(m, floor(last / GY), last % GY)
-        points[2] = { x = x, y = y }
+        points[2] = { x = x, y = y, under = under[N] }
     end
-    if not unreachable then points[#points] = { x = job.to.x, y = job.to.y } end
-    -- (les points presque alignés sont retirés)
+    if not unreachable and not points[#points].entrance then
+        points[#points] = { x = job.to.x, y = job.to.y, under = under[N] }
+    elseif not unreachable then
+        points[#points + 1] = { x = job.to.x, y = job.to.y, under = under[N] }
+    end
+    -- (les points presque alignés sont retirés, sauf l'entrée et là où le
+    -- tracé passe dessous ou en ressort)
     local q = 2
     while q < #points do
-        if ToSegment(points[q], points[q - 1], points[q + 1]) < STRAIGHT then
+        local p = points[q]
+        if not p.entrance and p.under == points[q - 1].under and p.under == points[q + 1].under
+            and ToSegment(p, points[q - 1], points[q + 1]) < STRAIGHT then
             table.remove(points, q)
         else
             q = q + 1
@@ -1427,8 +1663,10 @@ local function Search(job)
     end
     return { points = points, secs = secs, length = length, cells = count, floors = floors, lifts = lifts,
         portals = job.viaPortals or false, portalNodes = job.portalNodes, hostile = Through(job, nodes),
-        alt = last ~= S.goalCell or (not S.anyGoal and nodes[N] % 64 ~= tLayer), unreachable = unreachable,
-        startLayer = sLayer, goalLayer = nodes[N] % 64 }
+        alt = last ~= S.goalCell or (S.goalSet and not S.goalSet[nodes[N] % 64])
+            or (not S.anyGoal and not S.goalSet and nodes[N] % 64 ~= tLayer) or false,
+        unreachable = unreachable, startLayer = sLayer, goalLayer = nodes[N] % 64,
+        depth = S.depth, stack = S.stack, entrance = entrancePoint }
 end
 
 local driver = CreateFrame("Frame")
@@ -1477,25 +1715,39 @@ end
 -- (pour /mmir trajet : y a-t-il une grille pour ce continent ?)
 function Nav.Has(cont) return Map(cont) ~= nil end
 
+-- La case d'un point (ou la plus proche qui soit praticable) a-t-elle une
+-- surface recouverte et une à ciel ouvert ? (une apparition y est visée
+-- dessous ; le joueur peut choisir l'autre)
+function Nav.Stack(cont, x, y)
+    local m = Map(cont)
+    if not (m and m.hasTerrain) then return false end
+    local gx, gy = CellOf(m, x, y)
+    local tx, ty, _, list = Snap(m, gx, gy, "ground")
+    return tx and Stacked(m, tx, ty, list) or false
+end
+
 -- Le terrain d'un point (pour /mmir sonde terrain) : la case, et pour chacune
 -- de ses surfaces { layer, kind (1 sol, 2 eau), road, class (0 normal, 2 pente
--- douce, 3 pente raide, 4 intérieur, 5 intérieur de cité) } ; nil hors des données
+-- douce, 3 pente raide, 4 intérieur, 5 intérieur de cité), covered (une autre
+-- surface de la case est au moins 10 yd plus haut) } ; nil hors des données
 function Nav.Terrain(cont, x, y)
     local m = Map(cont)
     if not m then return end
     local gx, gy = CellOf(m, x, y)
     if gx < 0 or gy < 0 or gx >= m.GX or gy >= m.GY then return end
     local out = { gx = gx, gy = gy }
+    local id = (gx * m.GY + gy) * 64
     local base = Code(m, gx, gy)
     if Kind(base) ~= 0 then
-        local _, road, class = Info(m, (gx * m.GY + gy) * 64)
-        out[#out + 1] = { layer = 0, kind = Kind(base), road = road, class = class }
+        local _, road, class = Info(m, id)
+        out[#out + 1] = { layer = 0, kind = Kind(base), road = road, class = class, covered = Covered(m, id) }
     end
     local f, lc = FloorsAt(m, gx, gy)
     local cell = f and f.cell[lc]
     if cell then
         for i = cell.first, cell.first + cell.count - 1 do
-            out[#out + 1] = { layer = f.lay[i], kind = f.wat[i] and 2 or 1, road = f.road[i], class = f.cls[i] or 0 }
+            out[#out + 1] = { layer = f.lay[i], kind = f.wat[i] and 2 or 1, road = f.road[i], class = f.cls[i] or 0,
+                covered = f.cov[i] }
         end
     end
     return out

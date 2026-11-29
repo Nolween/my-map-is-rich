@@ -258,7 +258,7 @@ local function IsRead(name)
 end
 P.IsRead = IsRead
 
-local function Bind(name)
+local function BindNow(name)
     if InCombatLockdown() then
         pending = true
         return
@@ -284,6 +284,9 @@ local function Bind(name)
     end
     if was ~= name then ns.Fire("CONTEXT", name, was) end
 end
+
+-- (sa durée rangée : /mmir carte temps)
+local function Bind(name) return ns.Timed("Pad.Bind", BindNow, name) end
 
 -- Pourquoi l'addon ne prend rien (pour /mmir etat) : la première condition
 -- qui manque, sinon nil

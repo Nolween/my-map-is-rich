@@ -599,11 +599,14 @@ local function CloseKeys()
     return keys
 end
 
+-- (vrai : les touches sont posées ; sinon un combat, ou l'habillage pas encore visible)
 local function BindKeys()
-    if InCombatLockdown() then return end
+    if InCombatLockdown() then return false end
     ClearOverrideBindings(keyOwner)
     wipe(held)
+    local bound = false
     if chrome and chrome:IsVisible() and goTo then
+        bound = true
         MakeClose()
         local close = closeButton and closeButton:GetName()
         if close then
@@ -620,6 +623,7 @@ local function BindKeys()
             end
         end
     end
+    return bound
 end
 
 local function UnbindKeys()
@@ -716,19 +720,33 @@ function C.ButtonsBottom()
 end
 C.EDGE, C.LEVEL = EDGE, LEVEL
 
+-- (vrai une fois l'habillage en place et ses touches posées)
 local function OnShow()
-    if not ns.FullMap() then return end
-    if not Build() then return end
+    if not ns.FullMap() then return false end
+    if not ns.Timed("Chrome.Build", Build) then return false end
     wait = 0
-    BindKeys()
+    local bound = ns.Timed("Chrome.BindKeys", BindKeys)
     MakeClose()
     PlaceClose()
     HookGameSize()
+    return bound
 end
 
 ns.On("MAP_SHOW", function()
-    OnShow()
-    -- (la vue de la carte se fait à sa première ouverture, peut-être juste après nous)
+    if OnShow() then
+        -- (la croix sécurisée replacée une fois la carte mise en page ; les touches
+        -- sont déjà posées : les relire, c'est demander au jeu près de 700
+        -- combinaisons une seconde fois, à chaque ouverture, jusqu'à la 1.5.0)
+        C_Timer.After(0, function()
+            if chrome and ns.MapShown() then
+                MakeClose()
+                PlaceClose()
+            end
+        end)
+        return
+    end
+    -- (la vue de la carte se fait à sa première ouverture, peut-être juste après
+    -- nous ; ou ses touches n'ont pas pu être posées : de nouveau à l'image suivante)
     C_Timer.After(0, OnShow)
 end)
 ns.On("MAP_HIDE", UnbindKeys)

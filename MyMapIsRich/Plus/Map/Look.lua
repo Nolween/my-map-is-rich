@@ -162,10 +162,11 @@ local function RefreshExplored()
     if not (A.IsBuilt and A.IsBuilt()) then return end
     if exploredDirty then
         exploredDirty, citiesDirty = false, false
-        if A.RefreshExplored then pcall(A.RefreshExplored) end
+        -- (leur durée rangée : /mmir carte temps)
+        if A.RefreshExplored then ns.Timed("Art.RefreshExplored", pcall, A.RefreshExplored) end
     elseif citiesDirty then
         citiesDirty = false
-        if A.RefreshCities then pcall(A.RefreshCities) end
+        if A.RefreshCities then ns.Timed("Art.RefreshCities", pcall, A.RefreshCities) end
     end
 end
 local events = CreateFrame("Frame")

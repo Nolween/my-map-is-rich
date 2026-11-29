@@ -42,12 +42,16 @@ local RESUME_DELAY = 3       -- s après la connexion
 local OFF_ROUTE = 150        -- yd : plus loin du chemin d'une marche, on en est sorti...
 local OFF_TICKS = 3          -- ... pendant autant de secondes de suite : recalculé
 local REPLAN_GAP = 10        -- s entre deux recalculs
+local DRIFT = 40             -- yd : à côté du chemin d'une marche (tu coupes tout droit)...
+local DRIFT_TICKS = 3        -- ... pendant autant de secondes de suite : la marche est recherchée de nouveau...
+local DRIFT_GAP = 8          -- ... au plus toutes les autant de secondes
 local STAY = 20              -- s : un recalcul ne change de chemin (d'autres vols, bateaux,
                              -- téléportations) que s'il fait gagner au moins autant (comme Polestar)
 local LAND_WARN = 10         -- s avant l'atterrissage d'un vol : l'alerte
 local NEXT_DELAY = 1.5       -- s entre l'arrivée et la destination suivante de la file
 local QUEUE_MAX = 20
 local lastReplan = -REPLAN_GAP
+local lastDrift = -DRIFT_GAP
 
 local state                  -- { plan, index, goal, taxi }
 local lastWaypoint           -- { mapID, x, y } : le waypoint posé par nous
@@ -140,12 +144,44 @@ local function CharKey()
     return name .. "-" .. realm
 end
 
--- (une destination sans ses champs de calcul : ce qui se garde)
+-- (une destination sans ses champs de calcul : ce qui se garde ; spawn : une
+-- apparition de monstre ou de PNJ, sans hauteur ; depth : dessus ou dessous,
+-- choisi par le joueur)
 local function Copy(goal)
     return { cont = goal.cont, x = goal.x, y = goal.y, map = goal.map, mx = goal.mx, my = goal.my,
-        title = goal.title, questID = goal.questID, name = goal.name, rally = goal.rally, style = goal.style }
+        title = goal.title, questID = goal.questID, name = goal.name, rally = goal.rally, style = goal.style,
+        spawn = goal.spawn, depth = goal.depth }
 end
 T.Copy = Copy
+
+---------------------------------------------------------------------------
+-- Dessus ou dessous : une apparition (un monstre, un PNJ, sans hauteur) sur
+-- une case de la grille qui a une surface recouverte et une à ciel ouvert
+-- (une grotte sous la montagne) est visée dessous (Travel/Nav.lua) ; le
+-- joueur peut choisir l'autre (T.FlipDepth : le panneau de trajet, la roue)
+---------------------------------------------------------------------------
+-- Le joueur est-il à l'intérieur (une grotte, un bâtiment) ? nil si le jeu ne le dit pas
+local function Inside()
+    if not IsIndoors then return nil end
+    local ok, inside = pcall(IsIndoors)
+    if not ok then return nil end
+    return inside and true or false
+end
+T.Inside = Inside
+
+-- La case de la destination a-t-elle les deux sortes de surfaces ?
+local function Stacked(goal)
+    local Nav = ns.TravelNav
+    return goal and Nav and Nav.Available() and Nav.Stack and Nav.Stack(goal.cont, goal.x, goal.y) or false
+end
+
+-- La destination est-elle visée dessous ?
+local function Below(goal)
+    if not goal or goal.depth == "over" then return false end
+    if goal.depth == "under" then return true end
+    return goal.spawn and Stacked(goal) or false
+end
+T.Below = Below
 
 local function Valid(saved)
     return type(saved) == "table" and type(saved.cont) == "number" and type(saved.x) == "number" and type(saved.y) == "number"
@@ -360,11 +396,30 @@ function T.Status()
         local p = state.proj
         if p and leg.points then
             out.legLeft = WalkLeft(leg, p)
+            -- (l'entrée sous terre pas encore passée : ce qu'il reste jusqu'à elle, sur le tracé)
+            local pts = leg.points
+            for e = 1, #pts do
+                if pts[e].entrance then
+                    if p.j < e then
+                        local nx, ny = pts[p.j + 1].x, pts[p.j + 1].y
+                        local d = math.sqrt((nx - p.x) ^ 2 + (ny - p.y) ^ 2)
+                        for k = p.j + 1, e - 1 do
+                            d = d + math.sqrt((pts[k + 1].x - pts[k].x) ^ 2 + (pts[k + 1].y - pts[k].y) ^ 2)
+                        end
+                        out.entranceLeft = d
+                    end
+                    break
+                end
+            end
         else
             local here = Pl.PlayerPoint()
             if here and here.cont == leg.to.cont then out.legLeft = G.Dist(here, leg.to) end
         end
+        -- (l'arrivée hors d'atteinte : le tracé s'arrête au plus près, Travel/Nav.lua)
+        out.unreachable = leg.refined == true and leg.nav and leg.nav.unreachable or nil
     end
+    out.canFlip = T.CanFlip and T.CanFlip() or false
+    out.depth = out.canFlip and T.Depth() or nil
     if state.taxi then
         local left, total = FlightLeft()
         if left then out.flight = { left = left, total = total } end
@@ -512,8 +567,10 @@ Refine = function()
             if here and here.cont == from.cont then from = here end
             local mine = state
             leg.refined = "searching"
-            -- (le départ garde sa couche, un bout de passage, ou sa carte, une ville sous terre)
-            cancelSearch = Nav.Find(from.cont, { cont = from.cont, x = from.x, y = from.y, layer = from.layer, map = from.map },
+            -- (le départ garde sa couche, un bout de passage, ou sa carte, une ville sous terre ;
+            -- le joueur à l'intérieur, une grotte, part de dessous)
+            cancelSearch = Nav.Find(from.cont, { cont = from.cont, x = from.x, y = from.y, layer = from.layer, map = from.map,
+                indoors = from == here and Inside() or nil },
                 leg.to, state.plan.speed,
                 function(path, why)
                     cancelSearch = nil
@@ -531,6 +588,41 @@ Refine = function()
             return
         end
     end
+end
+
+-- Le choix dessus / dessous : possible quand la marche jusqu'à la destination
+-- arrive sur une case qui a une surface recouverte et une à ciel ouvert
+function T.CanFlip()
+    if not state then return false end
+    local legs = state.plan.legs
+    local leg = legs[#legs]
+    if not (leg and leg.kind == "walk" and leg.from.cont == leg.to.cont) then return false end
+    if leg.nav then return leg.nav.stack and true or false end
+    return Stacked(state.goal)
+end
+
+-- La sorte visée par le trajet en cours : "under" (dessous) ou "over" (dessus)
+function T.Depth()
+    if not state then return end
+    local legs = state.plan.legs
+    local leg = legs[#legs]
+    if leg and leg.nav and leg.nav.depth then return leg.nav.depth end
+    return Below(state.goal) and "under" or "over"
+end
+
+-- Viser l'autre sorte : la dernière marche est recherchée de nouveau
+function T.FlipDepth()
+    if not T.CanFlip() then return false end
+    local goal = state.goal
+    goal.depth = T.Depth() == "under" and "over" or "under"
+    Save(goal)
+    local legs = state.plan.legs
+    local leg = legs[#legs]
+    leg.refined, leg.navFail, leg.nav = nil, nil, nil
+    Refine()
+    Redraw(true)
+    ns.Fire("TRAVEL")
+    return true
 end
 
 -- Les marches d'un plan qui n'est pas lancé (l'aperçu), précisées par la
@@ -552,7 +644,8 @@ function T.Measure(p, progress, done)
             local leg = p.legs[k]
             if usable and leg.kind == "walk" and leg.from.cont == leg.to.cont and Nav.Has(leg.from.cont) then
                 local from = leg.from
-                cancel = Nav.Find(from.cont, { cont = from.cont, x = from.x, y = from.y, layer = from.layer, map = from.map },
+                cancel = Nav.Find(from.cont, { cont = from.cont, x = from.x, y = from.y, layer = from.layer, map = from.map,
+                        indoors = from.kind == "start" and Inside() or nil },
                     leg.to, p.speed, function(path)
                         cancel = nil
                         if stopped then return end
@@ -644,7 +737,8 @@ local function Plan(goal, quiet, mode)
         return false
     end
     local reach = goal.corpse and CORPSE_REACH or GOAL_REACH
-    if here.cont == goal.cont and G.Dist(here, goal) <= reach then
+    -- (au-dessus d'une destination visée dessous, on n'y est pas encore)
+    if here.cont == goal.cont and G.Dist(here, goal) <= reach and not (Below(goal) and Inside() == false) then
         if not quiet then ns.Print(L.TRAVEL_ALREADY) end
         return false, "here"
     end
@@ -690,7 +784,9 @@ function T.Preview(goal, style, hint)
     if not (ns.db and ns.db.options.travel and goal) then return nil, "off" end
     local here = Pl.PlayerPoint()
     if not here then return nil, "nohere" end
-    if here.cont == goal.cont and G.Dist(here, goal) <= GOAL_REACH then return nil, "here" end
+    if here.cont == goal.cont and G.Dist(here, goal) <= GOAL_REACH and not (Below(goal) and Inside() == false) then
+        return nil, "here"
+    end
     local ok, plan = pcall(Pl.Best, here, goal, { style = style, hint = hint })
     if not ok or not plan or #plan.legs == 0 then return nil, "noroute" end
     plan.here = here
@@ -923,6 +1019,25 @@ function T.Skip()
     NextInQueue()
 end
 
+-- Au bout d'une marche visée dessous, le joueur est-il encore au-dessus ?
+-- Oui s'il est dehors (IsIndoors) et n'a pas passé, sur le tracé, l'entrée
+-- sous terre (ou, sans entrée, le dernier morceau du tracé)
+local function StillAbove(leg, j)
+    if Inside() ~= false then return false end
+    local nav = leg.nav
+    if not ((nav and nav.depth == "under") or (not nav and Below(state.goal))) then return false end
+    local pts, p = leg.points, state.proj
+    if not (pts and p and j == state.index) then return true end
+    local need = #pts - 1
+    for e = 1, #pts do
+        if pts[e].entrance then
+            need = e
+            break
+        end
+    end
+    return p.j < need
+end
+
 local function Arrived()
     local goal = state.goal
     T.Feedback("arrive")
@@ -965,11 +1080,19 @@ function T.AtCursor()
 end
 
 -- R3 sur une quête de la liste de droite (Travel/Quests.lua) : un trajet
--- jusqu'à elle, ou l'annuler si c'est déjà sa destination
+-- jusqu'à elle, ou l'annuler si c'est déjà sa destination. Le point est
+-- l'apparition la plus proche (Quests/Where.lua), celle dont la liste des
+-- quêtes dit la distance ; sinon le point que le jeu donne à la quête
 function T.AtQuest(questID)
     if not (ns.db and ns.db.options.travel) then return end
     if state and state.goal.questID == questID then
         T.Cancel(true)
+        return
+    end
+    local Where = ns.Quests and ns.Quests.Where
+    local near = Where and Where.Point(questID)
+    if near then
+        Plan(near, false)
         return
     end
     local point, title = ns.TravelQuests.Point(questID)
@@ -1089,7 +1212,8 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
         -- (un vol atterrit, un bateau accoste, un peu à côté de leur point)
         local reach = REACH[leg.kind] or REACH.walk
         if j == #legs and leg.kind == "walk" then reach = state.goal.corpse and CORPSE_REACH or GOAL_REACH end
-        if leg.to.cont == here.cont and G.Dist(here, leg.to) <= reach then
+        if leg.to.cont == here.cont and G.Dist(here, leg.to) <= reach
+            and not (j == #legs and leg.kind == "walk" and StillAbove(leg, j)) then
             if j == #legs then
                 Arrived()
             else
@@ -1117,6 +1241,21 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
         end
     else
         state.off = 0
+    end
+    -- (un peu à côté du chemin quelques secondes de suite, sans l'avoir quitté :
+    -- tu coupes tout droit. La marche en cours est recherchée de nouveau depuis
+    -- où tu es, sans bruit ; les autres étapes restent)
+    local walk = state.plan.legs[state.index]
+    if p and p.dist > DRIFT and p.dist <= OFF_ROUTE and walk and walk.kind == "walk" and walk.refined == true then
+        state.drift = (state.drift or 0) + 1
+        if state.drift >= DRIFT_TICKS and GetTime() - lastDrift >= DRIFT_GAP then
+            lastDrift = GetTime()
+            state.drift = 0
+            walk.refined, walk.navFail = nil, nil
+            Refine()
+        end
+    else
+        state.drift = 0
     end
     if p and not (state.drawnX and math.abs(p.px - state.drawnX) + math.abs(p.py - state.drawnY) < REDRAW_MOVE) then
         Redraw(false)

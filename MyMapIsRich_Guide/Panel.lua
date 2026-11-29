@@ -161,7 +161,8 @@ end
 ---------------------------------------------------------------------------
 -- Les listes (À prendre, Ta route)
 ---------------------------------------------------------------------------
-local function List(parent, rows, onClick, onEnter)
+-- (countW : la largeur de la colonne de droite ; 200 px sans rien dire)
+local function List(parent, rows, onClick, onEnter, countW)
     local l = CreateFrame("Frame", nil, parent)
     l.rows, l.items, l.offset = {}, {}, 0
     for i = 1, rows do
@@ -169,7 +170,7 @@ local function List(parent, rows, onClick, onEnter)
         row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
         row:SetPoint("RIGHT", l, "RIGHT", 0, 0)
         row:SetLevel(2)
-        row.count:SetWidth(200)
+        row.count:SetWidth(countW or 200)
         row.count:SetWordWrap(false)
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         row:SetScript("OnClick", function(self, button) if self.item then onClick(self.item, button) end end)
@@ -185,6 +186,13 @@ local function List(parent, rows, onClick, onEnter)
             local item = self.items[self.offset + i]
             row.item = item
             if item then
+                -- (une ligne d'avancée sous l'étape en cours : le texte seul, sans fond, que la croix
+                -- saute ; toute la largeur, sur deux lignes s'il le faut : rien à sa droite)
+                row.count:SetWidth(item.progress and 1 or (countW or 200))
+                row:SetLevel(item.progress and 3 or 2, true)
+                row.noGamepad = item.progress or nil
+                row.text:SetWordWrap(item.progress and true or false)
+                if row.text.SetMaxLines then row.text:SetMaxLines(item.progress and 2 or 1) end
                 row.text:SetText(item.label or "")
                 row.count:SetText(item.right or "")
                 row:SetSelected(item.selected)
@@ -306,7 +314,9 @@ local function FillCircuit()
     local items, Db = {}, ns.Quests.Db
     for i, s in ipairs(c.stops) do
         local mark
-        if i < c.at or (i > c.at and Circuit.StopDone(s)) then
+        -- (cochée : vraiment faite ; une étape à venir dont la quête n'est pas encore prise ne l'est
+        -- pas, une étape passée exprès non plus)
+        if i ~= c.at and Circuit.StopFinished(s) then
             mark = CHECK
         elseif i == c.at then
             mark = GOLD .. "> " .. i .. "|r"
@@ -318,10 +328,18 @@ local function FillCircuit()
         if s.quests and #s.quests > 1 then right = right .. (" +%d"):format(#s.quests - 1) end
         items[#items + 1] = { label = mark .. "  " .. (s.label or ""), right = right, stop = s, index = i,
             selected = i == c.at }
+        -- (juste sous l'étape en cours : où on en est, objectif par objectif)
+        if i == c.at then
+            for _, p in ipairs(Circuit.Progress(s)) do
+                local color = p.done and "|cff40c040" or (p.ready and "|cff40ff40" or "|cffffffff")
+                local tick = p.done and (CHECK .. " ") or ""
+                items[#items + 1] = { label = "        " .. tick .. color .. p.text .. "|r", note = true, progress = true }
+            end
+        end
     end
     circuitList:SetItems(items)
-    -- (l'étape en cours en vue)
-    if c.at > #circuitList.rows then circuitList:SetOffset(c.at - 3) end
+    -- (l'étape en cours en vue, avec ses lignes)
+    if c.at + 2 > #circuitList.rows then circuitList:SetOffset(c.at - 3) end
 end
 
 ---------------------------------------------------------------------------
@@ -504,9 +522,13 @@ local function SavePos()
     ns.db.options.guidePos = { point or "LEFT", math.floor(x or 0), math.floor(y or 0) }
 end
 
--- Voir sur la carte : la carte fermée (le panneau en jeu), elle s'ouvre d'abord,
--- hors combat (la carte du jeu est protégée ; un geste noté, ns.Risky, comme
--- ailleurs), et la vue y glisse une fois là
+-- Voir sur la carte : la carte ouverte, la vue y glisse. La carte fermée (le
+-- panneau en jeu), l'endroit est retenu et la discussion dit d'ouvrir la
+-- carte : la vue y glisse quand le joueur l'ouvre (MAP_SHOW, plus bas).
+-- Jamais en ouvrant la carte d'ici (ToggleWorldMap) : son ouverture tournerait
+-- au nom de l'addon, l'interface manette en prendrait son état, et le jeu
+-- bloquerait ensuite SetPreferredGamepadInteractTarget jusqu'au /reload
+-- (1.5.0, comme la fermeture par HideUIPanel : UI/MapChrome.lua).
 local pendingShow
 ShowThere = function(what)
     if not what then return end
@@ -514,9 +536,8 @@ ShowThere = function(what)
         S.ShowOnMap(what)
         return
     end
-    if InCombatLockdown() or not ToggleWorldMap or not ns.Risky("OpenMap") then return end
     pendingShow = what
-    pcall(ToggleWorldMap)
+    ns.Print(L.GUIDE_SHOW_OPEN_MAP)
 end
 
 -- Y : la proposition, le donneur ou la zone choisis, sur la carte
@@ -663,7 +684,7 @@ local function Build()
         else
             mod.Circuit.Jump(item.index)
         end
-    end, StopTip)
+    end, StopTip, 150)
     circuitList:SetPoint("TOPLEFT", 0, -28)
     circuitList:SetPoint("RIGHT", circuit, "RIGHT", 0, 0)
     circuitList:SetHeight(CIRCUIT_ROWS * ROW_H)

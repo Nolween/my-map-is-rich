@@ -19,11 +19,11 @@ ns.WhatsNew = W
 -- ancienne (clé du texte dans les Locales). À chaque version : on l'ajoute en
 -- tête, et au-delà de 5, on retire la dernière.
 local NOTES = {
+    { version = "1.5.1", text = "WHATSNEW_MMIR_1_5_1" },
     { version = "1.5.0", text = "WHATSNEW_MMIR_1_5_0" },
     { version = "1.4.9", text = "WHATSNEW_MMIR_1_4_9" },
     { version = "1.4.8", text = "WHATSNEW_MMIR_1_4_8" },
     { version = "1.4.7", text = "WHATSNEW_MMIR_1_4_7" },
-    { version = "1.4.6", text = "WHATSNEW_MMIR_1_4_6" },
 }
 
 

@@ -629,7 +629,10 @@ end
 
 local ShowView               -- (plus bas)
 
-function QP.Refresh()
+-- (sa durée rangée : /mmir carte temps)
+function QP.Refresh() return ns.Timed("QP.Refresh", QP.RefreshNow) end
+
+function QP.RefreshNow()
     if not (panel and panel:IsShown()) then return end
     ListenSpoken()
     Read()
@@ -1075,15 +1078,24 @@ local function PageReward(dir)
     if F.SetCurrent then F.SetCurrent(b) end
 end
 
+-- Le point d'une quête pour un itinéraire : son apparition la plus proche
+-- (Quests/Where.lua, celle dont la liste dit la distance), sinon le point du jeu
+local function RoutePoint(q)
+    local Where = ns.Quests and ns.Quests.Where
+    return (Where and Where.Point(q.questID)) or q.point
+end
+
 -- Itinéraire : part tout de suite, depuis où tu es (pas d'aperçu à confirmer)
 local function Route()
     local q = Selected()
-    if q and q.point and T() then T().Go(q.point) end
+    local point = q and RoutePoint(q)
+    if point and T() then T().Go(point) end
 end
 
 local function Queue()
     local q = Selected()
-    if q and q.point and T() then T().Enqueue(q.point) end
+    local point = q and RoutePoint(q)
+    if point and T() then T().Enqueue(point) end
 end
 
 -- Abandonner (View à la manette, ou le bouton) : un premier appui demande de
