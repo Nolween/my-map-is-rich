@@ -11,7 +11,7 @@ My Map Is Rich réunit dans un seul addon :
 Depuis la 0.2.0, M (ou le bouton carte de la manette) ouvre la carte **en plein écran**, à la souris comme à la manette (ou **réduite** : le bouton en haut à droite, ou X à la manette, passe de l'un à l'autre ; réduite, le jeu reste visible, le personnage peut bouger, et la carte se joue de la même façon, seule la liste des quêtes passe dehors, collée à son bord droit) :
 - en haut à gauche, la zone sous le curseur (le panneau de trajet, lui, reste en jeu : la carte plein écran le cache, la carte réduite le laisse) ;
 - en haut au milieu, **Aller à…** (LB, Ctrl+F), qui s'ouvre sur la carte ;
-- en haut à droite, Me localiser, Me suivre, les réglages de la carte (l'onglet Carte de `/mmir`), Plein écran / Carte réduite et Fermer ;
+- en haut à droite, Me localiser, Me suivre, les réglages de la carte (l'onglet Carte de `/mmir`), Plein écran / Carte réduite et Fermer ; à leur gauche, **le Guide** quand son module est là (voir « Le Guide ») ;
 - à gauche, sous la zone, **le rail des calques** (donjons, maîtres de vol, bateaux et zeppelins, quêtes, à ton niveau, citadins, groupe, épingles, dessins) : un clic affiche ou cache un calque, un clic droit (ou Y) ouvre le panneau des calques et leurs détails ; dessous, un bouton pour les maîtres de vol découverts seulement, et un pour les réglages de la carte ; une carte réduite trop basse garde les boutons qui tiennent, les réglages toujours en dernier ;
 - dans le calque des quêtes, **les marqueurs de quêtes**, tirés de la base des quêtes de l'addon (sans Questie) : les monstres à tuer, les objets à utiliser, ceux qui lâchent les objets à ramasser, le « ? » où rendre une quête finie, le « ! » des quêtes que tu peux prendre (selon ta race, ta classe, ton niveau et les quêtes déjà faites) ; chacun a son interrupteur dans les détails du calque, et LT / RT les parcourent à la manette. Les détails du calque disent aussi :
   - **les camps** : les apparitions proches d'un monstre font une seule icône, et **les zones de chasse** sont tracées autour ;
@@ -20,7 +20,7 @@ Depuis la 0.2.0, M (ou le bouton carte de la manette) ouvre la carte **en plein 
   - **les quêtes de donjon et de raid** : un « ! » orange, montrées par défaut, cachées en décochant « ... donjons et raids compris » ;
   - **aussi sur la minimap**, **aussi dans les info-bulles** (un monstre, un PNJ, un objet dit sa quête et où tu en es), **des icônes sur les plaques de nom** (une épée, un sac, « ! », « ? ») ;
   - **les boutons de la quête** : l'objet de quête à utiliser et le monstre à cibler, à l'écran (Maj+glisser pour les déplacer) et par deux raccourcis du jeu ;
-- le calque **À ton niveau** (`Plus/Layers/LevelSpots.lua`, allumé par défaut) : de loin, les zones dont les niveaux croisent ta fourchette (6 niveaux en dessous et 3 au-dessus du tien, réglables dans l'onglet Réglages) sont teintées aux couleurs des quêtes, avec au milieu le nombre de quêtes à prendre, et les autres zones assombries ; en zoomant, la teinte s'efface et des taches douces montrent où vivent les monstres normaux hostiles de ta fourchette (ceux de la base des quêtes), à la couleur de leur niveau. Ses détails : les zones teintées, les monstres de près ;
+- le calque **À ton niveau** (`Plus/Layers/LevelSpots.lua`, allumé par défaut) : de loin, les zones dont les niveaux croisent ta fourchette (6 niveaux en dessous et 3 au-dessus du tien, réglables dans l'onglet Guide : c'est aussi la difficulté du guide) sont teintées aux couleurs des quêtes, avec au milieu le nombre de quêtes à prendre, et les autres zones assombries ; en zoomant, la teinte s'efface et des taches douces montrent où vivent les monstres normaux hostiles de ta fourchette (ceux de la base des quêtes), à la couleur de leur niveau. Ses détails : les zones teintées, les monstres de près ;
 - un « ! » dit ce que sa quête a de particulier (de ta classe, de donjon ou de raid : un « ! » orange, répétable : un « ! » bleu, « Chaîne 2/5 ») ; sa fiche (A, ou un clic) a **Cacher ce marqueur**, et l'onglet Carte de `/mmir` rend les quêtes cachées. Une quête que la base ne connaît pas est **apprise** quand tu la prends (son « ! » pour tes autres personnages), et un « ! » qu'un PNJ dément s'efface ;
 - à droite, **tes quêtes**, toujours affichées (à la manette, la croix du jeu y amène, et la manette passe alors dans la liste, où la croix va de quête en quête ; B, RT ou la croix gauche reviennent à la carte) : par zone ou les plus proches, une case au début de chaque ligne, d'or quand la quête est suivie (un clic dessus, ou RB : suivre ou ne plus suivre), la fiche d'une quête (A ou un clic : ses objectifs, son histoire, ses récompenses, comme dans le journal du jeu), l'itinéraire, la file, suivre, partager ; Y ou un clic droit sur une quête ouvre **son menu**, sans passer par la fiche : voir la quête, itinéraire, file, suivre, partager, lien dans la discussion, abandonner (après confirmation), et toutes les quêtes grises d'un coup ; la fiche montre aussi **la chaîne** de la quête (les étapes faites, la suivante et qui la donne) ; avec **Spoken** (facultatif) et son paquet de voix, une quête qu'il double se **lit à voix haute** : le haut-parleur de sa ligne (doré pendant la lecture, un clic arrête), Écouter dans sa fiche, ou Écouter dans son menu (le chemin de la manette) ;
 - ta flèche, grande et entourée d'un halo doré qui pulse doucement, pour te trouver d'un coup d'œil ;
@@ -102,10 +102,22 @@ Depuis la 1.2.0, à droite de l'écran, **le suivi des quêtes de My Map Is Rich
 
 Il reste en jeu et avec la carte réduite ; la carte plein écran le cache (sa liste des quêtes fait la même chose, à la manette aussi, et son menu peut masquer une quête du suivi). Ses réglages sont dans **l'onglet Quêtes** de `/mmir` (tri, filtre, opacité du fond, progrès du groupe, masquer en combat, verrouiller, les objets de quête et leur côté). Si le suivi d'**EllesmereUI** ou celui de **Questie** est actif, celui de My Map Is Rich s'efface et l'onglet Quêtes le dit, avec un bouton pour passer au nôtre.
 
+## Le Guide (module)
+
+Depuis la 1.5.0, un guide de montée de niveau, de 1 à 60, dans un module à part : **My Map Is Rich - Guide** (le dossier `MyMapIsRich_Guide`), rangé sous My Map Is Rich dans la liste des AddOns. Décoché, il n'est pas chargé : rien du guide à l'écran. Il est **calculé**, pas écrit à l'avance : il part de ton niveau, de ta zone, de ton journal et des quêtes que tu peux prendre (la base des quêtes de l'addon), et se refait quand l'un d'eux change. Il ne prend ni ne rend jamais une quête à ta place.
+
+Son panneau s'ouvre sur la carte (son bouton en haut à droite, la roue des actions à la manette, « Où aller » des lieux, `/mmir guide`), à côté du rail des calques ; LB / RB changent d'onglet :
+- **Que faire ?** : ta barre d'XP, ta difficulté et ton rythme, puis deux ou trois propositions : rester ici, changer de zone, un donjon de ton niveau. Chacune dit son temps (trajet compris), l'XP, les niveaux gagnés et pourquoi ; la meilleure est « Conseillée ». A (un clic) lance l'itinéraire (rester ici : les donneurs et les objectifs de la zone dans la file du trajet), Y (un clic droit) la montre ; LT / RT changent le rythme.
+- **À prendre** : les donneurs des quêtes que tu peux prendre, dans ta difficulté, du plus proche au plus loin.
+- **Ta route** : tes zones jusqu'au niveau 60, avec l'autre choix de chaque étape et les donjons de la route.
+
+**La difficulté** est le niveau des monstres que tu veux combattre (de 6 sous le tien à 3 au-dessus au départ) : celle du calque « À ton niveau ». **Le rythme** : le plus rapide, équilibré, toutes les quêtes. Les deux, et « Proposer les donjons », sont dans **l'onglet Guide** de `/mmir`, qui coupe ou remet aussi le module. L'XP de chaque quête (celle de Forever) s'écrit dans les info-bulles des marqueurs et sur la fiche d'un « ! ».
+
 
 ## Commandes
 
-- `/mmir` : la fenêtre de l'addon (Réglages, Carte, Quêtes, Trajets, Aide, Découvrir), aussi par le bouton de la minimap, le menu des addons de la minimap et Titan Panel
+- `/mmir` : la fenêtre de l'addon (Réglages, Carte, Quêtes, Guide, Trajets, Aide, Découvrir), aussi par le bouton de la minimap, le menu des addons de la minimap et Titan Panel
+- `/mmir guide` : le panneau du Guide (`guide pourquoi` : ses propositions et leurs raisons dans la discussion ; `guide sonde` : la route)
 - `/mmir carte` : les réglages de la carte (l'onglet Carte) ; `/mmir carte <…>` : les commandes de la carte (`status` : ce que fait la vue ; `pins` : tes épingles ; `draw` : la plume ; `forgetflights` : oublier les maîtres de vol appris par ce personnage ; `replacer` : la carte réduite remise à la place que lui donne le jeu)
 - Les raccourcis du jeu (Raccourcis > My Map Is Rich) : me localiser, poser une épingle, les épingles, la plume, les réglages de la carte, utiliser l'objet de quête, cibler le monstre de la quête
 - `/mmir pourquoi <quête>` (son numéro ou son nom) : pourquoi une quête n'a pas de « ! » sur la carte ; `/mmir quetes export` : les quêtes apprises en jouant, à copier dans `tools/quests/forever_fixes.json`
@@ -132,9 +144,14 @@ MyMapIsRich/                le dossier de l'addon
   Data/Map/                 les données de la carte (tirées du jeu par les outils d'OpenMap)
   Media/                    l'icône, la flèche ; Media/Map/ : les textures de la carte
   LICENSE  LICENSES/ (OpenMap.txt, QuestieDB.txt, README.txt)
+MyMapIsRich_Guide/          le module Guide (un sous-addon : ## Dependencies: MyMapIsRich)
+  MyMapIsRich_Guide.toc
+  Plan.lua Suggest.lua Panel.lua Module.lua   la route, les propositions, le panneau, l'inscription
+  Data/Zones.lua            les quêtes de chaque carte (tools/guide/build_guide.py)
 tools/                      roads/ et nav/ : les données de marche (voir plus bas) ;
                             hazards/ : les villes de l'autre faction (voir plus bas) ;
                             quests/ : la base des quêtes (voir plus bas) ;
+                            guide/ : les quêtes de chaque zone, pour le Guide ;
                             media/Arrow.ps1 : la flèche GPS (Media/Arrow.tga) ;
                             media/Glow.ps1 : le halo de ta flèche (Media/Textures/Glow.tga)
 ```
@@ -147,6 +164,7 @@ tools/                      roads/ et nav/ : les données de marche (voir plus b
 - **Les quêtes** : `Plus/Quests/` lit le journal (`Log.lua`), la base (`Db.lua`), ce qui peut se prendre (`Offers.lua`), ce qui s'apprend en jouant (`Learn.lua`), où aller et à quelle distance (`Where.lua`, partagé par le suivi et la liste des quêtes de la carte) et l'avancée du groupe (`Party.lua`).
 - **La carte plein écran** est notre vue (`Plus/Map/View.lua`, depuis la 0.12.0 ; elle venait de la vue manette d'OpenMap), pour la souris et la manette : elle se bâtit une fois, en arrière-plan quelques secondes après la connexion (par tranches de quelques ms par image, hors combat ; la carte ouverte avant, le reste se fait aussitôt), sur son propre cadre, enfant de la carte du jeu (qui reste ouverte dessous). Le dessin de la carte est `Plus/Map/Art.lua`, ses icônes `Plus/Map/PinSets.lua` et le zoom rapproché (la minicarte, les grottes) `Plus/Map/Close.lua` ; le dessin et le zoom rapproché sont ceux d'OpenMap, portés. La vue les atteint par `ns.Map.Art`. Plus pose dessus son habillage (`Plus/UI/MapChrome.lua`) et le rail des calques (`Plus/UI/Layers.lua`).
 - Le détail des modules de Plus (la couche des boutons, les itinéraires, le panneau, la roue, les lieux, le groupe) est dans les en-têtes de leurs fichiers, comme dans OpenMap On Gamepad.
+- **Les modules** (des sous-addons, comme ceux de My Guild Is Rich) : `Plus/Modules.lua` est leur registre. Un module prend le cœur par le global `MyMapIsRich` (`MyMapIsRich.Plus`, l'espace de noms de l'addon), chaque fichier commençant par `local _, mod = ... ; local ns = MyMapIsRich.Plus`, et s'inscrit à la fin (`ns.Modules.Register("guide", { Show, Toggle, Command, MapButton, Wheel })`). Le cœur ne l'appelle que par `ns.Modules.Get(clé)` : sans lui, rien ne manque. Ses textes sont dans les Locales du cœur (préfixe `GUIDE_`).
 
 ## Les données de marche
 
@@ -201,6 +219,8 @@ Les données de la carte (`MyMapIsRich/Data/Map/`) et ses textures (`MyMapIsRich
 py tools/quests/build_quests.py --fetch
 ```
 
+La base porte aussi l'**XP de chaque quête sur Forever** (les fichiers `support/Forever/QuestXP/` de QuestieDB : mesurée en jeu par QuestieTrace, sinon celle du jeu), lue en jeu par `Db.XP(id, niveau)` avec la baisse du jeu au-dessus de son niveau. Après chaque synchronisation, `py tools/guide/build_guide.py` refait `MyMapIsRich_Guide/Data/Zones.lua` (les quêtes qui se prennent dans chaque carte, pour la route du Guide) d'après la base de l'addon.
+
 Nos corrections (une quête à cacher, un PNJ déplacé) vont dans `tools/quests/forever_fixes.json`, une entrée de l'outil, puis on régénère. En jeu, `/mmir sonde quetes` dit ce que la base sait de tes quêtes et où tu es (la carte et x, y en %). Les quêtes et PNJ que QuestieDB n'a pas encore vont dans `addQuests` et `addNpcs` : `/mmir quetes export` donne ce que l'addon a appris en jouant, à relire avant de le coller.
 
 La base porte aussi les **citadins** (aubergistes, marchands, réparateurs, banquiers, maîtres de classe, de métier et des écuries, commissaires-priseurs, esprits soigneurs, avec leur sous-titre traduit), les **monstres rares** et les **boîtes aux lettres** : le calque Citadins du rail et l'onglet « Près de moi » des lieux, sans Questie. Elle porte encore la **zone de chaque donjon** (l'onglet Quêtes de sa carte, sans Questie) et les quêtes **répétables**.
@@ -216,11 +236,12 @@ Le dessin de la carte, son zoom rapproché et ses données viennent d'**OpenMap*
 ```
 .\build.ps1
 ```
-écrit `..\Releases\MyMapIsRich\MyMapIsRich-<version>.zip`.
+écrit `..\Releases\MyMapIsRich\MyMapIsRich-<version>.zip`, avec les deux dossiers : `MyMapIsRich` et le module `MyMapIsRich_Guide` (même version, vérifiée par le script).
 
 ## Développement
 
-Une jonction depuis le dossier du jeu :
+Une jonction par dossier, depuis le dossier du jeu :
 ```
 mklink /J "K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich" "G:\Addons Wow Dev\MyMapIsRich\MyMapIsRich"
+mklink /J "K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich_Guide" "G:\Addons Wow Dev\MyMapIsRich\MyMapIsRich_Guide"
 ```

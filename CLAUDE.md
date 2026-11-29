@@ -21,10 +21,12 @@ Le [README.md](README.md) décrit les fonctions et la structure, la [CHARTE.md](
 | Textes | `ns.L.CLE` (`Plus/Locales/`) |
 | Sauvegardes | `MyMapIsRichPlusDB` (`ns.db`, défauts dans `DEFAULTS` de `Plus/Core.lua` ; la carte dans `ns.db.map`), `MyMapIsRichPlusCharDB` (`ns.char`, par personnage) |
 | Données | `Data/Map/` (les tables de la carte) et `Media/Map/` (ses textures), tirées du jeu par les outils d'OpenMap |
+| Modules | des sous-addons à côté de `MyMapIsRich/` (1.5.0 : `MyMapIsRich_Guide`, le guide de montée de niveau), qu'on décoche dans la liste des AddOns ; leur registre est `Plus/Modules.lua` |
 
 - Le reste de Plus atteint la carte **par `ns.Map`** ([Plus/Map/Api.lua](MyMapIsRich/Plus/Map/Api.lua)) et ses données **par `ns.Map.Data`** ([Plus/Map/Data.lua](MyMapIsRich/Plus/Map/Data.lua)), jamais par `root` ou un global.
 - **L'ordre de chargement est celui du `.toc`** ([MyMapIsRich/MyMapIsRich.toc](MyMapIsRich/MyMapIsRich.toc)) : `Plus/Init.lua`, puis les données, puis le reste de Plus. Tout fichier ajouté s'y inscrit à sa place (une nouvelle langue avant `Plus\Locales\Init.lua`, un écran après `UI\Widgets.lua`…). Un fichier ajouté demande de **relancer le jeu** : `/reload` ne le charge pas.
-- Ne pas modifier : `Data/Map/` et `Media/Map/` (générés par les outils d'OpenMap), `Plus/Data/` (généré par `tools/roads`, `tools/nav`, `tools/hazards`, `tools/teleports`, `tools/transit` et `tools/quests`, voir le README). On régénère, on n'édite pas à la main. La base des quêtes (`Plus/Data/Quests.lua`) se synchronise avec QuestieDB par la commande `/sync-quetes` ; nos corrections vont dans `tools/quests/forever_fixes.json`.
+- **Un module** (`MyMapIsRich_Guide/`) : son `.toc` dit `## Dependencies: MyMapIsRich` et a la **même version** que le cœur (`build.ps1` le vérifie et met les deux dossiers dans l'archive). Chacun de ses fichiers commence par `local _, mod = ... ; local ns = MyMapIsRich and MyMapIsRich.Plus` ; il finit par `ns.Modules.Register(clé, { ... })`. Le cœur ne l'appelle **que par `ns.Modules.Get(clé)` ou `ns.Modules.Enabled(clé)`**, et marche sans lui. Ses textes vont dans les Locales du cœur (préfixe `GUIDE_`), ses réglages dans `DEFAULTS` de `Plus/Core.lua`. L'onglet Guide de `/mmir` est au cœur : il remet le module coupé (`C_AddOns.EnableAddOn`, sans nom de personnage).
+- Ne pas modifier : `Data/Map/` et `Media/Map/` (générés par les outils d'OpenMap), `Plus/Data/` (généré par `tools/roads`, `tools/nav`, `tools/hazards`, `tools/teleports`, `tools/transit` et `tools/quests`, voir le README), `MyMapIsRich_Guide/Data/` (généré par `tools/guide/build_guide.py`, à relancer après chaque synchronisation des quêtes). On régénère, on n'édite pas à la main. La base des quêtes (`Plus/Data/Quests.lua`) se synchronise avec QuestieDB par la commande `/sync-quetes` ; nos corrections vont dans `tools/quests/forever_fixes.json`.
 
 ## D'où vient le code (OpenMap, de la 0.5.0 à la 1.0.0)
 
@@ -72,6 +74,7 @@ Tout écran neuf, et tout écran refait, suit [CHARTE.md](CHARTE.md) (la même q
 - **En combat** (`InCombatLockdown()`) : pas de création ni de déplacement de cadres protégés, pas de changement de raccourcis ; on attend `PLAYER_REGEN_ENABLED`. La manette rend la main au jeu au début d'un combat.
 - **Tout écran se joue à la manette** : ses éléments sont atteignables à la croix (focus de `Pad/Focus.lua`, `ns.Map.Cursor.AddRoot` pour les fenêtres sur la carte), A / B / X ont un sens, et la barre d'aide (`UI/HintBar.lua`) annonce les boutons avec leurs pastilles (`UI/Glyphs.lua`). Le suivi des quêtes (`UI/Tracker.lua`) est l'exception voulue : hors de la carte, il ne fait qu'afficher (la manette est au jeu) ; ses gestes passent à la manette par la liste des quêtes de la carte et l'onglet Quêtes.
 - **La veille** : si OpenMap ou OpenMap On Gamepad est activé, My Map Is Rich n'accroche rien (`ns.Conflict()` dans `Plus/Core.lua`). Tout nouveau point d'accroche passe par ce test.
+- **Le Guide ne joue jamais à ta place** : il montre et emmène (les itinéraires, la file), il ne prend ni ne rend une quête, ne choisit pas de récompense (décidé en 1.5.0).
 - **Les préfixes de messages entre joueurs ne changent pas** (`OpenMap`, `OMGPRoute`) : ils font passer épingles et destinations entre les trois addons (`OpenMapLoc`, les positions d'amis, est parti avec les amis en 0.5.0). Un format de message qui change reste lisible par les versions d'avant. L'avancée des quêtes du groupe (1.2.0, `Plus/Quests/Party.lua`) a son propre préfixe, `MMIRQuest`, entre joueurs de My Map Is Rich seulement.
 - Les dépendances facultatives (Questie, My Gamepad Is Rich, Leatrix_Maps, Spoken…) se testent avant usage ; l'addon marche sans aucune. Spoken se prend seulement par sa porte publique (`Spoken/API.lua` : `IsCompatible(1)`, `HasStory` / `PlayStory` / `StopStory`, ses avis `AUDIO_CHANGED`), dans `Plus/UI/QuestPanel.lua`. `HasStory` et `PlayStory` choisissent un instant la quête dans le journal du jeu : sous `ns.Risky("SelectQuest")`, et la réponse de `HasStory` gardée par quête.
 - Une API qui peut manquer sur Forever se teste (`if C_ChatInfo and C_ChatInfo.X then`) ou passe par `pcall`.
@@ -80,7 +83,7 @@ Tout écran neuf, et tout écran refait, suit [CHARTE.md](CHARTE.md) (la même q
 ## Publier une version
 
 Une version suit le schéma `X.Y.Z` (la première est la 0.1.0). Dans le même changement :
-1. `## Version` dans [MyMapIsRich/MyMapIsRich.toc](MyMapIsRich/MyMapIsRich.toc) (c'est elle que lit `build.ps1`).
+1. `## Version` dans [MyMapIsRich/MyMapIsRich.toc](MyMapIsRich/MyMapIsRich.toc) (c'est elle que lit `build.ps1`), **et la même** dans celui de chaque module ([MyMapIsRich_Guide/MyMapIsRich_Guide.toc](MyMapIsRich_Guide/MyMapIsRich_Guide.toc)).
 2. Une entrée `## X.Y.Z` **en tête** de [CHANGELOG.md](CHANGELOG.md), en français, pour le joueur : ce qui change et où le trouver.
 3. La fenêtre Nouveautés ([Plus/UI/WhatsNew.lua](MyMapIsRich/Plus/UI/WhatsNew.lua)) : la version en tête de `NOTES` (5 au plus, on retire la plus ancienne) et sa clé `WHATSNEW_MMIR_X_Y_Z` **dans les 10 langues**.
 4. Si l'onglet Découvrir change (un projet, un lien), [Plus/UI/Projects.lua](MyMapIsRich/Plus/UI/Projects.lua) se reporte dans les autres addons, qui ont le même fichier.
@@ -92,7 +95,7 @@ Commits : seulement quand on le demande, sur le modèle `Version X.Y.Z : résum�
 
 - Pas de Lua ni de luacheck sur ce poste : relire soigneusement les fins de blocs (`end`), les virgules des tables de Locales et les guillemets dans les traductions (une apostrophe typographique ou un `"` non échappé casse tout le fichier, donc toute la langue).
 - [.luacheckrc](.luacheckrc) et [.github/workflows/luacheck.yml](.github/workflows/luacheck.yml) (repris de My Guild Is Rich) : GitHub vérifie la syntaxe à chaque envoi, données générées exclues. Les avertissements (globales, variables inutilisées) sont encore ignorés.
-- Test en jeu par la jonction décrite dans le README (`K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich`). Diagnostics : `/mmir etat`, `/mmir sonde`, `/mmir sonde carte`, `/mmir sonde terrain`, `/mmir test`, `/mmir focus`, `/mmir carte status`.
+- Test en jeu par les jonctions décrites dans le README (`K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich` et `...\MyMapIsRich_Guide`). Tester aussi **le module décoché** : aucune erreur, rien du Guide à l'écran. Diagnostics : `/mmir etat`, `/mmir sonde`, `/mmir sonde carte`, `/mmir sonde terrain`, `/mmir test`, `/mmir focus`, `/mmir carte status`, `/mmir guide sonde` et `/mmir guide pourquoi` (le Guide).
 - Après un changement, dire au joueur s'il faut `/reload` ou relancer le jeu (fichier ajouté au `.toc`).
 
 ## Fichiers partagés avec les autres addons

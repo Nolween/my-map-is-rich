@@ -5,6 +5,7 @@
 --   Réglages : la manette sur la carte, l'apparence
 --   Carte     : les réglages de la carte elle-même (UI/MapPage.lua)
 --   Quêtes    : le suivi des quêtes à droite de l'écran (UI/Tracker.lua)
+--   Guide     : le module de montée de niveau, sa difficulté, ses propositions
 --   Trajets  : le calcul des itinéraires, le guidage, le groupe
 --   Aide     : les boutons, carte par carte, et les commandes
 --   Découvrir : UI/DonateTab.lua (mes projets ; don PayPal)
@@ -20,11 +21,12 @@ local TITLE_MID = -21           -- (le milieu de la barre de titre)
 local STATUS_H = 24             -- (la barre d'état, en bas)
 local TAB_H, TAB_GAP = 26, 4
 local GAP = UI.PAGE_GAP
-local TAB_ORDER = { "settings", "map", "quests", "travel", "help", "donate" }
+local TAB_ORDER = { "settings", "map", "quests", "guide", "travel", "help", "donate" }
 local ICONS = {
     settings = "Interface\\Icons\\Trade_Engineering",
     map = "Interface\\Icons\\INV_Misc_Spyglass_02",
     quests = "Interface\\Icons\\INV_Scroll_03",
+    guide = "Interface\\Icons\\Ability_Hunter_Pathfinding",
     travel = "Interface\\Icons\\INV_Misc_Map_01",
     help = "Interface\\Icons\\INV_Misc_Book_08",
     -- (un coffre au trésor : UI/DonateTab.lua, chargé avant)
@@ -225,20 +227,9 @@ local function BuildSettings(page)
     Cycle(right, "distances", L.OPT_DISTANCES, {
         { "yards", L.OPT_DIST_YARDS }, { "meters", L.OPT_DIST_METERS },
     }, y)
-    y = y - 38
-    -- (la fourchette des zones et des monstres à ton niveau : le calque
-    -- « À ton niveau » de la carte, Layers/LevelSpots.lua)
-    local function LevelsChanged()
-        if ns.Map.LevelSpots then ns.Map.LevelSpots.Refresh() end
-    end
-    Cycle(right, "levelBelow", L.OPT_LEVEL_BELOW, {
-        { 2, "-2" }, { 3, "-3" }, { 4, "-4" }, { 5, "-5" }, { 6, "-6" }, { 8, "-8" }, { 10, "-10" },
-    }, y, LevelsChanged)
-    y = y - 38
-    Cycle(right, "levelAbove", L.OPT_LEVEL_ABOVE, {
-        { 0, "+0" }, { 1, "+1" }, { 2, "+2" }, { 3, "+3" }, { 4, "+4" }, { 5, "+5" },
-    }, y, LevelsChanged)
     y = y - 42
+    -- (la fourchette des zones et des monstres à ton niveau : depuis la 1.5.0,
+    -- dans l'onglet Guide, dont elle est la difficulté)
     -- (le thème, comme dans My Gamepad Is Rich : son libellé et, en or, celui
     -- qui est choisi ; ce qu'il change ; une pastille par thème)
     local themeLabel = UI.Text(right, "GameFontHighlight", L.OPT_THEME)
@@ -383,6 +374,110 @@ local function BuildQuests(page)
 end
 
 ---------------------------------------------------------------------------
+-- Guide : le module de montée de niveau (MyMapIsRich_Guide, Plus/Modules.lua),
+-- là ou coupé ; la difficulté (la fourchette des monstres à tuer, que suit
+-- aussi le calque « À ton niveau ») ; ses propositions. L'onglet est au cœur :
+-- il reste là quand le module est coupé, pour le remettre.
+---------------------------------------------------------------------------
+local function BuildGuide(page)
+    UI.PageIntro(page, L.GUIDE_PAGE_DESC)
+    local half = math.floor((WIDTH - 16 - 8 - GAP) / 2)
+    local left = Panel(page, 0, UI.PAGE_TOP, half)
+    local right = Panel(page, half + GAP, UI.PAGE_TOP)
+    local MO = ns.Modules
+    local pending = false        -- (le module coché ou décoché : à recharger)
+
+    UI.Section(left, L.SET_GUIDE_MODULE, 16, -14)
+    local state = UI.Text(left, "GameFontHighlight")
+    state:SetPoint("TOPLEFT", 20, -48)
+    local toggle = UI.Button(left, "", 200, 24, "grey")
+    toggle:SetPoint("TOPRIGHT", -16, -44)
+    local about = UI.DimText(left, L.GUIDE_MODULE_TIP)
+    about:SetPoint("TOPLEFT", 20, -78)
+    about:SetPoint("RIGHT", left, "RIGHT", -16, 0)
+    about:SetJustifyH("LEFT")
+    local reload = UI.Button(left, L.GUIDE_MODULE_RELOAD, 200, 24)
+    reload:SetPoint("TOPLEFT", about, "BOTTOMLEFT", 0, -10)
+    reload:SetScript("OnClick", function() ReloadUI() end)
+    local later = UI.Text(left, "GameFontNormalSmall", L.GUIDE_MODULE_LATER)
+    later:SetPoint("LEFT", reload, "RIGHT", 10, 0)
+    later:SetPoint("RIGHT", left, "RIGHT", -16, 0)
+    later:SetJustifyH("LEFT")
+    toggle:SetScript("OnClick", function()
+        local on = MO.State("guide") ~= "on" and MO.State("guide") ~= "next"
+        pending = MO.SetEnabled("guide", on)
+        RefreshAll()
+    end)
+
+    -- (la difficulté : les monstres que tu veux tuer, autour de ton niveau)
+    UI.Section(left, L.SET_GUIDE_DIFFICULTY, 16, -186)
+    local diff = UI.DimText(left, L.GUIDE_DIFFICULTY_TIP)
+    diff:SetPoint("TOPLEFT", 20, -218)
+    diff:SetPoint("RIGHT", left, "RIGHT", -16, 0)
+    diff:SetJustifyH("LEFT")
+    local function LevelsChanged()
+        if ns.Map.LevelSpots then ns.Map.LevelSpots.Refresh() end
+    end
+    Cycle(left, "levelBelow", L.OPT_LEVEL_BELOW, {
+        { 2, "-2" }, { 3, "-3" }, { 4, "-4" }, { 5, "-5" }, { 6, "-6" }, { 8, "-8" }, { 10, "-10" },
+    }, -272, LevelsChanged)
+    Cycle(left, "levelAbove", L.OPT_LEVEL_ABOVE, {
+        { 0, "+0" }, { 1, "+1" }, { 2, "+2" }, { 3, "+3" }, { 4, "+4" }, { 5, "+5" },
+    }, -310, LevelsChanged)
+    local now = UI.Text(left, "GameFontHighlight")
+    now:SetPoint("TOPLEFT", 20, -350)
+    now:SetPoint("RIGHT", left, "RIGHT", -16, 0)
+    now:SetJustifyH("LEFT")
+
+    -- (ses propositions : le rythme, les donjons ; grisées sans le module)
+    UI.Section(right, L.SET_GUIDE_CHOICES, 16, -14)
+    local opts = CreateFrame("Frame", nil, right)
+    opts:SetPoint("TOPLEFT", 0, -40)
+    opts:SetPoint("BOTTOMRIGHT", 0, 0)
+    Cycle(opts, "guidePace", L.OPT_GUIDE_PACE, {
+        { "balanced", L.GUIDE_PACE_BALANCED }, { "fast", L.GUIDE_PACE_FAST }, { "all", L.GUIDE_PACE_ALL },
+    }, -6)
+    local paceHelp = UI.DimText(opts, L.OPT_GUIDE_PACE_TIP)
+    paceHelp:SetPoint("TOPLEFT", 20, -38)
+    paceHelp:SetPoint("RIGHT", opts, "RIGHT", -16, 0)
+    paceHelp:SetJustifyH("LEFT")
+    Option(opts, "guideDungeons", L.OPT_GUIDE_DUNGEONS, L.OPT_GUIDE_DUNGEONS_TIP, -96)
+    local open = UI.Button(opts, L.GUIDE_OPEN, 240, 24)
+    open:SetPoint("TOPLEFT", 16, -160)
+    open:SetScript("OnClick", function()
+        local G = MO.Get("guide")
+        if G and G.Show then
+            frame:Hide()
+            G.Show()
+        end
+    end)
+    UI.Section(right, L.GUIDE_HELP_TITLE, 16, -250)
+    local help = UI.Text(right, "GameFontHighlight", L.GUIDE_HELP)
+    help:SetPoint("TOPLEFT", 20, -284)
+    help:SetPoint("RIGHT", right, "RIGHT", -16, 0)
+    help:SetJustifyH("LEFT")
+    help:SetJustifyV("TOP")
+    help:SetSpacing(3)
+
+    refreshers[#refreshers + 1] = function()
+        local s = MO.State("guide")
+        local key = ({ on = "GUIDE_MODULE_ON", next = "GUIDE_MODULE_NEXT", off = "GUIDE_MODULE_OFF",
+            missing = "GUIDE_MODULE_MISSING" })[s]
+        local color = (s == "on" and "|cff40ff40") or (s == "next" and "|cffffd100") or "|cffff7060"
+        state:SetText(L.GUIDE_MODULE_STATE:format(color .. L[key] .. "|r"))
+        toggle:SetShown(s ~= "missing")
+        toggle:SetText((s == "on" or s == "next") and L.GUIDE_MODULE_CUT or L.GUIDE_MODULE_PUT)
+        reload:SetShown(pending)
+        later:SetShown(pending)
+        local lo, hi = 1, 1
+        if ns.Map.LevelSpots then lo, hi = ns.Map.LevelSpots.Window() end
+        now:SetText(L.GUIDE_DIFFICULTY_NOW:format(UnitLevel("player") or 1, lo, hi))
+        opts:SetAlpha(s == "on" and 1 or 0.45)
+        open:SetEnabled(s == "on")
+    end
+end
+
+---------------------------------------------------------------------------
 -- Trajets : le calcul (R3 sur la carte, Travel/), le guidage pendant le
 -- trajet, le groupe
 ---------------------------------------------------------------------------
@@ -497,7 +592,8 @@ local function Build()
     c:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -TITLE_H)
     c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
 
-    local labels = { settings = L.TAB_SETTINGS, map = L.TAB_MAP, quests = L.TAB_QUESTS, travel = L.TAB_TRAVEL, help = L.TAB_HELP, donate = L.TAB_DONATE }
+    local labels = { settings = L.TAB_SETTINGS, map = L.TAB_MAP, quests = L.TAB_QUESTS, guide = L.TAB_GUIDE,
+        travel = L.TAB_TRAVEL, help = L.TAB_HELP, donate = L.TAB_DONATE }
     for _, key in ipairs(TAB_ORDER) do tabs[key] = CategoryTab(f, key, labels[key]) end
     LayoutTabs()
     for _, key in ipairs(TAB_ORDER) do
@@ -523,6 +619,7 @@ local function Build()
     BuildSettings(pages.settings)
     UI.BuildMapPage(pages.map, WIDTH - 24, function(fn) refreshers[#refreshers + 1] = fn end)
     BuildQuests(pages.quests)
+    BuildGuide(pages.guide)
     BuildTravel(pages.travel)
     -- (l'aide, un guide en étapes : UI/HelpTab.lua ; la page fait la hauteur
     -- de la fenêtre, moins la barre de titre, la barre d'état et les marges)

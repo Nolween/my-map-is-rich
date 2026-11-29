@@ -1,7 +1,8 @@
 # Paquet de publication : ..\Releases\MyMapIsRich\MyMapIsRich-<version>.zip
 #   .\build.ps1
 # La version vient du .toc (## Version). Le dossier MyMapIsRich est mis
-# dans le zip tel quel, avec le journal des versions.
+# dans le zip tel quel, avec le journal des versions, et à côté les dossiers
+# des modules ($modules : MyMapIsRich_Guide), qui ont la même version.
 # Les chemins du zip sont écrits avec des « / » : Compress-Archive de
 # PowerShell 5.1 écrit des « \ », que certains gestionnaires d'addons
 # lisent mal.
@@ -9,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
 $addon = 'MyMapIsRich'
+$modules = @('MyMapIsRich_Guide')
 $source = Join-Path $root $addon
 $toc = Join-Path $source "$addon.toc"
 
@@ -18,6 +20,13 @@ $exclude = @()
 $versionLine = Select-String -Path $toc -Pattern '^## Version:\s*(.+)$' | Select-Object -First 1
 if (-not $versionLine) { throw "Pas de ligne '## Version' dans $toc" }
 $version = $versionLine.Matches[0].Groups[1].Value.Trim()
+# (un module a la version du coeur : sinon, on s'arrete)
+foreach ($module in $modules) {
+    $mtoc = Join-Path (Join-Path $root $module) "$module.toc"
+    $mline = Select-String -Path $mtoc -Pattern '^## Version:\s*(.+)$' | Select-Object -First 1
+    $mversion = if ($mline) { $mline.Matches[0].Groups[1].Value.Trim() } else { '?' }
+    if ($mversion -ne $version) { throw "$module est en $mversion, le coeur en $version" }
+}
 
 $dist = Join-Path (Join-Path (Split-Path $root -Parent) 'Releases') $addon
 New-Item -ItemType Directory -Force $dist | Out-Null
@@ -42,6 +51,18 @@ try {
         [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $zip, $file.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
         $count++
+    }
+    # (les modules, des sous-addons a cote du coeur : MyMapIsRich_Guide ; meme version)
+    foreach ($module in $modules) {
+        $msource = Join-Path $root $module
+        if (-not (Test-Path $msource)) { throw "Module introuvable : $msource" }
+        $mprefix = $msource.TrimEnd('\') + '\'
+        foreach ($file in (Get-ChildItem -Path $msource -Recurse -File)) {
+            $rel = $file.FullName.Substring($mprefix.Length) -replace '\\', '/'
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, $file.FullName, "$module/$rel", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            $count++
+        }
     }
     # (le journal des versions, à la racine du dépôt, va dans le dossier de l'addon)
     $changelog = Join-Path $root 'CHANGELOG.md'

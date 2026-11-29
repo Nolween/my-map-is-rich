@@ -11,7 +11,8 @@ copiée dans l'addon à chaque mise à jour (commande /sync-quetes de Claude Cod
 Ce qui est gardé :
   - les quêtes : niveaux, races et classes, qui les donne et qui les reprend,
     leurs objectifs (monstres, objets du monde, objets à trouver, lieux à
-    explorer), leurs prérequis ;
+    explorer), leurs prérequis, l'XP qu'elles rapportent sur Forever (QuestieDB,
+    support/Forever/QuestXP : mesurée en jeu par QuestieTrace, sinon celle du jeu) ;
   - les PNJ et objets du monde qui servent à une quête, avec leurs apparitions
     (carte du jeu, x, y en % : les coordonnées de Forever), fusionnées quand
     elles sont proches ; une apparition en donjon garde le numéro du donjon
@@ -76,7 +77,9 @@ def fetch():
     if not asset:
         raise SystemExit("pas d'archive Forever dans la version %s de QuestieDB" % rel.get("tag_name"))
     dest = os.path.join(SOURCE, "QuestieDB-%s" % rel["tag_name"].lstrip("v"))
-    if os.path.exists(os.path.join(dest, "QuestieDB", "QuestieDB_Forever.toc")):
+    # (l'XP des quêtes est lue depuis la 1.5.0 : une source plus ancienne, sans elle, est reprise)
+    if os.path.exists(os.path.join(dest, "QuestieDB", "QuestieDB_Forever.toc")) and \
+            os.path.exists(os.path.join(dest, "QuestieDB", "support", "Forever", "QuestXP", "xpDB-classic.lua")):
         print("déjà là : %s" % dest)
         return os.path.join(dest, "QuestieDB")
     print("téléchargement de %s (%.1f Mo)" % (asset["name"], asset["size"] / 1e6))
@@ -86,8 +89,9 @@ def fetch():
     os.makedirs(dest, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         for name in z.namelist():
-            # (seulement ce que l'outil lit : le .toc, les zones, les factions, les constantes, la licence)
-            if re.search(r"(QuestieDB_Forever\.toc|support/Forever/(Zones|FactionTemplates)/[^/]*\.lua"
+            # (seulement ce que l'outil lit : le .toc, les zones, les factions, l'XP des quêtes, les
+            # constantes, la licence)
+            if re.search(r"(QuestieDB_Forever\.toc|support/Forever/(Zones|FactionTemplates|QuestXP)/[^/]*\.lua"
                          r"|src/corrections/enum/zones\.lua|QuestieDB/LICENSE\.md|QuestieDB/gpl-3\.0\.md)$", name):
                 z.extract(name, dest)
     return os.path.join(dest, "QuestieDB")
@@ -185,6 +189,24 @@ def lua(v):
             items.pop()
         return "{" + ",".join(lua(x) for x in items) + "}"
     raise TypeError(v)
+
+
+def quest_xp(folder):
+    """L'XP de chaque quête sur Forever : { quête: (niveau, xp) }. QuestieDB en a deux fichiers :
+    xpDB-classic.lua (tirée des fichiers du jeu) et xpDB-traces.lua (mesurée en jeu sur Forever par
+    QuestieTrace), qui passe devant, comme dans l'ordre de chargement de QuestieDB. L'XP est celle
+    d'une quête faite à son niveau ; la baisse quand on la fait plus haut se calcule en jeu."""
+    xp = {}
+    base = os.path.join(folder, "support", "Forever", "QuestXP")
+    pattern = re.compile(r"\[(\d+)\]\s*=\s*\{\s*(\d+)\s*,\s*(\d+)\s*\}")
+    for name in ("xpDB-classic.lua", "xpDB-traces.lua"):
+        path = os.path.join(base, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            for m in pattern.finditer(f.read()):
+                xp[int(m.group(1))] = (int(m.group(2)), int(m.group(3)))
+    return xp
 
 
 def ids(v):
@@ -294,6 +316,18 @@ def main():
         for ref in starts + ends:
             (need_npc if ref > 0 else need_obj).add(abs(ref))
     # (nos corrections, après : elles valent aussi pour les quêtes ajoutées)
+    # (l'XP de Forever : 30 l'XP à son niveau, 31 ce niveau s'il n'est pas celui de la quête ; le guide
+    # de montée et les info-bulles)
+    xp = quest_xp(folder)
+    for qid, q in quests.items():
+        got = xp.get(qid)
+        rec = q["rec"]
+        while len(rec) < 31:
+            rec.append(None)
+        if got and got[1] > 0:
+            rec[29] = got[1]
+            rec[30] = got[0] if got[0] != rec[1] else None
+    print("XP des quêtes : %d quêtes sur %d" % (sum(1 for q in quests.values() if q["rec"][29]), len(quests)))
     for qid, over in fixes.get("quests", {}).items():
         if int(qid) in quests:
             for k, v in over.items():
@@ -438,7 +472,8 @@ def main():
     w("--     cours, 20 sort à connaître (< 0 : à ne pas connaître), 21 quête qui la retire une fois faite,")
     w("--     22 quête à avoir prise ou faite, 23 prérequis (une parmi), 24 quête suivante, 25 quêtes qui y mènent,")
     w("--     26 quête qui la bloque tant qu'elle est en cours, 27 réputation maxi, 28 répétable,")
-    w("--     29 étiquette corrigée par Questie (1 élite, 41 JcJ, 62 raid, 81 donjon... ; sans elle, le jeu la dit) }")
+    w("--     29 étiquette corrigée par Questie (1 élite, 41 JcJ, 62 raid, 81 donjon... ; sans elle, le jeu la dit),")
+    w("--     30 XP sur Forever (faite à son niveau), 31 ce niveau, s'il n'est pas celui de la quête }")
 
     w("--     donneurs, preneurs : PNJ (id > 0) et objets du monde (id < 0) ; cibles : { { id, id qui en donne")
     w("--     aussi le crédit, ... } } ; prérequis (toutes) : id < 0, à avoir faite sans regarder ses exclusives ;")

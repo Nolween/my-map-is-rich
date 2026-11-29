@@ -856,6 +856,9 @@ local function FillOffer()
     if elite then bits[#bits + 1] = elite end
     if q and q.level > 0 then bits[#bits + 1] = L.QUESTS_LEVEL:format(q.level) end
     if q and q.minLevel > 0 and q.minLevel ~= q.level then bits[#bits + 1] = L.FICHE_MIN_LEVEL:format(q.minLevel) end
+    -- (l'XP qu'elle rapporte à ton niveau : Quests/Db.lua)
+    local xp = Db.XP(o.id)
+    if xp and xp > 0 and QM and QM.XPText then bits[#bits + 1] = QM.XPText(xp) end
     local tags = QM and QM.Tags and QM.Tags(o.id)
     if tags then bits[#bits + 1] = tags end
     offer.sub:SetText(table.concat(bits, " · "))

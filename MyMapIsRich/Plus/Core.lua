@@ -62,7 +62,10 @@ local DEFAULTS = {
     glyphs = "auto",       -- icônes des boutons : auto, xbox, ps
     distances = "yards",   -- les distances écrites : yards (l'unité du jeu) ou meters (UI/RouteHud.lua : H.Yards)
     levelBelow = 6,        -- la fourchette des zones et des monstres à ton niveau : tant de niveaux en dessous,
-    levelAbove = 3,        -- ... et au-dessus (Layers/LevelSpots.lua)
+    levelAbove = 3,        -- ... et au-dessus (Layers/LevelSpots.lua) ; c'est aussi la difficulté du guide
+                           -- (MyMapIsRich_Guide : les quêtes dont les monstres sont dans cette fourchette)
+    guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
+    guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     theme = "brown",
     travel = true,         -- R3 sur la carte : un itinéraire jusqu'au curseur
     travelSpeed = "auto",  -- la vitesse de marche : auto, walk, slow, fast
@@ -528,6 +531,15 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif first == "pourquoi" or first == "why" then
         -- (pourquoi une quête n'a pas de « ! » sur la carte : Quests/Offers.lua)
         if ns.Quests and ns.Quests.Offers then ns.Quests.Offers.Explain(rest) end
+    elseif first == "guide" then
+        -- (le guide de montée de niveau : le module MyMapIsRich_Guide, s'il est là ;
+        -- « /mmir guide pourquoi » : ses choix et leurs raisons, « /mmir guide sonde » : ses calculs)
+        local G = ns.Modules.Get("guide")
+        if not G then
+            ns.Print(ns.Modules.State("guide") == "missing" and L.GUIDE_MODULE_MISSING_SAY or L.GUIDE_MODULE_OFF_SAY)
+        elseif G.Command then
+            G.Command(rest and rest:lower() or "")
+        end
     elseif cmd == "sonde" or cmd == "probe" then
         if ns.Diag then ns.Diag.Probe() end
     elseif cmd == "test" then

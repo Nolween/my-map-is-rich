@@ -22,6 +22,12 @@ La base des quêtes de My Map Is Rich (`MyMapIsRich/Plus/Data/Quests.lua`) est u
 
    Si la version est déjà là, l'outil le dit et régénère quand même : `forever_fixes.json` a pu changer.
    Une fois la génération réussie, l'outil écrit la date du jour dans `tools/quests/source/last_sync.txt`. Le crochet de fin de tâche (`.claude/hooks/check-quests-sync.sh`) s'en sert pour relancer cette commande une fois par jour.
+   Il affiche aussi « XP des quêtes : N quêtes sur M » (depuis la 1.5.0, l'XP de Forever, `support/Forever/QuestXP/` de l'archive) : N autour de 4 700 pour la 1.1.7 ; une forte baisse veut dire que ces fichiers ont changé de forme.
+   Puis refais les quêtes de chaque zone du Guide, d'après la base qui vient d'être écrite :
+   ```
+   py tools/guide/build_guide.py
+   ```
+   Il écrit `MyMapIsRich_Guide/Data/Zones.lua` et affiche le nombre de quêtes et de cartes (environ 4 700 quêtes dans 52 cartes pour la 1.1.7).
 3. **Vérifier.**
    - La syntaxe Lua 5.1 du fichier généré. Il n'y a pas de Lua sur ce poste : installe `lupa` dans un environnement virtuel du dossier temporaire et compile le fichier avec `loadstring`, sans l'exécuter.
    - Les points « hors des cartes connues » doivent rester à 0 ou presque. Sinon, QuestieDB a ajouté des zones absentes de `support/Forever/Zones/areaIdToUiMapId.lua`, et il faut le signaler.

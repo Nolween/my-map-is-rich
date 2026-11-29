@@ -10,6 +10,7 @@
 --   Db.Sources(itemID)        qui lâche, où se ramasse, qui vend un objet
 --   Db.Name(ref)              son nom dans la langue du joueur, si on l'a
 --   Db.Title(questID)         le titre d'une quête (celui du jeu s'il le sait)
+--   Db.XP(questID, level)     l'XP qu'elle rapporte à ce niveau (celui du joueur), ou nil
 --   Db.DungeonQuests(mapID)   les quêtes d'un donjon (le mapID de son instance)
 --   Db.Tag(id), Db.IsElite(id) son étiquette (1 élite, 81 donjon...), est-elle élite ?
 --   Db.EliteTag(id)           le mot « Élite » en couleur, à écrire après son titre, ou nil
@@ -73,7 +74,7 @@ function Db.Quest(id)
         parent = r[19] or nil, spell = r[20] or nil, untilDone = r[21] or nil, startWith = r[22] or nil,
         preAny = r[23] or NONE, nextInChain = r[24] or nil, breadcrumbs = r[25] or NONE,
         disabledBy = r[26] or nil, maxRep = r[27] or nil, repeatable = r[28] and true or false,
-        tag = r[29] or nil,
+        tag = r[29] or nil, xp = r[30] or nil, xpLevel = r[31] or r[2] or 0,
     }
     quests[id] = q
     return q
@@ -96,6 +97,25 @@ function Db.Title(id)
     local q = Db.Quest(id)
     local learned = not q and ns.Quests.Learn and ns.Quests.Learn.Title(id)
     return q and q.title or learned or ("#" .. id)
+end
+
+-- L'XP qu'une quête rapporte à un personnage de ce niveau (rien : celui du
+-- joueur), ou nil si la base ne la connaît pas. La base a l'XP de Forever pour
+-- une quête faite à son niveau (QuestieDB : mesurée en jeu, sinon celle du
+-- jeu) ; plus haut, la règle du jeu la baisse : 80 % à 6 niveaux au-dessus de
+-- la quête, 60 % à 7, 40 % à 8, 20 % à 9, 10 % au-delà ; au niveau 60, plus
+-- d'XP (de l'argent à la place). Arrondie à 5.
+local XP_CUT = { [6] = 0.8, [7] = 0.6, [8] = 0.4, [9] = 0.2 }
+local MAX_LEVEL = 60
+function Db.XP(id, level)
+    local q = Db.Quest(id)
+    if not (q and q.xp) then return end
+    level = level or UnitLevel("player") or 1
+    if level >= MAX_LEVEL then return 0 end
+    local over = level - (q.xpLevel or q.level or level)
+    local k = 1
+    if over > 9 then k = 0.1 elseif over >= 6 then k = XP_CUT[over] end
+    return math.floor(q.xp * k / 5 + 0.5) * 5
 end
 
 -- Une quête de donjon (sa zone est celle d'un donjon)

@@ -652,7 +652,24 @@ local function FillNext()
             u = z.best[1], v = z.best[2], right = L.PLACES_NEXT_N:format(z.n) }
     end
     if #items == 0 then items = { { text = L.PLACES_NEXT_NONE, note = true, right = "" } } end
+    -- (le Guide là : en tête, l'ouvrir ; il dit quoi faire, et pourquoi : MyMapIsRich_Guide)
+    local G = ns.Modules.Get("guide")
+    if G and G.Show then
+        table.insert(items, 1, { text = L.PLACES_NEXT_GUIDE, label = "|cffffd100" .. L.PLACES_NEXT_GUIDE .. "|r",
+            openGuide = true, right = "" })
+    end
     list:SetItems(items)
+end
+
+-- (A sur une ligne d'« Où aller » : l'itinéraire, ou le Guide)
+local function NextRoute(item)
+    if item.openGuide then
+        PL.Hide()
+        local G = ns.Modules.Get("guide")
+        if G and G.Show then G.Show() end
+        return
+    end
+    Route(item)
 end
 
 -- Tout le journal dans la file : chaque quête, son objectif (à qui la rendre si elle est finie)
@@ -722,8 +739,9 @@ local HANDLERS = {
         hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PAD2", "HINT_CLOSE" } },
     },
     next = {
-        a = Route, x = Queue,
-        y = function(item) ShowOnMap(item) PL.Hide() end,
+        a = NextRoute,
+        x = function(item) if not item.openGuide then Queue(item) end end,
+        y = function(item) if not item.openGuide then ShowOnMap(item) PL.Hide() end end,
         hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PAD2", "HINT_CLOSE" } },
     },
     queue = {

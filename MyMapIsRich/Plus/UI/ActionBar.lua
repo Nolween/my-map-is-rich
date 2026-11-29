@@ -13,6 +13,8 @@
 --   en bas               Mes épingles
 --   en bas à gauche      Plume
 --   en haut à gauche     Réglages de la carte (l'onglet Carte de /mmir)
+--   (puis, s'il est là)  Le Guide (le module MyMapIsRich_Guide : Plus/Modules.lua) ;
+--                        les actions se répartissent alors sur le cercle
 -- Au milieu, le nom de l'action choisie et ce qu'elle fait. Le point sous le
 -- curseur est retenu à l'ouverture de la roue. LB (lieux) et RB (me suivre)
 -- restent sur la carte.
@@ -28,6 +30,7 @@ ns.ActionBar = AB
 
 local SIZE = 420             -- le disque de la roue
 local RADIUS = 132           -- les actions, sur ce cercle
+local RADIUS_WIDE = 150      -- ... quand elles sont plus de six (celle d'un module : Plus/Modules.lua)
 local HUB = 132              -- le moyeu, au milieu
 local TILE_W, TILE_H = 124, 96
 local BADGE = 62             -- la pastille ronde d'une action
@@ -120,9 +123,11 @@ local function Tile(i, a)
     end)
     -- (sa place sur le cercle : l'angle depuis le haut, dans le sens des
     -- aiguilles d'une montre ; c'est le centre de la pastille qui y est)
-    local angle = math.rad((i - 1) * 60)
+    local angle = math.rad((i - 1) * 360 / #ACTIONS)
     local dy = TILE_H / 2 - (BADGE + 16) / 2
-    b:SetPoint("CENTER", frame, "CENTER", math.sin(angle) * RADIUS, math.cos(angle) * RADIUS - dy)
+    -- (sept actions et plus : un cercle un peu plus large, qu'elles ne se touchent pas)
+    local radius = #ACTIONS > 6 and RADIUS_WIDE or RADIUS
+    b:SetPoint("CENTER", frame, "CENTER", math.sin(angle) * radius, math.cos(angle) * radius - dy)
     return b
 end
 
@@ -154,6 +159,9 @@ local function Build()
     f.sub:SetPoint("TOP", hub, "CENTER", 0, -4)
     f.sub:SetWidth(HUB - 26)
     if f.sub.SetMaxLines then f.sub:SetMaxLines(2) end
+    -- (l'action d'un module, s'il est là : le Guide, en haut à gauche, après les réglages)
+    local G = ns.Modules and ns.Modules.Get("guide")
+    if G and G.Wheel then ACTIONS[#ACTIONS + 1] = G.Wheel end
     for i, a in ipairs(ACTIONS) do tiles[i] = Tile(i, a) end
     -- (les sticks reçus par la roue quand elle les garde : rien à en faire,
     -- ils ne vont simplement pas au jeu)
@@ -173,7 +181,8 @@ local function Build()
         local x, y = stick()
         if not x or x * x + y * y < STICK_MIN * STICK_MIN then return end
         local deg = math.deg(math.atan2(x, y)) % 360
-        AB.Select(tiles[math.floor(((deg + 30) % 360) / 60) + 1])
+        local step = 360 / #tiles
+        AB.Select(tiles[math.floor(((deg + step / 2) % 360) / step) + 1])
     end)
     f:Hide()
     -- (dans les cadres que le curseur de la manette d'OpenMap survole : sur la

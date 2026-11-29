@@ -1,5 +1,23 @@
 # Journal des versions — My Map Is Rich
 
+## 1.5.0
+
+**Le Guide : de 1 à 60, quoi faire maintenant, où aller et pourquoi.** C'est un module à part, « My Map Is Rich - Guide », rangé sous My Map Is Rich dans la liste des AddOns : décoche-le si tu n'en veux pas.
+
+Après la mise à jour, **relance le jeu** : un module et un fichier sont ajoutés, un `/reload` ne les charge pas.
+
+- **Le panneau du Guide**, sur la carte, à côté du rail des calques. Il s'ouvre par son bouton en haut à droite de la carte (à gauche des autres), par la roue des actions (View à la manette, puis « Le Guide »), par « Où aller » des lieux (la première ligne), ou par `/mmir guide`. B le ferme.
+- **Que faire ?** : ta barre d'XP, ta difficulté, ton rythme, puis deux ou trois propositions. **Rester ici** (les quêtes à prendre dans ta zone et celles de ton journal à y finir ou à rendre), **changer de zone** (celle qui rapporte le plus pour le temps, trajet compris), **un donjon** de ton niveau avec ses quêtes. Chacune dit son temps, l'XP, les niveaux gagnés et une raison ; la meilleure est marquée « Conseillé ». Son info-bulle donne tout le « Pourquoi » : ce qui joue pour (le trajet, les quêtes, les chaînes commencées, l'XP par heure) et contre (les quêtes laissées parce que trop dures ou trop faciles, les élites).
+  - Un clic (A à la manette) lance l'itinéraire. Pour « Rester ici », les donneurs et les objectifs de la zone vont dans la file du trajet, rangés au plus court. Un clic droit (Y) montre la proposition sur la carte.
+- **À prendre** : les donneurs des quêtes que tu peux prendre et que tu n'as pas encore, dans ta difficulté, du plus proche au plus loin, avec leur zone et la distance. Leur info-bulle dit leurs quêtes et l'XP de chacune. Un clic y va, un clic droit les montre.
+- **Ta route** : tes zones jusqu'au niveau 60, calculées d'après ta zone, ton niveau et les quêtes qui te restent (pas une liste écrite d'avance : elle se refait quand tu fais une quête ailleurs). Chaque étape a son autre choix (« ou les Paluns ») ; dessous, les donjons de la route.
+- **La difficulté** : le niveau des monstres que tu veux combattre, de 6 niveaux sous le tien à 3 au-dessus au départ. Le guide ne propose que les quêtes dont les monstres sont dans cette fourchette. C'est la même que celle du calque « À ton niveau » : elle passe de l'onglet Réglages au nouvel onglet **Guide** de `/mmir`.
+- **Le rythme** : Le plus rapide (le plus d'XP à l'heure), Équilibré (le défaut : un plus pour les chaînes commencées et pour ta route), Toutes les quêtes (chaque zone vidée). LT / RT ou le bouton Rythme du panneau, ou l'onglet Guide.
+- **L'onglet Guide** de `/mmir` : le module (actif ou coupé, et le bouton qui le coupe ou le remet, avec le rechargement), la difficulté, le rythme, « Proposer les donjons ».
+- **L'XP de chaque quête** (celle de Forever, mesurée en jeu par la communauté de Questie) s'affiche à ton niveau dans les info-bulles des marqueurs de quêtes et sur la fiche d'un « ! ». Elle baisse comme dans le jeu quand la quête est sous ton niveau.
+- Le guide montre et emmène : il ne prend ni ne rend jamais une quête à ta place.
+- `/mmir guide pourquoi` écrit les propositions et leurs raisons dans la discussion ; `/mmir guide sonde`, la route.
+
 ## 1.4.9
 
 **La carte montre où aller à ton niveau.** Dès qu'elle s'ouvre, tu vois les zones et les monstres faits pour toi, et combien de quêtes t'y attendent.

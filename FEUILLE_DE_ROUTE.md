@@ -76,7 +76,7 @@ En novembre 2026, on a lu sur CurseForge une vingtaine d'addons Forever qui touc
 | 20 | Les **quêtes de donjon sans Questie** : à prendre (et le donneur), en cours, faites | Dungeon Quests Forever, BuddiesQuest, 4Ever Leveling | `DN.QuestSource` de `Layers/Dungeons.lua` lit encore Questie : passer à `Quests/Db.lua` | ★★★ |
 
 Plus tard : le taux d'exploration des zones, les sous-zones non découvertes et les défis Legacy (Legacy Forever, QuestSpot) ; les livres de bibliothèque et secrets de Forever (ForeverSecrets) ; les quêtes du groupe sur la carte (le progrès du groupe est fait en 1.2.0, dans le suivi, par le préfixe neuf `MMIRQuest` ; reste à le montrer sur la carte) ; « 12 / 40 quêtes faites » sous le nom de la zone.
-Écarté : accepter et rendre tout seul, vendre les gris, les guides de montée en niveau complets, le meilleur équipement, l'heure des bateaux (pas de donnée sûre), le mode sans spoilers.
+Écarté : accepter et rendre tout seul, vendre les gris, le meilleur équipement, l'heure des bateaux (pas de donnée sûre), le mode sans spoilers. (« Les guides de montée en niveau complets » étaient écartés aussi : le joueur l'a repris le 2026-11-29, voir « Le Guide ».)
 
 Par lots :
 1. **La carte et les données** : 4, 6, 8, 10, 20 (rien de protégé).
@@ -112,6 +112,20 @@ Plus tard :
 - **`/way`**, un remplaçant de TomTom, une petite API.
 - **La cible de Polestar sur notre carte** : il dessine par `OpenMapAPI`, retiré chez nous en 0.5.0, ses épingles ne se voient pas sous notre vue.
 - **Une épingle par zone vue de loin**, les rares repérés, Maj+clic sur la minicarte.
+
+## Le Guide : de 1 à 60 (1.5.0 à 1.7.0)
+
+Le 2026-11-29, le joueur a demandé d'orienter l'addon vers un guide de montée de niveau : dire quoi faire et où aller, proposer plusieurs choix, emmener vers les quêtes de son niveau. On a lu les guides de Forever (Polestar, RestedXP, Guidelime et ses guides, Zygor, Absolute Leveling, ForeverXP, Forever Quest Routes, ForeverLevelingGuide). Les guides écrits suivent une liste figée, qui casse quand on saute une chaîne, et leurs licences nous interdisent de les reprendre : RestedXP est sous CC BY-NC-SA, Guidelime et ses guides sont tous droits réservés, Polestar est sous GPL-3.0-only. Le nôtre est donc **calculé**, d'après le journal, les quêtes à prendre et les trajets. Les maquettes ont été validées avant le code.
+
+Choix du joueur : un **module à part**, qu'on décoche (`MyMapIsRich_Guide`, sur le modèle des modules de My Guild Is Rich) ; le guide **sur la carte**, plus une ligne en tête du suivi ; **la difficulté** réglable, c'est-à-dire le niveau des monstres à tuer de -6 à +3 (« c'est la difficulté des monstres qui ralentit ») ; **les donneurs des quêtes à prendre** dans le guide ; **jamais** d'acceptation ni de rendu automatiques ; les bases à bâtir : les données du guide et le partage entre joueurs.
+
+| Version | Ce que voit le joueur | Où |
+|---|---|---|
+| 1.5.0 · Que faire ? | (écrite, pas encore testée en jeu) Le module Guide, son bouton sur la carte et dans la roue ; le panneau à trois onglets : Que faire ? (rester ici, une autre zone, un donjon, avec le temps, l'XP, les niveaux et le « Pourquoi »), À prendre (les donneurs, du plus proche), Ta route (les zones jusqu'à 60, l'autre choix de chaque étape, les donjons) ; l'onglet Guide de `/mmir` (le module, la difficulté, le rythme, les donjons) ; l'XP de Forever dans les info-bulles et la fiche d'un « ! » | `MyMapIsRich_Guide/` (`Plan.lua`, `Suggest.lua`, `Panel.lua`, `Module.lua`, `Data/Zones.lua` par `tools/guide/build_guide.py`) ; `Plus/Modules.lua` ; l'XP par `tools/quests/build_quests.py` (champs 30 et 31) et `Db.XP` |
+| 1.6.0 · Le circuit | Les étapes de la zone pas à pas (prendre, faire, rendre), numérotées sur la carte et reliées ; l'étape en cours en tête du suivi ; « Passer l'étape » | `Circuit.lua`, `Steps.lua` du module ; une place pour la ligne d'un module dans `UI/Tracker.lua` |
+| 1.7.0 · Maître et groupe | Les sorts à apprendre chez ton maître de classe (WhatsTraining, MIT) et les vols à apprendre en chemin ; les découvertes de `Learn` partagées au groupe (`MMIRQuest`) ; le circuit commun | `Data/Trainers.lua` (`tools/trainers`) ; `Quests/Learn.lua`, `Quests/Party.lua` |
+
+À régler en jeu : en tête de `Plan.lua` (`QUEST_SHARE`, `MIN_GAIN`, `FAR_*`, `NEED_AHEAD`) et de `Suggest.lua` (`QUEST_SECS`, `LOG_SECS`, `DUNGEON_SECS`, `LOW_XP`, `CHAIN_BONUS`, `ROUTE_BONUS`). Le banc d'essai du vrai Lua (lupa) sur six personnages des deux factions donne des routes réalistes : Dun Morogh 1-11 puis Loch Modan, Durotar 1-11 puis les Tarides, la plupart jusqu'à 60. Deux limites : une zone de départ (niveaux dès 1) n'est proposée que si tu y es, car les quêtes des Zephras n'ont pas de race dans la base ; la route de la Horde s'arrête vers 51 faute de quêtes dans la base à ces niveaux.
 
 ## Des chemins justes, sans camp ennemi (après la 1.4.0)
 

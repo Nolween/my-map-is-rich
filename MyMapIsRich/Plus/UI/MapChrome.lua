@@ -5,7 +5,8 @@
 --   en haut au milieu : « Aller à… » (pour l'instant le navigateur de lieux,
 --                       sur sa recherche) ; LB à la manette, Ctrl+F au clavier
 --   en haut à droite  : Me localiser, Me suivre, le menu de la carte, la
---                       taille (plein écran ou réduite), Fermer
+--                       taille (plein écran ou réduite), Fermer ; à leur gauche,
+--                       le Guide s'il est là (MyMapIsRich_Guide, Plus/Modules.lua)
 --   à droite          : les quêtes, toujours là (UI/QuestPanel.lua)
 --   en bas à droite   : les coordonnées (toi ; le curseur et sa zone)
 --   au bord           : « Toi », quand ta flèche sort de la vue (clic : recentre)
@@ -294,6 +295,29 @@ local function BuildButtons()
     MakeClose()
 end
 
+-- Le bouton d'un module (Plus/Modules.lua : son MapButton, le Guide), à
+-- gauche des carrés : posé quand le module est là, à la souris ; à la
+-- manette, le module passe par la roue des actions (View)
+local extra
+local function BuildModuleButton()
+    if extra or not (chrome and buttons) then return end
+    local G = ns.Modules and ns.Modules.Get("guide")
+    local spec = G and G.MapButton
+    if not spec then return end
+    extra = UI.Overlay(chrome)
+    extra:SetSize(SQUARE + 8, SQUARE + 8)
+    extra:SetPoint("TOPRIGHT", buttons, "TOPLEFT", -6, 0)
+    local b = UI.IconToggle(extra, SQUARE, spec.texture)
+    b.noDot = true
+    b:SetPoint("CENTER", 0, 0)
+    b:SetScript("OnClick", function() spec.onClick() end)
+    UI.Tip(b, spec.title, spec.tip)
+    extra.button = b
+    Roots(extra)
+    if C.Layout then C.Layout() end
+end
+ns.On("MODULES", function() BuildModuleButton() end)
+
 -- La bande du haut selon la largeur de la carte (plein écran ou réduite) : la
 -- zone un peu plus étroite sur une petite carte ; « Aller à… » au milieu s'il
 -- y tient, sinon entre la zone et les boutons ; trop étroit, il ne garde que
@@ -307,7 +331,7 @@ local function Layout()
     local zoneW = math.min(300, math.max(180, math.floor(w * 0.24)))
     zone:SetWidth(zoneW)
     local leftEdge = EDGE + zoneW + 8
-    local rightEdge = w - EDGE - buttons:GetWidth() - 8
+    local rightEdge = w - EDGE - buttons:GetWidth() - 8 - (extra and extra:GetWidth() + 6 or 0)
     goTo:ClearAllPoints()
     if w / 2 - GOTO_W / 2 >= leftEdge and w / 2 + GOTO_W / 2 <= rightEdge then
         goTo:SetWidth(GOTO_W)
@@ -655,6 +679,7 @@ local function Build()
     BuildZone()
     BuildGoTo()
     BuildButtons()
+    BuildModuleButton()
     BuildPills()
     BuildYou()
     chrome:SetScript("OnUpdate", OnUpdate)

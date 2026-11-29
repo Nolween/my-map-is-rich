@@ -117,6 +117,12 @@ local function Title(id)
     return title, level
 end
 
+-- « 1 250 XP » (les milliers séparés comme le jeu le fait)
+function QM.XPText(xp)
+    local n = _G.BreakUpLargeNumbers and _G.BreakUpLargeNumbers(xp) or tostring(xp)
+    return L.QUESTS_XP_SHORT:format(n)
+end
+
 local function Colour(level)
     local get = _G.GetQuestDifficultyColor
     if level and level > 0 and get then
@@ -154,7 +160,14 @@ local function Enter(pin)
     elseif e.what == "offer" then GameTooltip:AddLine(L.QUESTMARK_OFFERS, 1, 1, 1) end
     for _, line in ipairs(e.lines) do
         local title, level = Title(line.quest)
-        GameTooltip:AddLine(title, Colour(level))
+        -- (l'XP qu'elle rapporte à ton niveau, à droite : Quests/Db.lua)
+        local xp = type(line.quest) == "number" and Db.XP(line.quest)
+        if xp and xp > 0 then
+            local r, g, b = Colour(level)
+            GameTooltip:AddDoubleLine(title, QM.XPText(xp), r, g, b, 0.55, 0.75, 1)
+        else
+            GameTooltip:AddLine(title, Colour(level))
+        end
         -- (de classe, de donjon, répétable, sa place dans une chaîne ; apprise en jouant)
         if line.tags then GameTooltip:AddLine("   " .. line.tags, 0.7, 0.7, 0.7) end
         if line.learned then GameTooltip:AddLine("   " .. L.QUESTMARK_LEARNED, 0.6, 0.6, 0.6, true) end
