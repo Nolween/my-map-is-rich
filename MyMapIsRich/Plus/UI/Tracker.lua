@@ -1,8 +1,9 @@
 -- Le suivi des quêtes : à droite de l'écran, à la place de celui du jeu, un
 -- panneau à la charte qui dit, pour chaque quête du journal, ce qu'il reste à
 -- faire et où aller.
---   l'en-tête    « Quêtes 38/40 », le tri (Distance ou Zone), la flèche qui
---                le replie ; on le glisse par là (sauf « Verrouiller »)
+--   l'en-tête    deux onglets, « Quêtes 38/40 » | « Guide » (s'il est là),
+--                le tri (Distance ou Zone), la flèche qui le replie ; on le
+--                glisse par là (sauf « Verrouiller »)
 --   les filtres  Toutes · Suivies (la liste de suivi du jeu) · Zone (celle où
 --                tu es) · Proches (moins de 800 yd) ; dans un donjon, Donjon
 --                s'ajoute et se choisit tout seul
@@ -18,6 +19,12 @@
 --                la quête de l'itinéraire en cours ; le fond doré : celle que
 --                le jeu suit en priorité
 --   en bas       « 3 quêtes masquées » : un clic les montre (pâles)
+--   le Guide     (le module MyMapIsRich_Guide, s'il est là) son onglet met
+--                le Guide à la place des quêtes : le suivi passe à 400 px
+--                (vers la gauche), sans le tri ; l'onglet Quêtes y revient.
+--                Le choix est celui de la liste des
+--                quêtes de la carte aussi (UI/QuestPanel.lua : QP.SetGuide) ;
+--                carte ouverte, le Guide est dans sa liste. À la souris.
 -- À la souris : un clic, l'itinéraire jusqu'au plus proche (encore : annulé) ;
 -- Maj+clic, le lien dans la discussion ; un clic droit, le menu de la quête.
 -- La liste ne se réordonne pas sous la souris, et un écart de moins de 30 yd
@@ -60,6 +67,8 @@ local Where = ns.Quests.Where
 local Party = ns.Quests.Party
 
 local WIDTH = 300
+local GUIDE_W = 400          -- px : la largeur avec le Guide (celle de la liste des quêtes de la carte)
+local GUIDE_H = 500          -- px : la hauteur du Guide au plus (moins s'il n'y a pas la place jusqu'au bas de l'écran)
 local PAD = 8                -- px : la marge gauche de la liste
 local BAR_W = 14             -- px : à droite, la place de la barre de défilement
 local HEAD_H = 28
@@ -454,6 +463,53 @@ local function ContentWidth() return WIDTH - PAD - BAR_W end
 
 local function MapCovers() return ns.MapShown() and not ns.MapSmall() end
 
+-- Le Guide (le module MyMapIsRich_Guide, s'il est là : Plus/Modules.lua)
+local function Guide()
+    local G = ns.Modules and ns.Modules.Get("guide")
+    return G and G.Body and G or nil
+end
+
+-- Le Guide à la place des quêtes, ici : choisi (UI/QuestPanel.lua :
+-- QP.GuideOn), et pas dans la liste des quêtes de la carte (la carte réduite
+-- l'y montre ; le suivi garde alors ses quêtes)
+local function GuideHere()
+    local QP = ns.QuestPanel
+    return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown()
+end
+
+-- Les onglets de l'en-tête glissent le suivi comme l'en-tête (Build)
+local function Draggable(tab)
+    tab:RegisterForDrag("LeftButton")
+    tab:SetScript("OnDragStart", function() frame.head:GetScript("OnDragStart")(frame.head) end)
+    tab:SetScript("OnDragStop", function() frame.head:GetScript("OnDragStop")(frame.head) end)
+end
+
+-- L'onglet du Guide, à droite de l'onglet Quêtes (son module là : son
+-- Button) : le Guide à la place des quêtes
+local function BuildGuideTab()
+    if not frame or frame.guideTab then return end
+    local G = Guide()
+    local spec = G and G.Button
+    if not spec then return end
+    local t = UI.SwitchTab(frame.head, HEAD_H, "GameFontNormal", spec.texture)
+    t:SetPoint("LEFT", frame.questsTab, "RIGHT", 0, 0)
+    t:SetLabel(spec.short or spec.title)
+    t:Fit(10)
+    t:SetScript("OnClick", function()
+        local QP = ns.QuestPanel
+        if QP then QP.SetGuide(true) end
+    end)
+    UI.Tip(t, spec.title, spec.tip)
+    Draggable(t)
+    -- (le liseré qui le sépare de l'onglet Quêtes)
+    local sep = t:CreateTexture(nil, "BORDER")
+    sep:SetWidth(1)
+    sep:SetPoint("TOPLEFT", 0, 0)
+    sep:SetPoint("BOTTOMLEFT", 0, 0)
+    UI.Fill(sep, "panelEdge")
+    frame.guideTab = t
+end
+
 local function SavePos()
     if not (frame and ns.db) then return end
     local right, top = frame:GetRight(), frame:GetTop()
@@ -769,10 +825,18 @@ local function Build()
     end)
     UI.Tip(head, L.TRACKER_TITLE, function() return Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG end)
     f.head = head
-    f.title = UI.Text(head, "GameFontNormal", L.TRACKER_TITLE)
-    f.title:SetPoint("LEFT", 10, 0)
-    f.count = UI.Text(head, "GameFontHighlightSmall")
-    f.count:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+    -- (les onglets : Quêtes et leur nombre, puis le Guide s'il est là)
+    f.questsTab = UI.SwitchTab(head, HEAD_H, "GameFontNormal")
+    f.questsTab:SetPoint("LEFT", 0, 0)
+    f.questsTab:SetLabel(L.TRACKER_TITLE)
+    f.questsTab:Fit(10)
+    f.questsTab:SetSelected(true)
+    f.questsTab:SetScript("OnClick", function()
+        local QP = ns.QuestPanel
+        if QP and GuideHere() then QP.SetGuide(false) end
+    end)
+    UI.Tip(f.questsTab, L.TRACKER_TITLE, function() return Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG end)
+    Draggable(f.questsTab)
 
     f.fold = UI.Button(head, "", 18, 18, "grey")
     f.fold:SetPoint("RIGHT", -6, 0)
@@ -792,6 +856,11 @@ local function Build()
         Dirty()
     end)
     UI.Tip(f.sort, L.OPT_TRACKER_SORT, L.TRACKER_SORT_TIP)
+    BuildGuideTab()
+    -- (le Guide à la place des quêtes : son contenu se loge ici, sous l'en-tête)
+    f.guideHost = CreateFrame("Frame", nil, f)
+    f.guideHost:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(HEAD_H + GAP))
+    f.guideHost:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
 
     -- (les filtres)
     for _, key in ipairs({ "all", "watched", "zone", "near", "dungeon" }) do
@@ -846,7 +915,8 @@ local function Wanted()
     if not Active() then return false end
     if MapCovers() then return false end
     if Opt().trackerCombat and InCombatLockdown() then return false end
-    return next(Log.Quests()) ~= nil
+    -- (le Guide se montre aussi sans quête dans le journal)
+    return next(Log.Quests()) ~= nil or GuideHere()
 end
 
 local EMPTY = {
@@ -876,28 +946,51 @@ end
 
 Draw = function()
     Mute()
+    local G = Guide()
     if not Wanted() then
-        if frame then frame:Hide() end
+        if frame then
+            if G then G.Body.Detach(frame.guideHost) end
+            frame:Hide()
+        end
         return
     end
     Build()
     local f = frame
     local now = GetTime()
     local folded = Opt().trackerFolded and true or false
+    local guide = GuideHere()
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
     local max = C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept and Plain(Call(C_QuestLog.GetMaxNumQuestsCanAccept))
-    f.count:SetText(type(max) == "number" and max > 0 and L.QUESTS_COUNT:format(#list, max) or tostring(#list))
     f.sort:SetText(Opt().trackerSort == "zone" and L.TRACKER_SORT_ZONE or L.TRACKER_SORT_DIST)
     if folded then f.fold.arrow:SetTexCoord(0, 0.5625, 0, 1) else f.fold.arrow:SetTexCoord(0, 0.5625, 1, 0) end
+    -- (les onglets : l'ouvert souligné d'or ; le Guide, plus large et sans le tri)
+    f.questsTab:SetLabel(L.TRACKER_TITLE, type(max) == "number" and max > 0 and L.QUESTS_COUNT:format(#list, max) or tostring(#list))
+    f.questsTab:Fit(10)
+    f.questsTab:SetSelected(not guide)
+    if f.guideTab then f.guideTab:SetSelected(guide) end
+    f:SetWidth(guide and GUIDE_W or WIDTH)
+    f.sort:SetShown(not guide)
     f:Show()
-    if folded then
+    if folded or guide then
         for _, b in pairs(filterButtons) do b:Hide() end
         scroll:Hide()
-        f:SetHeight(HEAD_H + 2)
         wipe(shownQuests)
+    end
+    if folded then
+        if G then G.Body.Detach(f.guideHost) end
+        f:SetHeight(HEAD_H + 2)
         return
     end
+    if guide then
+        -- (sa hauteur : GUIDE_H, ou jusqu'au bas de l'écran)
+        local top = f:GetTop() or UIParent:GetTop()
+        local room = top - (UIParent:GetBottom() or 0) - 20 - (HEAD_H + GAP) - PAD
+        f:SetHeight(HEAD_H + GAP + math.max(240, math.min(GUIDE_H, room)) + PAD)
+        G.Body.Attach(f.guideHost)
+        return
+    end
+    if G then G.Body.Detach(f.guideHost) end
     LayoutFilters()
     scroll:Show()
 
@@ -1136,6 +1229,11 @@ local function EnterZone()
 end
 
 ns.On("QUESTS_CHANGED", Dirty)
+ns.On("QUESTS_GUIDE", Dirty)
+ns.On("MODULES", function()
+    BuildGuideTab()
+    Dirty()
+end)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)
 ns.On("OPTIONS", function()

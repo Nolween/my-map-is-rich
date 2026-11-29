@@ -122,6 +122,12 @@ local MOUSE_HINTS = {
         { { "wheel" }, "HINT_SCROLL" },
         { { "ESC" }, "HINT_CLOSE_MAP", true },
     },
+    -- (le Guide à la place de la liste : MyMapIsRich_Guide)
+    guide = {
+        { { "clickR" }, "GUIDE_HINT_SHOW" },
+        { { "wheel" }, "HINT_SCROLL" },
+        { { "ESC" }, "HINT_CLOSE_MAP", true },
+    },
 }
 
 local function KeyText(key)
@@ -235,7 +241,8 @@ function H.Refresh()
         elseif ns.QuestPanel and ns.QuestPanel.Shown() and ns.QuestPanel.MouseOver() then
             -- (la liste des quêtes est toujours là : son aide quand la souris
             -- est dessus, celle de la carte sinon)
-            ctx = ns.QuestPanel.View() == "quest" and "questpage" or "quests"
+            local v = ns.QuestPanel.View()
+            ctx = v == "quest" and "questpage" or v == "guide" and "guide" or "quests"
         end
         local set = MouseSet(ctx)
         local width, fits = 10, true

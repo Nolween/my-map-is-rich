@@ -6,7 +6,7 @@
 -- Un module atteint le cœur par le global MyMapIsRich (son .Plus, l'espace de
 -- noms de l'addon : Plus/Init.lua) et s'inscrit en se chargeant (son
 -- Module.lua) avec ce qu'il offre au cœur :
---   ns.Modules.Register("guide", { Toggle = ..., MapButton = { ... }, ... })
+--   ns.Modules.Register("guide", { Toggle = ..., Body = { ... }, ... })
 --   MO.Enabled(key)      chargé et inscrit
 --   MO.Get(key)          ce qu'il offre au cœur (nil s'il n'est pas là)
 --   MO.State(key)        "on" (chargé), "next" (coché, au prochain

@@ -66,6 +66,7 @@ local DEFAULTS = {
                            -- (MyMapIsRich_Guide : les quêtes dont les monstres sont dans cette fourchette)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
+    questsGuide = false,   -- le Guide à la place des quêtes, dans la liste de la carte et le suivi (UI/QuestPanel.lua)
     theme = "brown",
     travel = true,         -- R3 sur la carte : un itinéraire jusqu'au curseur
     travelSpeed = "auto",  -- la vitesse de marche : auto, walk, slow, fast

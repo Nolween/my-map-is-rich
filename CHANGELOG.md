@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.5.2
+
+**Le Guide s'affiche à la place des quêtes.** Un `/reload` suffit.
+
+- **Le Guide a son onglet, à côté de Quêtes.** Sur la carte, le haut de la liste des quêtes devient deux grands onglets : « Quêtes 12/20 » et « Le Guide ». Une pastille d'or sur l'onglet du Guide dit combien d'idées il a pour toi (« 3 idées »). En jeu, l'en-tête du suivi des quêtes a les mêmes onglets, « Quêtes » et « Guide ». L'onglet du Guide remplace la liste par le Guide : ses quatre onglets, Que faire ?, Circuit, À prendre et Ta route.
+- **Pour revenir aux quêtes** : l'onglet Quêtes. La recherche et le tri de la liste de la carte sont maintenant sur la même ligne, sous les onglets.
+- **Un seul choix pour la carte et le suivi**, gardé d'une session à l'autre. Le Guide montré dans le suivi, tu ouvres la carte : il passe dans sa liste de droite. Tu la fermes : il revient dans le suivi, qui s'élargit pour lui (400 px au lieu de 300, vers la gauche). Avec la carte réduite, le Guide est dans la liste de la carte et le suivi garde tes quêtes.
+- **À la manette**, sur la carte : RT entre dans la liste comme avant. **LB / RB passent d'un onglet du haut à l'autre** : RB le Guide, LB les quêtes (leurs pastilles sont sur les onglets). **Dans le Guide, LT / RT changent d'onglet** (Que faire ?, Circuit, À prendre, Ta route), A lance, Y montre sur la carte, B revient aux quêtes et un deuxième B à la carte. Le rythme se change par la croix jusqu'au bouton Rythme, puis A. **Suivre une quête de la liste** ne se fait plus par RB : par son menu (Y), ou par A dans sa fiche. Dans le suivi, carte fermée, le Guide se joue à la souris : la manette reste au jeu.
+- La roue des actions (View, puis « Le Guide »), « Où aller » des lieux et `/mmir guide` montrent aussi le Guide à la place des quêtes. Si le suivi des quêtes est coupé, `/mmir guide` carte fermée te dit que le Guide est dans la liste des quêtes de la carte.
+- **Retirés** : la fenêtre à part du Guide (à gauche de la carte, ou sur le côté de l'écran en jeu), son bouton en haut à droite de la carte et celui du panneau de trajet.
+
 ## 1.5.1
 
 **La carte n'attend plus les quêtes pour s'ouvrir.** Un `/reload` suffit.

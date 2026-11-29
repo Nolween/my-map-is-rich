@@ -1,8 +1,7 @@
 -- Le panneau de trajet : pendant un itinéraire, un petit cadre à la charte
 -- qui dit où on en est, sans ouvrir la carte.
 --   l'en-tête   « Itinéraire » (ou « En vol », « Retour au corps ») et la destination ;
---               dans le coin, le Guide s'il est là (la carte s'ouvre, puis son
---               panneau) et la flèche qui replie
+--               dans le coin, la flèche qui replie
 --   l'étape     sa couleur (celle du tracé), « Étape 1 / 3 · à pied », ce qu'il
 --               faut faire, et ce qu'il reste d'une marche (yd)
 --   le temps    le temps qu'il reste, et l'heure d'arrivée
@@ -120,28 +119,6 @@ function H.ResetPosition()
     Place()
 end
 
--- Le bouton du Guide, à gauche de la flèche qui replie, quand son module est
--- là (MyMapIsRich_Guide, Plus/Modules.lua : son HudButton) : la carte
--- s'ouvre, puis le panneau du Guide
-function H.GuideButton()
-    if not frame or frame.guide then return end
-    local G = ns.Modules and ns.Modules.Get("guide")
-    local spec = G and G.HudButton
-    if not spec then return end
-    local b = UI.Button(frame, "", 20, 20, "grey")
-    b:SetPoint("RIGHT", frame.fold, "LEFT", -4, 0)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetSize(14, 14)
-    b.icon:SetPoint("CENTER")
-    b.icon:SetTexture(spec.texture)
-    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b:SetScript("OnClick", function() spec.onClick() end)
-    UI.Tip(b, spec.title, spec.tip)
-    frame.guide = b
-    frame.dest:SetPoint("RIGHT", b, "LEFT", -6, 0)
-end
-ns.On("MODULES", function() H.GuideButton() end)
-
 local function Build()
     if frame then return end
     local f = CreateFrame("Frame", "MyMapIsRichPlusRouteHud", UIParent)
@@ -181,7 +158,6 @@ local function Build()
     f.dest:SetPoint("RIGHT", f.fold, "LEFT", -6, 0)
     f.dest:SetJustifyH("RIGHT")
     f.dest:SetWordWrap(false)
-    H.GuideButton()
 
     -- (dessus ou dessous : la destination sur une grotte, Travel/Guide.lua :
     -- T.FlipDepth ; montré seulement quand le choix est possible)
@@ -418,16 +394,16 @@ function H.Refresh()
         local flying = st.flight ~= nil
         f.title:SetText(st.corpse and L.HUD_CORPSE or flying and L.HUD_FLIGHT or L.HUD_TITLE)
         f.dest:SetText(st.corpse and "" or L.HUD_TO:format(T().GoalName(st.goal)))
-        -- (dessus ou dessous, à gauche du Guide ou de la flèche qui replie : la
+        -- (dessus ou dessous, à gauche de la flèche qui replie : la
         -- flèche montre où le bouton fait viser, vers le haut si c'est visé dessous)
         local flip = st.canFlip and not st.corpse and not flying
         f.flip:ClearAllPoints()
-        f.flip:SetPoint("RIGHT", f.guide or f.fold, "LEFT", -4, 0)
+        f.flip:SetPoint("RIGHT", f.fold, "LEFT", -4, 0)
         f.flip:SetShown(flip and true or false)
         if flip then
             if st.depth == "under" then f.flip.icon:SetTexCoord(0, 0.5625, 1, 0) else f.flip.icon:SetTexCoord(0, 0.5625, 0, 1) end
         end
-        f.dest:SetPoint("RIGHT", flip and f.flip or f.guide or f.fold, "LEFT", -6, 0)
+        f.dest:SetPoint("RIGHT", flip and f.flip or f.fold, "LEFT", -6, 0)
         f.well:Show()
         f.dot:SetVertexColor(KindColor(leg and leg.kind or "walk"))
         local kind = L[KINDS[leg and leg.kind or "walk"]] or ""
@@ -529,7 +505,7 @@ function H.Refresh()
         f.title:SetText(L.HUD_RALLY)
         f.dest:SetText("")
         f.flip:Hide()
-        f.dest:SetPoint("RIGHT", f.guide or f.fold, "LEFT", -6, 0)
+        f.dest:SetPoint("RIGHT", f.fold, "LEFT", -6, 0)
         f.well:Hide()
         f.time:Hide()
         f.timeSub:SetText("")

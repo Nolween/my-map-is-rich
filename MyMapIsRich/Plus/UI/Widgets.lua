@@ -1098,6 +1098,104 @@ function UI.IconToggle(parent, size, texture, atlas)
     return b
 end
 
+-- Un onglet de bascule (deux vues à la même place : Quêtes | Le Guide, dans
+-- la liste des quêtes de la carte et le suivi) : le dégradé des onglets ;
+-- l'ouvert plus clair, souligné d'or, son nom en or (les autres en blanc).
+-- Dans l'ordre, centrés : une pastille de manette, une icône, le nom, un
+-- nombre en gris (« 12/20 »), une pastille d'or au texte sombre (« 3 idées »).
+-- tab:SetSelected(on), tab:SetLabel(text, count), tab:SetPill(text ou nil),
+-- tab:SetGlyph(touche ou nil), tab:Fit(marge) : sa largeur à son contenu
+-- (sinon on la fixe). tab.icon (si texture), tab.text.
+function UI.SwitchTab(parent, height, font, texture)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(height)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    b.line = b:CreateTexture(nil, "ARTWORK")
+    b.line:SetHeight(2)
+    b.line:SetPoint("BOTTOMLEFT", 0, 0)
+    b.line:SetPoint("BOTTOMRIGHT", 0, 0)
+    b.line:SetColorTexture(1, 0.82, 0, 1)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.07)
+    b.row = CreateFrame("Frame", nil, b)
+    b.row:SetHeight(height)
+    b.row:SetPoint("CENTER", 0, 0)
+    b.glyph = UI.CreateGlyph(b.row, 16)
+    b.glyph:Hide()
+    if texture then
+        b.icon = b.row:CreateTexture(nil, "ARTWORK")
+        local s = math.floor(height * 0.5 + 0.5)
+        b.icon:SetSize(s, s)
+        UI.SetIcon(b.icon, texture)
+    end
+    b.text = UI.Text(b.row, font or "GameFontNormalLarge")
+    b.text:SetWordWrap(false)
+    b.count = UI.DimText(b.row, "", "GameFontHighlightSmall")
+    b.pill = CreateFrame("Frame", nil, b.row)
+    b.pill:SetHeight(16)
+    local pbg = b.pill:CreateTexture(nil, "ARTWORK")
+    pbg:SetAllPoints()
+    pbg:SetColorTexture(1, 0.82, 0, 1)
+    b.pill.text = UI.Text(b.pill, "GameFontNormalSmall")
+    b.pill.text:SetPoint("CENTER", 0, 0)
+    b.pill.text:SetTextColor(0.07, 0.05, 0.04)
+    b.pill:Hide()
+    local GAP = 6
+    function b:Layout()
+        local parts = { self.glyph, self.icon, self.text, self.count, self.pill }
+        local x = 0
+        for i = 1, 5 do
+            local p = parts[i]
+            if p and p:IsShown() and (p ~= self.count or (self.count:GetText() or "") ~= "") then
+                local w = (p == self.text or p == self.count) and math.ceil(p:GetStringWidth()) or p:GetWidth()
+                p:ClearAllPoints()
+                p:SetPoint("LEFT", self.row, "LEFT", x, p == self.count and -1 or 0)
+                x = x + w + GAP
+            end
+        end
+        self.row:SetWidth(math.max(1, x - GAP))
+    end
+    function b:SetLabel(text, count)
+        self.text:SetText(text or "")
+        self.count:SetText(count or "")
+        self:Layout()
+    end
+    function b:SetPill(text)
+        if text and text ~= "" then
+            self.pill.text:SetText(text)
+            self.pill:SetWidth(math.ceil(self.pill.text:GetStringWidth()) + 10)
+            self.pill:Show()
+        else
+            self.pill:Hide()
+        end
+        self:Layout()
+    end
+    function b:SetGlyph(key)
+        if key then self.glyph:SetKey(key) end
+        self.glyph:SetShown(key ~= nil)
+        self:Layout()
+    end
+    function b:Fit(pad)
+        self:Layout()
+        self:SetWidth(math.ceil(self.row:GetWidth()) + 2 * (pad or 10))
+    end
+    function b:SetSelected(on)
+        self.selected = on and true or false
+        if on then
+            UI.Fade(self.bg, "VERTICAL", "tabOnBottom", 1, "tabOnTop", 1)
+            self.text:SetTextColor(1, 0.82, 0)
+        else
+            UI.Fade(self.bg, "VERTICAL", "tabBottom", 1, "tabTop", 1)
+            self.text:SetTextColor(1, 1, 1)
+        end
+        self.line:SetShown(self.selected)
+    end
+    b:SetSelected(false)
+    return b
+end
+
 -- Une case d'action : un bouton carré avec une icône d'objet ou de sort, sur
 -- le fond `dialog`, liseré `edgeLight`, survol en voile doré (les boutons de
 -- la quête choisie). name : son nom global (un raccourci CLICK le vise) ;
