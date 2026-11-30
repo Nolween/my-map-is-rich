@@ -7,11 +7,18 @@
 --                           « a/b,a/b » (un objectif sans compte : 1/1 ou 0/1)
 --   X1 questID              la quête a quitté son journal
 --   R1                      « envoyez-moi tout » (à l'arrivée dans un groupe)
+--   D1 id,id,...            des quêtes de donjon et de raid qu'il a faites
+--                           (1.6.0, l'onglet Donjons du Guide), par paquets ;
+--                           vide, il dit seulement « j'ai My Map Is Rich ».
+--                           Les versions d'avant l'ignorent (pas d'id seul).
 -- Une quête n'est envoyée que quand elle change, un message toutes les
 -- 0,2 s au plus. Aussi dans un donjon (c'est là que le groupe en a besoin).
 -- Rien n'est envoyé en veille (ns.Conflict), ni le réglage « Progrès du
 -- groupe » coupé.
 --   Party.Of(questID)   { { name, colored, done, parts = { { have, need } } } }
+--   Party.Roster()      le groupe sans toi : { { name, class, colored, known } } ;
+--                       known : il a My Map Is Rich (on a reçu de ses nouvelles)
+--   Party.StateOf(name, questID)  "log" (et prête à rendre ?), "done", ou nil
 local _, root = ...
 local ns = root.Plus
 
@@ -28,6 +35,10 @@ local RESEND_GAP = 5            -- s : plusieurs « envoyez-moi tout » rapproch
 local sent = {}                 -- questID -> ce qui a été envoyé (P1 sans son questID)
 local outbox = {}               -- les messages à envoyer, dans l'ordre
 local others = {}               -- nom court -> { [questID] = { done, parts } }
+local doneSent = {}             -- questID -> true : une quête de donjon faite, déjà dite (D1)
+local doneBy = {}               -- nom court -> { [questID] = true } : ses quêtes de donjon faites
+local known = {}                -- nom court -> true : il a My Map Is Rich
+local D1_MAX = 230              -- caractères d'ids dans un D1 (un message en a 255 au plus)
 local resentAt = -100
 local wasGrouped = false
 
@@ -89,9 +100,45 @@ local function State(q)
     return (q.complete and "1" or "0") .. "\t" .. table.concat(parts, ",")
 end
 
+-- Les quêtes de donjon et de raid de la base, une fois
+local dungeonIDs
+local function DungeonIDs()
+    if dungeonIDs then return dungeonIDs end
+    dungeonIDs = {}
+    local Db = ns.Quests.Db
+    Db.EachQuest(function(id)
+        if Db.Instance(id) then dungeonIDs[#dungeonIDs + 1] = id end
+    end)
+    table.sort(dungeonIDs)
+    return dungeonIDs
+end
+
+-- Les quêtes de donjon faites depuis le dernier envoi (D1, par paquets) ;
+-- force : un D1 même vide (« j'ai My Map Is Rich »)
+local function DiffDone(force)
+    local new = {}
+    for _, id in ipairs(DungeonIDs()) do
+        if not doneSent[id] and Log.Done(id) then
+            doneSent[id] = true
+            new[#new + 1] = tostring(id)
+        end
+    end
+    local chunk, len = {}, 0
+    for _, s in ipairs(new) do
+        if len + #s + 1 > D1_MAX and #chunk > 0 then
+            Push("D1", table.concat(chunk, ","))
+            chunk, len = {}, 0
+        end
+        chunk[#chunk + 1] = s
+        len = len + #s + 1
+    end
+    if #chunk > 0 or (force and #new == 0) then Push("D1", table.concat(chunk, ",")) end
+end
+
 -- Ce qui a changé depuis le dernier envoi
-local function Diff()
+local function Diff(force)
     if not (On() and Channel()) then return end
+    DiffDone(force)
     local log = Log.Quests()
     for id, q in pairs(log) do
         local state = State(q)
@@ -114,7 +161,8 @@ local function ResendAll()
     if now - resentAt < RESEND_GAP then return end
     resentAt = now
     wipe(sent)
-    Diff()
+    wipe(doneSent)
+    Diff(true)
 end
 
 local ticker = CreateFrame("Frame")
@@ -149,9 +197,16 @@ local function OnMessage(text, sender)
     if who == Short(UnitName("player")) then return end
     local f = { strsplit("\t", text) }
     local kind = f[1]
+    known[who] = true
     if kind == "R1" then
         ResendAll()
         Flush()
+        return
+    end
+    if kind == "D1" then
+        doneBy[who] = doneBy[who] or {}
+        for id in (f[2] or ""):gmatch("%d+") do doneBy[who][tonumber(id)] = true end
+        ns.Fire("QUESTS_PARTY")
         return
     end
     local id = tonumber(f[2])
@@ -186,6 +241,23 @@ function Party.Of(questID)
     return out
 end
 
+function Party.Roster()
+    local out = {}
+    if not (On() and Channel()) then return out end
+    for name, class in pairs(Members()) do
+        out[#out + 1] = { name = name, class = class or nil, colored = ns.UI.ClassColored(name, class or nil),
+            known = known[name] or false }
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end
+
+function Party.StateOf(name, questID)
+    local q = others[name] and others[name][questID]
+    if q then return "log", q.done end
+    if doneBy[name] and doneBy[name][questID] then return "done" end
+end
+
 ---------------------------------------------------------------------------
 -- Les événements
 ---------------------------------------------------------------------------
@@ -204,15 +276,20 @@ local function Roster()
         wipe(sent)
         wipe(outbox)
         wipe(others)
+        wipe(doneSent)
+        wipe(doneBy)
+        wipe(known)
         ns.Fire("QUESTS_PARTY")
         return
     end
     -- (ceux qui sont partis : oubliés)
     local members, gone = Members(), false
-    for name in pairs(others) do
-        if members[name] == nil then
-            others[name] = nil
-            gone = true
+    for _, t in ipairs({ others, doneBy, known }) do
+        for name in pairs(t) do
+            if members[name] == nil then
+                t[name] = nil
+                gone = true
+            end
         end
     end
     if gone then ns.Fire("QUESTS_PARTY") end

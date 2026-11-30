@@ -10,19 +10,19 @@
 ## Title-koKR: My Map Is Rich - 가이드
 ## Title-zhCN: My Map Is Rich - 指南
 ## Title-zhTW: My Map Is Rich - 指南
-## Notes: The leveling guide of My Map Is Rich, from 1 to 60, on the map: what to do now (stay here, another zone, a dungeon) with the time, the XP and why; the quest givers you can visit; your route of zones to level 60. Set to the monster levels you want to fight. Untick it if you don't want it.
-## Notes-frFR: Le guide de montée de niveau de My Map Is Rich, de 1 à 60, sur la carte : quoi faire maintenant (rester ici, une autre zone, un donjon) avec le temps, l'XP et pourquoi ; les donneurs de quêtes où aller ; ta route de zones jusqu'au niveau 60. Réglé sur le niveau des monstres que tu veux combattre. Décoche-le si tu n'en veux pas.
-## Notes-deDE: Der Stufen-Guide von My Map Is Rich, von 1 bis 60, auf der Karte: was jetzt zu tun ist (hierbleiben, ein anderes Gebiet, ein Dungeon) mit Zeit, EP und Begründung; die Questgeber, zu denen du gehen kannst; deine Gebietsroute bis Stufe 60. Eingestellt auf die Monsterstufen, die du bekämpfen willst. Abwählen, wenn du ihn nicht willst.
-## Notes-esES: La guía de subida de nivel de My Map Is Rich, del 1 al 60, en el mapa: qué hacer ahora (quedarte aquí, otra zona, una mazmorra) con el tiempo, la PX y el porqué; los que dan misiones a los que ir; tu ruta de zonas hasta el nivel 60. Ajustada al nivel de los monstruos que quieres combatir. Desmárcala si no la quieres.
-## Notes-esMX: La guía de subida de nivel de My Map Is Rich, del 1 al 60, en el mapa: qué hacer ahora (quedarte aquí, otra zona, un calabozo) con el tiempo, la EXP y el porqué; quienes dan misiones a los que ir; tu ruta de zonas hasta el nivel 60. Ajustada al nivel de los monstruos que quieres combatir. Desmárcala si no la quieres.
-## Notes-itIT: La guida per salire di livello di My Map Is Rich, da 1 a 60, sulla mappa: cosa fare ora (restare qui, un'altra zona, una spedizione) con il tempo, l'esperienza e il perché; chi dà le missioni da raggiungere; il tuo percorso di zone fino al livello 60. Regolata sul livello dei mostri che vuoi combattere. Deselezionala se non la vuoi.
-## Notes-ptBR: O guia de subida de nível do My Map Is Rich, do 1 ao 60, no mapa: o que fazer agora (ficar aqui, outra zona, uma masmorra) com o tempo, a EXP e o porquê; quem dá missões para visitar; sua rota de zonas até o nível 60. Ajustado ao nível dos monstros que você quer enfrentar. Desmarque se não quiser.
-## Notes-ruRU: Путеводитель по прокачке My Map Is Rich, с 1 по 60 уровень, на карте: что делать сейчас (остаться здесь, другая зона, подземелье) со временем, опытом и объяснением; к кому идти за заданиями; твой маршрут по зонам до 60 уровня. Настраивается на уровень монстров, с которыми ты хочешь сражаться. Сними галочку, если он не нужен.
-## Notes-koKR: My Map Is Rich의 1~60 레벨업 가이드, 지도 위에서: 지금 할 일(여기 머물기, 다른 지역, 던전)과 시간, 경험치, 이유; 찾아갈 퀘스트 제공자; 60레벨까지의 지역 경로. 상대하고 싶은 몬스터 레벨에 맞춰집니다. 필요 없으면 체크를 해제하세요.
-## Notes-zhCN: My Map Is Rich 的 1 到 60 级升级指南，就在地图上：现在该做什么（留在这里、换个区域、去地下城），附带时间、经验和理由；可以去找的任务给予者；直到 60 级的区域路线。按你想对付的怪物等级调整。不需要就取消勾选。
-## Notes-zhTW: My Map Is Rich 的 1 到 60 級升級指南，就在地圖上：現在該做什麼（留在這裡、換個區域、去地城），附上時間、經驗和理由；可以去找的任務給予者；直到 60 級的區域路線。依你想對付的怪物等級調整。不需要就取消勾選。
+## Notes: The leveling guide of My Map Is Rich, from 1 to 60, on the map: what to do now (stay here, another zone, a dungeon) with the time, the XP and why; the quest givers you can visit; your route of zones to level 60; every dungeon with its quests and how to get them. Set to the monster levels you want to fight. Untick it if you don't want it.
+## Notes-frFR: Le guide de montée de niveau de My Map Is Rich, de 1 à 60, sur la carte : quoi faire maintenant (rester ici, une autre zone, un donjon) avec le temps, l'XP et pourquoi ; les donneurs de quêtes où aller ; ta route de zones jusqu'au niveau 60 ; chaque donjon, ses quêtes et comment les obtenir. Réglé sur le niveau des monstres que tu veux combattre. Décoche-le si tu n'en veux pas.
+## Notes-deDE: Der Stufen-Guide von My Map Is Rich, von 1 bis 60, auf der Karte: was jetzt zu tun ist (hierbleiben, ein anderes Gebiet, ein Dungeon) mit Zeit, EP und Begründung; die Questgeber, zu denen du gehen kannst; deine Gebietsroute bis Stufe 60; jeder Dungeon mit seinen Quests und wie du sie bekommst. Eingestellt auf die Monsterstufen, die du bekämpfen willst. Abwählen, wenn du ihn nicht willst.
+## Notes-esES: La guía de subida de nivel de My Map Is Rich, del 1 al 60, en el mapa: qué hacer ahora (quedarte aquí, otra zona, una mazmorra) con el tiempo, la PX y el porqué; los que dan misiones a los que ir; tu ruta de zonas hasta el nivel 60; cada mazmorra, sus misiones y cómo conseguirlas. Ajustada al nivel de los monstruos que quieres combatir. Desmárcala si no la quieres.
+## Notes-esMX: La guía de subida de nivel de My Map Is Rich, del 1 al 60, en el mapa: qué hacer ahora (quedarte aquí, otra zona, un calabozo) con el tiempo, la EXP y el porqué; quienes dan misiones a los que ir; tu ruta de zonas hasta el nivel 60; cada calabozo, sus misiones y cómo conseguirlas. Ajustada al nivel de los monstruos que quieres combatir. Desmárcala si no la quieres.
+## Notes-itIT: La guida per salire di livello di My Map Is Rich, da 1 a 60, sulla mappa: cosa fare ora (restare qui, un'altra zona, una spedizione) con il tempo, l'esperienza e il perché; chi dà le missioni da raggiungere; il tuo percorso di zone fino al livello 60; ogni spedizione, le sue missioni e come ottenerle. Regolata sul livello dei mostri che vuoi combattere. Deselezionala se non la vuoi.
+## Notes-ptBR: O guia de subida de nível do My Map Is Rich, do 1 ao 60, no mapa: o que fazer agora (ficar aqui, outra zona, uma masmorra) com o tempo, a EXP e o porquê; quem dá missões para visitar; sua rota de zonas até o nível 60; cada masmorra, suas missões e como obtê-las. Ajustado ao nível dos monstros que você quer enfrentar. Desmarque se não quiser.
+## Notes-ruRU: Путеводитель по прокачке My Map Is Rich, с 1 по 60 уровень, на карте: что делать сейчас (остаться здесь, другая зона, подземелье) со временем, опытом и объяснением; к кому идти за заданиями; твой маршрут по зонам до 60 уровня; каждое подземелье, его задания и как их получить. Настраивается на уровень монстров, с которыми ты хочешь сражаться. Сними галочку, если он не нужен.
+## Notes-koKR: My Map Is Rich의 1~60 레벨업 가이드, 지도 위에서: 지금 할 일(여기 머물기, 다른 지역, 던전)과 시간, 경험치, 이유; 찾아갈 퀘스트 제공자; 60레벨까지의 지역 경로; 던전마다 퀘스트와 받는 방법. 상대하고 싶은 몬스터 레벨에 맞춰집니다. 필요 없으면 체크를 해제하세요.
+## Notes-zhCN: My Map Is Rich 的 1 到 60 级升级指南，就在地图上：现在该做什么（留在这里、换个区域、去地下城），附带时间、经验和理由；可以去找的任务给予者；直到 60 级的区域路线；每个地下城的任务及获得方法。按你想对付的怪物等级调整。不需要就取消勾选。
+## Notes-zhTW: My Map Is Rich 的 1 到 60 級升級指南，就在地圖上：現在該做什麼（留在這裡、換個區域、去地城），附上時間、經驗和理由；可以去找的任務給予者；直到 60 級的區域路線；每個地城的任務及取得方法。依你想對付的怪物等級調整。不需要就取消勾選。
 ## Author: nolwe
-## Version: 1.5.2
+## Version: 1.6.0
 ## Dependencies: MyMapIsRich
 ## Group: MyMapIsRich
 ## Category: Map
@@ -39,5 +39,6 @@ Data\Zones.lua
 Plan.lua
 Suggest.lua
 Circuit.lua
+Dungeons.lua
 Panel.lua
 Module.lua

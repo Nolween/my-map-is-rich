@@ -130,6 +130,10 @@ function Db.IsDungeonQuest(id)
         for mapID, area in pairs(data.instances or NONE) do
             if not battlegrounds[mapID] then dungeonZones[area] = true end
         end
+        -- (une autre zone d'un donjon : Kraal de Tranchebauge sous 1717, Uldaman sous 1517...)
+        for other, area in pairs(data.dungeonAreas or NONE) do
+            if dungeonZones[area] then dungeonZones[other] = true end
+        end
     end
 
     return dungeonZones[q.zone] or false
@@ -264,20 +268,23 @@ function Db.Rares() return data and data.rares or NONE end
 function Db.Mailboxes() return data and data.mailboxes or NONE end
 
 -- Les quêtes d'un donjon, par le mapID de son instance (la zone de la quête
--- est celle du donjon : comme Questie) : { questID, ... }
+-- est celle du donjon, ou une autre de ses zones : Kraal de Tranchebauge,
+-- Uldaman... ; comme Questie) : { questID, ... }
 local byInstance
 function Db.DungeonQuests(instanceID)
     if not (data and instanceID) then return NONE end
     if not byInstance then
         byInstance = {}
         local areaOf = data.instances or NONE        -- (mapID d'instance -> zone)
+        local alt = data.dungeonAreas or NONE        -- (une autre zone d'un donjon -> la sienne)
         local inst = {}                              -- (zone -> ses instances : un donjon en ailes en a plusieurs)
         for mapID, area in pairs(areaOf) do
             inst[area] = inst[area] or {}
             table.insert(inst[area], mapID)
         end
         for id, r in pairs(data.quests) do
-            for _, mapID in ipairs(r[7] and inst[r[7]] or NONE) do
+            local zone = r[7] and (alt[r[7]] or r[7])
+            for _, mapID in ipairs(zone and inst[zone] or NONE) do
                 byInstance[mapID] = byInstance[mapID] or {}
                 table.insert(byInstance[mapID], id)
             end

@@ -115,6 +115,7 @@ Depuis la 1.5.2, il s'affiche **à la place des quêtes** : son onglet à côté
 - **Circuit** (`Circuit.lua`) : la proposition lancée, enchaînée dans l'ordre le plus court qui prend une quête avant ses objectifs et fait ses objectifs avant de la rendre (le plus proche d'abord, puis chaque étape essayée ailleurs tant que le circuit raccourcit) : prendre, tuer, ramasser, utiliser, explorer, rendre, l'entrée d'un donjon. L'itinéraire va à l'étape en cours ; le circuit passe à la suivante quand elle est faite (le journal du jeu relié à la base : `Log.Goals`). Il remplace la file du trajet et reprend après un `/reload` (`ns.char.guideCircuit`). Une étape réussie sonne et vibre, et l'itinéraire part tout seul vers la suivante ; sous l'étape en cours, où on en est (les quêtes à prendre ou à rendre, les objectifs avec le texte du jeu, « Gnoll tués : 4/10 »). A sur une étape y va, View passe celle en cours.
 - **À prendre** : les donneurs des quêtes que tu peux prendre, dans ta difficulté, du plus proche au plus loin.
 - **Ta route** : tes zones jusqu'au niveau 60, avec l'autre choix de chaque étape et les donjons de la route.
+- **Donjons** (1.6.0, `Dungeons.lua`) : tous les donjons et raids par niveau (les ailes d'un donjon en un seul), le compte de tes quêtes (faites, dans ton journal, à prendre, pas encore) et le trait d'or de ceux de ta fourchette. Un donjon : ses quêtes pour ton personnage (`DN.BaseQuests`), rangées par ce qu'il te reste à faire ; View montre, par une case par membre, qui a chaque quête dans son journal ou l'a faite (message `D1` de `MMIRQuest`). Une quête : sa feuille de route, sa chaîne remontée (`preAll`, `preAny`, `startWith`) jusqu'à ce que tu peux prendre maintenant, et son circuit (`Circuit.BuildRoad` : une étape par geste, chaque quête prise après avoir rendu la précédente, la quête du donjon en dernier). Une quête de la chaîne que commence un objet est dite, sans circuit. B remonte d'un cran.
 
 **La difficulté** est le niveau des monstres que tu veux combattre (de 6 sous le tien à 3 au-dessus au départ) : celle du calque « À ton niveau ». **Le rythme** : le plus rapide, équilibré, toutes les quêtes. Les deux, et « Proposer les donjons », sont dans **l'onglet Guide** de `/mmir`, qui coupe ou remet aussi le module. L'XP de chaque quête (celle de Forever) s'écrit dans les info-bulles des marqueurs et sur la fiche d'un « ! ».
 
@@ -135,7 +136,7 @@ Depuis la 1.5.2, il s'affiche **à la place des quêtes** : son onglet à côté
 ## Avec OpenMap ou OpenMap On Gamepad
 
 My Map Is Rich les remplace tous les deux. Si l'un d'eux est activé aussi, My Map Is Rich **reste en veille** (rien n'est accroché à la carte) et le dit dans la discussion : désactive-les dans la liste des addons, puis `/reload`.
-Les messages entre joueurs gardent leurs préfixes (`OpenMap` pour les épingles, `OMGPRoute` pour les destinations du groupe) : les épingles partagées et les destinations passent entre My Map Is Rich, OpenMap et OpenMap On Gamepad. (Les positions d'amis, préfixe `OpenMapLoc`, sont parties avec les amis et la guilde sur la carte, en 0.5.0.) L'avancée des quêtes du groupe (1.2.0) a son préfixe à elle, `MMIRQuest`, entre joueurs de My Map Is Rich.
+Les messages entre joueurs gardent leurs préfixes (`OpenMap` pour les épingles, `OMGPRoute` pour les destinations du groupe) : les épingles partagées et les destinations passent entre My Map Is Rich, OpenMap et OpenMap On Gamepad. (Les positions d'amis, préfixe `OpenMapLoc`, sont parties avec les amis et la guilde sur la carte, en 0.5.0.) L'avancée des quêtes du groupe (1.2.0) a son préfixe à elle, `MMIRQuest`, entre joueurs de My Map Is Rich. Depuis la 1.6.0, il dit aussi les quêtes de donjon faites (`D1`), que les versions d'avant ignorent.
 Avec **My Gamepad Is Rich** (après la 1.6.2), ses boutons s'effacent quand la carte a la manette.
 
 ## Comment c'est fait
@@ -151,7 +152,7 @@ MyMapIsRich/                le dossier de l'addon
   LICENSE  LICENSES/ (OpenMap.txt, QuestieDB.txt, README.txt)
 MyMapIsRich_Guide/          le module Guide (un sous-addon : ## Dependencies: MyMapIsRich)
   MyMapIsRich_Guide.toc
-  Plan.lua Suggest.lua Circuit.lua Panel.lua Module.lua
+  Plan.lua Suggest.lua Circuit.lua Dungeons.lua Panel.lua Module.lua
                             la route, les propositions, le circuit, le panneau, l'inscription
   Data/Zones.lua            les quêtes de chaque carte (tools/guide/build_guide.py)
 tools/                      roads/ et nav/ : les données de marche (voir plus bas) ;

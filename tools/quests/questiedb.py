@@ -10,7 +10,7 @@ Ce module ne fait que décoder : build_quests.py choisit ce qu'il garde.
     db.ids("Quest")                    # les ids, croissants
     db.row("Npc", 299)                 # { index de champ : valeur } (les champs tableau compris)
     db.names("frFR", "Npc")            # { id : nom traduit }
-    db.area_to_uimap, db.instance_to_area, db.dungeons
+    db.area_to_uimap, db.instance_to_area, db.dungeon_alt_areas
 """
 
 import base64
@@ -153,6 +153,13 @@ class QuestieDB:
                 area = int(val) if val.isdigit() else consts.get(val.split(".")[-1])
                 if area:
                     self.instance_to_area[int(inst)] = area
+        # (les autres zones d'un donjon : ses quêtes y sont parfois rangées, Kraal de Tranchebauge
+        # sous 1717, Uldaman sous 1517... ; dungeons.lua : [zone] = { nom, { autres zones }, ... })
+        self.dungeon_alt_areas = {}
+        with open(os.path.join(zones, "dungeons.lua"), encoding="utf-8") as f:
+            for base, alts in re.findall(r"\[(\d+)\]\s*=\s*\{\s*\"[^\"]*\"\s*,\s*\{([\d,\s]+)\}", f.read()):
+                for alt in re.findall(r"\d+", alts):
+                    self.dungeon_alt_areas[int(alt)] = int(base)
         self.faction_enemy = {}
         ft = os.path.join(folder, "support", "Forever", "FactionTemplates", "factionTemplateClassic.lua")
         if os.path.exists(ft):

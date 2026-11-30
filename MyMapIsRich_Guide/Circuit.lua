@@ -19,6 +19,7 @@
 -- passée. Il est gardé par personnage (ns.char.guideCircuit) : il reprend après
 -- un /reload.
 --   C.Build(card)  le circuit d'une proposition (Suggest.lua), sans le lancer
+--   C.BuildRoad(road, title)  celui d'une feuille de route (l'onglet Donjons)
 --   C.Start(c)     le lancer : la file du trajet est remplacée par lui
 --   C.Active()     le circuit en cours, ou nil ; c.at : l'étape en cours
 --   C.Skip(), C.Jump(i), C.Stop()
@@ -434,6 +435,12 @@ function C.Build(card)
     end
     -- (une étape qui se demande elle-même par une fusion, Prendre et Rendre chez le même PNJ, ne bloque pas)
     for _, s in ipairs(stops) do s.needs[s] = nil end
+    return C.Finish(stops, here, hu, hv, { title = card.title, kind = card.kind, zone = card.zone })
+end
+
+-- L'ordre des étapes, leurs points du monde et leur temps : le circuit c
+-- (title, kind... déjà posés), prêt à lancer
+function C.Finish(stops, here, hu, hv, c)
     local start = { u = hu or (stops[1] and stops[1].u) or 0, v = hv or (stops[1] and stops[1].v) or 0 }
     local order = Order(start, stops)
     while #order > MAX_STOPS do table.remove(order) end
@@ -446,9 +453,89 @@ function C.Build(card)
         -- (l'apparition d'un PNJ, d'un monstre, d'un objet, sans hauteur : visée dessous si elle est sur une grotte)
         if s.point and s.ref then s.point.spawn = true end
     end
-    local c = { title = card.title, kind = card.kind, zone = card.zone, stops = order, at = 1 }
+    c.stops, c.at = order, 1
     C.Times(c, here)
     return c
+end
+
+-- Les donneurs d'une quête qui te sont amicaux
+local function Givers(id)
+    local q = Db.Quest(id)
+    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    local out = {}
+    for _, ref in ipairs(q and q.starts or {}) do
+        if bit.band(Db.React(ref), side) ~= 0 then out[#out + 1] = ref end
+    end
+    return out
+end
+
+-- Le circuit d'une feuille de route (l'onglet Donjons : Dungeons.lua, D.Road) :
+-- ses quêtes, chacune prise après avoir rendu celles qu'elle demande, faite,
+-- rendue ; puis la quête visée, à prendre (la dernière étape, s.target).
+-- Une étape par geste et par quête : pas de fusion le long d'une chaîne, où
+-- prendre la suivante chez le même PNJ demande d'avoir rendu la précédente.
+-- nil : une quête de la route n'a ni donneur ni point
+function C.BuildRoad(road, title)
+    if not (road and road.id) then return end
+    local here = Pl() and Pl().PlayerPoint()
+    local hu, hv
+    if here then hu, hv = Pl().UV(here) end
+    local stops, turninOf = {}, {}
+    local function Stop(kind, ref, spot, id)
+        local s = { kind = kind, ref = ref, u = spot[1], v = spot[2], quests = { id }, checks = {}, needs = {} }
+        stops[#stops + 1] = s
+        return s
+    end
+    -- (ce qu'une quête demande d'avoir rendu, parmi celles de la route)
+    local function Needs(s, id)
+        local q = Db.Quest(id)
+        if not q then return end
+        for _, p in ipairs(q.preAll) do
+            local t = turninOf[math.abs(p)]
+            if t then s.needs[t] = true end
+        end
+        for _, p in ipairs(q.preAny) do
+            if turninOf[p] then s.needs[turninOf[p]] = true end
+        end
+        if q.startWith and turninOf[q.startWith] then s.needs[turninOf[q.startWith]] = true end
+    end
+    for _, e in ipairs(road.quests or {}) do
+        local id, take = e.id, nil
+        local u, v = hu, hv
+        -- (une quête que commence un objet à trouver : pas de circuit possible)
+        if e.item then return end
+        if not e.inLog then
+            local ref, spot = NearestOf(Givers(id), hu, hv)
+            if not ref then return end
+            take = Stop("take", ref, spot, id)
+            Needs(take, id)
+            u, v = spot[1], spot[2]
+        end
+        local goals = {}
+        for _, o in ipairs(Objectives(id, u, v)) do
+            local s = Stop(o.kind, o.ref, o.spot, id)
+            s.checks[1] = o.check
+            if take then s.needs[take] = true end
+            goals[#goals + 1] = s
+        end
+        local ref, spot = Taker(id, u, v)
+        if ref then
+            local s = Stop("turnin", ref, spot, id)
+            if take then s.needs[take] = true end
+            for _, g in ipairs(goals) do s.needs[g] = true end
+            turninOf[id] = s
+        end
+    end
+    local ref, spot = NearestOf(Givers(road.id), hu, hv)
+    if not ref then return end
+    local final = Stop("take", ref, spot, road.id)
+    final.target = true
+    Needs(final, road.id)
+    -- (la quête visée en dernier : rien ne passe après elle)
+    for _, s in ipairs(stops) do
+        if s ~= final then final.needs[s] = true end
+    end
+    return C.Finish(stops, here, hu, hv, { title = title or Db.Title(road.id), kind = "road", target = road.id })
 end
 
 -- Le temps de chaque étape (s.secs : y aller depuis la précédente, puis la faire)

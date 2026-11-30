@@ -228,7 +228,15 @@ def main():
     with open(os.path.join(HERE, "forever_fixes.json"), "r", encoding="utf-8") as f:
         fixes = json.load(f)
     hidden = set(fixes.get("hideQuests", []))
+    # (les donjons de Forever que QuestieDB ne relie pas encore à leur zone : forever_fixes.json)
+    for inst, area in fixes.get("instances", {}).items():
+        db.instance_to_area[int(inst)] = int(area)
     area_inst = {a: i for i, a in db.instance_to_area.items()}
+    # (une autre zone d'un donjon : la même instance)
+    dungeon_areas = {alt: base for alt, base in db.dungeon_alt_areas.items()
+                     if base in area_inst and alt not in area_inst}
+    for alt, base in dungeon_areas.items():
+        area_inst[alt] = area_inst[base]
     # la liste noire et les fêtes de Questie (lues comme des données : questie_hidden.py)
     qfolder = questie_hidden.fetch(SOURCE) if "--fetch" in sys.argv else questie_hidden.newest(SOURCE)
     if not qfolder:
@@ -490,6 +498,7 @@ def main():
     w("--   rares = { id, ... } : les monstres rares (élite rare, rare), dans npcs")
     w("--   mailboxes = { id, ... } : les boîtes aux lettres, dans objects")
     w("--   instances[mapID d'instance] = sa zone (celle des quêtes du donjon : leur zoneOrSort)")
+    w("--   dungeonAreas[zone] = la zone du donjon dont elle est une autre partie (ses quêtes y sont parfois)")
     w("--   names[langue] = les noms traduits (ceux qui diffèrent de l'anglais), une ligne chacun : « n<id>=nom »")
     w("--     pour un PNJ, « o<id>=nom » pour un objet, « s<id>=sous-titre » pour un PNJ de service ; en zlib")
     w("--     puis base64 (seule ta langue est décodée).")
@@ -529,6 +538,11 @@ def main():
     w("\tinstances = {")
     for inst in sorted(db.instance_to_area):
         w("\t\t[%d] = %d," % (inst, db.instance_to_area[inst]))
+    w("\t},")
+    # (les autres zones d'un donjon, où ses quêtes sont parfois rangées : la zone du donjon)
+    w("\tdungeonAreas = {")
+    for alt in sorted(dungeon_areas):
+        w("\t\t[%d] = %d," % (alt, dungeon_areas[alt]))
     w("\t},")
     w("\tnames = {")
     for loc in LOCALES:

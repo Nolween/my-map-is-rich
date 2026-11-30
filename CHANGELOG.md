@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.6.0
+
+**Le Guide a un onglet Donjons, pour se préparer avant d'y aller.** Après la mise à jour, **relance le jeu** : le module Guide a un fichier de plus, un `/reload` ne le charge pas.
+
+- **Tous les donjons et raids, par niveau**, dans le 5e onglet du Guide, après Ta route (LT / RT à la manette). Pour chacun : ses niveaux, « Raid », et tes quêtes faites sur le total, avec une petite barre en quatre couleurs : vert les faites, or celles de ton journal, blanc celles à prendre, gris celles que tu ne peux pas encore prendre. Les donjons de ton niveau ont un trait d'or à gauche, et la liste s'ouvre sur eux. Un donjon sans quête pour toi reste dans la liste, en gris. Les ailes d'un même donjon (le Monastère écarlate, Hache-Tripes, le pic Rochenoire) n'en font qu'un.
+- **Un clic sur un donjon** (A à la manette) : ses quêtes, rangées par ce qu'il te reste à faire, comme dans le suivi : dans ton journal, à prendre, pas encore, faites. À droite de chacune, ce qui compte : où la prendre, ce qu'il te reste, « après 4 quêtes » ou le niveau qu'il te faut. En bas, combien de quêtes du donjon sont pour une autre faction, race ou classe ; « Voir l'entrée » et « Itinéraire vers l'entrée ». « < Donjons » (ou B) remonte.
+- **Un clic sur une quête : sa feuille de route.** Pour une quête que tu n'as pas, le Guide remonte sa chaîne jusqu'à ce que tu peux prendre maintenant, et en fait les étapes, comme un circuit : prendre, faire, rendre, chaque quête prise après avoir rendu celle d'avant, puis prendre la quête du donjon. Tu vois le nombre d'étapes, le temps et l'XP de la route, les autres quêtes du donjon que la même route ouvre, et « Lancer le circuit » (le bouton rouge, ou A) : l'onglet Circuit prend la suite. Si la route demande un niveau que tu n'as pas, l'étape est en rouge et le circuit attend. Si une quête de la chaîne commence par un objet à trouver (souvent dans le donjon), la feuille le dit et liste les quêtes, sans circuit. Une quête à prendre : « Y aller » ; une quête de ton journal : ce qu'il te reste à faire, sa fiche et l'itinéraire vers l'entrée.
+- **Le groupe** : sur un donjon, le bouton « Le groupe » (View à la manette) montre, pour chaque quête, une case par membre dans la couleur de sa classe : pleine s'il l'a dans son journal, cochée s'il l'a faite. Il faut My Map Is Rich chez eux, en 1.6.0 pour les quêtes faites ; ceux qui ne l'ont pas sont nommés en gris. La feuille d'une quête dit aussi qui l'a dans son journal.
+- **Dix donjons montraient zéro ou deux quêtes** : Kraal de Tranchebauge, Uldaman, le temple d'Atal'Hakkar, Gnomeregan, Zul'Farrak (leurs quêtes sont rangées sous une autre zone que celle du donjon), et les cinq donjons de Forever (The Drowned City, Blackmaw Hold, Alcaz Prison, Shaper's Terrace, Krol'dok Stronghold). Ils ont maintenant toutes leurs quêtes, dans l'onglet Donjons comme dans l'onglet Quêtes de la carte d'un donjon, et leurs « ! » sont orange comme les autres quêtes de donjon.
+- Le Guide ne prend ni ne rend jamais une quête à ta place : il montre et emmène.
+
 ## 1.5.2
 
 **Le Guide s'affiche à la place des quêtes.** Un `/reload` suffit.
