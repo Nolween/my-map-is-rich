@@ -57,6 +57,35 @@ OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Quests.lua")
 RELEASES = "https://api.github.com/repos/Questie/QuestieDB/releases/latest"
 
 LOCALES = ("deDE", "esES", "esMX", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "zhTW")
+# (1.7.1) L'ordre des champs d'une quête dans le fichier : les plus souvent remplis
+# d'abord, pour que les champs vides de la fin ne soient pas écrits (une ligne en Lua
+# coûte 16 octets par case jusqu'à la dernière remplie : 15 cases en moyenne au lieu
+# de 29). Les numéros sont ceux de l'en-tête du fichier ; Plus/Quests/Db.lua le lit
+# dans « order », tools/guide/build_guide.py l'importe d'ici.
+QUEST_ORDER = (1, 3, 2, 7, 9, 8, 30, 5, 11, 23, 24, 29, 6, 28, 10, 17, 13, 16, 15, 14, 25, 18, 12, 20, 4,
+               19, 27, 21, 26, 31, 22)
+
+
+ZERO_IS_EMPTY = (4, 5, 6)     # niveau maxi, races, classes : 0 veut dire « aucun » (Db.lua lit « ou 0 »)
+
+
+def quest_row(rec):
+    """Une quête dans l'ordre du fichier (QUEST_ORDER) ; un 0 qui veut dire « aucun » n'est pas écrit"""
+    row = []
+    for i in QUEST_ORDER:
+        v = rec[i - 1] if i <= len(rec) else None
+        if i in ZERO_IS_EMPTY and v == 0:
+            v = None
+        row.append(v)
+    return row
+
+
+def maps_string(maps):
+    """Les points d'un PNJ ou d'un objet : « carte=points;carte=points » (1.7.1 : une chaîne
+    au lieu d'une table par PNJ), ou None"""
+    if not maps:
+        return None
+    return ";".join("%d=%s" % (k, maps[k]) for k in sorted(maps))
 MERGE = (0.3, 1.0, 2.0, 4.0)    # % de la carte : la fusion des points proches, plus large pour un PNJ très présent
 MANY = (60, 120, 200)           # au-delà, on passe au rayon suivant
 # les catégories de quêtes des fêtes du jeu (zoneOrSort < 0) : jamais proposées
@@ -473,6 +502,7 @@ def main():
     w("-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]))
     w("-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu (noms, titres) appartient")
     w("-- à Blizzard Entertainment.")
+    w("--   order = les champs d'une quête, dans l'ordre où ses lignes les écrivent (les plus remplis d'abord)")
     w("--   quests[id] = { 1 titre anglais, 2 niveau, 3 niveau requis, 4 niveau maxi, 5 races, 6 classes,")
     w("--     7 zone (zoneOrSort), 8 donneurs, 9 preneurs, 10 cibles, 11 objets, 12 prérequis (toutes), 13 exclusives,")
     w("--     14 prépare la quête, 15 métier, 16 réputation mini { faction, valeur }, 17 à ne pas proposer (liste")
@@ -486,8 +516,8 @@ def main():
     w("--     donneurs, preneurs : PNJ (id > 0) et objets du monde (id < 0) ; cibles : { { id, id qui en donne")
     w("--     aussi le crédit, ... } } ; prérequis (toutes) : id < 0, à avoir faite sans regarder ses exclusives ;")
     w("--     lieux à explorer : { [carte] = points }.")
-    w("--   npcs[id] = { nom, niveau mini, niveau maxi, rang, réaction, { [carte] = points }, { donjons } }")
-    w("--   objects[id] = { nom, réaction, { [carte] = points }, { donjons } }")
+    w("--   npcs[id] = { nom, niveau mini, niveau maxi, rang, réaction, \"carte=points;carte=points\", { donjons } }")
+    w("--   objects[id] = { nom, réaction, \"carte=points;...\", { donjons } }")
     w("--     réaction : 1 amical envers l'Alliance, 2 envers la Horde (3 les deux, 0 aucun) ; carte : son uiMapID ;")
     w("--     points : x, y en % de la carte, trois caractères chacun (A-Za-z0-9+/, six bits, le plus fort")
     w("--     d'abord), valeur * 100 + 32768 ; donjons : leur mapID d'instance.")
@@ -507,17 +537,22 @@ def main():
     w("")
     w("ns.QuestData = {")
     w("\tbuild = %s," % lstr("QuestieDB %s" % db.version))
+    w("\torder = {%s}," % ",".join(str(i) for i in QUEST_ORDER))
     w("\tquests = {")
     for qid in sorted(quests):
-        w("\t\t[%d] = %s," % (qid, lua(quests[qid]["rec"])))
+        w("\t\t[%d] = %s," % (qid, lua(quest_row(quests[qid]["rec"]))))
     w("\t},")
     w("\tnpcs = {")
     for e in sorted(npcs):
-        w("\t\t[%d] = %s," % (e, lua(npcs[e])))
+        n = list(npcs[e])
+        n[5] = maps_string(n[5])
+        w("\t\t[%d] = %s," % (e, lua(n)))
     w("\t},")
     w("\tobjects = {")
     for e in sorted(objects):
-        w("\t\t[%d] = %s," % (e, lua(objects[e])))
+        o = list(objects[e])
+        o[2] = maps_string(o[2])
+        w("\t\t[%d] = %s," % (e, lua(o)))
     w("\t},")
     w("\titems = {")
     for it in sorted(items):

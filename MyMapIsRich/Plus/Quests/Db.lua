@@ -41,6 +41,15 @@ local K = ns.Map.Coords
 local NONE = {}
 
 local data = type(ns.QuestData) == "table" and ns.QuestData or nil
+
+-- (1.7.1) La place de chaque champ dans la ligne d'une quête : P[champ] (les
+-- numéros de l'en-tête de Data/Quests.lua). Le fichier les range par ordre de
+-- remplissage (data.order), pour ne pas écrire les champs vides de la fin
+local P = {}
+for f = 1, 31 do P[f] = f end
+if data and type(data.order) == "table" then
+    for pos, f in ipairs(data.order) do P[f] = pos end
+end
 local places, explore = {}, {}  -- (les points décodés)
 local localNames = { n = {}, o = {}, s = {} } -- les noms (et sous-titres) de la base dans la langue du joueur
 
@@ -96,10 +105,11 @@ local function Prune()
         return r and r[2] or 3
     end
     -- les quêtes
+    local RACES_AT, STARTS_AT, ENDS_AT, GOALS_AT, ITEMS_AT = P[5], P[8], P[9], P[10], P[11]
     for id, r in pairs(data.quests) do
-        local races = r[5] or 0
+        local races = r[RACES_AT] or 0
         local drop = races ~= 0 and band(races, own) == 0
-        local starts = r[8]
+        local starts = r[STARTS_AT]
         if not drop and starts and #starts > 0 then
             drop = true
             for _, ref in ipairs(starts) do
@@ -117,10 +127,10 @@ local function Prune()
         for _, ref in ipairs(list or NONE) do used[ref] = true end
     end
     for _, r in pairs(data.quests) do
-        Use(r[8])
-        Use(r[9])
-        for _, goal in ipairs(r[10] or NONE) do Use(goal) end
-        for _, item in ipairs(r[11] or NONE) do usedItems[item] = true end
+        Use(r[STARTS_AT])
+        Use(r[ENDS_AT])
+        for _, goal in ipairs(r[GOALS_AT] or NONE) do Use(goal) end
+        for _, item in ipairs(r[ITEMS_AT] or NONE) do usedItems[item] = true end
     end
     for id, r in pairs(items) do
         if usedItems[id] then
@@ -183,11 +193,17 @@ end
 -- Les quêtes
 ---------------------------------------------------------------------------
 -- (les champs d'une ligne de la base, par leur nom ; voir Data/Quests.lua)
-local LISTS = { starts = 8, ends = 9, goals = 10, items = 11, preAll = 12, exclusive = 13, preAny = 23, breadcrumbs = 25 }
-local NUMBERS = { level = 2, minLevel = 3, maxLevel = 4, races = 5, classes = 6, zone = 7 }
-local FLAGS = { hidden = 17, repeatable = 28 }
-local OTHERS = { title = 1, breadcrumb = 14, skill = 15, rep = 16, explore = 18, parent = 19, spell = 20,
-    untilDone = 21, startWith = 22, nextInChain = 24, disabledBy = 26, maxRep = 27, tag = 29, xp = 30 }
+-- (le nom d'un champ -> sa place dans la ligne, P)
+local function Places(t)
+    for k, f in pairs(t) do t[k] = P[f] end
+    return t
+end
+local LISTS = Places({ starts = 8, ends = 9, goals = 10, items = 11, preAll = 12, exclusive = 13, preAny = 23, breadcrumbs = 25 })
+local NUMBERS = Places({ level = 2, minLevel = 3, maxLevel = 4, races = 5, classes = 6, zone = 7 })
+local FLAGS = Places({ hidden = 17, repeatable = 28 })
+local OTHERS = Places({ title = 1, breadcrumb = 14, skill = 15, rep = 16, explore = 18, parent = 19, spell = 20,
+    untilDone = 21, startWith = 22, nextInChain = 24, disabledBy = 26, maxRep = 27, tag = 29, xp = 30 })
+local XP_LEVEL_AT, LEVEL_AT = P[31], P[2]
 local QuestFields = { __index = function(r, k)
     local i = LISTS[k]
     if i then return r[i] or NONE end
@@ -195,7 +211,7 @@ local QuestFields = { __index = function(r, k)
     if i then return r[i] or 0 end
     i = FLAGS[k]
     if i then return r[i] and true or false end
-    if k == "xpLevel" then return r[31] or r[2] or 0 end
+    if k == "xpLevel" then return r[XP_LEVEL_AT] or r[LEVEL_AT] or 0 end
     i = OTHERS[k]
     if i then return r[i] or nil end
 end }
@@ -412,8 +428,9 @@ function Db.DungeonQuests(instanceID)
             inst[area] = inst[area] or {}
             table.insert(inst[area], mapID)
         end
+        local ZONE_AT = P[7]
         for id, r in pairs(data.quests) do
-            local zone = r[7] and (alt[r[7]] or r[7])
+            local zone = r[ZONE_AT] and (alt[r[ZONE_AT]] or r[ZONE_AT])
             for _, mapID in ipairs(zone and inst[zone] or NONE) do
                 byInstance[mapID] = byInstance[mapID] or {}
                 table.insert(byInstance[mapID], id)
@@ -463,20 +480,26 @@ do
     for i = 1, #abc do B64[abc:byte(i)] = i - 1 end
 end
 
--- { [carte] = points } -> les points du monde, dans out
-local function Decode(maps, out)
-    if type(maps) ~= "table" then return end
+-- Les points d'une carte -> les points du monde, dans out
+local function DecodeMap(mapID, s, out)
+    if not (type(s) == "string" and K.Rect(mapID)) then return end
     local byte = string.byte
-    for mapID, s in pairs(maps) do
-        if type(s) == "string" and K.Rect(mapID) then
-            for i = 1, #s - 5, 6 do
-                local a, b, c, d, e, f = byte(s, i, i + 5)
-                local x = (B64[a] * 4096 + B64[b] * 64 + B64[c] - 32768) / 10000
-                local y = (B64[d] * 4096 + B64[e] * 64 + B64[f] - 32768) / 10000
-                local u, v = K.ToWorld(mapID, x, y)
-                if u then out[#out + 1] = { u, v } end
-            end
-        end
+    for i = 1, #s - 5, 6 do
+        local a, b, c, d, e, f = byte(s, i, i + 5)
+        local x = (B64[a] * 4096 + B64[b] * 64 + B64[c] - 32768) / 10000
+        local y = (B64[d] * 4096 + B64[e] * 64 + B64[f] - 32768) / 10000
+        local u, v = K.ToWorld(mapID, x, y)
+        if u then out[#out + 1] = { u, v } end
+    end
+end
+
+-- { [carte] = points } (les lieux à explorer d'une quête), ou « carte=points;... »
+-- (1.7.1 : ceux d'un PNJ ou d'un objet) -> les points du monde, dans out
+local function Decode(maps, out)
+    if type(maps) == "string" then
+        for mapID, s in maps:gmatch("(%d+)=([^;]+)") do DecodeMap(tonumber(mapID), s, out) end
+    elseif type(maps) == "table" then
+        for mapID, s in pairs(maps) do DecodeMap(mapID, s, out) end
     end
 end
 

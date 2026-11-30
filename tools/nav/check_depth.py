@@ -47,10 +47,11 @@ def targets_and_npcs():
         for g in re.findall(r"\{(\d+)", m.group(0)):
             targets.add(int(g))
     npcs = {}
-    for m in re.finditer(r"^\t\t\[(\d+)\] = \{\"((?:[^\"\\]|\\.)*)\",[^{]*\{([^}]*)\}", nsec, re.M):
+    # (1.7.1 : les points d'un PNJ sont une chaîne « carte=points;... »)
+    for m in re.finditer(r"^\t\t\[(\d+)\] = \{\"((?:[^\"\\]|\\.)*)\",[^\"]*\"([^\"]*)\"", nsec, re.M):
         i = int(m.group(1))
         if i in targets:
-            npcs[i] = (m.group(2), {int(a): b for a, b in re.findall(r"\[(\d+)\]=\"([^\"]*)\"", m.group(3))})
+            npcs[i] = (m.group(2), {int(a): b for a, b in re.findall(r"(\d+)=([^;]+)", m.group(3))})
     return npcs
 
 

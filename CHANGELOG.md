@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 1.7.1
+
+**Des chemins à pied calculés plus vite, une base des quêtes plus légère.** Un `/reload` suffit.
+
+- **La recherche d'un chemin à pied** trouve exactement le même chemin en un cinquième de temps en moins environ : le code et le terrain de chaque case ne sont plus relus pour chacune des huit directions, et la dernière tuile de la grille lue est gardée sous la main.
+- **La base des quêtes pèse environ 1,5 Mo de moins** une fois chargée : ses champs sont rangés du plus souvent rempli au plus rare, pour que les champs vides de la fin ne soient plus écrits, et les lieux d'un PNJ ou d'un objet tiennent en une seule ligne au lieu d'une petite table chacun. Les « ! », les marqueurs et le Guide sont les mêmes. Pour un PNJ présent sur plusieurs cartes, ses lieux sont maintenant rangés par carte : la fiche d'un donneur peut montrer un autre de ses lieux en premier.
+
 ## 1.7.0
 
 **Beaucoup moins de mémoire.** Après la mise à jour, **relance le jeu** : deux petits addons sont ajoutés, un `/reload` ne les charge pas.

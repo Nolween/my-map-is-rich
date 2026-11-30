@@ -239,7 +239,10 @@ local function Unpack(s)
     if ok and type(raw) == "string" then return raw end
 end
 
+-- (1.7.0 : la dernière tuile lue est gardée à part, tK / tV : la plupart des
+-- cases voisines sont dans la même ; remise à zéro à chaque recherche, Nav.Find)
 local function Tile(m, k)
+    if k == m.tK then return m.tV end
     local t = m.tiles[k]
     m.usedT[k] = m.gen
     if t == nil then
@@ -249,12 +252,14 @@ local function Tile(m, k)
         if raw and #raw == m.C * m.C then t = raw end
         m.tiles[k] = t
     end
+    m.tK, m.tV = k, t
     return t
 end
 
 -- Le terrain et les diagonales à inverser d'une tuile (un octet par case),
 -- false s'il n'y en a pas
 local function TerrainTile(m, k)
+    if k == m.rK then return m.rV end
     local t = m.terrain[k]
     m.usedR[k] = m.gen
     if t == nil then
@@ -264,6 +269,7 @@ local function TerrainTile(m, k)
         if raw and #raw == m.C * m.C then t = raw end
         m.terrain[k] = t
     end
+    m.rK, m.rV = k, t
     return t
 end
 
@@ -383,6 +389,7 @@ local function ParseFloors(raw, withClass)
 end
 
 local function Floors(m, k)
+    if k == m.fK then return m.fV end
     local f = m.floors[k]
     m.usedF[k] = m.gen
     if f == nil then
@@ -395,6 +402,7 @@ local function Floors(m, k)
         end
         m.floors[k] = f
     end
+    m.fK, m.fV = k, f
     return f
 end
 
@@ -437,7 +445,8 @@ local DIAG = { [1] = { [1] = 1, [-1] = 2 }, [-1] = { [1] = 4, [-1] = 8 } }
 
 -- Un pas de base à base ; en diagonale, il passe si l'un des deux chemins en
 -- L passe, sauf là où le maillage de marche dit l'inverse (le terrain)
-local function Step(m, gx, gy, c, dx, dy)
+-- (cls : le terrain de la case, s'il est déjà lu)
+local function Step(m, gx, gy, c, dx, dy, cls)
     if dx == 0 or dy == 0 then
         return Can(c, dx ~= 0 and BITX[dx] or BITY[dy])
     end
@@ -445,7 +454,7 @@ local function Step(m, gx, gy, c, dx, dy)
     local ok = (Can(c, bx) and Can(Code(m, gx + dx, gy), by)) or (Can(c, by) and Can(Code(m, gx, gy + dy), bx))
     if m.hasTerrain then
         local bit = DIAG[dx][dy]
-        if floor(Cls(m, gx, gy) / 8) % (bit * 2) >= bit then ok = not ok end
+        if floor((cls or Cls(m, gx, gy)) / 8) % (bit * 2) >= bit then ok = not ok end
     end
     return ok and true or false
 end
@@ -480,13 +489,14 @@ end
 
 -- Les nœuds de la case voisine (direction d) qu'un pas depuis ce nœud atteint :
 -- ajoutés à out à partir de n + 1 ; rend le nouveau n
-local function StepTo(m, gx, gy, layer, d, out, n)
+-- (code, cls : ceux de la case du nœud, s'ils sont déjà lus : Expand)
+local function StepTo(m, gx, gy, layer, d, out, n, code, cls)
     local dx, dy = DX[d], DY[d]
     local nx, ny = gx + dx, gy + dy
     if nx < 0 or ny < 0 or nx >= m.GX or ny >= m.GY then return n end
     local base = (nx * m.GY + ny) * 64
     if layer == 0 then
-        if Step(m, gx, gy, Code(m, gx, gy), dx, dy) then
+        if Step(m, gx, gy, code or Code(m, gx, gy), dx, dy, cls) then
             n = n + 1
             out[n] = base
         end
@@ -538,9 +548,12 @@ local function Expand(m, id)
     local cell = (id - layer) / 64
     local gx, gy = floor(cell / m.GY), cell % m.GY
     local cs, n = m.cs, 0
+    -- (le code et le terrain de la base : lus une fois pour les huit directions)
+    local code, cls
+    if layer == 0 then code, cls = Code(m, gx, gy), Cls(m, gx, gy) end
     for d = 1, 8 do
         local n0 = n
-        n = StepTo(m, gx, gy, layer, d, NB, n)
+        n = StepTo(m, gx, gy, layer, d, NB, n, code, cls)
         local dist = d > 4 and cs * SQRT2 or cs
         for j = n0 + 1, n do ND[j], NL[j], NJ[j] = dist, false, false end
     end
@@ -1834,6 +1847,7 @@ function Nav.Find(cont, from, to, speed, done, style, limit)
     local st = Nav.Style(style)
     speed = speed or 7
     m.gen = m.gen + 1
+    m.tK, m.tV, m.rK, m.rV, m.fK, m.fV = nil, nil, nil, nil, nil, nil
     local job = { m = m, cont = cont, from = from, to = to, speed = speed, done = done,
         mult = st.mult, min = st.min, water = math.max(1, speed / SWIM) * WATER_PREF,
         limit = limit, nodes = 0, ms = 0, who = Caller() }

@@ -19,6 +19,7 @@ monde. La faction, la race, la classe et le niveau se regardent en jeu.
 """
 
 import os
+import sys
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -127,6 +128,31 @@ def at(lst, i):
     return lst[i - 1] if isinstance(lst, list) and len(lst) >= i else False
 
 
+# (1.7.1) Les champs d'une quête sont rangés dans l'ordre de build_quests.QUEST_ORDER
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "quests"))
+from build_quests import QUEST_ORDER  # noqa: E402
+QPOS = {f: pos for pos, f in enumerate(QUEST_ORDER, 1)}
+
+
+def qat(rec, field):
+    """Le champ d'une quête (son numéro de l'en-tête de Quests.lua)"""
+    return at(rec, QPOS[field])
+
+
+def parse_maps(maps):
+    """Les points d'un PNJ ou d'un objet : « carte=points;... » (1.7.1), ou l'ancienne table"""
+    if isinstance(maps, dict):
+        return {int(k): v for k, v in maps.items()}
+    if isinstance(maps, str):
+        out = {}
+        for part in maps.split(";"):
+            k, _, v = part.partition("=")
+            if k.isdigit():
+                out[int(k)] = v
+        return out
+    return {}
+
+
 def main():
     base = read_base()
     quests, npcs, objects = base["quests"], base["npcs"], base["objects"]
@@ -134,17 +160,15 @@ def main():
     def spawns(ref):
         """{ carte: nombre de points } du donneur (PNJ > 0, objet < 0)"""
         rec = npcs.get(ref) if ref > 0 else objects.get(-ref)
-        maps = at(rec, 6) if ref > 0 else at(rec, 3)
-        if not isinstance(maps, dict):
-            return {}
-        return {int(k): len(v) // 6 for k, v in maps.items() if isinstance(v, str)}
+        maps = parse_maps(at(rec, 6) if ref > 0 else at(rec, 3))
+        return {k: len(v) // 6 for k, v in maps.items() if isinstance(v, str)}
 
     zones, kept, lost = {}, 0, 0
     for qid in sorted(quests):
         rec = quests[qid]
-        if at(rec, 17):                          # (jamais proposée)
+        if qat(rec, 17):                         # (jamais proposée)
             continue
-        starts = at(rec, 8) or []
+        starts = qat(rec, 8) or []
         where = None
         for ref in starts:
             sp = spawns(ref)
