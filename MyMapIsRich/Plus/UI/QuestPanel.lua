@@ -147,10 +147,21 @@ local function Watched(q)
     return Call(_G.IsQuestWatched, q.index) and true or false
 end
 
+-- Suivre une quête la met aussi en avant pour le jeu (sa flèche, son icône
+-- dorée, et ce que suit WaypointUI : Quests/Log.lua, depuis la 1.7.1) ; ne
+-- plus la suivre la retire, si c'était elle. A sur la fiche, la case de la
+-- liste, son menu et celui du suivi passent tous par ici
 local function ToggleWatch(q)
     local on = Watched(q)
     if C_QuestLog and C_QuestLog.AddQuestWatch and q.questID then
-        if on then Call(C_QuestLog.RemoveQuestWatch, q.questID) else Call(C_QuestLog.AddQuestWatch, q.questID) end
+        local Log = ns.Quests and ns.Quests.Log
+        if on then
+            Call(C_QuestLog.RemoveQuestWatch, q.questID)
+            if Log then Log.Unfocus(q.questID) end
+        else
+            Call(C_QuestLog.AddQuestWatch, q.questID)
+            if Log then Log.Focus(q.questID) end
+        end
     elseif on then
         Call(_G.RemoveQuestWatch, q.index)
     else

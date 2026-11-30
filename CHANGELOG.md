@@ -2,7 +2,11 @@
 
 ## 1.7.1
 
-**Des chemins à pied calculés plus vite, une base des quêtes plus légère.** Un `/reload` suffit.
+**Des chemins à pied calculés plus vite, une base des quêtes plus légère ; la carte du jeu sur l'île de Zephras, « Suivre » qui met la quête en avant, et la taille du suivi des quêtes (vos demandes sur CurseForge).** Un `/reload` suffit.
+
+- **Sur l'île de Zephras**, la carte du jeu s'ouvre à la place de la nôtre : l'île, ajoutée par Forever, n'est pas encore sur la carte d'un seul tenant, et tu n'avais qu'une carte sans toi dessus. Un message le dit une fois, et `/mmir carte status` aussi. De retour sur un continent, la carte de My Map Is Rich revient d'elle-même.
+- **« Suivre » met aussi la quête en avant pour le jeu** : sa flèche, son icône dorée sur la carte, et les addons qui la suivent (WaypointUI…). C'est A sur la fiche d'une quête de la liste de la carte, sa case dans la liste, son menu (Y), ou le menu du suivi des quêtes, comme un clic sur son icône de la carte. « Ne plus suivre » la retire, si c'était elle.
+- **La taille du suivi des quêtes** se règle : `/mmir`, onglet Quêtes, « Taille », de 80 à 150 %. Le texte et les objets de quête grossissent ensemble ; le suivi garde sa place.
 
 - **La recherche d'un chemin à pied** trouve exactement le même chemin en un cinquième de temps en moins environ : le code et le terrain de chaque case ne sont plus relus pour chacune des huit directions, et la dernière tuile de la grille lue est gardée sous la main.
 - **La base des quêtes pèse environ 1,5 Mo de moins** une fois chargée : ses champs sont rangés du plus souvent rempli au plus rare, pour que les champs vides de la fin ne soient plus écrits, et les lieux d'un PNJ ou d'un objet tiennent en une seule ligne au lieu d'une petite table chacun. Les « ! », les marqueurs et le Guide sont les mêmes. Pour un PNJ présent sur plusieurs cartes, ses lieux sont maintenant rangés par carte : la fiche d'un donneur peut montrer un autre de ses lieux en premier.

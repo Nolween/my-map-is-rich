@@ -16,6 +16,11 @@
 -- tourne. La place que le jeu lui donnait lui est rendue par « /mmir carte
 -- replacer » (V.ResetPlace).
 --
+-- Hors de nos continents (depuis la 1.7.1) : sur une terre que la carte d'un
+-- seul tenant n'a pas (l'île de Zephras, ajoutée par Forever), la vue ne
+-- s'ouvre pas et V.On() est faux ; la carte du jeu reste telle quelle, la
+-- manette à elle (Away, plus bas).
+--
 -- Sur la vue : le dessin de la carte (Map/Art.lua, et son zoom rapproché,
 -- Map/Close.lua), ses icônes (Map/PinSets.lua) et celles des calques de Plus, celles des autres addons
 -- (Map/Hbd.lua), ta flèche, la zone d'une quête.
@@ -977,7 +982,52 @@ function Warm()
     warmed = true
 end
 
+-- Hors de nos continents : ni dans une instance, ni dans le monde 0 (les
+-- Royaumes de l'Est) ou 1 (Kalimdor). L'île de Zephras (monde 2991) n'est pas
+-- sur la carte d'un seul tenant : la carte du jeu s'y ouvre à la place. Relu à
+-- chaque entrée dans le monde, avant toute ouverture, et à chaque ouverture
+local away = false
+local awayTold = false          -- (le message dit une fois par session)
+local function Away()
+    if not GetInstanceInfo then return false end
+    if IsInInstance and Plain((IsInInstance())) then return false end
+    local id = Plain((select(8, GetInstanceInfo())))
+    return type(id) == "number" and id ~= 0 and id ~= 1
+end
+
+-- (le nom de là où tu es, pour le dire)
+local function HereName()
+    local mapID = C_Map.GetBestMapForUnit and Plain(C_Map.GetBestMapForUnit("player"))
+    local info = mapID and C_Map.GetMapInfo(mapID)
+    local name = info and Plain(info.name)
+    if not name or name == "" then name = GetRealZoneText and Plain(GetRealZoneText()) end
+    return (name and name ~= "") and name or "?"
+end
+
+do
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("PLAYER_ENTERING_WORLD")
+    events:SetScript("OnEvent", function()
+        local ok, is = pcall(Away)
+        away = ok and is or false
+    end)
+end
+
 local function Show()
+    do
+        local ok, is = pcall(Away)
+        away = ok and is or false
+    end
+    if away then
+        -- (la carte du jeu, telle quelle : rien de caché, rien de mesuré)
+        if view then view:Hide() end
+        if built and sc and sc.Child then sc.Child:SetAlpha(1) end
+        if not awayTold then
+            awayTold = true
+            ns.Print(L.VIEW_AWAY, HereName())
+        end
+        return
+    end
     diag.shows = diag.shows + 1
     -- (chaque ouverture mesurée, ses étapes une par une : /mmir carte temps)
     ns.OpenBegin()
@@ -1154,6 +1204,8 @@ local function Setup()
         hovered = h
     end)
     map:HookScript("OnShow", function()
+        -- (hors de nos continents : la fenêtre du jeu n'est pas touchée)
+        if away then return end
         PlaceView()
         if small then C_Timer.After(0, PlaceView) end   -- (la fenêtre mise en page d'ici là)
         -- (la place où le joueur l'a tirée : après que le jeu a posé sa fenêtre,
@@ -1197,7 +1249,8 @@ function V.Start()
     end
 end
 function V.Built() return built end
-function V.On() return built end
+-- (faux hors de nos continents : la carte du jeu y est seule, Away)
+function V.On() return built and not away end
 function V.Frame() if built then return view end end
 -- La strate des cadres posés sur la vue
 function V.Strata() return strataUsed end
@@ -1307,6 +1360,7 @@ function V.Diag()
     if diag.detail then why = why .. " (" .. diag.detail .. ")" end
     ns.Print(L.VIEW_DIAG, L[diag.setup] or diag.setup, diag.shows, why,
         tostring(view and view:IsShown() or false), size, diag.cover or "-", tostring(small))
+    if away then ns.Print(L.VIEW_AWAY, HereName()) end
     -- (le temps du dessin, de ses icônes et de la première ouverture)
     local function Ms(n) return n and ("%.0f"):format(n) or "-" end
     local how = A.paceMs and (A.paceRushed and L.VIEW_BUILT_ON_OPEN or L.VIEW_BUILT_EARLY) or L.VIEW_BUILT_NOT_YET

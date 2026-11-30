@@ -1150,6 +1150,7 @@ ns.AddLocale("enUS", {
     VIEW_DIAG_OPEN_WORST = "Worst map opening (no. %d): longest frame %s ms, the addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "No map opening measured yet: open the map, wait a second, then type /mmir carte temps again.",
     VIEW_DIAG_SINCE = "Since you logged in: %s",
+    VIEW_AWAY = "%s isn't on the map yet: the game's own map opens here instead.",
     VIEW_BUILT_EARLY = "built in the background",
     VIEW_BUILT_ON_OPEN = "finished when the map opened",
     VIEW_BUILT_NOT_YET = "not built yet",
@@ -1223,6 +1224,7 @@ ns.AddLocale("enUS", {
     OPT_TRACKER_SORT = "Sort",
     OPT_TRACKER_FILTER = "Show",
     OPT_TRACKER_ALPHA = "Background",
+    OPT_TRACKER_SCALE = "Size",
     OPT_TRACKER_PARTY = "Group progress",
     OPT_TRACKER_PARTY_TIP = "Under a quest you share, how far the group members who have My Map Is Rich are. Yours is sent to them.",
     SET_TRACKER_ITEMS = "Quest items",
@@ -1445,5 +1447,5 @@ ns.AddLocale("enUS", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100A Dungeons tab in the Guide|r, after Your route: every dungeon and raid by level, with how many of your quests are done, in your log, to pick up or not yet.\n• Open a dungeon: its quests, sorted by what you have left to do. Open a quest you lack: how to get it, its chain traced back to what you can pick up now, then start its circuit. In a group, The group (View) shows who has each quest.\n• Ten dungeons that showed no quests now have theirs, among them Uldaman, Gnomeregan, Zul'Farrak and the five Forever dungeons.",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100Lighter while you play|r: a kill that doesn't finish an objective no longer rebuilds the quest markers; the markers on the minimap, the quest tracker, the GPS arrow and the route dots on the minimap only update when you move or turn.\n• |cffffd100The Guide is ready when you open the map|r: its suggestions are prepared in the background after what changes them (a quest taken, finished or turned in, a level, a zone), computed once instead of twice, and its travel times are kept. The \"3 ideas\" badge no longer starts the computation.\n• |cffffd100/mmir sonde memoire|r tells the addon's memory after a cleanup, and /mmir carte temps now also lists the background work since you logged in.",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Much less memory|r: the walking grid of each continent is now a small addon loaded only when needed (\"My Map Is Rich - Walking grid\", under My Map Is Rich in the AddOns list: leave them ticked). The one of your continent loads a few seconds after you arrive; the other only if a route goes there. What a route decodes is lighter and no longer piles up.\n• |cffffd100The quest database keeps only your faction|r, and quests are no longer copied: the same quest markers, half the memory.\n• |cffffd100/mmir sonde processeur|r measures for a minute what the addon does while you play, and says what takes the most.",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Walking paths computed faster|r: the search finds the same path in about a fifth less time.\n• |cffffd100A lighter quest database|r: its fields are stored differently and the places of characters fit in one line each: the same markers, about 1.5 MB less memory.",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Walking paths computed faster|r: the search finds the same path in about a fifth less time.\n• |cffffd100A lighter quest database|r: its fields are stored differently and the places of characters fit in one line each: the same markers, about 1.5 MB less memory.\n• |cffffd100Zephras Isle|r: it isn't on the map yet, so the game's own map opens there instead of an empty one.\n• |cffffd100Track|r (A on a quest's page, or its menu) also makes it the game's focused quest: its arrow and WaypointUI follow it.\n• |cffffd100The tracker's size|r: /mmir, Quests tab, Size. The text and the quest items grow together.",
 })

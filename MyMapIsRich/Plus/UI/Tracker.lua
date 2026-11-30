@@ -512,13 +512,24 @@ local function BuildGuideTab()
     frame.guideTab = t
 end
 
+-- Sa taille (le réglage trackerScale, depuis la 1.7.1 : l'onglet Quêtes). Le
+-- cadre est à cette échelle : ses coordonnées (GetRight, GetTop...) sont en
+-- unités du suivi, celles de l'écran (UIParent) valent k fois plus. Sa place
+-- gardée reste en unités de l'écran (la même à toutes les tailles)
+local function Scale()
+    local k = tonumber(Opt().trackerScale) or 1
+    return math.max(0.8, math.min(1.5, k))
+end
+TR.Scale = Scale
+
 local function SavePos()
     if not (frame and ns.db) then return end
     local right, top = frame:GetRight(), frame:GetTop()
     if not (right and top) then return end
-    Opt().trackerPos = { "TOPRIGHT", math.floor(right - UIParent:GetRight() + 0.5), math.floor(top - UIParent:GetTop() + 0.5) }
+    local k = frame:GetScale()
+    Opt().trackerPos = { "TOPRIGHT", math.floor(right * k - UIParent:GetRight() + 0.5), math.floor(top * k - UIParent:GetTop() + 0.5) }
     frame:ClearAllPoints()
-    frame:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", Opt().trackerPos[2], Opt().trackerPos[3])
+    frame:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", Opt().trackerPos[2] / k, Opt().trackerPos[3] / k)
     ns.Fire("TRACKER_LAYOUT")
 end
 
@@ -527,7 +538,8 @@ local function Place()
     frame:ClearAllPoints()
     local pos = Opt().trackerPos
     if type(pos) ~= "table" then pos = DEFAULT_POS end
-    frame:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", pos[2] or DEFAULT_POS[2], pos[3] or DEFAULT_POS[3])
+    local k = frame:GetScale()
+    frame:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", (pos[2] or DEFAULT_POS[2]) / k, (pos[3] or DEFAULT_POS[3]) / k)
     ns.Fire("TRACKER_LAYOUT")
 end
 
@@ -549,9 +561,18 @@ local Dirty                  -- (plus bas)
 
 local function OnRight()
     local x = frame and frame:GetCenter()
-    return x and x > UIParent:GetWidth() / 2
+    return x and x * frame:GetScale() > UIParent:GetWidth() / 2
 end
 TR.OnRight = OnRight
+
+-- La taille changée (l'onglet Quêtes) : tout de suite, même en combat (le
+-- suivi n'est pas protégé ; ses objets de quête se replacent hors combat)
+function TR.Rescale()
+    if not frame then return end
+    frame:SetScale(Scale())
+    Place()
+    if Dirty then Dirty() end
+end
 
 -- Le menu d'une quête (un clic droit)
 local function Menu(b, q)
@@ -796,6 +817,7 @@ local function Build()
     if frame then return end
     local f = CreateFrame("Frame", "MyMapIsRichPlusTracker", UIParent)
     frame = f
+    f:SetScale(Scale())
     f:SetWidth(WIDTH)
     f:SetHeight(HEAD_H + 2)
     f:SetFrameStrata("MEDIUM")
@@ -986,8 +1008,10 @@ Draw = function()
     end
     if guide then
         -- (sa hauteur : GUIDE_H, ou jusqu'au bas de l'écran)
-        local top = f:GetTop() or UIParent:GetTop()
-        local room = top - (UIParent:GetBottom() or 0) - 20 - (HEAD_H + GAP) - PAD
+        -- (en unités du suivi : celles de l'écran divisées par sa taille)
+        local k = f:GetScale()
+        local top = f:GetTop() or UIParent:GetTop() / k
+        local room = top - (UIParent:GetBottom() or 0) / k - 20 - (HEAD_H + GAP) - PAD
         f:SetHeight(HEAD_H + GAP + math.max(240, math.min(GUIDE_H, room)) + PAD)
         G.Body.Attach(f.guideHost)
         return
@@ -1069,9 +1093,11 @@ Draw = function()
 
     -- (la hauteur : le contenu, jusqu'à la part de l'écran permise et au bas de l'écran)
     child:SetHeight(math.max(1, y))
-    local top = f:GetTop() or UIParent:GetTop()
+    -- (en unités du suivi : celles de l'écran divisées par sa taille)
+    local k = f:GetScale()
+    local top = f:GetTop() or UIParent:GetTop() / k
     local listTop = HEAD_H + GAP + FILTER_H + GAP
-    local room = math.min(UIParent:GetHeight() * MAX_SHARE, top - (UIParent:GetBottom() or 0) - 20) - listTop - PAD
+    local room = math.min(UIParent:GetHeight() / k * MAX_SHARE, top - (UIParent:GetBottom() or 0) / k - 20) - listTop - PAD
     local view = math.max(30, math.min(y, room))
     scroll:SetHeight(view)
     f:SetHeight(listTop + view + PAD)
@@ -1248,6 +1274,11 @@ ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)
 ns.On("OPTIONS", function()
     PaintBackground()
+    -- (la taille remise par « réinitialiser », par exemple)
+    if frame and math.abs(frame:GetScale() - Scale()) > 0.001 then
+        frame:SetScale(Scale())
+        Place()
+    end
     Dirty()
 end)
 ns.On("THEME", Dirty)

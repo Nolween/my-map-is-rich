@@ -931,6 +931,7 @@ ns.AddLocale("esES", {
     VIEW_DIAG_OPEN_WORST = "Peor apertura del mapa (n.º %d): fotograma más largo %s ms, el addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Aún no se ha medido ninguna apertura del mapa: abre el mapa, espera un segundo y vuelve a escribir /mmir carte temps.",
     VIEW_DIAG_SINCE = "Desde que te conectaste: %s",
+    VIEW_AWAY = "%s aún no está en el mapa: aquí se abre en su lugar el mapa del juego.",
     VIEW_BUILT_EARLY = "construido en segundo plano",
     VIEW_BUILT_ON_OPEN = "terminado al abrir el mapa",
     VIEW_BUILT_NOT_YET = "aún sin construir",
@@ -1004,6 +1005,7 @@ ns.AddLocale("esES", {
     OPT_TRACKER_SORT = "Orden",
     OPT_TRACKER_FILTER = "Mostrar",
     OPT_TRACKER_ALPHA = "Fondo",
+    OPT_TRACKER_SCALE = "Tamaño",
     OPT_TRACKER_PARTY = "Progreso del grupo",
     OPT_TRACKER_PARTY_TIP = "Bajo una misión que compartís, cómo van los miembros del grupo que tienen My Map Is Rich. El tuyo se les envía.",
     SET_TRACKER_ITEMS = "Objetos de misión",
@@ -1226,5 +1228,5 @@ ns.AddLocale("esES", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Una pestaña Mazmorras en la Guía|r, tras Tu ruta: todas las mazmorras y bandas por nivel, con cuántas de tus misiones están hechas, en tu registro, por aceptar o aún no.\n• Abre una mazmorra: sus misiones, ordenadas por lo que te queda por hacer. Abre una misión que te falta: cómo conseguirla, su cadena rastreada hasta lo que puedes aceptar ahora, y luego inicia su circuito. En grupo, El grupo (View) muestra quién tiene cada misión.\n• Diez mazmorras sin misiones tienen ahora las suyas, entre ellas Uldaman, Gnomeregan, Zul'Farrak y las cinco mazmorras de Forever.",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100Más ligero mientras juegas|r: matar un monstruo sin completar un objetivo ya no rehace los marcadores de misión; los del minimapa, el seguimiento de misiones, la flecha GPS y los puntos de la ruta en el minimapa solo se actualizan si te mueves o giras.\n• |cffffd100La Guía está lista cuando abres el mapa|r: sus propuestas se preparan en segundo plano tras lo que las cambia (una misión aceptada, terminada o entregada, un nivel, una zona), una vez en lugar de dos, y sus tiempos de viaje se guardan. La insignia «3 ideas» ya no lanza el cálculo.\n• |cffffd100/mmir sonde memoire|r dice la memoria del addon tras una limpieza, y /mmir carte temps también muestra el trabajo en segundo plano desde que te conectaste.",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Mucha menos memoria|r: la cuadrícula de marcha de cada continente es ahora un pequeño addon que solo se carga cuando hace falta («My Map Is Rich - Cuadrícula de marcha», bajo My Map Is Rich en la lista de AddOns: déjalos marcados). La de tu continente se carga unos segundos después de llegar; la otra solo si una ruta va allí. Lo que descodifica una ruta es más ligero y ya no se acumula.\n• |cffffd100La base de misiones solo guarda tu facción|r, y las misiones ya no se copian: los mismos marcadores, la mitad de memoria.\n• |cffffd100/mmir sonde processeur|r mide durante un minuto lo que hace el addon mientras juegas y dice qué es lo que más toma.",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Caminos a pie calculados más rápido|r: la búsqueda encuentra el mismo camino en alrededor de una quinta parte menos de tiempo.\n• |cffffd100Una base de misiones más ligera|r: sus campos se guardan de otra forma y los lugares de los PNJ caben en una línea cada uno: los mismos marcadores, unos 1,5 MB menos de memoria.",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Caminos a pie calculados más rápido|r: la búsqueda encuentra el mismo camino en alrededor de una quinta parte menos de tiempo.\n• |cffffd100Una base de misiones más ligera|r: sus campos se guardan de otra forma y los lugares de los PNJ caben en una línea cada uno: los mismos marcadores, unos 1,5 MB menos de memoria.\n• |cffffd100La isla de Zephras|r: aún no está en el mapa, así que allí se abre el mapa del juego en vez de uno vacío.\n• |cffffd100Seguir|r (A en la ficha de una misión, o su menú) también la destaca para el juego: su flecha y WaypointUI la siguen.\n• |cffffd100El tamaño del seguimiento|r: /mmir, pestaña Misiones, Tamaño. El texto y los objetos de misión crecen juntos.",
 })

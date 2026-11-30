@@ -931,6 +931,7 @@ ns.AddLocale("zhTW", {
     VIEW_DIAG_OPEN_WORST = "最慢的一次開啟地圖（第 %d 次）：最長一幀 %s 毫秒，插件 %s 毫秒。%s",
     VIEW_DIAG_OPEN_NONE = "還沒有測量過開啟地圖：開啟地圖，等一秒，然後再輸入 /mmir carte temps。",
     VIEW_DIAG_SINCE = "登入以來：%s",
+    VIEW_AWAY = "%s 還不在地圖上：這裡會改為開啟遊戲內建的地圖。",
     VIEW_BUILT_EARLY = "已在背景建立",
     VIEW_BUILT_ON_OPEN = "在開啟地圖時完成",
     VIEW_BUILT_NOT_YET = "尚未建立",
@@ -1004,6 +1005,7 @@ ns.AddLocale("zhTW", {
     OPT_TRACKER_SORT = "排序",
     OPT_TRACKER_FILTER = "顯示",
     OPT_TRACKER_ALPHA = "背景",
+    OPT_TRACKER_SCALE = "大小",
     OPT_TRACKER_PARTY = "隊伍進度",
     OPT_TRACKER_PARTY_TIP = "在共同的任務下，顯示擁有 My Map Is Rich 的隊友的進度。你的進度也會傳給他們。",
     SET_TRACKER_ITEMS = "任務物品",
@@ -1226,5 +1228,5 @@ ns.AddLocale("zhTW", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100指南新增地城標籤|r，位於你的路線之後：所有地城與團隊副本依等級排列，顯示你的任務中已完成、在日誌中、可接或尚不可接的數量。\n• 開啟一個地城：其任務依你還要做的事排列。開啟一個你缺少的任務：如何取得，它的任務鏈一路追溯到你現在能接的任務，然後開始任務流程。組隊時，隊伍（View）顯示誰有哪個任務。\n• 十個原本沒有任務的地城現在有了，其中包括奧達曼、諾姆瑞根、祖爾法拉克和 Forever 的五個地城。",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100遊戲時更輕快|r：沒有完成目標的擊殺不再重建任務標記；小地圖上的標記、任務追蹤、GPS 箭頭和小地圖上的路線點只在你移動或轉身時更新。\n• |cffffd100開啟地圖時指南已經準備好|r：它的建議會在相關變化（接受、完成或交付任務，升級，換區域）之後於背景準備，只計算一次而不是兩次，並保留路程時間。「3 個建議」徽章不再觸發計算。\n• |cffffd100/mmir sonde memoire|r 顯示清理後插件佔用的記憶體，/mmir carte temps 現在也會列出登入以來的背景工作。",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100記憶體大幅減少|r：每個大陸的行走網格現在是一個只在需要時載入的小插件（插件列表中 My Map Is Rich 下的「My Map Is Rich - 行走網格」：請保持勾選）。你所在大陸的網格在你到達幾秒後載入，另一個只在路線經過那裡時載入。路線解碼的內容更輕，也不再堆積。\n• |cffffd100任務資料庫只保留你的陣營|r，任務也不再被複製：同樣的任務標記，記憶體減半。\n• |cffffd100/mmir sonde processeur|r 會在一分鐘內測量你遊戲時插件所做的事，並告訴你哪一項最耗時。",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100步行路線計算更快|r：搜尋用大約少五分之一的時間找到同樣的路線。\n• |cffffd100更輕的任務資料庫|r：欄位換了存放方式，NPC 的地點各佔一行：同樣的標記，記憶體少約 1.5 MB。",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100步行路線計算更快|r：搜尋用大約少五分之一的時間找到同樣的路線。\n• |cffffd100更輕的任務資料庫|r：欄位換了存放方式，NPC 的地點各佔一行：同樣的標記，記憶體少約 1.5 MB。\n• |cffffd100澤弗拉斯島|r：還不在地圖上，所以在那裡會開啟遊戲的地圖，而不是一張空地圖。\n• |cffffd100追蹤|r（在任務頁按 A，或用它的選單）也會讓遊戲把它設為重點任務：遊戲的箭頭和 WaypointUI 會跟著它。\n• |cffffd100任務追蹤的大小|r：/mmir，任務分頁，大小。文字和任務物品一起變大。",
 })

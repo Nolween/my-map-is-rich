@@ -1150,6 +1150,7 @@ ns.AddLocale("frFR", {
     VIEW_DIAG_OPEN_WORST = "Pire ouverture de la carte (n° %d) : image la plus longue %s ms, l'addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Aucune ouverture de la carte mesurée : ouvre la carte, attends une seconde, puis retape /mmir carte temps.",
     VIEW_DIAG_SINCE = "Depuis ta connexion : %s",
+    VIEW_AWAY = "%s n'est pas encore sur la carte : la carte du jeu s'ouvre ici à la place.",
     VIEW_BUILT_EARLY = "bâti en arrière-plan",
     VIEW_BUILT_ON_OPEN = "fini à l'ouverture de la carte",
     VIEW_BUILT_NOT_YET = "pas encore bâti",
@@ -1223,6 +1224,7 @@ ns.AddLocale("frFR", {
     OPT_TRACKER_SORT = "Tri",
     OPT_TRACKER_FILTER = "Montrer",
     OPT_TRACKER_ALPHA = "Fond",
+    OPT_TRACKER_SCALE = "Taille",
     OPT_TRACKER_PARTY = "Progrès du groupe",
     OPT_TRACKER_PARTY_TIP = "Sous une quête que vous avez en commun, où en sont les membres du groupe qui ont My Map Is Rich. La tienne leur est envoyée.",
     SET_TRACKER_ITEMS = "Objets de quête",
@@ -1445,5 +1447,5 @@ ns.AddLocale("frFR", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Un onglet Donjons dans le Guide|r, après Ta route : tous les donjons et raids par niveau, avec le compte de tes quêtes faites, dans ton journal, à prendre ou pas encore.\n• Ouvre un donjon : ses quêtes, rangées par ce qu'il te reste à faire. Ouvre une quête qui te manque : comment l'obtenir, sa chaîne remontée jusqu'à ce que tu peux prendre maintenant, puis lance son circuit. En groupe, Le groupe (View) montre qui a chaque quête.\n• Dix donjons sans quêtes ont maintenant les leurs, dont Uldaman, Gnomeregan, Zul'Farrak et les cinq donjons de Forever.",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100Plus léger pendant que tu joues|r : un monstre tué qui n'achève pas un objectif ne refait plus les marqueurs de quêtes ; ceux de la minimap, le suivi des quêtes, la flèche GPS et les points du trajet sur la minimap ne se mettent à jour que si tu bouges ou tournes.\n• |cffffd100Le Guide est prêt quand tu ouvres la carte|r : ses propositions se préparent en arrière-plan après ce qui les change (une quête prise, finie ou rendue, un niveau, une zone), une fois au lieu de deux, et ses temps de trajet sont gardés. La pastille « 3 idées » ne lance plus le calcul.\n• |cffffd100/mmir sonde memoire|r dit la mémoire de l'addon après un nettoyage, et /mmir carte temps donne aussi les travaux en arrière-plan depuis ta connexion.",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Beaucoup moins de mémoire|r : la grille de marche de chaque continent est maintenant un petit addon chargé seulement quand il sert (« My Map Is Rich - Grille de marche », sous My Map Is Rich dans la liste des AddOns : laisse-les cochés). Celle de ton continent se charge quelques secondes après ton arrivée ; l'autre seulement si un itinéraire y va. Ce qu'un itinéraire décode est plus léger et ne s'accumule plus.\n• |cffffd100La base des quêtes ne garde que ta faction|r, et les quêtes ne sont plus recopiées : les mêmes marqueurs, moitié moins de mémoire.\n• |cffffd100/mmir sonde processeur|r mesure pendant une minute ce que fait l'addon pendant que tu joues, et dit ce qui prend le plus.",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Des chemins à pied calculés plus vite|r : la recherche trouve le même chemin en un cinquième de temps en moins environ.\n• |cffffd100Une base des quêtes plus légère|r : ses champs sont rangés autrement et les lieux des PNJ tiennent en une ligne chacun : les mêmes marqueurs, environ 1,5 Mo de mémoire en moins.",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Des chemins à pied calculés plus vite|r : la recherche trouve le même chemin en un cinquième de temps en moins environ.\n• |cffffd100Une base des quêtes plus légère|r : ses champs sont rangés autrement et les lieux des PNJ tiennent en une ligne chacun : les mêmes marqueurs, environ 1,5 Mo de mémoire en moins.\n• |cffffd100L'île de Zephras|r : elle n'est pas encore sur la carte, alors la carte du jeu s'y ouvre au lieu d'une carte vide.\n• |cffffd100Suivre|r (A sur la fiche d'une quête, ou son menu) la met aussi en avant pour le jeu : sa flèche et WaypointUI la suivent.\n• |cffffd100La taille du suivi|r : /mmir, onglet Quêtes, Taille. Le texte et les objets de quête grossissent ensemble.",
 })

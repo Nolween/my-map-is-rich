@@ -63,6 +63,8 @@ La pierre de foyer n'est plus dans les itinéraires depuis la 1.4.0.
 
 La carte du jeu reste ouverte dessous, invisible : c'est elle que M, Échap et B ferment. La carte classique d'OpenMap (dessinée dans la fenêtre de carte du jeu) n'existe plus depuis la 0.5.0.
 
+Sur une terre que la carte d'un seul tenant n'a pas encore (l'île de Zephras, ajoutée par Forever), la carte du jeu s'ouvre telle quelle, avec sa manette, depuis la 1.7.1 ; un message le dit une fois, et `/mmir carte status` aussi.
+
 ## À la manette
 
 | Où | Bouton | Action |
@@ -104,7 +106,9 @@ Depuis la 1.2.0, à droite de l'écran, **le suivi des quêtes de My Map Is Rich
 - un **clic** : l'itinéraire jusqu'au plus proche (encore un clic : annulé) ; **Maj+clic** : le lien dans la discussion ; **clic droit** : le menu (voir dans le journal, itinéraire, file, suivre, masquer du suivi, partager, lien) ;
 - **les objets de quête** : en face d'une quête qui a un objet à utiliser (une torche, une fiole…), sa case, sur le bord du suivi tourné vers le centre de l'écran (ou à gauche, ou à droite, au choix) ; un clic l'utilise. En combat, les cases ne peuvent pas bouger : la liste garde alors son ordre.
 
-Il reste en jeu et avec la carte réduite ; la carte plein écran le cache (sa liste des quêtes fait la même chose, à la manette aussi, et son menu peut masquer une quête du suivi). Ses réglages sont dans **l'onglet Quêtes** de `/mmir` (tri, filtre, opacité du fond, progrès du groupe, masquer en combat, verrouiller, les objets de quête et leur côté). Si le suivi d'**EllesmereUI** ou celui de **Questie** est actif, celui de My Map Is Rich s'efface et l'onglet Quêtes le dit, avec un bouton pour passer au nôtre.
+**Suivre une quête** (son menu ici, ou A sur sa fiche dans la liste de la carte) la met aussi **en avant pour le jeu** depuis la 1.7.1 : sa flèche, son icône dorée sur la carte, et les addons qui suivent la quête du jeu (WaypointUI…). Ne plus la suivre la retire, si c'était elle.
+
+Il reste en jeu et avec la carte réduite ; la carte plein écran le cache (sa liste des quêtes fait la même chose, à la manette aussi, et son menu peut masquer une quête du suivi). Ses réglages sont dans **l'onglet Quêtes** de `/mmir` (tri, filtre, opacité du fond, taille de 80 à 150 % depuis la 1.7.1, progrès du groupe, masquer en combat, verrouiller, les objets de quête et leur côté). Si le suivi d'**EllesmereUI** ou celui de **Questie** est actif, celui de My Map Is Rich s'efface et l'onglet Quêtes le dit, avec un bouton pour passer au nôtre.
 
 ## Le Guide (module)
 

@@ -334,6 +334,18 @@ local function BuildQuests(page)
         alpha:SetValueQuiet(math.floor((tonumber(ns.db.options.trackerAlpha) or 0.7) * 100 + 0.5))
     end
     y = y - 40
+    -- (sa taille, texte et objets de quête ensemble : en direct aussi)
+    local scaleLabel = UI.Text(left, "GameFontNormal", L.OPT_TRACKER_SCALE)
+    scaleLabel:SetPoint("TOPLEFT", 20, y - 3)
+    local scale = UI.Slider(left, 150, 80, 150, 5, function(v)
+        ns.db.options.trackerScale = v / 100
+        if TR() then TR().Rescale() end
+    end, function(v) return ("%d %%"):format(v) end)
+    scale:SetPoint("TOPRIGHT", -76, y)
+    refreshers[#refreshers + 1] = function()
+        scale:SetValueQuiet(math.floor((tonumber(ns.db.options.trackerScale) or 1) * 100 + 0.5))
+    end
+    y = y - 40
     Option(left, "trackerParty", L.OPT_TRACKER_PARTY, L.OPT_TRACKER_PARTY_TIP, y)
     y = y - 62
     Option(left, "trackerCombat", L.OPT_TRACKER_COMBAT, L.OPT_TRACKER_COMBAT_TIP, y)

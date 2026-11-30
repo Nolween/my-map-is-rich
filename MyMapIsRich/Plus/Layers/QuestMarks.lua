@@ -204,12 +204,7 @@ local function Click(pin)
     local e = pin.data
     if not e then return end
     local first = e.lines[1] and e.lines[1].quest
-    if first and e.what ~= "offer" and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
-        if C_QuestLog.AddQuestWatch and not (C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(first)) then
-            pcall(C_QuestLog.AddQuestWatch, first)
-        end
-        pcall(C_SuperTrack.SetSuperTrackedQuestID, first)
-    end
+    if first and e.what ~= "offer" then ns.Quests.Log.Focus(first) end
     local _, _, zoom = V.Now()
     V.Glide(pin.u, pin.v, math.max(zoom or 1, ZOOM_TO))
 end

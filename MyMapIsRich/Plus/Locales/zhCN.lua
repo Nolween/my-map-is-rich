@@ -931,6 +931,7 @@ ns.AddLocale("zhCN", {
     VIEW_DIAG_OPEN_WORST = "最慢的一次打开地图（第 %d 次）：最长一帧 %s 毫秒，插件 %s 毫秒。%s",
     VIEW_DIAG_OPEN_NONE = "还没有测量过打开地图：打开地图，等一秒，然后再输入 /mmir carte temps。",
     VIEW_DIAG_SINCE = "登录以来：%s",
+    VIEW_AWAY = "%s 还不在地图上：这里会改为打开游戏自带的地图。",
     VIEW_BUILT_EARLY = "已在后台构建",
     VIEW_BUILT_ON_OPEN = "在打开地图时完成",
     VIEW_BUILT_NOT_YET = "尚未构建",
@@ -1004,6 +1005,7 @@ ns.AddLocale("zhCN", {
     OPT_TRACKER_SORT = "排序",
     OPT_TRACKER_FILTER = "显示",
     OPT_TRACKER_ALPHA = "背景",
+    OPT_TRACKER_SCALE = "大小",
     OPT_TRACKER_PARTY = "队伍进度",
     OPT_TRACKER_PARTY_TIP = "在共同的任务下，显示拥有 My Map Is Rich 的队友的进度。你的进度也会发送给他们。",
     SET_TRACKER_ITEMS = "任务物品",
@@ -1226,5 +1228,5 @@ ns.AddLocale("zhCN", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100指南新增地下城标签|r，位于你的路线之后：所有地下城和团队副本按等级排列，显示你的任务中已完成、在日志中、可接或尚不可接的数量。\n• 打开一个地下城：其任务按你还要做的事排列。打开一个你缺少的任务：如何获得，它的任务链一直追溯到你现在能接的任务，然后开始任务流程。组队时，队伍（View）显示谁有哪个任务。\n• 十个原本没有任务的地下城现在有了，其中包括奥达曼、诺莫瑞根、祖尔法拉克和 Forever 的五个地下城。",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100游戏时更轻快|r：没有完成目标的击杀不再重建任务标记；小地图上的标记、任务追踪、GPS 箭头和小地图上的路线点只在你移动或转身时更新。\n• |cffffd100打开地图时指南已经准备好|r：它的建议会在相关变化（接受、完成或交付任务，升级，换区域）之后于后台准备，只计算一次而不是两次，并保留路程时间。“3 个建议”徽章不再触发计算。\n• |cffffd100/mmir sonde memoire|r 显示清理后插件占用的内存，/mmir carte temps 现在也会列出登录以来的后台工作。",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100内存大幅减少|r：每个大陆的行走网格现在是一个只在需要时加载的小插件（插件列表中 My Map Is Rich 下的“My Map Is Rich - 行走网格”：请保持勾选）。你所在大陆的网格在你到达几秒后加载，另一个只在路线经过那里时加载。路线解码的内容更轻，也不再堆积。\n• |cffffd100任务数据库只保留你的阵营|r，任务也不再被复制：同样的任务标记，内存减半。\n• |cffffd100/mmir sonde processeur|r 会在一分钟内测量你游戏时插件所做的事，并告诉你哪一项最耗时。",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100步行路线计算更快|r：搜索用大约少五分之一的时间找到同样的路线。\n• |cffffd100更轻的任务数据库|r：字段换了存放方式，NPC 的地点各占一行：同样的标记，内存少约 1.5 MB。",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100步行路线计算更快|r：搜索用大约少五分之一的时间找到同样的路线。\n• |cffffd100更轻的任务数据库|r：字段换了存放方式，NPC 的地点各占一行：同样的标记，内存少约 1.5 MB。\n• |cffffd100泽弗拉斯岛|r：还不在地图上，所以在那里会打开游戏的地图，而不是一张空地图。\n• |cffffd100追踪|r（在任务页按 A，或用它的菜单）也会让游戏把它设为重点任务：游戏的箭头和 WaypointUI 会跟着它。\n• |cffffd100任务追踪的大小|r：/mmir，任务标签页，大小。文字和任务物品一起变大。",
 })

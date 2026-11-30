@@ -8,6 +8,7 @@
 --                                       et objets < 0 à viser), item (l'objet à trouver) ou explore
 --                                       (un lieu à explorer)
 --   Log.Done(questID)                   la quête est-elle déjà faite (rendue) ?
+--   Log.Focus(questID), Log.Unfocus     la quête mise en avant pour le jeu (C_SuperTrack), ou plus
 -- Un objectif du jeu se relie d'abord par le nom (son texte, dans ta langue,
 -- dit celui du monstre ou de l'objet), sinon dans l'ordre de la base, par sorte.
 -- Le journal change par rafales : « QUESTS_CHANGED » (ns.Fire) une fois la
@@ -174,6 +175,31 @@ function Log.Goals(questID)
     if base then Link(g, base) end
     goals[questID] = g
     return g
+end
+
+---------------------------------------------------------------------------
+-- La quête mise en avant (celle du jeu : sa flèche, son icône dorée, et ce
+-- que suivent WaypointUI et les autres). Depuis la 1.7.1, « Suivre » la met
+-- aussi en avant (UI/QuestPanel.lua), comme un clic sur son icône de la carte
+---------------------------------------------------------------------------
+-- Suivie (si elle ne l'est pas encore) et mise en avant
+function Log.Focus(questID)
+    if not (questID and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID) then return end
+    if C_QuestLog and C_QuestLog.AddQuestWatch
+        and not (C_QuestLog.GetQuestWatchType and Plain(Call(C_QuestLog.GetQuestWatchType, questID))) then
+        Call(C_QuestLog.AddQuestWatch, questID)
+    end
+    Call(C_SuperTrack.SetSuperTrackedQuestID, questID)
+end
+
+-- Plus en avant, si c'était elle
+function Log.Unfocus(questID)
+    if not (questID and C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.SetSuperTrackedQuestID) then
+        return
+    end
+    if Plain(Call(C_SuperTrack.GetSuperTrackedQuestID)) == questID then
+        Call(C_SuperTrack.SetSuperTrackedQuestID, 0)
+    end
 end
 
 ---------------------------------------------------------------------------

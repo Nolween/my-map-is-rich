@@ -931,6 +931,7 @@ ns.AddLocale("itIT", {
     VIEW_DIAG_OPEN_WORST = "Peggiore apertura della mappa (n. %d): fotogramma più lungo %s ms, l'addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Nessuna apertura della mappa misurata: apri la mappa, aspetta un secondo, poi scrivi di nuovo /mmir carte temps.",
     VIEW_DIAG_SINCE = "Da quando ti sei connesso: %s",
+    VIEW_AWAY = "%s non è ancora sulla mappa: qui si apre invece la mappa del gioco.",
     VIEW_BUILT_EARLY = "costruito in secondo piano",
     VIEW_BUILT_ON_OPEN = "finito all'apertura della mappa",
     VIEW_BUILT_NOT_YET = "non ancora costruito",
@@ -1004,6 +1005,7 @@ ns.AddLocale("itIT", {
     OPT_TRACKER_SORT = "Ordine",
     OPT_TRACKER_FILTER = "Mostra",
     OPT_TRACKER_ALPHA = "Sfondo",
+    OPT_TRACKER_SCALE = "Dimensione",
     OPT_TRACKER_PARTY = "Avanzamento del gruppo",
     OPT_TRACKER_PARTY_TIP = "Sotto una missione in comune, a che punto sono i membri del gruppo che hanno My Map Is Rich. Il tuo viene inviato a loro.",
     SET_TRACKER_ITEMS = "Oggetti delle missioni",
@@ -1226,5 +1228,5 @@ ns.AddLocale("itIT", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Una scheda Spedizioni nella Guida|r, dopo Il tuo percorso: tutte le spedizioni e le incursioni per livello, con quante delle tue missioni sono fatte, nel registro, da prendere o non ancora.\n• Apri una spedizione: le sue missioni, ordinate per ciò che ti resta da fare. Apri una missione che ti manca: come ottenerla, la sua catena ripercorsa fino a ciò che puoi prendere ora, poi avvia il suo circuito. In gruppo, Il gruppo (View) mostra chi ha ogni missione.\n• Dieci spedizioni senza missioni ora hanno le loro, tra cui Uldaman, Gnomeregan, Zul'Farrak e le cinque spedizioni di Forever.",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100Più leggero mentre giochi|r: un mostro ucciso che non completa un obiettivo non rifà più gli indicatori di missione; quelli della minimappa, il tracciamento delle missioni, la freccia GPS e i punti del percorso sulla minimappa si aggiornano solo se ti muovi o ti giri.\n• |cffffd100La Guida è pronta quando apri la mappa|r: le sue proposte si preparano in background dopo ciò che le cambia (una missione presa, finita o consegnata, un livello, una zona), una volta invece di due, e i suoi tempi di viaggio vengono tenuti. Il distintivo «3 idee» non avvia più il calcolo.\n• |cffffd100/mmir sonde memoire|r dice la memoria dell'addon dopo una pulizia, e /mmir carte temps mostra anche il lavoro in background da quando ti sei connesso.",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Molta meno memoria|r: la griglia di cammino di ogni continente è ora un piccolo addon caricato solo quando serve («My Map Is Rich - Griglia di cammino», sotto My Map Is Rich nell'elenco degli AddOn: lasciali spuntati). Quella del tuo continente si carica qualche secondo dopo il tuo arrivo; l'altra solo se un percorso ci va. Ciò che un percorso decodifica è più leggero e non si accumula più.\n• |cffffd100La base delle missioni tiene solo la tua fazione|r, e le missioni non vengono più copiate: gli stessi indicatori, metà della memoria.\n• |cffffd100/mmir sonde processeur|r misura per un minuto cosa fa l'addon mentre giochi, e dice cosa prende di più.",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Percorsi a piedi calcolati più in fretta|r: la ricerca trova lo stesso percorso in circa un quinto di tempo in meno.\n• |cffffd100Una base delle missioni più leggera|r: i suoi campi sono salvati diversamente e i luoghi dei PNG stanno in una riga ciascuno: gli stessi indicatori, circa 1,5 MB di memoria in meno.",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Percorsi a piedi calcolati più in fretta|r: la ricerca trova lo stesso percorso in circa un quinto di tempo in meno.\n• |cffffd100Una base delle missioni più leggera|r: i suoi campi sono salvati diversamente e i luoghi dei PNG stanno in una riga ciascuno: gli stessi indicatori, circa 1,5 MB di memoria in meno.\n• |cffffd100L'isola di Zephras|r: non è ancora sulla mappa, quindi lì si apre la mappa del gioco invece di una vuota.\n• |cffffd100Segui|r (A sulla scheda di una missione, o il suo menu) la mette anche in evidenza per il gioco: la sua freccia e WaypointUI la seguono.\n• |cffffd100La dimensione del tracciamento|r: /mmir, scheda Missioni, Dimensione. Il testo e gli oggetti delle missioni crescono insieme.",
 })

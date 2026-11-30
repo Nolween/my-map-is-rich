@@ -88,6 +88,7 @@ local DEFAULTS = {
     trackerSort = "dist",  -- ... rangé par distance (dist) ou par zone (zone)
     trackerFilter = "all", -- ... ce qu'il montre : all, watched (suivies), zone, near (proches)
     trackerAlpha = 0.7,    -- ... l'opacité de son fond
+    trackerScale = 1,      -- ... sa taille (de 0,8 à 1,5 ; ses objets de quête suivent)
     trackerParty = true,   -- ... l'avancée du groupe sous les quêtes communes (Quests/Party.lua)
     trackerItems = true,   -- ... les objets de quête en face de leur quête (UI/TrackerItems.lua)
     trackerItemsSide = "center", -- ... de quel côté : center (vers le centre de l'écran), left, right

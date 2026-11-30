@@ -931,6 +931,7 @@ ns.AddLocale("deDE", {
     VIEW_DIAG_OPEN_WORST = "Schlechtestes Öffnen der Karte (Nr. %d): längstes Bild %s ms, das Addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Noch kein Öffnen der Karte gemessen: Öffne die Karte, warte eine Sekunde und gib dann /mmir carte temps erneut ein.",
     VIEW_DIAG_SINCE = "Seit dem Einloggen: %s",
+    VIEW_AWAY = "%s ist noch nicht auf der Karte: Hier öffnet sich stattdessen die Karte des Spiels.",
     VIEW_BUILT_EARLY = "im Hintergrund aufgebaut",
     VIEW_BUILT_ON_OPEN = "beim Öffnen der Karte fertiggestellt",
     VIEW_BUILT_NOT_YET = "noch nicht aufgebaut",
@@ -1004,6 +1005,7 @@ ns.AddLocale("deDE", {
     OPT_TRACKER_SORT = "Sortierung",
     OPT_TRACKER_FILTER = "Zeigen",
     OPT_TRACKER_ALPHA = "Hintergrund",
+    OPT_TRACKER_SCALE = "Größe",
     OPT_TRACKER_PARTY = "Gruppenfortschritt",
     OPT_TRACKER_PARTY_TIP = "Unter einer gemeinsamen Quest, wie weit die Gruppenmitglieder mit My Map Is Rich sind. Deiner wird ihnen geschickt.",
     SET_TRACKER_ITEMS = "Questgegenstände",
@@ -1226,5 +1228,5 @@ ns.AddLocale("deDE", {
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Ein Dungeons-Reiter im Guide|r, nach Deine Route: alle Dungeons und Schlachtzüge nach Stufe, mit der Zahl deiner Quests: erledigt, im Questlog, annehmbar oder noch nicht.\n• Öffne einen Dungeon: seine Quests, nach dem geordnet, was dir noch bleibt. Öffne eine fehlende Quest: wie du sie bekommst, ihre Kette zurückverfolgt bis zu dem, was du jetzt annehmen kannst, dann starte ihren Rundgang. In der Gruppe zeigt Die Gruppe (View), wer welche Quest hat.\n• Zehn Dungeons ohne Quests haben jetzt ihre, darunter Uldaman, Gnomeregan, Zul'Farrak und die fünf Forever-Dungeons.",
     WHATSNEW_MMIR_1_6_1 = "• |cffffd100Leichter beim Spielen|r: Ein besiegtes Monster, das kein Ziel abschließt, baut die Questmarkierungen nicht mehr neu auf; die Markierungen auf der Minikarte, die Questverfolgung, der GPS-Pfeil und die Routenpunkte auf der Minikarte werden nur noch aktualisiert, wenn du dich bewegst oder drehst.\n• |cffffd100Der Guide ist bereit, wenn du die Karte öffnest|r: Seine Vorschläge werden im Hintergrund vorbereitet, sobald sich etwas für sie ändert (eine Quest angenommen, erledigt oder abgegeben, eine Stufe, ein Gebiet), einmal statt zweimal berechnet, und seine Reisezeiten werden behalten. Das Abzeichen „3 Ideen“ startet die Berechnung nicht mehr.\n• |cffffd100/mmir sonde memoire|r nennt den Speicher des Addons nach einer Bereinigung, und /mmir carte temps zeigt jetzt auch die Hintergrundarbeit seit dem Einloggen.",
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Viel weniger Speicher|r: Das Laufraster jedes Kontinents ist jetzt ein kleines Addon, das nur bei Bedarf geladen wird („My Map Is Rich - Laufraster“, unter My Map Is Rich in der AddOn-Liste: lass sie angehakt). Das deines Kontinents lädt einige Sekunden nach deiner Ankunft, das andere nur, wenn eine Route dorthin führt. Was eine Route entschlüsselt, ist leichter und häuft sich nicht mehr an.\n• |cffffd100Die Questdatenbank behält nur deine Fraktion|r, und Quests werden nicht mehr kopiert: dieselben Questmarkierungen, halb so viel Speicher.\n• |cffffd100/mmir sonde processeur|r misst eine Minute lang, was das Addon beim Spielen tut, und sagt, was am meisten braucht.",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Fußwege schneller berechnet|r: Die Suche findet denselben Weg in etwa einem Fünftel weniger Zeit.\n• |cffffd100Eine leichtere Questdatenbank|r: Ihre Felder sind anders abgelegt, und die Orte der NSCs passen jeweils in eine Zeile: dieselben Markierungen, etwa 1,5 MB weniger Speicher.",
+    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Fußwege schneller berechnet|r: Die Suche findet denselben Weg in etwa einem Fünftel weniger Zeit.\n• |cffffd100Eine leichtere Questdatenbank|r: Ihre Felder sind anders abgelegt, und die Orte der NSCs passen jeweils in eine Zeile: dieselben Markierungen, etwa 1,5 MB weniger Speicher.\n• |cffffd100Die Insel Zephras|r: Sie ist noch nicht auf der Karte, deshalb öffnet sich dort die Karte des Spiels statt einer leeren.\n• |cffffd100Verfolgen|r (A auf der Seite einer Quest oder in ihrem Menü) hebt sie auch für das Spiel hervor: Sein Pfeil und WaypointUI folgen ihr.\n• |cffffd100Die Größe der Questverfolgung|r: /mmir, Reiter Quests, Größe. Text und Questgegenstände wachsen zusammen.",
 })
