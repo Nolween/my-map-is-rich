@@ -35,6 +35,8 @@ ns.AddLocale("esES", {
     STATUS_RELOAD = "La vista de mando de My Map Is Rich empieza tras un /reload.",
     STATUS_FLIGHTS = "Maestros de vuelo aprendidos (My Map Is Rich): %d · aprendizaje en maestros de vuelo: %s (abre una vez el mapa de un maestro de vuelo para recordar los tuyos)",
     PROBE_OPEN_MAP = "Abre primero el mapa y luego /mmir sonde.",
+    PROBE_MEMORY = "Memoria tras una limpieza completa: My Map Is Rich %s MB, la Guía %s MB (la limpieza liberó %s MB, todos los addons juntos).",
+    PROBE_MEMORY_CACHES = "Guardado en memoria: %d misiones leídas, %d lugares descodificados; cuadrícula de marcha (pisos / casillas / terrenos descodificados, por continente): %s.",
     PROBE_COMBAT = "No en combate.",
     PROBE_HEAD = "Los botones del mando en el mapa (sin los de este addon):",
     PROBE_WINDOW = "Ventana de My Map Is Rich encima: %s",
@@ -923,6 +925,7 @@ ns.AddLocale("esES", {
     VIEW_DIAG_OPEN_LAST = "Última apertura del mapa (n.º %d): fotograma más largo %s ms, el addon %s ms. %s",
     VIEW_DIAG_OPEN_WORST = "Peor apertura del mapa (n.º %d): fotograma más largo %s ms, el addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Aún no se ha medido ninguna apertura del mapa: abre el mapa, espera un segundo y vuelve a escribir /mmir carte temps.",
+    VIEW_DIAG_SINCE = "Desde que te conectaste: %s",
     VIEW_BUILT_EARLY = "construido en segundo plano",
     VIEW_BUILT_ON_OPEN = "terminado al abrir el mapa",
     VIEW_BUILT_NOT_YET = "aún sin construir",
@@ -1216,4 +1219,5 @@ ns.AddLocale("esES", {
     WHATSNEW_MMIR_1_5_1 = "• |cffffd100El mapa ya no espera a las misiones para abrirse|r: sus marcadores de misión y la capa «A tu nivel» se preparan mientras juegas. Abierto justo después de matar un monstruo o entregar una misión, muestra los de antes y los actualiza un instante después.\n• |cffffd100/mmir carte temps|r dice qué ha llevado tiempo en la última apertura del mapa, y en la peor desde que te conectaste: añádelo a tu mensaje si el mapa sigue yendo a tirones.",
     WHATSNEW_MMIR_1_5_2 = "• |cffffd100La Guía tiene su pestaña|r, junto a Misiones: arriba de la lista de misiones del mapa y en la cabecera del seguimiento de misiones. Una insignia dorada dice cuántas ideas tiene para ti. Cambia la lista por la Guía; la pestaña Misiones la devuelve. Con mando: RB la Guía, LB las misiones, LT / RT sus pestañas; seguir una misión se hace desde su menú (Y).\n• La elección es la misma para el mapa y el seguimiento: abres el mapa y la Guía pasa a su lista; lo cierras y vuelve al seguimiento, que se ensancha para ella.\n• Se retiran la ventana aparte de la Guía, su botón arriba a la derecha del mapa y el del panel de ruta.",
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Una pestaña Mazmorras en la Guía|r, tras Tu ruta: todas las mazmorras y bandas por nivel, con cuántas de tus misiones están hechas, en tu registro, por aceptar o aún no.\n• Abre una mazmorra: sus misiones, ordenadas por lo que te queda por hacer. Abre una misión que te falta: cómo conseguirla, su cadena rastreada hasta lo que puedes aceptar ahora, y luego inicia su circuito. En grupo, El grupo (View) muestra quién tiene cada misión.\n• Diez mazmorras sin misiones tienen ahora las suyas, entre ellas Uldaman, Gnomeregan, Zul'Farrak y las cinco mazmorras de Forever.",
+    WHATSNEW_MMIR_1_6_1 = "• |cffffd100Más ligero mientras juegas|r: matar un monstruo sin completar un objetivo ya no rehace los marcadores de misión; los del minimapa, el seguimiento de misiones, la flecha GPS y los puntos de la ruta en el minimapa solo se actualizan si te mueves o giras.\n• |cffffd100La Guía está lista cuando abres el mapa|r: sus propuestas se preparan en segundo plano tras lo que las cambia (una misión aceptada, terminada o entregada, un nivel, una zona), una vez en lugar de dos, y sus tiempos de viaje se guardan. La insignia «3 ideas» ya no lanza el cálculo.\n• |cffffd100/mmir sonde memoire|r dice la memoria del addon tras una limpieza, y /mmir carte temps también muestra el trabajo en segundo plano desde que te conectaste.",
 })

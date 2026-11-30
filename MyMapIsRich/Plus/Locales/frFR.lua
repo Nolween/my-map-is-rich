@@ -132,6 +132,8 @@ ns.AddLocale("frFR", {
     STATUS_RELOAD = "La vue manette de My Map Is Rich démarre après un /reload.",
     STATUS_FLIGHTS = "Maîtres de vol appris (My Map Is Rich) : %d · suivi des maîtres de vol : %s (ouvre une fois la carte d'un maître de vol pour retenir les tiens)",
     PROBE_OPEN_MAP = "Ouvre d'abord la carte, puis /mmir sonde.",
+    PROBE_MEMORY = "Mémoire après un nettoyage complet : My Map Is Rich %s Mo, le Guide %s Mo (le nettoyage a libéré %s Mo, tous les addons ensemble).",
+    PROBE_MEMORY_CACHES = "Gardé en mémoire : %d quêtes lues, %d lieux décodés ; grille de marche (étages / tuiles / terrains décodés, par continent) : %s.",
     PROBE_COMBAT = "Pas en combat.",
     PROBE_HEAD = "Les boutons de la manette sur la carte (sans ceux de l'addon) :",
     PROBE_WINDOW = "Fenêtre de My Map Is Rich au-dessus : %s",
@@ -1142,6 +1144,7 @@ ns.AddLocale("frFR", {
     VIEW_DIAG_OPEN_LAST = "Dernière ouverture de la carte (n° %d) : image la plus longue %s ms, l'addon %s ms. %s",
     VIEW_DIAG_OPEN_WORST = "Pire ouverture de la carte (n° %d) : image la plus longue %s ms, l'addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Aucune ouverture de la carte mesurée : ouvre la carte, attends une seconde, puis retape /mmir carte temps.",
+    VIEW_DIAG_SINCE = "Depuis ta connexion : %s",
     VIEW_BUILT_EARLY = "bâti en arrière-plan",
     VIEW_BUILT_ON_OPEN = "fini à l'ouverture de la carte",
     VIEW_BUILT_NOT_YET = "pas encore bâti",
@@ -1435,4 +1438,5 @@ ns.AddLocale("frFR", {
     WHATSNEW_MMIR_1_5_1 = "• |cffffd100La carte n'attend plus les quêtes pour s'ouvrir|r : ses marqueurs de quêtes et le calque « À ton niveau » se préparent pendant que tu joues. Ouverte juste après un monstre tué ou une quête rendue, elle montre ceux d'avant et les met à jour un instant plus tard.\n• |cffffd100/mmir carte temps|r dit ce qui a pris du temps à la dernière ouverture de la carte, et à la pire depuis ta connexion : joins-le à ton message si la carte rame encore.",
     WHATSNEW_MMIR_1_5_2 = "• |cffffd100Le Guide a son onglet|r, à côté de Quêtes : en haut de la liste des quêtes de la carte et dans l'en-tête du suivi des quêtes. Une pastille d'or dit combien d'idées il a pour toi. Il remplace la liste par le Guide ; l'onglet Quêtes la ramène. À la manette : RB le Guide, LB les quêtes, LT / RT ses onglets ; suivre une quête passe par son menu (Y).\n• Le choix est le même pour la carte et le suivi : tu ouvres la carte, le Guide passe dans sa liste ; tu la fermes, il revient dans le suivi, qui s'élargit pour lui.\n• La fenêtre à part du Guide, son bouton en haut à droite de la carte et celui du panneau de trajet sont retirés.",
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Un onglet Donjons dans le Guide|r, après Ta route : tous les donjons et raids par niveau, avec le compte de tes quêtes faites, dans ton journal, à prendre ou pas encore.\n• Ouvre un donjon : ses quêtes, rangées par ce qu'il te reste à faire. Ouvre une quête qui te manque : comment l'obtenir, sa chaîne remontée jusqu'à ce que tu peux prendre maintenant, puis lance son circuit. En groupe, Le groupe (View) montre qui a chaque quête.\n• Dix donjons sans quêtes ont maintenant les leurs, dont Uldaman, Gnomeregan, Zul'Farrak et les cinq donjons de Forever.",
+    WHATSNEW_MMIR_1_6_1 = "• |cffffd100Plus léger pendant que tu joues|r : un monstre tué qui n'achève pas un objectif ne refait plus les marqueurs de quêtes ; ceux de la minimap, le suivi des quêtes, la flèche GPS et les points du trajet sur la minimap ne se mettent à jour que si tu bouges ou tournes.\n• |cffffd100Le Guide est prêt quand tu ouvres la carte|r : ses propositions se préparent en arrière-plan après ce qui les change (une quête prise, finie ou rendue, un niveau, une zone), une fois au lieu de deux, et ses temps de trajet sont gardés. La pastille « 3 idées » ne lance plus le calcul.\n• |cffffd100/mmir sonde memoire|r dit la mémoire de l'addon après un nettoyage, et /mmir carte temps donne aussi les travaux en arrière-plan depuis ta connexion.",
 })

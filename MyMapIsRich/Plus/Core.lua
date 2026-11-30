@@ -158,7 +158,7 @@ function ns.Span(name, ms, top)
         s = { worst = 0, n = 0 }
         ns.spans[name] = s
     end
-    s.last, s.n = ms, s.n + 1
+    s.last, s.n, s.total = ms, s.n + 1, (s.total or 0) + ms
     if ms > s.worst then s.worst = ms end
     if opening then
         opening.spans[name] = (opening.spans[name] or 0) + ms
@@ -291,15 +291,26 @@ end
 -- l'ordre où ils sont lancés ; ns.Slice() hors d'un travail ne fait rien.
 -- ns.Job(fn, done, true) : devant les autres (la carte ouverte attend ses
 -- marqueurs : pas derrière les taches des monstres ni le Guide).
+-- (1.6.1) Chaque tranche est chronométrée sous le nom « Job <fichier:ligne> »
+-- (qui l'a lancé), pour /mmir carte temps ; en combat, 1 ms par image
+-- seulement : le jeu d'abord.
 ---------------------------------------------------------------------------
-local JOB_MS = 3
+local JOB_MS, JOB_MS_COMBAT = 3, 1
 local jobs, jobOf = {}, {}      -- les travaux en attente ; coroutine -> travail
 local runner = CreateFrame("Frame")
 runner:Hide()
+local jobBudget = JOB_MS
+runner:RegisterEvent("PLAYER_REGEN_DISABLED")
+runner:RegisterEvent("PLAYER_REGEN_ENABLED")
+runner:SetScript("OnEvent", function(_, event)
+    jobBudget = event == "PLAYER_REGEN_DISABLED" and JOB_MS_COMBAT or JOB_MS
+end)
 
 local function Resume(job)
     job.t0 = Clock and Clock() or 0
     local ok, result = coroutine.resume(job.co)
+    -- (la tranche rangée ; celles d'un Rush sont comptées ensemble par lui)
+    if Clock and not job.rush then ns.Span(job.name, Clock() - job.t0, depth == 0) end
     if not ok then
         job.dead = true
         if geterrorhandler then geterrorhandler()(result) end
@@ -325,11 +336,11 @@ end)
 
 function ns.Slice()
     local job = jobOf[coroutine.running() or 0]
-    if job and not job.rush and Clock and Clock() - job.t0 > JOB_MS then coroutine.yield() end
+    if job and not job.rush and Clock and Clock() - job.t0 > jobBudget then coroutine.yield() end
 end
 
 function ns.Job(fn, done, first)
-    local job = { co = coroutine.create(fn), done = done }
+    local job = { co = coroutine.create(fn), done = done, name = "Job " .. Source() }
     jobOf[job.co] = job
     if first then table.insert(jobs, 1, job) else jobs[#jobs + 1] = job end
     runner:Show()
@@ -627,6 +638,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
         if ns.Diag then ns.Diag.Status() end
     elseif cmd == "sonde carte" or cmd == "probe map" then
         if ns.Diag then ns.Diag.ProbeCoords() end
+    elseif cmd == "sonde memoire" or cmd == "sonde mémoire" or cmd == "probe memory" then
+        -- (la mémoire de l'addon après un nettoyage, et ce que gardent ses caches)
+        if ns.Diag then ns.Diag.ProbeMemory() end
     elseif cmd == "sonde terrain" or cmd == "probe ground" then
         -- (le terrain de la grille de marche là où tu es : Travel/Nav.lua)
         if ns.Diag then ns.Diag.ProbeTerrain() end

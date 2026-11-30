@@ -35,6 +35,8 @@ ns.AddLocale("deDE", {
     STATUS_RELOAD = "Die Controller-Ansicht von My Map Is Rich startet nach einem /reload.",
     STATUS_FLIGHTS = "Gelernte Flugmeister (My Map Is Rich): %d · Lernen bei Flugmeistern: %s (öffne einmal die Karte eines Flugmeisters, um dir deine zu merken)",
     PROBE_OPEN_MAP = "Öffne zuerst die Karte, dann /mmir sonde.",
+    PROBE_MEMORY = "Speicher nach einer vollständigen Bereinigung: My Map Is Rich %s MB, der Guide %s MB (die Bereinigung hat %s MB freigegeben, alle Addons zusammen).",
+    PROBE_MEMORY_CACHES = "Im Speicher behalten: %d gelesene Quests, %d entschlüsselte Orte; Laufraster (entschlüsselte Ebenen / Kacheln / Gelände, je Kontinent): %s.",
     PROBE_COMBAT = "Nicht im Kampf.",
     PROBE_HEAD = "Die Tasten des Controllers auf der Karte (ohne die dieses Addons):",
     PROBE_WINDOW = "Fenster von My Map Is Rich im Vordergrund: %s",
@@ -923,6 +925,7 @@ ns.AddLocale("deDE", {
     VIEW_DIAG_OPEN_LAST = "Letztes Öffnen der Karte (Nr. %d): längstes Bild %s ms, das Addon %s ms. %s",
     VIEW_DIAG_OPEN_WORST = "Schlechtestes Öffnen der Karte (Nr. %d): längstes Bild %s ms, das Addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Noch kein Öffnen der Karte gemessen: Öffne die Karte, warte eine Sekunde und gib dann /mmir carte temps erneut ein.",
+    VIEW_DIAG_SINCE = "Seit dem Einloggen: %s",
     VIEW_BUILT_EARLY = "im Hintergrund aufgebaut",
     VIEW_BUILT_ON_OPEN = "beim Öffnen der Karte fertiggestellt",
     VIEW_BUILT_NOT_YET = "noch nicht aufgebaut",
@@ -1216,4 +1219,5 @@ ns.AddLocale("deDE", {
     WHATSNEW_MMIR_1_5_1 = "• |cffffd100Die Karte wartet beim Öffnen nicht mehr auf die Quests|r: Ihre Questmarkierungen und die Ebene „Auf deiner Stufe“ werden vorbereitet, während du spielst. Direkt nach einem besiegten Monster oder einer abgegebenen Quest geöffnet, zeigt sie die bisherigen und aktualisiert sie einen Augenblick später.\n• |cffffd100/mmir carte temps|r sagt, was beim letzten Öffnen der Karte Zeit gekostet hat, und beim schlechtesten seit dem Einloggen: Füge es deiner Meldung bei, falls die Karte noch ruckelt.",
     WHATSNEW_MMIR_1_5_2 = "• |cffffd100Der Guide hat einen eigenen Reiter|r, neben Quests: oben in der Questliste der Karte und in der Kopfzeile des Quest-Trackers. Eine goldene Plakette sagt, wie viele Ideen er für dich hat. Er ersetzt die Liste durch den Guide; der Reiter Quests holt sie zurück. Mit dem Gamepad: RB der Guide, LB die Quests, LT / RT seine Reiter; eine Quest verfolgst du über ihr Menü (Y).\n• Die Wahl gilt für Karte und Tracker: Öffnest du die Karte, wandert der Guide in ihre Liste; schließt du sie, kehrt er in den Tracker zurück, der dafür breiter wird.\n• Das eigene Fenster des Guides, sein Knopf oben rechts auf der Karte und der Knopf der Routenanzeige sind entfernt.",
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Ein Dungeons-Reiter im Guide|r, nach Deine Route: alle Dungeons und Schlachtzüge nach Stufe, mit der Zahl deiner Quests: erledigt, im Questlog, annehmbar oder noch nicht.\n• Öffne einen Dungeon: seine Quests, nach dem geordnet, was dir noch bleibt. Öffne eine fehlende Quest: wie du sie bekommst, ihre Kette zurückverfolgt bis zu dem, was du jetzt annehmen kannst, dann starte ihren Rundgang. In der Gruppe zeigt Die Gruppe (View), wer welche Quest hat.\n• Zehn Dungeons ohne Quests haben jetzt ihre, darunter Uldaman, Gnomeregan, Zul'Farrak und die fünf Forever-Dungeons.",
+    WHATSNEW_MMIR_1_6_1 = "• |cffffd100Leichter beim Spielen|r: Ein besiegtes Monster, das kein Ziel abschließt, baut die Questmarkierungen nicht mehr neu auf; die Markierungen auf der Minikarte, die Questverfolgung, der GPS-Pfeil und die Routenpunkte auf der Minikarte werden nur noch aktualisiert, wenn du dich bewegst oder drehst.\n• |cffffd100Der Guide ist bereit, wenn du die Karte öffnest|r: Seine Vorschläge werden im Hintergrund vorbereitet, sobald sich etwas für sie ändert (eine Quest angenommen, erledigt oder abgegeben, eine Stufe, ein Gebiet), einmal statt zweimal berechnet, und seine Reisezeiten werden behalten. Das Abzeichen „3 Ideen“ startet die Berechnung nicht mehr.\n• |cffffd100/mmir sonde memoire|r nennt den Speicher des Addons nach einer Bereinigung, und /mmir carte temps zeigt jetzt auch die Hintergrundarbeit seit dem Einloggen.",
 })

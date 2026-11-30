@@ -1933,8 +1933,9 @@ function QP.Show()
     panel:Show()
     QP.Refresh()
     if QP.GuideOn() then
-        -- (le Guide choisi : il quitte le suivi pour la liste de la carte)
-        ShowView("guide")
+        -- (le Guide choisi : il quitte le suivi pour la liste de la carte ;
+        -- sa durée rangée : /mmir carte temps)
+        ns.Timed("QP.Guide", ShowView, "guide")
         ns.Fire("QUESTS_GUIDE", true)
     else
         local q = Selected()

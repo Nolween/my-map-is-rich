@@ -313,6 +313,7 @@ local function LegLength(leg)
     end
     return leg.length
 end
+T.LegLength = LegLength          -- (la barre du panneau de trajet : UI/RouteHud.lua)
 
 -- Ce qu'il reste d'une marche en cours (yd), d'après où en est le joueur
 local function WalkLeft(leg, p)

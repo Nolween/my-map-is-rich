@@ -81,6 +81,7 @@ local NEAR = 800             -- yd : « Proches »
 local STEP = 30              -- yd : un écart plus petit ne change pas l'ordre
 local FLASH = 1.5            -- s : un objectif qui avance, en or
 local TICK = 1               -- s : les distances relues
+local TICK_STILL = 3         -- yd : moins que ça depuis la dernière fois, rien à relire (1.6.1)
 local MAX_SHARE = 0.6        -- la hauteur au plus, en part de l'écran
 local DEFAULT_POS = { "TOPRIGHT", -70, -230 }
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "   -- (la coche : la police du jeu n'a pas « ✓ »)
@@ -100,6 +101,7 @@ local showHidden = false
 local instance               -- le mapID du donjon où tu es, ou nil
 local dungeonPick = false    -- le filtre Donjon choisi (tout seul en entrant)
 local pending = false        -- une liste à remettre dans l'ordre quand la souris part
+local lastTick = {}          -- (ta place à la dernière lecture des distances)
 
 local function Plain(v)
     if issecretvalue and issecretvalue(v) then return nil end
@@ -1088,22 +1090,30 @@ end
 TR.Dirty = Dirty
 
 -- Les distances relues chaque seconde : le texte change sur place ; l'ordre
--- changé (de plus d'un pas), la liste refaite, pas sous la souris
+-- changé (de plus d'un pas), la liste refaite, pas sous la souris. (1.6.1)
+-- Pas bougé de TICK_STILL yards : rien à relire, seulement les minuteries
 local function Tick()
     if not (frame and frame:IsShown()) or #shownQuests == 0 then return end
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    local still = here ~= nil and lastTick.cont == here.cont
+        and (lastTick.x - here.x) ^ 2 + (lastTick.y - here.y) ^ 2 < TICK_STILL * TICK_STILL
+    if here and not still then lastTick.cont, lastTick.x, lastTick.y = here.cont, here.x, here.y end
     local now = GetTime()
     local byDist = Opt().trackerSort ~= "zone"
     local moved = false
     for _, s in ipairs(shownQuests) do
         local q = s.q
-        q.where = Where.Of(q.id, here or false)
-        q.dist = q.where and q.where.dist or nil
+        if not still then
+            q.where = Where.Of(q.id, here or false)
+            q.dist = q.where and q.where.dist or nil
+        end
         if s.block.q == q then
-            local text = DistText(q)
-            if text ~= s.block.dist:GetText() then
-                s.block.dist:SetText(text)
-                moved = moved or byDist
+            if not still then
+                local text = DistText(q)
+                if text ~= s.block.dist:GetText() then
+                    s.block.dist:SetText(text)
+                    moved = moved or byDist
+                end
             end
             local ends = timerEnd[q.id]
             if ends and s.block.timer then
@@ -1259,6 +1269,9 @@ events:SetScript("OnEvent", function(_, event, arg)
         if arg == "Blizzard_ObjectiveTracker" and ns.db then C_Timer.After(0, Mute) end
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         EnterZone()
+    elseif event == "ZONE_CHANGED" then
+        -- (une sous-zone : seul le filtre « cette zone » la regarde, 1.6.1)
+        if Filter() == "zone" then Dirty() end
     else
         Dirty()
     end

@@ -171,8 +171,9 @@ local function Enter(pin)
         -- (de classe, de donjon, répétable, sa place dans une chaîne ; apprise en jouant)
         if line.tags then GameTooltip:AddLine("   " .. line.tags, 0.7, 0.7, 0.7) end
         if line.learned then GameTooltip:AddLine("   " .. L.QUESTMARK_LEARNED, 0.6, 0.6, 0.6, true) end
-        if line.text then
-            local text = (_G.QUEST_DASH or "- ") .. line.text
+        local said = QM.LineText(line)
+        if said then
+            local text = (_G.QUEST_DASH or "- ") .. said
             if line.vendor then text = text .. "  |cff999999" .. L.QUESTMARK_VENDOR .. "|r" end
             GameTooltip:AddLine(text, 1, 1, 1, true)
         end
@@ -182,6 +183,16 @@ local function Enter(pin)
     end
     GameTooltip:Show()
 end
+-- Le texte d'une ligne d'objectif, à jour : relu dans le journal (ses
+-- compteurs avancent sans que les marqueurs soient refaits, 1.6.1)
+function QM.LineText(line)
+    if line.goal then
+        local o = Log.Goals(line.quest)[line.goal]
+        if o and o.text then return o.text end
+    end
+    return line.text
+end
+
 -- (la même info-bulle pour une icône de la minimap : Layers/QuestMinimap.lua ;
 -- son cadre porte data, inside, camp et noClick)
 QM.Enter = Enter
@@ -271,23 +282,25 @@ end
 local function Goals(out)
     for id, q in pairs(Log.Quests()) do
         if not q.complete and Marked(id, q) then
-            for _, o in ipairs(Log.Goals(id)) do
+            for i, o in ipairs(Log.Goals(id)) do
                 if not o.finished then
+                    -- (goal : sa place dans les objectifs, pour relire son texte, et
+                    -- ses compteurs, à jour au survol : QM.LineText)
                     for _, ref in ipairs(o.refs or {}) do
                         local kind = ref < 0 and "use" or "kill"
                         local e = Entry(out, "goal", ref, kind)
-                        e.lines[#e.lines + 1] = { quest = id, text = o.text }
+                        e.lines[#e.lines + 1] = { quest = id, text = o.text, goal = i }
                     end
                     if o.item then
                         for _, s in ipairs(Db.Sources(o.item)) do
                             local e = Entry(out, "goal", s[1], s.vendor and "buy" or "loot")
-                            e.lines[#e.lines + 1] = { quest = id, text = o.text, vendor = s.vendor }
+                            e.lines[#e.lines + 1] = { quest = id, text = o.text, vendor = s.vendor, goal = i }
                         end
                     end
                     if o.explore then
                         local e = Entry(out, "goal", "x" .. id, "explore")
                         e.spots = Db.Explore(id)
-                        e.lines[#e.lines + 1] = { quest = id, text = o.text }
+                        e.lines[#e.lines + 1] = { quest = id, text = o.text, goal = i }
                     end
                 end
             end
@@ -765,9 +778,15 @@ ns.On("MAP_SHOW", function() if dirty and ns.Map.IsBuilt() then QM.Refresh() end
 ns.On("MAP_REFRESH", function()
     Forget()
     if ns.Map.IsBuilt() then QM.Refresh() end
+    if not (ns.Map.IsBuilt() and ns.MapShown()) then WarmSoon() end
     ns.Fire("QUEST_MARKS")
 end)
-ns.On("QUESTS_CHANGED", Changed)
+-- (1.6.1 : seulement si la signature du journal a changé, Quests/Log.lua ; un
+-- compteur d'objectif qui avance ne change que les textes, relus au survol)
+ns.On("QUESTS_CHANGED", function(sigChanged)
+    if sigChanged == false then return end
+    Changed()
+end)
 ns.On("QUESTS_HIDDEN", Changed)
 ns.On("QUESTS_LEARNED", Changed)
 

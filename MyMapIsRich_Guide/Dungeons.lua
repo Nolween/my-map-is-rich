@@ -13,8 +13,8 @@
 --                  pourquoi elle n'est plus pour toi. Circuit.lua en fait le
 --                  circuit (C.BuildRoad).
 --   D.Opens(road, d)  les autres quêtes du donjon que la même route ouvre
--- Gardé jusqu'au prochain changement du journal ou de niveau. Rien n'est pris
--- ni rendu à ta place.
+-- Gardé jusqu'au prochain changement de la signature du journal (Log.Sig) ou
+-- de niveau. Rien n'est pris ni rendu à ta place.
 local _, mod = ...
 local ns = MyMapIsRich and MyMapIsRich.Plus
 if not ns then return end
@@ -349,8 +349,12 @@ function D.Opens(road, d)
     return out
 end
 
--- (ce qui change les listes : le journal, tes quêtes faites, ton niveau)
-ns.On("QUESTS_CHANGED", Forget)
+-- (ce qui change les listes : le journal, tes quêtes faites, ton niveau ; pas
+-- un compteur d'objectif, 1.6.1 : Quests/Log.lua)
+ns.On("QUESTS_CHANGED", function(sigChanged)
+    if sigChanged == false then return end
+    Forget()
+end)
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LEVEL_UP")
 events:SetScript("OnEvent", Forget)

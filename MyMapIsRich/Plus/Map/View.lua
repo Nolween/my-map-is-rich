@@ -1347,5 +1347,24 @@ function V.Times()
             saved[which] = { n = o.n, frame = o.frame, ours = o.ours, spans = o.spans }
         end
     end
+    -- (1.6.1, depuis la connexion : combien de fois les avis qui refont les
+    -- quêtes, puis les longs travaux (ns.Job) qui ont pris le plus : leurs
+    -- tranches, leur total et la plus longue, en ms)
+    local parts = {}
+    for _, name in ipairs({ "QUESTS_CHANGED", "QUEST_MARKS", "GUIDE_SUGGEST", "GUIDE_ROUTE" }) do
+        local t = ns.fireTimes[name]
+        if t then parts[#parts + 1] = ("%s %d"):format(name, t.n) end
+    end
+    local work = {}
+    for name, s in pairs(ns.spans) do
+        if name:sub(1, 4) == "Job " then work[#work + 1] = { name, s } end
+    end
+    table.sort(work, function(a, b) return (a[2].total or 0) > (b[2].total or 0) end)
+    for i = 1, math.min(TIMES_MOST, #work) do
+        local s = work[i][2]
+        parts[#parts + 1] = ("%s %dx %.0f / %.1f"):format(work[i][1], s.n, s.total or 0, s.worst)
+    end
+    ns.Print(L.VIEW_DIAG_SINCE, table.concat(parts, " ; "))
+    saved.since = table.concat(parts, " ; ")
     if ns.db then ns.db.openTimes = saved end
 end

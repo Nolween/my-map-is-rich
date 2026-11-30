@@ -36,8 +36,11 @@ local VIEW = {
     indoor = { [0] = 300, 240, 180, 120, 80, 50 },
 }
 
+local STILL = 1              -- yards : moins que ça (un tiers de px), les points ne bougent pas
+
 local frame, goal, goalShadow
 local dots, shadows = {}, {}
+local lastView, drawn = {}, {} -- (la vue et le trajet de la dernière mise à jour : MM.Moved)
 
 local function Plain(v)
     if issecretvalue and issecretvalue(v) then return nil end
@@ -109,6 +112,26 @@ end
 -- vers l'est et le nord) et Inside(sx, sy). Aussi pour les quêtes sur la
 -- minimap (Layers/QuestMinimap.lua). on : le cadre où l'on dessine (posé sur la
 -- minimap : ses px à lui)
+-- (1.6.1) Une vue gardée par cadre et remise à jour à chaque appel : pas de
+-- table ni de fonction neuves dix fois par seconde. Elle ne sert que le temps
+-- d'une mise à jour.
+local viewers = {}
+
+local function NewViewer()
+    local v = {}
+    function v.View(x, y)
+        local e, n = v.py - y, x - v.px
+        if v.facing then return e * v.cos + n * v.sin, n * v.cos - e * v.sin end
+        return e, n
+    end
+    function v.Inside(sx, sy)
+        local limit = v.limit
+        if v.square then return math.abs(sx) <= limit and math.abs(sy) <= limit end
+        return sx * sx + sy * sy <= limit * limit
+    end
+    return v
+end
+
 function MM.Viewer(on)
     local mm = _G.Minimap
     if not (mm and mm:IsVisible()) then return end
@@ -119,22 +142,31 @@ function MM.Viewer(on)
     local radius = ViewRadius(mm)
     local half = (on or mm):GetWidth() / 2
     if not (radius and radius > 0 and half > 0) then return end
-    local limit = radius * EDGE
-    local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
-    local sin, cos = 0, 1
-    if facing then sin, cos = math.sin(facing), math.cos(facing) end
-    local px, py = here.x, here.y
-    local v = { here = here, radius = radius, scale = half / radius, limit = limit, square = square }
-    function v.View(x, y)
-        local e, n = py - y, x - px
-        if facing then return e * cos + n * sin, n * cos - e * sin end
-        return e, n
+    local v = viewers[on or mm]
+    if not v then
+        v = NewViewer()
+        viewers[on or mm] = v
     end
-    function v.Inside(sx, sy)
-        if square then return math.abs(sx) <= limit and math.abs(sy) <= limit end
-        return sx * sx + sy * sy <= limit * limit
-    end
+    v.here, v.radius, v.scale, v.limit = here, radius, half / radius, radius * EDGE
+    v.square = GetMinimapShape and GetMinimapShape() == "SQUARE"
+    v.px, v.py, v.facing = here.x, here.y, facing
+    v.sin, v.cos = 0, 1
+    if facing then v.sin, v.cos = math.sin(facing), math.cos(facing) end
     return v
+end
+
+-- La vue a-t-elle changé depuis la dernière fois (last : une table à soi,
+-- remise à jour) ? Bougé de plus de `yards`, tourné, zoomé, changé de
+-- continent ou de forme
+function MM.Moved(last, v, yards)
+    local moved = last.cont ~= v.here.cont or last.radius ~= v.radius or last.scale ~= v.scale
+        or last.square ~= v.square or last.facing ~= v.facing
+        or (last.px - v.px) ^ 2 + (last.py - v.py) ^ 2 >= yards * yards
+    if moved then
+        last.cont, last.radius, last.scale, last.square, last.facing = v.here.cont, v.radius, v.scale, v.square, v.facing
+        last.px, last.py = v.px, v.py
+    end
+    return moved
 end
 
 local function Update()
@@ -147,8 +179,19 @@ local function Update()
     local viewer = plan and Build() and MM.Viewer(frame)
     if not viewer then
         if frame then frame:Hide() end
+        lastView.cont = nil
         return
     end
+    -- (1.6.1 : rien à refaire si tu n'as pas bougé ni tourné, et que le trajet,
+    -- son étape et le tracé de celle-ci sont les mêmes)
+    local leg = plan.legs[index]
+    local geom = leg and R.Geometry(leg)
+    local moved = MM.Moved(lastView, viewer, STILL)
+    if not moved and frame:IsShown() and drawn.plan == plan and drawn.index == index and drawn.target == target
+        and drawn.geom == geom and drawn.refined == (leg and leg.refined) then
+        return
+    end
+    drawn.plan, drawn.index, drawn.target, drawn.geom, drawn.refined = plan, index, target, geom, leg and leg.refined
     frame:SetFrameStrata(mm:GetFrameStrata())
     frame:SetFrameLevel(mm:GetFrameLevel() + 8)
     frame:Show()

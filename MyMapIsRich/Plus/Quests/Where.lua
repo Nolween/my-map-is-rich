@@ -14,8 +14,10 @@
 --   Where.Route(questID)         l'itinéraire jusqu'à lui (sur la quête du trajet en cours : l'annule)
 --   Where.Enqueue(questID)       l'ajouter à la file
 --   Where.Routed(questID)        est-ce la destination du trajet en cours ?
--- Les endroits d'une quête sont gardés jusqu'au prochain changement du
--- journal (« QUESTS_CHANGED ») : seule la distance se recalcule quand on bouge.
+-- Les endroits d'une quête sont gardés jusqu'à ce que sa part de la signature
+-- du journal change (Log.QuestSig : finie, un objectif fini) : seule la
+-- distance se recalcule quand on bouge, et pas tant qu'on bouge de moins de
+-- STILL yards (la même réponse rendue, 1.6.1).
 -- Le suivi des quêtes (UI/Tracker.lua) et la liste des quêtes de la carte
 -- (UI/QuestPanel.lua) disent ainsi la même distance.
 local _, root = ...
@@ -33,6 +35,7 @@ local K = ns.Map.Coords
 local NONE = {}
 local MAX_SOURCES = 40          -- les sources d'un objet regardées (un objet lâché par cent monstres : assez pour trouver le plus proche)
 local CONTINENT_MAP = { [0] = 1415, [1] = 1414 }   -- continent du jeu -> sa carte (comme Map/Coords.lua)
+local STILL = 2                 -- yards : moins que ça, la même réponse (le suivi la relit chaque seconde)
 
 local function Pl() return ns.TravelPlanner end
 
@@ -133,7 +136,7 @@ end
 local function Spots(questID)
     local s = spotsOf[questID]
     if s then return s end
-    s = { list = {} }
+    s = { list = {}, sig = Log.QuestSig(questID) }
     local q = Log.Quests()[questID]
     if q and q.complete then
         s.kind = "turnin"
@@ -160,6 +163,11 @@ function Where.Of(questID, here)
     local s = Spots(questID)
     if #s.list == 0 then return end
     if here == nil and Pl() then here = Pl().PlayerPoint() end
+    -- (pas bougé, ou presque : la même réponse)
+    local last = s.last
+    if last and here and last.cont == here.cont and (last.x - here.x) ^ 2 + (last.y - here.y) ^ 2 < STILL * STILL then
+        return last.w
+    end
     local best, bestD
     if here then
         for _, p in ipairs(s.list) do
@@ -171,13 +179,15 @@ function Where.Of(questID, here)
     end
     local far = best == nil
     best = best or s.list[1]
-    return {
+    local w = {
         u = best.u, v = best.v, cont = best.cont,
         dist = bestD and math.sqrt(bestD) or nil, far = far,
         kind = s.poi and "poi" or s.kind,
         name = best.name or (best.ref and Db.Name(best.ref)) or nil,
         inside = best.inside, spot = best,
     }
+    if here then s.last = { w = w, cont = here.cont, x = here.x, y = here.y } else s.last = nil end
+    return w
 end
 
 -- Le nom de la zone où est ce point (gardé avec le point)
@@ -247,6 +257,12 @@ function Where.Enqueue(questID)
     T.Enqueue(point)
 end
 
--- (le journal changé, une quête apprise : les endroits relus à la demande)
-ns.On("QUESTS_CHANGED", function() wipe(spotsOf) end)
+-- (le journal changé, une quête apprise : les endroits relus à la demande ;
+-- 1.6.1 : seulement ceux des quêtes dont la part de la signature a changé)
+ns.On("QUESTS_CHANGED", function(sigChanged)
+    if sigChanged == false then return end
+    for id, s in pairs(spotsOf) do
+        if Log.QuestSig(id) ~= s.sig then spotsOf[id] = nil end
+    end
+end)
 ns.On("QUESTS_LEARNED", function() wipe(spotsOf) end)

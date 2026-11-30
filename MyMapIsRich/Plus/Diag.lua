@@ -304,6 +304,32 @@ function Diag.Test()
 end
 
 ---------------------------------------------------------------------------
+-- /mmir sonde memoire (1.6.1) : la mémoire après un nettoyage complet (ce que
+-- la liste des AddOns montre compte aussi les déchets pas encore ramassés),
+-- celle du cœur et du Guide, puis ce que gardent leurs caches
+---------------------------------------------------------------------------
+local function AddonMemory(name)
+    local get = GetAddOnMemoryUsage or (C_AddOns and C_AddOns.GetAddOnMemoryUsage)
+    if not get then return end
+    local ok, kb = pcall(get, name)
+    if ok and type(kb) == "number" and kb > 0 then return kb end
+end
+
+function Diag.ProbeMemory()
+    local before = collectgarbage("count")
+    collectgarbage("collect")
+    local freed = math.max(0, before - collectgarbage("count"))
+    local update = UpdateAddOnMemoryUsage or (C_AddOns and C_AddOns.UpdateAddOnMemoryUsage)
+    if update then pcall(update) end
+    local function Mb(kb) return kb and ("%.1f"):format(kb / 1024) or "-" end
+    ns.Print(L.PROBE_MEMORY, Mb(AddonMemory("MyMapIsRich")), Mb(AddonMemory("MyMapIsRich_Guide")), Mb(freed))
+    local nq, np = 0, 0
+    if ns.Quests and ns.Quests.Db and ns.Quests.Db.Stats then nq, np = ns.Quests.Db.Stats() end
+    local grid = ns.TravelNav and ns.TravelNav.Stats and ns.TravelNav.Stats() or "-"
+    ns.Print(L.PROBE_MEMORY_CACHES, nq, np, grid)
+end
+
+---------------------------------------------------------------------------
 -- /mmir sonde carte : les coordonnées de My Map Is Rich (Map/Coords.lua)
 -- comparées à celles du dessin de la carte (Map/Art.lua), sur toutes les
 -- cartes du jeu et sur chaque maître de vol. Un écart : l'un des deux se trompe

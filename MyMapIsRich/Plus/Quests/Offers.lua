@@ -196,9 +196,14 @@ function Offers.List()
     return out
 end
 
+-- (1.6.1 : ton personnage lu une fois par image, pas à chaque quête ; l'onglet
+-- Donjons du Guide en regarde des centaines d'un coup)
+local meNow, meAt
 function Offers.Check(id)
     if not Db.Has() then return "WHY_Q_UNKNOWN" end
-    return Check(id, Me())
+    local t = GetTime()
+    if meAt ~= t then meNow, meAt = Me(), t end
+    return Check(id, meNow)
 end
 
 -- Les quêtes bientôt prêtes : à SOON niveaux au plus de toi (tout le reste
@@ -244,7 +249,8 @@ end
 -- ton niveau, pas des compteurs d'un objectif : refaites seulement quand
 -- l'un d'eux change (un monstre tué ne relit pas les 6 000 quêtes)
 local signature
-ns.On("QUESTS_CHANGED", function()
+ns.On("QUESTS_CHANGED", function(sigChanged)
+    if sigChanged == false then return end   -- (un compteur d'objectif : Quests/Log.lua)
     local ids = {}
     for id in pairs(Log.Quests()) do ids[#ids + 1] = id end
     table.sort(ids)

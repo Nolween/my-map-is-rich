@@ -54,6 +54,15 @@ end
 function Db.Has() return data ~= nil end
 function Db.Build() return data and data.build end
 
+-- /mmir sonde memoire : combien de quêtes nommées et de points décodés sont gardés
+function Db.Stats()
+    local nq, np = 0, 0
+    for _, q in pairs(quests) do if q then nq = nq + 1 end end
+    for _ in pairs(places) do np = np + 1 end
+    for _ in pairs(explore) do np = np + 1 end
+    return nq, np
+end
+
 ---------------------------------------------------------------------------
 -- Les quêtes
 ---------------------------------------------------------------------------

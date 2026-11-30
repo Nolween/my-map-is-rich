@@ -370,7 +370,8 @@ end
 
 -- (ce qui change la route)
 local signature
-ns.On("QUESTS_CHANGED", function()
+ns.On("QUESTS_CHANGED", function(sigChanged)
+    if sigChanged == false then return end   -- (un compteur d'objectif : rien, Quests/Log.lua)
     local ids = {}
     for id in pairs(Log.Quests()) do ids[#ids + 1] = id end
     table.sort(ids)

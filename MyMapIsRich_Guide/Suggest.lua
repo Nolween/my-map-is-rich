@@ -21,6 +21,10 @@
 --   S.GoTo(giver)    l'itinéraire jusqu'à un donneur
 --   S.Explain()      /mmir guide pourquoi : les propositions et leurs raisons
 -- Rien n'est pris ni rendu à ta place : le guide montre et emmène.
+-- (1.6.1) Le calcul attend la route de zones (Plan.Route) au lieu de se faire
+-- deux fois ; il est refait en arrière-plan, carte fermée, peu après ce qui le
+-- change (la signature du journal, un niveau, une zone), pour que la carte le
+-- trouve prêt ; les temps de trajet calculés sont gardés (TravelSecs).
 local _, mod = ...
 local ns = MyMapIsRich and MyMapIsRich.Plus
 if not ns then return end
@@ -48,6 +52,10 @@ local REFINE = 3             -- les meilleures zones dont le trajet est vraiment
 local FAR_SECS = 900         -- s : un trajet vers un autre continent, sans calcul
 local TAKE_MAX = 40
 local SLICE_EVERY = 25
+local TRAVEL_CELL = 400      -- yd : d'aussi près, le même temps de trajet gardé
+local TRAVEL_KEPT = 200      -- temps de trajet gardés au plus
+local RESORT_MOVE = 100      -- yd : « À prendre » remis dans l'ordre quand tu as bougé d'autant
+local WARM_AFTER = 2         -- s : refait en arrière-plan, après le dernier changement
 
 local function Pl() return ns.TravelPlanner end
 local function T() return ns.Travel end
@@ -114,12 +122,31 @@ local function Rough(here, point)
     return d * 1.3 / (Pl().Speed() or 7)
 end
 
+-- (1.6.1 : un trajet calculé est gardé, de ta case de TRAVEL_CELL yards jusqu'à
+-- la case de la cible, jusqu'à un niveau, un vol appris ou un réglage changé)
+local travelKept, travelCount = {}, 0
+local function Cell(p) return p.cont .. ":" .. math.floor(p.x / TRAVEL_CELL) .. ":" .. math.floor(p.y / TRAVEL_CELL) end
+
 local function Travel(here, point)
     if not (here and point) then return FAR_SECS end
+    local key = Cell(here) .. ">" .. Cell(point)
+    local secs = travelKept[key]
+    if secs then return secs end
     local ok, plan = pcall(Pl().Find, { cont = here.cont, x = here.x, y = here.y },
         { cont = point.cont, x = point.x, y = point.y }, { blind = true })
-    if ok and plan and plan.secs then return plan.secs end
-    return Rough(here, point)
+    if not (ok and plan and plan.secs) then return Rough(here, point) end
+    if travelCount >= TRAVEL_KEPT then
+        wipe(travelKept)
+        travelCount = 0
+    end
+    travelKept[key] = plan.secs
+    travelCount = travelCount + 1
+    return plan.secs
+end
+
+local function ForgetTravel()
+    wipe(travelKept)
+    travelCount = 0
 end
 
 ---------------------------------------------------------------------------
@@ -260,6 +287,7 @@ local function DungeonCard(level, here, hu, hv, offered, side)
     local best
     local inLog = Log.Quests()
     for _, d in ipairs(Plan.Dungeons(level, level + 1)) do
+        ns.Slice()
         local inst = d.inst
         if inst[1] and inst[1] > 0 and inst[4] <= level + 1 then
             local offers, nLog, xp, givers = 0, 0, 0, {}
@@ -429,7 +457,10 @@ local function Compute()
     if top then top.best = true end
     -- (« À prendre » : les donneurs, du plus proche au plus loin)
     local take = {}
+    n = 0
     for _, g in pairs(givers) do
+        n = n + 1
+        if n % SLICE_EVERY == 0 then ns.Slice() end
         g.point = PointAt(g.spot, Db.Name(g.ref))
         if g.point and here and g.point.cont == here.cont then
             g.dist = math.sqrt((g.point.x - here.x) ^ 2 + (g.point.y - here.y) ^ 2)
@@ -444,24 +475,74 @@ local function Compute()
         return a.ref < b.ref
     end)
     while #take > TAKE_MAX do table.remove(take) end
-    return { cards = cards, take = take, level = level, lo = lo, hi = hi, pace = pace, routeReady = route ~= nil }
+    return { cards = cards, take = take, level = level, lo = lo, hi = hi, pace = pace, routeReady = route ~= nil,
+        here = here }
+end
+
+-- (« À prendre » dans l'ordre de là où tu es, si tu as bougé depuis le calcul)
+local function ByDist(a, b)
+    if (a.dist ~= nil) ~= (b.dist ~= nil) then return a.dist ~= nil end
+    if a.dist and b.dist and a.dist ~= b.dist then return a.dist < b.dist end
+    return a.ref < b.ref
+end
+
+local function Resort(r)
+    local here = Pl() and Pl().PlayerPoint()
+    local was = r.here
+    if not here or (was and was.cont == here.cont and (was.x - here.x) ^ 2 + (was.y - here.y) ^ 2 < RESORT_MOVE * RESORT_MOVE) then
+        return
+    end
+    r.here = here
+    for _, g in ipairs(r.take) do
+        g.dist = nil
+        if g.point and g.point.cont == here.cont then
+            g.dist = math.sqrt((g.point.x - here.x) ^ 2 + (g.point.y - here.y) ^ 2)
+        end
+    end
+    table.sort(r.take, ByDist)
 end
 
 local result, job, waiting = nil, nil, {}
-function S.Get(done)
-    if result then return result end
-    if done then waiting[#waiting + 1] = done end
-    if not job then
-        job = ns.Job(Compute, function(r)
-            job = nil
-            result = r
-            local list = waiting
-            waiting = {}
-            for _, fn in ipairs(list) do pcall(fn, r) end
-            ns.Fire("GUIDE_SUGGEST")
-        end)
-    end
+local routeWait = false
+
+local function Start()
+    if job then return end
+    job = ns.Job(Compute, function(r)
+        job = nil
+        result = r
+        local list = waiting
+        waiting = {}
+        for _, fn in ipairs(list) do pcall(fn, r) end
+        ns.Fire("GUIDE_SUGGEST")
+    end)
 end
+
+function S.Get(done)
+    if result then
+        Resort(result)
+        return result
+    end
+    if done then waiting[#waiting + 1] = done end
+    if job then return end
+    -- (la route de zones d'abord : sans elle, le calcul était refait une fois
+    -- qu'elle arrivait, 1.6.1. Plan.Route() relance son travail s'il a été annulé)
+    if routeWait then
+        Plan.Route()
+        return
+    end
+    if not Plan.Route() then
+        routeWait = true
+        Plan.Route(function()
+            routeWait = false
+            if not result then Start() end
+        end)
+        return
+    end
+    Start()
+end
+
+-- Le résultat s'il est prêt, sans rien lancer (la pastille « 3 idées »)
+function S.Ready() return result end
 
 function S.Forget()
     result = nil
@@ -469,6 +550,28 @@ function S.Forget()
         job.Cancel()
         job = nil
     end
+end
+
+-- Refait en arrière-plan, carte fermée, un instant après le dernier changement,
+-- hors combat et hors instance (la carte l'y attendra) : la carte le trouve prêt
+local warmToken = 0
+local function Warm(token)
+    if token ~= warmToken or result or job then return end
+    -- (en combat, en vol : plus tard ; les zones défilent sous un vol)
+    if InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player")) then
+        C_Timer.After(WARM_AFTER, function() Warm(token) end)
+        return
+    end
+    local inside = IsInInstance and IsInInstance()
+    if inside then return end
+    S.Get()
+end
+
+local function Changed()
+    S.Forget()
+    warmToken = warmToken + 1
+    local token = warmToken
+    C_Timer.After(WARM_AFTER, function() Warm(token) end)
 end
 
 ---------------------------------------------------------------------------
@@ -524,10 +627,21 @@ function S.Explain()
     if not result then ns.Print(L.GUIDE_COMPUTING) end
 end
 
--- (ce qui change les propositions)
-ns.On("QUESTS_CHANGED", function() S.Forget() end)
-ns.On("OPTIONS", function() S.Forget() end)
-ns.On("GUIDE_ROUTE", function() if result and not result.routeReady then S.Forget() end end)
+-- (ce qui change les propositions ; 1.6.1 : un compteur d'objectif qui avance
+-- ne les change pas, Quests/Log.lua)
+ns.On("QUESTS_CHANGED", function(sigChanged)
+    if sigChanged == false then return end
+    Changed()
+end)
+ns.On("OPTIONS", function()
+    ForgetTravel()
+    Changed()
+end)
+ns.On("GUIDE_ROUTE", function() if result and not result.routeReady then Changed() end end)
 local events = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA" }) do events:RegisterEvent(e) end
-events:SetScript("OnEvent", function() S.Forget() end)
+for _, e in ipairs({ "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA", "TAXIMAP_CLOSED" }) do events:RegisterEvent(e) end
+events:SetScript("OnEvent", function(_, event)
+    -- (un niveau, un vol peut-être appris chez un maître de vol : les trajets changent)
+    if event ~= "ZONE_CHANGED_NEW_AREA" then ForgetTravel() end
+    if event ~= "TAXIMAP_CLOSED" then Changed() end
+end)

@@ -11,7 +11,8 @@
 -- Un objectif du jeu se relie d'abord par le nom (son texte, dans ta langue,
 -- dit celui du monstre ou de l'objet), sinon dans l'ordre de la base, par sorte.
 -- Le journal change par rafales : « QUESTS_CHANGED » (ns.Fire) une fois la
--- rafale passée.
+-- rafale passée, avec vrai si sa signature a changé (Log.Sig : plus bas) ;
+-- faux, seuls des compteurs d'objectifs ont bougé.
 local _, root = ...
 local ns = root.Plus
 
@@ -207,35 +208,99 @@ function Log.Done(questID)
 end
 
 ---------------------------------------------------------------------------
--- Les changements
+-- La signature du journal (1.6.1) : ce dont dépendent les marqueurs, la liste
+-- des « ! » et le Guide. Ton niveau, les quêtes rendues pendant la partie, et
+-- pour chaque quête du journal son id, si elle est finie, et lesquels de ses
+-- objectifs le sont (pas leurs compteurs). Un monstre tué qui n'achève pas un
+-- objectif ne la change pas : seuls les textes du suivi bougent alors.
+--   Log.Sig()          la signature entière
+--   Log.QuestSig(id)   la part d'une quête (nil : plus dans le journal)
 ---------------------------------------------------------------------------
-local waiting = false
+local sig, questSig = nil, {}
+local doneEpoch = 0             -- (une quête de plus comptée rendue : les « ! » d'après changent)
+
+local function MakeSig()
+    wipe(questSig)
+    local parts = { tostring(UnitLevel and UnitLevel("player") or 0), tostring(doneEpoch) }
+    local list = {}
+    for id in pairs(Log.Quests()) do list[#list + 1] = id end
+    table.sort(list)
+    for _, id in ipairs(list) do
+        local q = cache[id]
+        local flags = {}
+        for i, o in ipairs(Log.Goals(id)) do flags[i] = o.finished and "1" or "0" end
+        local s = id .. (q.complete and "c" or "") .. table.concat(flags)
+        questSig[id] = s
+        parts[#parts + 1] = s
+    end
+    return table.concat(parts, ";")
+end
+
+function Log.Sig()
+    if not sig then sig = MakeSig() end
+    return sig
+end
+
+function Log.QuestSig(id)
+    Log.Sig()
+    return questSig[id]
+end
+
+---------------------------------------------------------------------------
+-- Les changements : « QUESTS_CHANGED » (signature changée ?) une fois le
+-- journal calme depuis EVERY s, au plus tard MOST s après le premier
+-- changement d'une rafale
+---------------------------------------------------------------------------
+local MOST = 1.5
+local waiting, due, since = false, 0, 0
+
+local function Settle()
+    local now = GetTime()
+    local wait = math.min(due, since + MOST) - now
+    if wait > 0.01 then
+        C_Timer.After(wait, Settle)
+        return
+    end
+    waiting = false
+    cache = nil
+    wipe(goals)
+    done = nil                  -- (sur Forever, QUEST_TURNED_IN arrive parfois tard, ou pas)
+    local before = sig
+    sig = nil
+    local ok, fresh = pcall(Log.Sig)
+    if not ok then sig = nil end
+    ns.Fire("QUESTS_CHANGED", not ok or fresh ~= before)
+end
+
 local function Changed()
     cache = nil
     wipe(goals)
+    due = GetTime() + EVERY
     if waiting then return end
     waiting = true
-    C_Timer.After(EVERY, function()
-        waiting = false
-        cache = nil
-        wipe(goals)
-        done = nil              -- (sur Forever, QUEST_TURNED_IN arrive parfois tard, ou pas)
-        ns.Fire("QUESTS_CHANGED")
-    end)
+    since = GetTime()
+    C_Timer.After(EVERY, Settle)
+end
+
+local function TurnedIn(id)
+    if not turnedIn[id] then
+        turnedIn[id] = true
+        doneEpoch = doneEpoch + 1
+    end
 end
 
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, arg)
     if event == "UNIT_QUEST_LOG_CHANGED" and arg ~= "player" then return end
     if event == "QUEST_TURNED_IN" and type(arg) == "number" then
-        turnedIn[arg] = true
+        TurnedIn(arg)
     elseif event == "QUEST_REMOVED" and type(arg) == "number" then
         -- (sur Forever, QUEST_TURNED_IN arrive parfois tard ou pas : une quête qui
         -- quitte le journal est regardée un peu plus tard, rendue ou abandonnée)
         local id = arg
         C_Timer.After(2, function()
             local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
-            if flagged and Plain(Call(flagged, id)) then turnedIn[id] = true end
+            if flagged and Plain(Call(flagged, id)) then TurnedIn(id) end
             Changed()
         end)
     end

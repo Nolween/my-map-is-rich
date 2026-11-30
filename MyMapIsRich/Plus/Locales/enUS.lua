@@ -132,6 +132,8 @@ ns.AddLocale("enUS", {
     STATUS_RELOAD = "My Map Is Rich's controller view starts after a /reload.",
     STATUS_FLIGHTS = "Flight masters learned (My Map Is Rich): %d · learning from flight masters: %s (open a flight master's map once to learn yours)",
     PROBE_OPEN_MAP = "Open the map first, then /mmir sonde.",
+    PROBE_MEMORY = "Memory after a full cleanup: My Map Is Rich %s MB, the Guide %s MB (the cleanup freed %s MB, all addons together).",
+    PROBE_MEMORY_CACHES = "Kept in memory: %d quests read, %d places decoded; walking grid (floors / tiles / terrain decoded, per continent): %s.",
     PROBE_COMBAT = "Not in combat.",
     PROBE_HEAD = "The controller's buttons on the map (without this addon's):",
     PROBE_WINDOW = "My Map Is Rich window on top: %s",
@@ -1142,6 +1144,7 @@ ns.AddLocale("enUS", {
     VIEW_DIAG_OPEN_LAST = "Last map opening (no. %d): longest frame %s ms, the addon %s ms. %s",
     VIEW_DIAG_OPEN_WORST = "Worst map opening (no. %d): longest frame %s ms, the addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "No map opening measured yet: open the map, wait a second, then type /mmir carte temps again.",
+    VIEW_DIAG_SINCE = "Since you logged in: %s",
     VIEW_BUILT_EARLY = "built in the background",
     VIEW_BUILT_ON_OPEN = "finished when the map opened",
     VIEW_BUILT_NOT_YET = "not built yet",
@@ -1435,4 +1438,5 @@ ns.AddLocale("enUS", {
     WHATSNEW_MMIR_1_5_1 = "• |cffffd100The map no longer waits for quests to open|r: its quest markers and the \"At your level\" layer are prepared while you play. Opened right after a kill or a turn-in, it shows the previous ones and updates them a moment later.\n• |cffffd100/mmir carte temps|r tells what took time at the last map opening, and at the worst one since you logged in: add it to your message if the map still stutters.",
     WHATSNEW_MMIR_1_5_2 = "• |cffffd100The Guide has its own tab|r, next to Quests: at the top of the map's quest list and in the header of the quest tracker. A gold badge tells how many ideas it has for you. It replaces the list with the Guide; the Quests tab brings it back. With a gamepad: RB the Guide, LB the quests, LT / RT its tabs; tracking a quest goes through its menu (Y).\n• The choice is the same for the map and the tracker: open the map, the Guide moves into its list; close it, the Guide goes back to the tracker, which widens for it.\n• The Guide's separate window, its button at the top right of the map and the one on the route panel are gone.",
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100A Dungeons tab in the Guide|r, after Your route: every dungeon and raid by level, with how many of your quests are done, in your log, to pick up or not yet.\n• Open a dungeon: its quests, sorted by what you have left to do. Open a quest you lack: how to get it, its chain traced back to what you can pick up now, then start its circuit. In a group, The group (View) shows who has each quest.\n• Ten dungeons that showed no quests now have theirs, among them Uldaman, Gnomeregan, Zul'Farrak and the five Forever dungeons.",
+    WHATSNEW_MMIR_1_6_1 = "• |cffffd100Lighter while you play|r: a kill that doesn't finish an objective no longer rebuilds the quest markers; the markers on the minimap, the quest tracker, the GPS arrow and the route dots on the minimap only update when you move or turn.\n• |cffffd100The Guide is ready when you open the map|r: its suggestions are prepared in the background after what changes them (a quest taken, finished or turned in, a level, a zone), computed once instead of twice, and its travel times are kept. The \"3 ideas\" badge no longer starts the computation.\n• |cffffd100/mmir sonde memoire|r tells the addon's memory after a cleanup, and /mmir carte temps now also lists the background work since you logged in.",
 })

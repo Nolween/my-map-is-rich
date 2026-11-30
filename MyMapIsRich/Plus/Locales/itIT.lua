@@ -35,6 +35,8 @@ ns.AddLocale("itIT", {
     STATUS_RELOAD = "La vista controller di My Map Is Rich parte dopo un /reload.",
     STATUS_FLIGHTS = "Maestri di volo imparati (My Map Is Rich): %d · apprendimento dai maestri di volo: %s (apri una volta la mappa di un maestro di volo per ricordare i tuoi)",
     PROBE_OPEN_MAP = "Apri prima la mappa, poi /mmir sonde.",
+    PROBE_MEMORY = "Memoria dopo una pulizia completa: My Map Is Rich %s MB, la Guida %s MB (la pulizia ha liberato %s MB, tutti gli addon insieme).",
+    PROBE_MEMORY_CACHES = "Tenuto in memoria: %d missioni lette, %d luoghi decodificati; griglia di cammino (piani / riquadri / terreni decodificati, per continente): %s.",
     PROBE_COMBAT = "Non in combattimento.",
     PROBE_HEAD = "I pulsanti del controller sulla mappa (senza quelli di questo addon):",
     PROBE_WINDOW = "Finestra di My Map Is Rich in primo piano: %s",
@@ -923,6 +925,7 @@ ns.AddLocale("itIT", {
     VIEW_DIAG_OPEN_LAST = "Ultima apertura della mappa (n. %d): fotogramma più lungo %s ms, l'addon %s ms. %s",
     VIEW_DIAG_OPEN_WORST = "Peggiore apertura della mappa (n. %d): fotogramma più lungo %s ms, l'addon %s ms. %s",
     VIEW_DIAG_OPEN_NONE = "Nessuna apertura della mappa misurata: apri la mappa, aspetta un secondo, poi scrivi di nuovo /mmir carte temps.",
+    VIEW_DIAG_SINCE = "Da quando ti sei connesso: %s",
     VIEW_BUILT_EARLY = "costruito in secondo piano",
     VIEW_BUILT_ON_OPEN = "finito all'apertura della mappa",
     VIEW_BUILT_NOT_YET = "non ancora costruito",
@@ -1216,4 +1219,5 @@ ns.AddLocale("itIT", {
     WHATSNEW_MMIR_1_5_1 = "• |cffffd100La mappa non aspetta più le missioni per aprirsi|r: i suoi indicatori di missione e il livello «Al tuo livello» si preparano mentre giochi. Aperta subito dopo un mostro ucciso o una missione consegnata, mostra quelli di prima e li aggiorna un istante dopo.\n• |cffffd100/mmir carte temps|r dice che cosa ha richiesto tempo all'ultima apertura della mappa, e alla peggiore da quando ti sei connesso: aggiungilo al tuo messaggio se la mappa va ancora a scatti.",
     WHATSNEW_MMIR_1_5_2 = "• |cffffd100La Guida ha la sua scheda|r, accanto a Missioni: in cima alla lista delle missioni della mappa e nell'intestazione del tracciamento delle missioni. Un distintivo dorato dice quante idee ha per te. Sostituisce la lista con la Guida; la scheda Missioni la riporta. Con il controller: RB la Guida, LB le missioni, LT / RT le sue schede; per seguire una missione si passa dal suo menu (Y).\n• La scelta è la stessa per la mappa e il tracciamento: apri la mappa e la Guida passa nella sua lista; la chiudi e torna nel tracciamento, che si allarga per lei.\n• La finestra separata della Guida, il suo pulsante in alto a destra della mappa e quello del pannello del percorso sono stati tolti.",
     WHATSNEW_MMIR_1_6_0 = "• |cffffd100Una scheda Spedizioni nella Guida|r, dopo Il tuo percorso: tutte le spedizioni e le incursioni per livello, con quante delle tue missioni sono fatte, nel registro, da prendere o non ancora.\n• Apri una spedizione: le sue missioni, ordinate per ciò che ti resta da fare. Apri una missione che ti manca: come ottenerla, la sua catena ripercorsa fino a ciò che puoi prendere ora, poi avvia il suo circuito. In gruppo, Il gruppo (View) mostra chi ha ogni missione.\n• Dieci spedizioni senza missioni ora hanno le loro, tra cui Uldaman, Gnomeregan, Zul'Farrak e le cinque spedizioni di Forever.",
+    WHATSNEW_MMIR_1_6_1 = "• |cffffd100Più leggero mentre giochi|r: un mostro ucciso che non completa un obiettivo non rifà più gli indicatori di missione; quelli della minimappa, il tracciamento delle missioni, la freccia GPS e i punti del percorso sulla minimappa si aggiornano solo se ti muovi o ti giri.\n• |cffffd100La Guida è pronta quando apri la mappa|r: le sue proposte si preparano in background dopo ciò che le cambia (una missione presa, finita o consegnata, un livello, una zona), una volta invece di due, e i suoi tempi di viaggio vengono tenuti. Il distintivo «3 idee» non avvia più il calcolo.\n• |cffffd100/mmir sonde memoire|r dice la memoria dell'addon dopo una pulizia, e /mmir carte temps mostra anche il lavoro in background da quando ti sei connesso.",
 })

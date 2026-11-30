@@ -1715,6 +1715,22 @@ end
 -- (pour /mmir trajet : y a-t-il une grille pour ce continent ?)
 function Nav.Has(cont) return Map(cont) ~= nil end
 
+-- /mmir sonde memoire : ce qui est gardé de la grille, par continent :
+-- « 0 : étages / tuiles / terrains décodés »
+function Nav.Stats()
+    local parts = {}
+    for cont, m in pairs(maps) do
+        if m then
+            local f, t, r = 0, 0, 0
+            for _, v in pairs(m.floors) do if v then f = f + 1 end end
+            for _, v in pairs(m.tiles) do if v then t = t + 1 end end
+            for _, v in pairs(m.terrain) do if v then r = r + 1 end end
+            parts[#parts + 1] = ("%d : %d / %d / %d"):format(cont, f, t, r)
+        end
+    end
+    return #parts > 0 and table.concat(parts, ", ") or "-"
+end
+
 -- La case d'un point (ou la plus proche qui soit praticable) a-t-elle une
 -- surface recouverte et une à ciel ouvert ? (une apparition y est visée
 -- dessous ; le joueur peut choisir l'autre)

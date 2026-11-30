@@ -970,7 +970,8 @@ local function Fill()
     for key, body in pairs(bodies) do body:SetShown(key == tab) end
     for _, g in ipairs(GP.dgGlyphs or {}) do g:SetShown(pad) end
     if hostTitle then hostTitle:SetText(L.GUIDE_TITLE_LEVEL:format(UnitLevel("player") or 1)) end
-    local r = S.Get(function() Fill() end)
+    -- (les propositions seulement pour les onglets qui les montrent, 1.6.1)
+    local r = (tab == "now" or tab == "take") and S.Get(function() Fill() end) or nil
     if tab == "now" then
         if r then FillNow(r) else
             FillXP()
@@ -1563,10 +1564,11 @@ end
 function GP.Shown() return root ~= nil and root:IsShown() end
 
 -- Le nombre de ses propositions (la pastille « 3 idées » de l'onglet du
--- Guide), ou nil tant qu'elles se calculent (par tranches : Suggest.lua, qui
--- dit GUIDE_SUGGEST quand elles sont prêtes)
+-- Guide), ou nil tant qu'elles ne sont pas prêtes. (1.6.1) La pastille ne
+-- lance plus le calcul : il se fait en arrière-plan, carte fermée, après ce
+-- qui le change (Suggest.lua, qui dit GUIDE_SUGGEST quand il est prêt)
 function GP.Count()
-    local r = S.Get()
+    local r = S.Ready()
     return r and #r.cards or nil
 end
 

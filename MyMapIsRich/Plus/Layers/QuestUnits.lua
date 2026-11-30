@@ -62,9 +62,11 @@ local function Index()
         return byRef, byItem
     end
     -- (comme la carte : seulement les sortes que le calque Quêtes montre, les grises si elle les montre ;
-    -- les marqueurs se font quelques ms par image : rien d'ici là, puis « QUEST_MARKS » les ramène)
-    local all = QM().EntriesSoon()
-    if not all then return NONE, NONE end
+    -- les marqueurs se font en arrière-plan, après un changement du journal (Layers/QuestMarks.lua) :
+    -- rien d'ici là, puis « QUEST_MARKS » les ramène. 1.6.1 : une barre de nom ou une info-bulle ne
+    -- les lance plus elle-même, hors du rythme de ce travail et en combat)
+    if not QM().Ready() then return NONE, NONE end
+    local all = QM().Entries()
     byRef, byItem = {}, {}
     for _, what in ipairs({ "end", "goal", "offer" }) do
         for _, e in ipairs(QM().Want(what) and all[what] or {}) do
@@ -78,10 +80,10 @@ local function Index()
     -- (les objets à trouver de tes quêtes, et où tu en es)
     for id, q in pairs(Log.Quests()) do
         if not q.complete then
-            for _, o in ipairs(Log.Goals(id)) do
+            for i, o in ipairs(Log.Goals(id)) do
                 if o.item and not o.finished then
                     byItem[o.item] = byItem[o.item] or {}
-                    table.insert(byItem[o.item], { quest = id, text = o.text })
+                    table.insert(byItem[o.item], { quest = id, text = o.text, goal = i })
                 end
             end
         end
@@ -137,7 +139,8 @@ local function AddRef(tip, ref)
                 last = nil
             else
                 last = Head(tip, line.quest, last)
-                if line.text then tip:AddLine("  " .. line.text, 1, 1, 1, true) end
+                local said = QM().LineText(line)
+                if said then tip:AddLine("  " .. said, 1, 1, 1, true) end
             end
         end
     end
@@ -151,7 +154,8 @@ local function AddItem(tip, itemID)
     for i, line in ipairs(list) do
         if i > MAX_LINES then return end
         last = Head(tip, line.quest, last)
-        if line.text then tip:AddLine("  " .. line.text, 1, 1, 1, true) end
+        local said = QM().LineText(line)
+        if said then tip:AddLine("  " .. said, 1, 1, 1, true) end
     end
 end
 

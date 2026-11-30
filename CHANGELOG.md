@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.6.1
+
+**Plus léger pendant que tu joues, et le Guide prêt quand tu ouvres la carte.** Un `/reload` suffit.
+
+- **Un monstre tué ne refait plus tout.** Tant qu'il n'achève pas un objectif, les marqueurs de quêtes, les « ! » et le Guide restent tels quels : seuls les compteurs bougent, dans le suivi et dans les info-bulles (lus au moment où tu survoles). Un objectif fini, une quête prise, finie ou rendue, un niveau : là, tout se met à jour, en arrière-plan, jamais pendant un combat (le travail en arrière-plan y ralentit aussi).
+- **La minimap au repos** : ses marqueurs de quêtes ne se redessinent que si tu bouges, tournes ou changes de zoom, et ne regardent que les points autour de toi. Les points du trajet sur la minimap et la flèche GPS font de même.
+- **Le suivi des quêtes** ne relit plus les distances quand tu ne bouges pas (les minuteries continuent), et ne se redessine plus à chaque sous-zone, sauf avec le filtre « Cette zone ».
+- **Le Guide est prêt quand tu ouvres la carte** : ses propositions se préparent en arrière-plan peu après ce qui les change, carte fermée, hors combat, pas en vol. Elles attendent ta route de zones au lieu de se calculer deux fois, et les temps de trajet calculés sont gardés jusqu'à un niveau, un vol appris ou un réglage changé. La pastille « 3 idées » ne lance plus le calcul : elle apparaît quand il est prêt. L'onglet À prendre se remet dans l'ordre quand tu as bougé.
+- **La zone d'un PNJ ou d'un objet** n'est plus redemandée au jeu à chaque fois : elle est gardée.
+- **`/mmir sonde memoire`** fait un nettoyage de la mémoire, puis dit celle de My Map Is Rich et du Guide, et ce que gardent leurs caches. **`/mmir carte temps`** ajoute une ligne : depuis ta connexion, combien de fois les quêtes ont changé, et les travaux en arrière-plan qui ont pris le plus de temps. Joins ces lignes à ton message si l'addon pèse encore.
+
 ## 1.6.0
 
 **Le Guide a un onglet Donjons, pour se préparer avant d'y aller.** Après la mise à jour, **relance le jeu** : le module Guide a un fichier de plus, un `/reload` ne le charge pas.

@@ -96,16 +96,36 @@ function K.ChainAt(u, v)
     return chain
 end
 
--- La zone la plus fine sous un point du monde : sa carte, et la place du point dessus
+-- La zone la plus fine sous un point du monde : sa carte, et la place du point dessus.
+-- (1.6.1) La carte est gardée par point : les PNJ et les objets ne bougent pas,
+-- et la demander au jeu coûte jusqu'à huit appels ; ZONE_KEPT points au plus
+local ZONE_KEPT, ZONE_GRAIN = 20000, 4194304   -- (2^22 : un point du monde à moins d'un yard près)
+local zoneOf, zoneCount = {}, 0
+
 function K.ZoneAt(u, v)
-    if not (u and v) then return end
-    local chain = K.ChainAt(u, v)
-    for i = #chain, 1, -1 do
-        local id = chain[i]
-        if id ~= WORLD then
-            local x, y = K.FromWorld(id, u, v)
-            if x then return id, x, y end
+    if not (u and v) or not Finite(u, v) then return end
+    local key = math.floor(u * ZONE_GRAIN) * ZONE_GRAIN + math.floor(v * ZONE_GRAIN)
+    local id = zoneOf[key]
+    if id == nil then
+        id = false
+        local chain = K.ChainAt(u, v)
+        for i = #chain, 1, -1 do
+            local m = chain[i]
+            if m ~= WORLD and K.FromWorld(m, u, v) then
+                id = m
+                break
+            end
         end
+        if zoneCount >= ZONE_KEPT then
+            wipe(zoneOf)
+            zoneCount = 0
+        end
+        zoneOf[key] = id
+        zoneCount = zoneCount + 1
+    end
+    if id then
+        local x, y = K.FromWorld(id, u, v)
+        return id, x, y
     end
 end
 

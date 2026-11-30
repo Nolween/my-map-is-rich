@@ -261,9 +261,10 @@ end
 -- dans le sens inverse des aiguilles d'une montre, comme GetPlayerFacing
 -- (et comme HereBeDragons)
 ---------------------------------------------------------------------------
-local ARROW_EVERY = 0.03
+local ARROW_EVERY = 0.05         -- s (1.6.1 : 20 fois par seconde, au lieu de 33)
 local ON_COURSE = math.rad(15)   -- d'aussi près dans l'axe : verte
 local arrowWait = 0
+local aimed = {}                 -- (ta place, ton cap et la cible de la dernière fois : rien à tourner sinon)
 
 local function Facing()
     if not GetPlayerFacing then return end
@@ -289,6 +290,12 @@ function H.UpdateArrow(a, elapsed)
     end
     local north, west = target.x - here.x, target.y - here.y
     if north * north + west * west < 1 then return end
+    -- (pas bougé d'un demi-yard, pas tourné, la même cible : la flèche ne bouge pas)
+    if aimed.target == target and aimed.facing == facing and aimed.cont == here.cont
+        and (aimed.x - here.x) ^ 2 + (aimed.y - here.y) ^ 2 < 0.25 and a.tex:GetAlpha() > 0.99 then
+        return
+    end
+    aimed.target, aimed.facing, aimed.cont, aimed.x, aimed.y = target, facing, here.cont, here.x, here.y
     local turn = math.atan2(west, north) - facing
     a.tex:SetRotation(turn)
     -- (dans l'axe : verte ; sinon dorée)
@@ -426,10 +433,8 @@ function H.Refresh()
                 if i < st.index then
                     done = 1
                 elseif i == st.index and l.kind == "walk" and st.legLeft and l.points then
-                    local len = 0
-                    for k = 2, #l.points do
-                        len = len + math.sqrt((l.points[k].x - l.points[k - 1].x) ^ 2 + (l.points[k].y - l.points[k - 1].y) ^ 2)
-                    end
+                    -- (la longueur gardée de l'étape : Travel/Guide.lua, 1.6.1)
+                    local len = T().LegLength(l)
                     if len > 0 then done = 1 - math.min(1, st.legLeft / len) end
                 end
                 parts[i] = { secs = l.secs, kind = l.kind, done = done }
