@@ -1,0 +1,40 @@
+## Interface: 16001, 16002, 16003, 16100, 16101, 16200
+## Title: My Map Is Rich - Walking grid: Eastern Kingdoms
+## Title-frFR: My Map Is Rich - Grille de marche : Royaumes de l'Est
+## Title-deDE: My Map Is Rich - Laufraster: Östliche Königreiche
+## Title-esES: My Map Is Rich - Cuadrícula de marcha: Reinos del Este
+## Title-esMX: My Map Is Rich - Cuadrícula de marcha: Reinos del Este
+## Title-itIT: My Map Is Rich - Griglia di cammino: Regni Orientali
+## Title-ptBR: My Map Is Rich - Grade de caminhada: Reinos do Leste
+## Title-ruRU: My Map Is Rich - Сетка ходьбы: Восточные королевства
+## Title-koKR: My Map Is Rich - 걷기 격자: 동부 왕국
+## Title-zhCN: My Map Is Rich - 行走网格：东部王国
+## Title-zhTW: My Map Is Rich - 行走網格：東部王國
+## Notes: The walking grid of My Map Is Rich for the Eastern Kingdoms: walking routes there go around cliffs, water and obstacles. Loaded only when a route needs it, to save memory. Without it, walks follow the roads and straight lines.
+## Notes-frFR: La grille de marche de My Map Is Rich pour les Royaumes de l'Est : les trajets à pied y contournent falaises, eau et obstacles. Chargée seulement quand un itinéraire en a besoin, pour économiser la mémoire. Sans elle, la marche suit les routes et la ligne droite.
+## Notes-deDE: Das Laufraster von My Map Is Rich für die Östlichen Königreiche: Fußwege umgehen dort Klippen, Wasser und Hindernisse. Wird nur geladen, wenn eine Route es braucht, um Speicher zu sparen. Ohne es folgen Fußwege den Straßen und geraden Linien.
+## Notes-esES: La cuadrícula de marcha de My Map Is Rich para los Reinos del Este: las rutas a pie rodean allí acantilados, agua y obstáculos. Solo se carga cuando una ruta la necesita, para ahorrar memoria. Sin ella, la marcha sigue los caminos y la línea recta.
+## Notes-esMX: La cuadrícula de marcha de My Map Is Rich para los Reinos del Este: las rutas a pie rodean allí acantilados, agua y obstáculos. Solo se carga cuando una ruta la necesita, para ahorrar memoria. Sin ella, la marcha sigue los caminos y la línea recta.
+## Notes-itIT: La griglia di cammino di My Map Is Rich per i Regni Orientali: i percorsi a piedi lì aggirano scogliere, acqua e ostacoli. Caricata solo quando un percorso ne ha bisogno, per risparmiare memoria. Senza di essa, il cammino segue le strade e la linea retta.
+## Notes-ptBR: A grade de caminhada do My Map Is Rich para os Reinos do Leste: as rotas a pé ali contornam penhascos, água e obstáculos. Carregada só quando uma rota precisa dela, para poupar memória. Sem ela, a caminhada segue as estradas e a linha reta.
+## Notes-ruRU: Сетка ходьбы My Map Is Rich для Восточных королевств: пешие маршруты там обходят обрывы, воду и препятствия. Загружается, только когда она нужна маршруту, чтобы экономить память. Без неё ходьба идёт по дорогам и по прямой.
+## Notes-koKR: 동부 왕국의 My Map Is Rich 걷기 격자: 그곳의 도보 경로가 절벽, 물, 장애물을 피해 갑니다. 메모리를 아끼기 위해 경로에 필요할 때만 불러옵니다. 없으면 걷기는 길과 직선을 따릅니다.
+## Notes-zhCN: My Map Is Rich 的东部王国行走网格：那里的步行路线会绕开悬崖、水域和障碍。只在路线需要时加载，以节省内存。没有它，步行沿道路和直线前进。
+## Notes-zhTW: My Map Is Rich 的東部王國行走網格：那裡的步行路線會繞開懸崖、水域和障礙。只在路線需要時載入，以節省記憶體。沒有它，步行沿道路和直線前進。
+## Author: nolwe
+## Version: 1.7.0
+## Dependencies: MyMapIsRich
+## LoadOnDemand: 1
+## Group: MyMapIsRich
+## Category: Map
+## X-Category: Map
+## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
+## X-License: GPL-3.0-or-later (walking data derived from Shortest Path Forever by cjber: see MyMapIsRich\LICENSES)
+## X-Website: https://github.com/Nolween/my-map-is-rich
+
+# ---------------------------------------------------------------------------------------------
+# La grille de marche de My Map Is Rich pour les Royaumes de l'Est (tools/nav/build_nav.py : on la régénère,
+# on ne l'édite pas). Chargée à la demande par Plus/Travel/Nav.lua du cœur, quand un itinéraire
+# en a besoin ; ses données vont dans le cœur par le global MyMapIsRich (MyMapIsRich.Plus).
+# ---------------------------------------------------------------------------------------------
+Nav0.lua

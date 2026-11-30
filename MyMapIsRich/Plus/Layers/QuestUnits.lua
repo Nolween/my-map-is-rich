@@ -277,3 +277,6 @@ if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
         pcall(events.RegisterEvent, events, e)
     end
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(events, "OnEvent", "Layers/QuestUnits")

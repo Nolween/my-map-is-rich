@@ -232,3 +232,6 @@ function C.Toggle(what)
         ns.Print(o.mapCamera and L.CAMERA_ON or L.CAMERA_OFF)
     end
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(driver, "OnUpdate", "Pad/Camera")

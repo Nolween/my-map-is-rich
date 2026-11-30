@@ -481,3 +481,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         pcall(OnAddonMessage, ...)
     end
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(sender, "OnUpdate", "Layers/MyPins sender")
+ns.MeterScript(waiter, "OnUpdate", "Layers/MyPins waiter")

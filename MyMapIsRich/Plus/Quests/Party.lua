@@ -328,3 +328,6 @@ events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
     local ok, err = pcall(OnMessage, text, sender)
     if not ok and geterrorhandler then geterrorhandler()(err) end
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "Quests/Party")

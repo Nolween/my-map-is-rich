@@ -204,7 +204,8 @@ local function Gather(lo, hi, faction)
         if rank ~= 0 or type(minLevel) ~= "number" or not Hostile(react, faction) then return end
         local mid = (minLevel + (type(maxLevel) == "number" and maxLevel or minLevel)) / 2
         if mid < lo or mid > hi then return end
-        for _, p in ipairs(Db.Places(id)) do
+        -- (décodés en passant, pas gardés : des milliers de monstres, Quests/Db.lua)
+        for _, p in ipairs(Db.Places(id, true)) do
             if not p.inside then
                 local key = math.floor(p[1] / BUCKET) * 65536 + math.floor(p[2] / BUCKET)
                 local c = cells[key]

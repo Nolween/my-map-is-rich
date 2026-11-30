@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.7.0
+
+**Beaucoup moins de mémoire.** Après la mise à jour, **relance le jeu** : deux petits addons sont ajoutés, un `/reload` ne les charge pas.
+
+- **La grille de marche de chaque continent est un petit addon à part**, chargé seulement quand il sert : « My Map Is Rich - Grille de marche : Royaumes de l'Est » et « … : Kalimdor », rangés sous My Map Is Rich dans la liste des AddOns. **Laisse-les cochés.** Celle de ton continent se charge quelques secondes après ton arrivée, hors combat ; celle de l'autre seulement si un itinéraire y passe (un petit temps d'arrêt la première fois). Décochées, les itinéraires restent, mais la marche suit les routes et la ligne droite, sans contourner les obstacles.
+- **Ce qu'un itinéraire décode de la grille est sept fois plus léger**, et après chaque recherche, seules les tuiles qui viennent de servir restent au-delà d'un seuil : la mémoire ne grimpe plus de trajet en trajet. Les tracés sont exactement les mêmes.
+- **Pendant un itinéraire, quand tu coupes à côté du tracé** (40 yards, quelques secondes), seul le bout de toi jusqu'au tracé, 200 yards devant, est recalculé ; la suite est gardée, comme un GPS. Avant, toute la marche l'était, parfois sur plusieurs kilomètres, jusqu'à toutes les 8 secondes : c'était l'essentiel du temps de l'addon en jeu. Ce petit bout a un plafond : s'il ne rejoint pas vite le tracé, le tracé reste, et rien n'est retenté pendant 30 secondes.
+- **Loin du chemin** (plus de 150 yards, une quête à côté), l'itinéraire est recalculé de moins en moins souvent tant que tu y restes : 10, 20, 40, puis 60 secondes ; le rythme revient dès que tu retrouves le chemin ou passes une étape.
+- **Une recherche de chemin ne prend plus que 5 ms par image** (1,5 ms en combat), au lieu de ~26 : un long trajet se précise un peu moins vite, mais n'enlève plus d'images.
+- **La base des quêtes ne garde que ta faction** : les quêtes de l'autre faction, et ses PNJ et objets qui ne servent à aucune des tiennes, sont laissés de côté à la connexion. Les monstres et les PNJ neutres restent tous. Et les quêtes ne sont plus recopiées une à une : les mêmes « ! », les mêmes marqueurs, moitié moins de mémoire pour la base.
+- **Le calque « À ton niveau »** ne garde plus les lieux des milliers de monstres qu'il passe en revue : il les lit en passant.
+- **Les sauvegardes s'allègent** : les noms de PNJ appris en jeu ne sont gardés que s'ils diffèrent de ceux de la base, et les « ! » démentis d'un niveau passé sont oubliés.
+- **`/mmir sonde processeur`** mesure pendant une minute ce que fait l'addon pendant que tu joues, puis dit dans la discussion combien il a pris, par seconde, et ses plus gros morceaux. Si l'addon pèse encore sur ton processeur, envoie cette ligne : elle dit où chercher, et compte aussi les recherches de chemin à pied (qui les a lancées, leur temps, comment elles ont fini). `/mmir sonde memoire` dit aussi quelle grille est chargée.
+
 ## 1.6.1
 
 **Plus léger pendant que tu joues, et le Guide prêt quand tu ouvres la carte.** Un `/reload` suffit.

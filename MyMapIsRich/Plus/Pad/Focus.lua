@@ -529,3 +529,7 @@ ns.On("MAP_HIDE", function()
     forced = nil
     SetCurrent(nil)
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(follower, "OnUpdate", "Pad/Focus follower")
+ns.MeterScript(watcher, "OnUpdate", "Pad/Focus watcher")

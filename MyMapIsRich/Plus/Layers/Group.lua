@@ -167,3 +167,6 @@ ns.On("MAP_ATTACHED", function()
         if old.group ~= nil then new.settings.group = old.group end
     end)
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "Layers/Group")

@@ -295,3 +295,6 @@ ns.On("CONTEXT", H.Refresh)
 ns.On("OPTIONS", H.Refresh)
 ns.On("MAP_SHOW", function() C_Timer.After(0.1, H.Refresh) end)
 ns.On("MAP_HIDE", function() if bar then bar:Hide() end end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "UI/HintBar")

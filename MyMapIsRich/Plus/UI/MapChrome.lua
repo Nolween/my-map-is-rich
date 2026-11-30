@@ -780,3 +780,6 @@ events:SetScript("OnEvent", function(_, event)
         KeepGameWindowed()
     end
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(panDriver, "OnUpdate", "UI/MapChrome")

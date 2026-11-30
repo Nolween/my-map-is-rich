@@ -330,6 +330,102 @@ function Diag.ProbeMemory()
 end
 
 ---------------------------------------------------------------------------
+-- /mmir sonde processeur (1.7.0) : pendant MEASURE_SECS secondes, le temps de
+-- chaque morceau de l'addon qui tourne souvent (ns.MeterScript : « Tick » ses
+-- OnUpdate, « Event » ses événements du jeu ; « Job » les longs travaux ; un
+-- nom d'avis et un fichier : un écouteur de ns.Fire). Puis le total, par
+-- seconde, et les plus gros. Le chiffre du jeu en plus, s'il le donne.
+---------------------------------------------------------------------------
+local MEASURE_SECS, MEASURE_MOST = 60, 10
+local measuring = false
+
+local function SnapSpans()
+    local t = {}
+    for name, s in pairs(ns.spans) do t[name] = { s.total or 0, s.n, s.top or 0 } end
+    return t
+end
+
+-- (les recherches de chemin à pied, par qui les lance : Travel/Nav.lua)
+local function SnapSearches()
+    local t = {}
+    local Nav = ns.TravelNav
+    for who, s in pairs(Nav and Nav.searches or {}) do
+        local ends = {}
+        for how, n in pairs(s.ends) do ends[how] = n end
+        t[who] = { n = s.n, ms = s.ms, nodes = s.nodes, ends = ends }
+    end
+    return t
+end
+
+-- « Guide.lua:620 3x 812 ms 95000 (ok 2, toofar 1) ; ... » : celles de la mesure
+local function SearchLine(before)
+    local list = {}
+    for who, a in pairs(SnapSearches()) do
+        local b = before[who] or { n = 0, ms = 0, nodes = 0, ends = {} }
+        if a.n > b.n then
+            local ends = {}
+            for how, n in pairs(a.ends) do
+                local d = n - (b.ends[how] or 0)
+                if d > 0 then ends[#ends + 1] = how .. " " .. d end
+            end
+            table.sort(ends)
+            list[#list + 1] = { a.ms - b.ms, ("%s %dx %.0f ms %d (%s)"):format(who, a.n - b.n, a.ms - b.ms,
+                a.nodes - b.nodes, table.concat(ends, ", ")) }
+        end
+    end
+    table.sort(list, function(x, y) return x[1] > y[1] end)
+    local parts = {}
+    for i, e in ipairs(list) do parts[i] = e[2] end
+    return #parts > 0 and table.concat(parts, " ; ") or nil
+end
+
+-- (le chiffre du jeu, C_AddOnProfiler, s'il existe sur ce client : ms par image)
+local function GameMeasure()
+    local P, E = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+    if not (P and P.GetAddOnMetric and E) then return end
+    local function Get(metric)
+        if not metric then return end
+        local ok, v = pcall(P.GetAddOnMetric, "MyMapIsRich", metric)
+        return ok and type(v) == "number" and v or nil
+    end
+    local avg, peak = Get(E.RecentAverageTime), Get(E.PeakTime)
+    if avg then return ("%.2f"):format(avg), peak and ("%.1f"):format(peak) or "-" end
+end
+
+function Diag.ProbeCpu()
+    if measuring then
+        ns.Print(L.PROBE_CPU_BUSY)
+        return
+    end
+    measuring = true
+    local before, t0, searchesBefore = SnapSpans(), GetTime(), SnapSearches()
+    ns.metering = true
+    ns.Print(L.PROBE_CPU_START, MEASURE_SECS)
+    C_Timer.After(MEASURE_SECS, function()
+        ns.metering, measuring = false, false
+        local secs = math.max(1, GetTime() - t0)
+        local list, total = {}, 0
+        for name, a in pairs(SnapSpans()) do
+            local b = before[name] or { 0, 0, 0 }
+            local ms, n = a[1] - b[1], a[2] - b[2]
+            total = total + (a[3] - b[3])
+            if n > 0 and ms > 0 then list[#list + 1] = { name, ms, n } end
+        end
+        table.sort(list, function(x, y) return x[2] > y[2] end)
+        local parts = {}
+        for i = 1, math.min(MEASURE_MOST, #list) do
+            parts[i] = ("%s %.0f (%dx)"):format(list[i][1], list[i][2], list[i][3])
+        end
+        ns.Print(L.PROBE_CPU_RESULT, secs, ("%.0f"):format(total), ("%.1f"):format(total / secs),
+            #parts > 0 and table.concat(parts, " ; ") or "-")
+        local searches = SearchLine(searchesBefore)
+        if searches then ns.Print(L.PROBE_CPU_SEARCHES, searches) end
+        local avg, peak = GameMeasure()
+        if avg then ns.Print(L.PROBE_CPU_GAME, avg, peak) end
+    end)
+end
+
+---------------------------------------------------------------------------
 -- /mmir sonde carte : les coordonnées de My Map Is Rich (Map/Coords.lua)
 -- comparées à celles du dessin de la carte (Map/Art.lua), sur toutes les
 -- cartes du jeu et sur chaque maître de vol. Un écart : l'un des deux se trompe

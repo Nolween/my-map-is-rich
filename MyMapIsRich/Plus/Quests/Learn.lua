@@ -50,6 +50,22 @@ local function NotOfferedTable()
     return ns.char.notOffered
 end
 
+-- (1.7.0) À la connexion, les démentis d'un niveau passé sont retirés : ils ne
+-- comptent plus (Learn.NotOffered), et grossissaient les sauvegardes
+local tidy = CreateFrame("Frame")
+tidy:RegisterEvent("PLAYER_LOGIN")
+tidy:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    local t = ns.char and ns.char.notOffered
+    local level = UnitLevel("player") or 1
+    for id, refs in pairs(t or {}) do
+        for ref, at in pairs(refs) do
+            if type(at) ~= "number" or at < level then refs[ref] = nil end
+        end
+        if not next(refs) then t[id] = nil end
+    end
+end)
+
 -- Le PNJ à qui tu parles : son numéro et son nom (nil : un joueur, un objet, inconnu)
 local function TalkingTo()
     local guid = Plain(UnitGUID("npc"))

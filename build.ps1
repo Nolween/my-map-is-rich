@@ -2,7 +2,8 @@
 #   .\build.ps1
 # La version vient du .toc (## Version). Le dossier MyMapIsRich est mis
 # dans le zip tel quel, avec le journal des versions, et à côté les dossiers
-# des modules ($modules : MyMapIsRich_Guide), qui ont la même version.
+# des modules ($modules : MyMapIsRich_Guide, et depuis la 1.7.0 la grille de marche de chaque
+# continent, MyMapIsRich_Nav0 et _Nav1, chargées à la demande), qui ont la même version.
 # Les chemins du zip sont écrits avec des « / » : Compress-Archive de
 # PowerShell 5.1 écrit des « \ », que certains gestionnaires d'addons
 # lisent mal.
@@ -10,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
 $addon = 'MyMapIsRich'
-$modules = @('MyMapIsRich_Guide')
+$modules = @('MyMapIsRich_Guide', 'MyMapIsRich_Nav0', 'MyMapIsRich_Nav1')
 $source = Join-Path $root $addon
 $toc = Join-Path $source "$addon.toc"
 

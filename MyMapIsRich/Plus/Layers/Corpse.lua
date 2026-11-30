@@ -125,3 +125,6 @@ events:SetScript("OnEvent", function()
     ns.Map.RefreshCorpse()
     C_Timer.After(1, ns.Map.RefreshCorpse)
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "Layers/Corpse")

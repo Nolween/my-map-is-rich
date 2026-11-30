@@ -129,8 +129,9 @@ local Clock = debugprofilestop   -- (ms ; peut manquer : rien n'est alors mesur�
 -- et en combien d'images (ns.FireSpread) ; /mmir carte status les montre
 ns.fireTimes = {}
 local function Took(name, ms, frames)
-    local t = ns.fireTimes[name] or { worst = 0, n = 0 }
+    local t = ns.fireTimes[name] or { worst = 0, n = 0, total = 0 }
     t.last, t.worst, t.n, t.frames = ms, math.max(t.worst, ms), t.n + 1, frames
+    t.total = (t.total or 0) + ms
     ns.fireTimes[name] = t
 end
 
@@ -159,6 +160,7 @@ function ns.Span(name, ms, top)
         ns.spans[name] = s
     end
     s.last, s.n, s.total = ms, s.n + 1, (s.total or 0) + ms
+    if top then s.top = (s.top or 0) + ms end      -- (pas à l'intérieur d'une autre : /mmir sonde processeur)
     if ms > s.worst then s.worst = ms end
     if opening then
         opening.spans[name] = (opening.spans[name] or 0) + ms
@@ -213,6 +215,44 @@ local function Source()
         own = own or (file .. ":" .. line)
     end
     return own or "?"
+end
+
+-- /mmir sonde processeur (1.7.0) : les scripts qui tournent souvent (OnUpdate,
+-- les événements fréquents du jeu) sont chronométrés seulement pendant une
+-- mesure (ns.metering), sous le nom « Tick <fichier:ligne> » ou « Event ... »
+-- (Diag.lua les additionne). Hors mesure, une seule comparaison de plus.
+ns.metering = false
+
+-- (un appel chronométré ; ce qu'il appelle compte dedans, pas à côté)
+local function MeterCall(name, fn, ...)
+    local t0 = Clock()
+    depth = depth + 1
+    local ok, err = pcall(fn, ...)
+    depth = math.max(0, depth - 1)
+    ns.Span(name, Clock() - t0, depth == 0)
+    if not ok then error(err, 0) end
+end
+
+-- frame:GetScript(script) chronométré pendant les mesures ; name : sinon le
+-- fichier et la ligne de l'appel
+function ns.MeterScript(frame, script, name)
+    script = script or "OnUpdate"
+    local fn = Clock and frame and frame.GetScript and frame:GetScript(script)
+    if not fn then return end
+    name = (script == "OnUpdate" and "Tick " or "Event ") .. (name or Source())
+    frame:SetScript(script, function(...)
+        if not ns.metering then return fn(...) end
+        MeterCall(name, fn, ...)
+    end)
+end
+
+-- Le même pour une fonction (un C_Timer.NewTicker)
+function ns.Metered(name, fn)
+    if not Clock then return fn end
+    return function(...)
+        if not ns.metering then return fn(...) end
+        MeterCall(name, fn, ...)
+    end
 end
 
 function ns.On(name, fn)
@@ -638,6 +678,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
         if ns.Diag then ns.Diag.Status() end
     elseif cmd == "sonde carte" or cmd == "probe map" then
         if ns.Diag then ns.Diag.ProbeCoords() end
+    elseif cmd == "sonde processeur" or cmd == "probe cpu" then
+        -- (une minute de mesure : ce qui prend du temps en jouant)
+        if ns.Diag then ns.Diag.ProbeCpu() end
     elseif cmd == "sonde memoire" or cmd == "sonde mémoire" or cmd == "probe memory" then
         -- (la mémoire de l'addon après un nettoyage, et ce que gardent ses caches)
         if ns.Diag then ns.Diag.ProbeMemory() end

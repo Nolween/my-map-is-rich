@@ -427,3 +427,6 @@ function SH.Report()
         ns.Print("  %s : %s", m.colored or m.name, what)
     end
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "Travel/Share")

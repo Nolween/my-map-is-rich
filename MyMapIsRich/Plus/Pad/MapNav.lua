@@ -435,3 +435,7 @@ ns.On("MAP_PIN_MODE", function(on)
     if on and ns.ViewOn() and ns.Map.Menu.Shown() then ns.Map.Menu.Close() end
     P.Dirty()
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(magnet, "OnUpdate", "Pad/MapNav magnet")
+ns.MeterScript(follow, "OnUpdate", "Pad/MapNav follow")

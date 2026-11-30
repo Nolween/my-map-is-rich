@@ -77,3 +77,6 @@ end)
 ns.On("CONTEXT", function(name)
     edge:SetShown(name == "dungeon")
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(edge, "OnUpdate", "Pad/Dungeon")

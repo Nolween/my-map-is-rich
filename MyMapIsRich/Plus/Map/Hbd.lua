@@ -394,3 +394,6 @@ function H.Hide()
     end
     wipe(shown)
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(tick, "OnUpdate", "Map/Hbd")

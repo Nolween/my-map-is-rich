@@ -620,3 +620,6 @@ events:SetScript("OnEvent", function(_, event)
         H.Refresh()
     end
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "UI/RouteHud")

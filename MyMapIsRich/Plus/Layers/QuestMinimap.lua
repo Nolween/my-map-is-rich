@@ -261,3 +261,6 @@ ns.On("QUEST_MARKS", function(alphaOnly)
         reading = nil
     end
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(driver, "OnUpdate", "Layers/QuestMinimap")

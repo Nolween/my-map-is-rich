@@ -79,7 +79,9 @@ local LONG = 900             -- yd à vol d'oiseau : au-delà, la marche passe p
 local PORTAL_YIELD = 300     -- nœuds du graphe des passages examinés entre deux pauses
 local BLOCK = 4              -- cases : les blocs du couloir du second temps...
 local CORRIDOR = 3           -- ... gardés jusqu'à autant de blocs autour du premier chemin
-local BUDGET = 2500          -- nœuds examinés par image (moins en combat)
+local FRAME_MS = 5           -- ms de recherche par image au plus (1.7.0 : 2 500 nœuds en prenaient ~26 en jeu)...
+local FRAME_MS_COMBAT = 1.5  -- ... et en combat
+local CHECK = 100            -- nœuds entre deux regards à l'horloge
 local MAX_CELLS = 400000     -- au-delà, on abandonne (l'estimation reste)
 local NEAR_GOAL = 200        -- yd : l'arrivée hors d'atteinte (un plateau, une corniche) ; un chemin
                              -- jusqu'à la case atteinte la plus proche, s'il en est à moins de ça
@@ -111,6 +113,37 @@ local UNDERGROUND = { [1458] = true }   -- Fossoyeuse
 
 local floor, byte, sqrt, abs = math.floor, string.byte, math.sqrt, math.abs
 local maps, jobs = {}, {}
+local Clock = debugprofilestop
+local Count                  -- (plus bas : les recherches comptées par qui les lance)
+
+-- (qui lance une recherche : « Guide.lua:620 »)
+local function Caller()
+    local stack = debugstack and debugstack(2, 4, 0)
+    if type(stack) ~= "string" then return "?" end
+    for file, line in stack:gmatch("([%w_]+%.lua)[\"%]]*:(%d+)") do
+        if file ~= "Nav.lua" then return file .. ":" .. line end
+    end
+    return "?"
+end
+
+-- (le temps de cette image est-il écoulé pour cette recherche ? job.t0 : sa
+-- reprise, posée par le pilote ; sans horloge, on cède à chaque regard)
+local function Spent(job)
+    if not (Clock and job.t0) then return true end
+    return Clock() - job.t0 >= (InCombatLockdown() and FRAME_MS_COMBAT or FRAME_MS)
+end
+
+-- (1.7.0) La grille de chaque continent est un addon chargé à la demande, à
+-- côté du cœur : son premier usage le charge (Map), et celle du continent où
+-- tu es est préchargée hors combat peu après ton arrivée (Preload, plus bas).
+-- Décochée ou absente : pas de grille, les marches suivent les routes et la
+-- ligne droite. Ce qui est décodé est gardé, mais après chaque recherche, au-
+-- delà de *_KEPT tuiles, seules celles que la dernière a touchées restent.
+local NAV_ADDONS = { [0] = "MyMapIsRich_Nav0", [1] = "MyMapIsRich_Nav1" }
+local FLOORS_KEPT = 64       -- tuiles d'étages décodées (environ 50 Ko chacune)
+local TILES_KEPT = 200       -- tuiles de base et de terrain décompressées (4,5 Ko chacune)
+local PRELOAD_AFTER = 5      -- s après l'arrivée sur un continent
+local tried = {}             -- continent -> son addon a été demandé
 
 ---------------------------------------------------------------------------
 -- Les styles de marche (les chiffres de Polestar, Routing/Costs.lua) : le
@@ -155,17 +188,32 @@ function Nav.Available()
         and Enum and Enum.CompressionMethod and Enum.CompressionMethod.Zlib and true or false
 end
 
+-- Les données d'un continent : déjà là, sinon son addon chargé (une fois)
+local function Data(cont)
+    local d = ns.Nav and ns.Nav[cont]
+    if d or tried[cont] or not NAV_ADDONS[cont] then return d end
+    tried[cont] = true
+    local load = C_AddOns and C_AddOns.LoadAddOn or _G.LoadAddOn
+    if load then pcall(load, NAV_ADDONS[cont]) end
+    return ns.Nav and ns.Nav[cont]
+end
+
+-- Le nom de l'addon de la grille d'un continent, et s'il est chargé (/mmir etat)
+function Nav.Loaded(cont) return ns.Nav ~= nil and ns.Nav[cont] ~= nil, NAV_ADDONS[cont] end
+
 local function Map(cont)
     local m = maps[cont]
     if m == nil then
-        local d = ns.Nav and ns.Nav[cont]
+        local d = Nav.Available() and Data(cont)
         m = false
         if type(d) == "table" and Nav.Available() then
             local C = d.cells
             m = { d = d, C = C, nx = d.nx, ny = d.ny, GX = d.nx * C, GY = d.ny * C,
                 x0 = d.cx0 * TILE, y0 = d.cy0 * TILE, cs = TILE / C, tiles = {}, terrain = {}, floors = {}, lift = {},
                 hasTerrain = type(d.terrain) == "table", portals = {}, hasPortals = type(d.portals) == "table",
-                drops = {}, hasDrops = type(d.drops) == "table" }
+                drops = {}, hasDrops = type(d.drops) == "table",
+                -- (la recherche en cours, et quand chaque tuile gardée a servi : Trim)
+                gen = 0, usedF = {}, usedT = {}, usedR = {} }
             -- (les ascenseurs : un saut dans les deux sens)
             for _, row in ipairs(d.lifts or {}) do
                 local a = (row[1] * m.GY + row[2]) * 64 + row[3]
@@ -193,6 +241,7 @@ end
 
 local function Tile(m, k)
     local t = m.tiles[k]
+    m.usedT[k] = m.gen
     if t == nil then
         t = false
         local s = m.d.tiles[k + 1]
@@ -207,6 +256,7 @@ end
 -- false s'il n'y en a pas
 local function TerrainTile(m, k)
     local t = m.terrain[k]
+    m.usedR[k] = m.gen
     if t == nil then
         t = false
         local s = m.hasTerrain and m.d.terrain[k + 1]
@@ -248,17 +298,44 @@ local function DropTile(m, k)
     return t
 end
 
--- Les étages d'une tuile (le format est décrit dans tools/nav/build_nav.py) :
--- cell[case] = { g (la couche du sol, nil : inconnue), low (la plus basse),
--- first, count } ; pour chaque étage i : lay, wat, road, bm (pas vers la base),
--- sm (pas vers la même couche), im (pas entrants depuis la base), cls (son
--- terrain), cov (recouvert), ex (les autres pas : dx, dy, couche, ...) ;
--- idx[case * 64 + couche] = i.
+-- Les étages d'une tuile (le format est décrit dans tools/nav/build_nav.py).
+-- (1.7.0) Ses octets décompressés sont gardés tels quels (raw) et chaque champ
+-- d'un étage y est lu à la demande : 7 fois moins de mémoire que des tables.
+--   cell[case] = un nombre : first + count * CELL_COUNT + g * CELL_G + low * CELL_LOW
+--                (first : son premier étage, count : combien, g : la couche du
+--                sol, 255 inconnue, low : la plus basse ; CellFirst, CellG...)
+--   pour l'étage i : FLay(f, i) (sa couche), FWat (de l'eau), FRoad (une route),
+--                byte(raw, pBase + i) (ses pas vers la base), pSame (vers la même
+--                couche), pIn (entrants depuis la base), FCls (son terrain), FCov
+--                (recouvert) ; ex[i] (les autres pas : dx, dy, couche, ...)
+--   idx[case * 64 + couche] = i
 -- withClass : la colonne du terrain est là (les données qui ont un terrain)
+local CELL_COUNT, CELL_G, CELL_LOW = 2 ^ 20, 2 ^ 28, 2 ^ 36
+
+local function CellFirst(c) return c % CELL_COUNT end
+local function CellCount(c) return floor(c / CELL_COUNT) % 256 end
+local function CellLow(c) return floor(c / CELL_LOW) % 256 end
+local function CellG(c)
+    local g = floor(c / CELL_G) % 256
+    if g ~= 255 then return g end
+end
+
+local function FLay(f, i) return byte(f.raw, f.pLay + i) % 64 end
+local function FWat(f, i) return floor(byte(f.raw, f.pLay + i) / 64) % 2 == 1 end
+local function FRoad(f, i) return byte(f.raw, f.pLay + i) >= 128 end
+local function FCls(f, i)
+    local p = f.pCls
+    return p and byte(f.raw, p + i) % FLOOR_COVERED or 0
+end
+local function FCov(f, i)
+    local p = f.pCls
+    return p and byte(f.raw, p + i) >= FLOOR_COVERED or false
+end
+
 local function ParseFloors(raw, withClass)
     local n = byte(raw, 1) * 256 + byte(raw, 2)
     local pos = 3
-    local f = { cell = {}, idx = {}, lay = {}, wat = {}, road = {}, bm = {}, sm = {}, im = {}, cls = {}, cov = {}, ex = {} }
+    local f = { raw = raw, cell = {}, idx = {}, ex = {} }
     local cells, lc = {}, -1
     for i = 1, n do
         local d = byte(raw, pos)
@@ -274,24 +351,21 @@ local function ParseFloors(raw, withClass)
     for i = 1, n do
         local g = byte(raw, pos + i - 1)
         local count = byte(raw, pos + 2 * n + i - 1)
-        f.cell[cells[i]] = { g = g ~= 255 and g or nil, low = byte(raw, pos + n + i - 1), first = total + 1, count = count }
+        f.cell[cells[i]] = (total + 1) + count * CELL_COUNT + g * CELL_G + byte(raw, pos + n + i - 1) * CELL_LOW
         total = total + count
     end
+    if total >= CELL_COUNT then error("floors") end
     pos = pos + 3 * n
-    local pLay, pBase, pSame, pIn, pEx = pos, pos + total, pos + 2 * total, pos + 3 * total, pos + 4 * total
-    local pCls = withClass and pos + 5 * total
+    local pLay, pEx = pos, pos + 4 * total
+    -- (byte(raw, f.pX + i) : le champ X de l'étage i)
+    f.pLay, f.pBase, f.pSame, f.pIn = pos - 1, pos + total - 1, pos + 2 * total - 1, pos + 3 * total - 1
+    f.pCls = withClass and pos + 5 * total - 1 or nil
     local pExtra = pos + (withClass and 6 or 5) * total
     local i = 0
     for c = 1, n do
-        local cell = f.cell[cells[c]]
-        for _ = 1, cell.count do
+        for _ = 1, CellCount(f.cell[cells[c]]) do
             i = i + 1
-            local b = byte(raw, pLay + i - 1)
-            local layer = b % 64
-            f.lay[i], f.wat[i], f.road[i] = layer, floor(b / 64) % 2 == 1, b >= 128
-            f.bm[i], f.sm[i], f.im[i] = byte(raw, pBase + i - 1), byte(raw, pSame + i - 1), byte(raw, pIn + i - 1)
-            local cls = pCls and byte(raw, pCls + i - 1) or 0
-            f.cls[i], f.cov[i] = cls % FLOOR_COVERED, cls >= FLOOR_COVERED
+            local layer = byte(raw, pLay + i - 1) % 64
             local ne = byte(raw, pEx + i - 1)
             if ne > 0 then
                 local ex = {}
@@ -310,6 +384,7 @@ end
 
 local function Floors(m, k)
     local f = m.floors[k]
+    m.usedF[k] = m.gen
     if f == nil then
         f = false
         local s = m.d.floors and m.d.floors[k + 1]
@@ -388,7 +463,7 @@ local function Info(m, id)
     local f, lc = FloorsAt(m, gx, gy)
     local i = f and f.idx[lc * 64 + layer]
     if not i then return 0, false, 0 end
-    return f.wat[i] and 2 or 1, f.road[i], f.cls[i] or 0
+    return FWat(f, i) and 2 or 1, FRoad(f, i), FCls(f, i)
 end
 
 -- Un nœud est-il recouvert (une autre surface de sa case au moins 10 yd plus
@@ -400,7 +475,7 @@ local function Covered(m, id)
     if layer == 0 then return Cls(m, gx, gy) >= COVERED end
     local f, lc = FloorsAt(m, gx, gy)
     local i = f and f.idx[lc * 64 + layer]
-    return i and f.cov[i] or false
+    return i and FCov(f, i) or false
 end
 
 -- Les nœuds de la case voisine (direction d) qu'un pas depuis ce nœud atteint :
@@ -420,10 +495,12 @@ local function StepTo(m, gx, gy, layer, d, out, n)
         local cell = f and f.cell[lc]
         if cell then
             local od = OPP[d]
-            for i = cell.first, cell.first + cell.count - 1 do
-                if HAS[f.im[i] * 8 + od] then
+            local raw, pIn, pLay = f.raw, f.pIn, f.pLay
+            local first = CellFirst(cell)
+            for i = first, first + CellCount(cell) - 1 do
+                if HAS[byte(raw, pIn + i) * 8 + od] then
                     n = n + 1
-                    out[n] = base + f.lay[i]
+                    out[n] = base + byte(raw, pLay + i) % 64
                 end
             end
         end
@@ -432,11 +509,11 @@ local function StepTo(m, gx, gy, layer, d, out, n)
     local f, lc = FloorsAt(m, gx, gy)
     local i = f and f.idx[lc * 64 + layer]
     if not i then return n end
-    if HAS[f.bm[i] * 8 + d] then
+    if HAS[byte(f.raw, f.pBase + i) * 8 + d] then
         n = n + 1
         out[n] = base
     end
-    if HAS[f.sm[i] * 8 + d] then
+    if HAS[byte(f.raw, f.pSame + i) * 8 + d] then
         n = n + 1
         out[n] = base + layer
     end
@@ -851,7 +928,8 @@ local function Surfaces(m, gx, gy)
     local f, lc = FloorsAt(m, gx, gy)
     local cell = f and f.cell[lc]
     if cell then
-        for i = cell.first, cell.first + cell.count - 1 do list[#list + 1] = f.lay[i] end
+        local first = CellFirst(cell)
+        for i = first, first + CellCount(cell) - 1 do list[#list + 1] = FLay(f, i) end
     end
     return list, cell
 end
@@ -894,17 +972,19 @@ end
 
 local function Pick(m, gx, gy, list, cell, want)
     if type(want) == "number" and Has(list, want) then return want end
-    if want == "lowest" and cell and Has(list, cell.low) then return cell.low end
+    if want == "lowest" and cell and Has(list, CellLow(cell)) then return CellLow(cell) end
     if want == "under" or want == "over" then
         -- (le sol s'il est de la sorte voulue, sinon la première)
         local set = OfSort(m, gx, gy, list, want)
-        if cell and cell.g and set[cell.g] then return cell.g end
+        local g = cell and CellG(cell)
+        if g and set[g] then return g end
         if set[0] then return 0 end
         for _, layer in ipairs(list) do
             if set[layer] then return layer end
         end
     end
-    if cell and cell.g and Has(list, cell.g) then return cell.g end
+    local g = cell and CellG(cell)
+    if g and Has(list, g) then return g end
     if Has(list, 0) then return 0 end
     return list[1]
 end
@@ -1086,7 +1166,7 @@ local function Run(job, S, p)
         if not closed[id] then
             closed[id] = true
             count, budget = count + 1, budget + 1
-            if count > MAX_CELLS or (altAt and count > altAt) then
+            if count > (job.limit or MAX_CELLS) or (altAt and count > altAt) then
                 if Give() then break end
                 return nil, "toofar"
             end
@@ -1099,10 +1179,13 @@ local function Run(job, S, p)
                 if d < nearestD then nearest, nearestD = id, d end
                 if cell == goalCell and not alt then alt, altAt = id, count + ALT_EXTRA end
             end
-            if budget >= (InCombatLockdown() and BUDGET / 3 or BUDGET) then
+            if budget >= CHECK then
                 budget = 0
-                coroutine.yield()
-                if job.cancelled then return nil, "cancelled" end
+                job.nodes = job.nodes + CHECK
+                if Spent(job) then
+                    coroutine.yield()
+                    if job.cancelled then return nil, "cancelled" end
+                end
             end
             local g0 = gcost[id]
             local n = Expand(m, id)
@@ -1285,10 +1368,13 @@ local function ReachPortals(job, S, k, wanted)
                 left = left - 1
             end
             budget = budget + 1
-            if budget >= (InCombatLockdown() and BUDGET / 3 or BUDGET) then
+            if budget >= CHECK then
                 budget = 0
-                coroutine.yield()
-                if job.cancelled then return found end
+                job.nodes = job.nodes + CHECK
+                if Spent(job) then
+                    coroutine.yield()
+                    if job.cancelled then return found end
+                end
             end
             local n = Expand(m, id)
             for j = 1, n do
@@ -1669,6 +1755,44 @@ local function Search(job)
         depth = S.depth, stack = S.stack, entrance = entrancePoint }
 end
 
+-- Après les recherches : au-delà de *_KEPT tuiles décodées, seules celles que
+-- la dernière recherche a touchées restent (les autres seront redécodées si
+-- un trajet repasse par là)
+local function TrimOne(cache, used, gen, keep)
+    local n = 0
+    for _, v in pairs(cache) do if v then n = n + 1 end end
+    if n <= keep then return end
+    for k, v in pairs(cache) do
+        if v and used[k] ~= gen then
+            cache[k], used[k] = nil, nil
+        end
+    end
+end
+
+local function Trim()
+    for _, m in pairs(maps) do
+        if m then
+            TrimOne(m.floors, m.usedF, m.gen, FLOORS_KEPT)
+            TrimOne(m.tiles, m.usedT, m.gen, TILES_KEPT)
+            TrimOne(m.terrain, m.usedR, m.gen, TILES_KEPT)
+        end
+    end
+end
+
+-- (1.7.0, /mmir sonde processeur) Les recherches, par qui les a lancées
+-- (« Guide.lua:620 ») : combien, leur temps (ms), leurs nœuds, comment elles
+-- ont fini (ok, toofar, cancelled...)
+Nav.searches = {}
+Count = function(job, how)
+    local s = Nav.searches[job.who]
+    if not s then
+        s = { n = 0, ms = 0, nodes = 0, ends = {} }
+        Nav.searches[job.who] = s
+    end
+    s.n, s.ms, s.nodes = s.n + 1, s.ms + job.ms, s.nodes + job.nodes
+    s.ends[how] = (s.ends[how] or 0) + 1
+end
+
 local driver = CreateFrame("Frame")
 driver:Hide()
 driver:SetScript("OnUpdate", function()
@@ -1677,21 +1801,29 @@ driver:SetScript("OnUpdate", function()
     local list = {}
     for job in pairs(jobs) do list[#list + 1] = job end
     for _, job in ipairs(list) do
+        job.t0 = Clock and Clock()
         local ok, result, reason = coroutine.resume(job.co, job)
+        if job.t0 then job.ms = job.ms + Clock() - job.t0 end
         if not ok then
             jobs[job] = nil
+            Count(job, "error")
             if geterrorhandler then geterrorhandler()(result) end
             job.done(nil, "error")
         elseif coroutine.status(job.co) == "dead" then
             jobs[job] = nil
+            Count(job, result and "ok" or (reason or "fail"))
             if not job.cancelled then job.done(result, reason) end
         end
     end
-    if not next(jobs) then driver:Hide() end
+    if not next(jobs) then
+        driver:Hide()
+        Trim()
+    end
 end)
 
 -- style : le nom d'un style de marche (nil : celui du réglage, Planner.Style)
-function Nav.Find(cont, from, to, speed, done, style)
+-- limit (1.7.0) : les nœuds examinés au plus (MAX_CELLS sinon) ; au-delà, done(nil, "toofar")
+function Nav.Find(cont, from, to, speed, done, style, limit)
     local m = Map(cont)
     if not (m and from.cont == cont and to.cont == cont) then
         done(nil, "nodata")
@@ -1701,12 +1833,15 @@ function Nav.Find(cont, from, to, speed, done, style)
     if not style and Pl and Pl.Style then style = Pl.Style() end
     local st = Nav.Style(style)
     speed = speed or 7
+    m.gen = m.gen + 1
     local job = { m = m, cont = cont, from = from, to = to, speed = speed, done = done,
-        mult = st.mult, min = st.min, water = math.max(1, speed / SWIM) * WATER_PREF }
+        mult = st.mult, min = st.min, water = math.max(1, speed / SWIM) * WATER_PREF,
+        limit = limit, nodes = 0, ms = 0, who = Caller() }
     job.co = coroutine.create(Search)
     jobs[job] = true
     driver:Show()
     return function()
+        if jobs[job] then Count(job, "cancelled") end
         job.cancelled = true
         jobs[job] = nil
     end
@@ -1716,20 +1851,50 @@ end
 function Nav.Has(cont) return Map(cont) ~= nil end
 
 -- /mmir sonde memoire : ce qui est gardé de la grille, par continent :
--- « 0 : étages / tuiles / terrains décodés »
+-- « 0 : étages / tuiles / terrains décodés » ; « 1 : - » sa grille pas chargée
 function Nav.Stats()
     local parts = {}
-    for cont, m in pairs(maps) do
+    for cont = 0, 1 do
+        local m = maps[cont]
         if m then
             local f, t, r = 0, 0, 0
             for _, v in pairs(m.floors) do if v then f = f + 1 end end
             for _, v in pairs(m.tiles) do if v then t = t + 1 end end
             for _, v in pairs(m.terrain) do if v then r = r + 1 end end
             parts[#parts + 1] = ("%d : %d / %d / %d"):format(cont, f, t, r)
+        else
+            parts[#parts + 1] = ("%d : %s"):format(cont, Nav.Loaded(cont) and "0" or "-")
         end
     end
-    return #parts > 0 and table.concat(parts, ", ") or "-"
+    return table.concat(parts, ", ")
 end
+
+-- La grille du continent où tu es, préchargée hors combat un instant après ton
+-- arrivée (le premier itinéraire ne l'attend pas) ; seulement si les
+-- itinéraires et leur terrain sont allumés
+local preloadToken = 0
+local function Preload(token)
+    if token ~= preloadToken then return end
+    if InCombatLockdown() then
+        C_Timer.After(PRELOAD_AFTER, function() Preload(token) end)
+        return
+    end
+    local o = ns.db and ns.db.options
+    if not (o and o.travel and o.travelTerrain ~= false) then return end
+    local Pl = ns.TravelPlanner
+    local here = Pl and Pl.PlayerPoint and Pl.PlayerPoint()
+    if here and NAV_ADDONS[here.cont] then Map(here.cont) end
+end
+
+local preloader = CreateFrame("Frame")
+preloader:RegisterEvent("PLAYER_ENTERING_WORLD")
+preloader:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+preloader:SetScript("OnEvent", function()
+    if ns.Conflict and ns.Conflict() then return end
+    preloadToken = preloadToken + 1
+    local token = preloadToken
+    C_Timer.After(PRELOAD_AFTER, function() Preload(token) end)
+end)
 
 -- La case d'un point (ou la plus proche qui soit praticable) a-t-elle une
 -- surface recouverte et une à ciel ouvert ? (une apparition y est visée
@@ -1761,10 +1926,14 @@ function Nav.Terrain(cont, x, y)
     local f, lc = FloorsAt(m, gx, gy)
     local cell = f and f.cell[lc]
     if cell then
-        for i = cell.first, cell.first + cell.count - 1 do
-            out[#out + 1] = { layer = f.lay[i], kind = f.wat[i] and 2 or 1, road = f.road[i], class = f.cls[i] or 0,
-                covered = f.cov[i] }
+        local first = CellFirst(cell)
+        for i = first, first + CellCount(cell) - 1 do
+            out[#out + 1] = { layer = FLay(f, i), kind = FWat(f, i) and 2 or 1, road = FRoad(f, i), class = FCls(f, i),
+                covered = FCov(f, i) }
         end
     end
     return out
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(driver, "OnUpdate", "Travel/Nav")

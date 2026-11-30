@@ -304,3 +304,6 @@ local function Refresh()
 end
 ns.On("TRAVEL", Refresh)
 ns.On("OPTIONS", Refresh)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(driver, "OnUpdate", "Travel/Minimap")

@@ -550,3 +550,6 @@ ns.On("READY", function()
 end)
 
 ns.On("OPTIONS", function() dirty = true end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(driver, "OnUpdate", "Pad/Bindings")

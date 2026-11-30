@@ -2487,3 +2487,7 @@ P.SetPassive("mapidle", "PADDLEFT", "HINT_BACK_MAP")
 P.SetAction("mapidle", "PADRTRIGGER", function() QP.Focus() end, "HINT_QUESTS")
 P.SetPassive("mapidle", "PAD2", "HINT_CLOSE_MAP")
 P.SetAction("mapidle", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(stickDriver, "OnUpdate", "UI/QuestPanel stickDriver")
+ns.MeterScript(logWatch, "OnUpdate", "UI/QuestPanel logWatch")

@@ -1,4 +1,5 @@
-"""La grille de marche des itinéraires (MyMapIsRich/Plus/Data/Nav0.lua, Nav1.lua)
+"""La grille de marche des itinéraires (MyMapIsRich_Nav0/Nav0.lua, MyMapIsRich_Nav1/Nav1.lua : deux
+addons chargés à la demande depuis la 1.7.0)
 et les passages (MyMapIsRich/Plus/Data/Passages.lua).
 
 Les cases (environ 8 yards) viennent du maillage de marche de Shortest Path
@@ -90,7 +91,8 @@ import build_roads  # noqa: E402  (la lecture des routes et de l'en-tête des ca
 import portals  # noqa: E402  (le graphe des passages entre tuiles)
 
 DEFAULT_SPF = build_roads.DEFAULT_SPF
-OUT = os.path.join(REPO, "MyMapIsRich", "Plus", "Data", "Nav%d.lua")
+# (1.7.0 : un addon chargé à la demande par continent, à côté du cœur)
+OUT = os.path.join(REPO, "MyMapIsRich_Nav{0}", "Nav{0}.lua")
 OUT_PASSAGES = os.path.join(REPO, "MyMapIsRich", "Plus", "Data", "Passages.lua")
 HAZARDS = os.path.join(REPO, "MyMapIsRich", "Plus", "Data", "Hazards.lua")
 CONTINENTS = {0: "Royaumes de l'Est", 1: "Kalimdor"}
@@ -977,8 +979,10 @@ def main():
             "-- portals : le graphe des passages entre tuiles, pour les longues marches (tools/nav/portals.py).",
             "-- lifts : { gx, gy, couche du haut, gx, gy, couche du bas, secondes } (cases de la grille).",
             "-- Chaque tuile est compressée (zlib) puis en base64. x vers le nord, y vers l'ouest (UnitPosition).",
-            "local _, root = ...",
-            "local ns = root.Plus                 -- (le code de l'addon lit ns.Nav, ns.Passages : root.Plus)",
+            "-- Un addon chargé à la demande (MyMapIsRich_Nav%d : Plus/Travel/Nav.lua le charge quand un itinéraire" % cont,
+            "-- en a besoin) ; ses données vont dans le cœur, par son global.",
+            "local ns = MyMapIsRich and MyMapIsRich.Plus",
+            "if not ns then return end",
             "",
             "ns.Nav = ns.Nav or {}",
             "ns.Nav[%d] = {" % cont,
@@ -1004,7 +1008,7 @@ def main():
         for k in sorted(portal_tiles):
             lines.append('\t\t[%d] = "%s",' % (k + 1, portal_tiles[k]))
         lines += ["\t},", "}", ""]
-        path = OUT % cont
+        path = OUT.format(cont)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines))
         floors_kb = sum(len(s) for s in tiles.values()) / 1024

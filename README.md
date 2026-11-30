@@ -155,6 +155,10 @@ MyMapIsRich_Guide/          le module Guide (un sous-addon : ## Dependencies: My
   Plan.lua Suggest.lua Circuit.lua Dungeons.lua Panel.lua Module.lua
                             la route, les propositions, le circuit, le panneau, l'inscription
   Data/Zones.lua            les quêtes de chaque carte (tools/guide/build_guide.py)
+MyMapIsRich_Nav0/           la grille de marche des Royaumes de l'Est (1.7.0 : un sous-addon chargé
+  MyMapIsRich_Nav0.toc      à la demande, ## LoadOnDemand: 1, par Plus/Travel/Nav.lua) ;
+  Nav0.lua                  tools/nav/build_nav.py
+MyMapIsRich_Nav1/           la même pour Kalimdor (Nav1.lua)
 tools/                      roads/ et nav/ : les données de marche (voir plus bas) ;
                             hazards/ : les villes de l'autre faction (voir plus bas) ;
                             quests/ : la base des quêtes (voir plus bas) ;
@@ -175,7 +179,7 @@ tools/                      roads/ et nav/ : les données de marche (voir plus b
 
 ## Les données de marche
 
-`MyMapIsRich/Plus/Data/Roads.lua`, `Nav0.lua`, `Nav1.lua` et `Passages.lua` sont générés par `tools/roads/build_roads.py` et `tools/nav/build_nav.py`, à partir de [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) (de cjber, GPL-3.0-or-later) :
+`MyMapIsRich/Plus/Data/Roads.lua`, `Passages.lua`, `MyMapIsRich_Nav0/Nav0.lua` et `MyMapIsRich_Nav1/Nav1.lua` (depuis la 1.7.0, deux addons chargés à la demande : le cœur charge la grille d'un continent quand un itinéraire en a besoin, et celle du tien un instant après ton arrivée) sont générés par `tools/roads/build_roads.py` et `tools/nav/build_nav.py`, à partir de [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) (de cjber, GPL-3.0-or-later) :
 
 ```
 python -m venv .venv
@@ -251,7 +255,7 @@ Le dessin de la carte, son zoom rapproché et ses données viennent d'**OpenMap*
 ```
 .\build.ps1
 ```
-écrit `..\Releases\MyMapIsRich\MyMapIsRich-<version>.zip`, avec les deux dossiers : `MyMapIsRich` et le module `MyMapIsRich_Guide` (même version, vérifiée par le script).
+écrit `..\Releases\MyMapIsRich\MyMapIsRich-<version>.zip`, avec les quatre dossiers : `MyMapIsRich`, le module `MyMapIsRich_Guide` et les grilles de marche `MyMapIsRich_Nav0` et `MyMapIsRich_Nav1` (même version, vérifiée par le script).
 
 ## Développement
 
@@ -259,4 +263,6 @@ Une jonction par dossier, depuis le dossier du jeu :
 ```
 mklink /J "K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich" "G:\Addons Wow Dev\MyMapIsRich\MyMapIsRich"
 mklink /J "K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich_Guide" "G:\Addons Wow Dev\MyMapIsRich\MyMapIsRich_Guide"
+mklink /J "K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich_Nav0" "G:\Addons Wow Dev\MyMapIsRich\MyMapIsRich_Nav0"
+mklink /J "K:\World of Warcraft\_forever_\Interface\AddOns\MyMapIsRich_Nav1" "G:\Addons Wow Dev\MyMapIsRich\MyMapIsRich_Nav1"
 ```

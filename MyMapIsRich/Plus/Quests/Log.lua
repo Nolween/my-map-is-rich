@@ -313,3 +313,6 @@ for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUE
     "UNIT_QUEST_LOG_CHANGED", "PLAYER_LEVEL_UP" }) do
     pcall(events.RegisterEvent, events, e)
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(events, "OnEvent", "Quests/Log")

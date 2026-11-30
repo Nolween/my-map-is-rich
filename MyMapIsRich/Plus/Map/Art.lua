@@ -2463,3 +2463,5 @@ function S.Found(u, v)
     return false
 end
 
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(loader, "OnUpdate", "Map/Art")

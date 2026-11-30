@@ -345,3 +345,6 @@ ns.On("MAP_ATTACHED", function()
         if old.allQuests ~= nil then new.settings.allQuests = old.allQuests end
     end)
 end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(reader, "OnUpdate", "Layers/Quests")

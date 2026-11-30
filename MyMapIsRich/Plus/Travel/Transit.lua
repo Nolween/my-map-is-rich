@@ -420,7 +420,8 @@ end
 ---------------------------------------------------------------------------
 -- Chaque seconde, hors instance : un relevé, les alertes
 ---------------------------------------------------------------------------
-C_Timer.NewTicker(1, function()
+-- (son temps compté pendant /mmir sonde processeur : Core.lua)
+C_Timer.NewTicker(1, ns.Metered("Tick Travel/Transit", function()
     if not (ns.db and Data()) or (ns.Conflict and ns.Conflict()) then return end
     if IsInInstance and IsInInstance() then return end
     local Pl = ns.TravelPlanner
@@ -429,4 +430,4 @@ C_Timer.NewTicker(1, function()
     if not ok and geterrorhandler then geterrorhandler()(err) end
     ok, err = pcall(Alerts, here)
     if not ok and geterrorhandler then geterrorhandler()(err) end
-end)
+end))

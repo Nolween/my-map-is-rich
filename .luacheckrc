@@ -9,4 +9,4 @@ std = "lua51"
 max_line_length = false
 ignore = { "1", "2", "3", "4", "5", "6" }
 -- (les données générées : Data/Map, par les outils d'OpenMap ; Plus/Data, par tools/)
-exclude_files = { "MyMapIsRich/Data/**", "MyMapIsRich/Plus/Data/**" }
+exclude_files = { "MyMapIsRich/Data/**", "MyMapIsRich/Plus/Data/**", "MyMapIsRich_Nav0/**", "MyMapIsRich_Nav1/**" }

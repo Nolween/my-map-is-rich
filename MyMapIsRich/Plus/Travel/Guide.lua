@@ -41,16 +41,22 @@ local TICK = 1               -- s
 local RESUME_DELAY = 3       -- s après la connexion
 local OFF_ROUTE = 150        -- yd : plus loin du chemin d'une marche, on en est sorti...
 local OFF_TICKS = 3          -- ... pendant autant de secondes de suite : recalculé
-local REPLAN_GAP = 10        -- s entre deux recalculs
+local REPLAN_GAP = 10        -- s entre deux recalculs...
+local REPLAN_MAX = 60        -- ... doublé à chaque recalcul tant que tu restes loin du chemin, jusque-là (1.7.0)
 local DRIFT = 40             -- yd : à côté du chemin d'une marche (tu coupes tout droit)...
 local DRIFT_TICKS = 3        -- ... pendant autant de secondes de suite : la marche est recherchée de nouveau...
 local DRIFT_GAP = 8          -- ... au plus toutes les autant de secondes
+local REJOIN = 200           -- yd (1.7.0) : seul le bout jusqu'au tracé, autant devant toi, est recherché...
+local REJOIN_LIMIT = 30000   -- ... en examinant autant de nœuds au plus (~0,3 s de calcul)...
+local REJOIN_PAUSE = 30      -- ... et après un échec, plus de recherche pendant autant de secondes
+local rejoinAfter = 0
 local STAY = 20              -- s : un recalcul ne change de chemin (d'autres vols, bateaux,
                              -- téléportations) que s'il fait gagner au moins autant (comme Polestar)
 local LAND_WARN = 10         -- s avant l'atterrissage d'un vol : l'alerte
 local NEXT_DELAY = 1.5       -- s entre l'arrivée et la destination suivante de la file
 local QUEUE_MAX = 20
 local lastReplan = -REPLAN_GAP
+local replanGap = REPLAN_GAP
 local lastDrift = -DRIFT_GAP
 
 local state                  -- { plan, index, goal, taxi }
@@ -589,6 +595,43 @@ Refine = function()
             return
         end
     end
+end
+
+-- (1.7.0) Tu coupes à côté du tracé d'une marche : seul le bout de toi jusqu'au
+-- tracé, REJOIN yards devant, est recherché, et la suite du tracé est gardée
+-- (comme un GPS). Avant, toute la marche l'était, parfois plusieurs km : en
+-- jeu, la recherche prenait jusqu'au tiers du temps. Près de la fin de la
+-- marche, ou si elle échoue, le tracé reste tel qu'il est.
+local function Rejoin(leg, here)
+    local Nav = ns.TravelNav
+    local pts, p = leg.points, state.proj
+    if cancelSearch or GetTime() < rejoinAfter or not (Nav and pts and p and pts[p.j + 1]) then return end
+    local j = p.j + 1
+    local d = math.sqrt((pts[j].x - p.x) ^ 2 + (pts[j].y - p.y) ^ 2)
+    while j < #pts and d < REJOIN do
+        d = d + math.sqrt((pts[j + 1].x - pts[j].x) ^ 2 + (pts[j + 1].y - pts[j].y) ^ 2)
+        j = j + 1
+    end
+    if j >= #pts then return end
+    local to, cont, mine = pts[j], leg.from.cont, state
+    local index = state.index
+    cancelSearch = Nav.Find(cont, { cont = cont, x = here.x, y = here.y, indoors = Inside() },
+        { cont = cont, x = to.x, y = to.y, depth = to.under and "under" or nil }, state.plan.speed,
+        function(path)
+            cancelSearch = nil
+            if state ~= mine or state.index ~= index or state.plan.legs[index] ~= leg or leg.points ~= pts then return end
+            if not (path and path.points and #path.points >= 2) then
+                rejoinAfter = GetTime() + REJOIN_PAUSE
+                return
+            end
+            -- (le temps : celui du bout recherché, et la part de l'ancien temps qui reste)
+            local total, rest = LegLength(leg), 0
+            for k = j, #pts - 1 do rest = rest + math.sqrt((pts[k + 1].x - pts[k].x) ^ 2 + (pts[k + 1].y - pts[k].y) ^ 2) end
+            local out = {}
+            for _, q in ipairs(path.points) do out[#out + 1] = q end
+            for k = j + 1, #pts do out[#out + 1] = pts[k] end
+            Replace(leg, index, out, path.secs + (leg.secs or 0) * (total > 0 and rest / total or 0), leg.nav)
+        end, state.plan.style, REJOIN_LIMIT)
 end
 
 -- Le choix dessus / dessous : possible quand la marche jusqu'à la destination
@@ -1219,6 +1262,7 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
                 Arrived()
             else
                 state.index = j + 1
+                replanGap = REPLAN_GAP
                 state.progress, state.target, state.proj, state.off = nil, nil, nil, 0
                 T.Feedback("step")
                 Aim(true)
@@ -1234,26 +1278,29 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
     if p and p.dist > OFF_ROUTE then
 
         state.off = (state.off or 0) + 1
-        if state.off >= OFF_TICKS and GetTime() - lastReplan >= REPLAN_GAP then
+        if state.off >= OFF_TICKS and GetTime() - lastReplan >= replanGap then
             lastReplan = GetTime()
+            -- (tu restes loin du chemin, une quête à côté : les recalculs s'espacent)
+            replanGap = math.min(REPLAN_MAX, replanGap * 2)
             T.Feedback("off")
             Plan(state.goal, true, "replan")
             return
         end
     else
         state.off = 0
+        -- (revenu près du chemin : les recalculs reprennent leur rythme)
+        if p and p.dist <= DRIFT then replanGap = REPLAN_GAP end
     end
     -- (un peu à côté du chemin quelques secondes de suite, sans l'avoir quitté :
-    -- tu coupes tout droit. La marche en cours est recherchée de nouveau depuis
-    -- où tu es, sans bruit ; les autres étapes restent)
+    -- tu coupes tout droit. Le bout de toi jusqu'au tracé est recherché, sans
+    -- bruit ; le reste du tracé et les autres étapes restent : Rejoin)
     local walk = state.plan.legs[state.index]
     if p and p.dist > DRIFT and p.dist <= OFF_ROUTE and walk and walk.kind == "walk" and walk.refined == true then
         state.drift = (state.drift or 0) + 1
         if state.drift >= DRIFT_TICKS and GetTime() - lastDrift >= DRIFT_GAP then
             lastDrift = GetTime()
             state.drift = 0
-            walk.refined, walk.navFail = nil, nil
-            Refine()
+            Rejoin(walk, here)
         end
     else
         state.drift = 0
@@ -1363,3 +1410,6 @@ function T.Report()
     end
     if ns.TravelShare and ns.TravelShare.Report then ns.TravelShare.Report() end
 end
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(ticker, "OnUpdate", "Travel/Guide")

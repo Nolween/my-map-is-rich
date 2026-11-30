@@ -16,8 +16,10 @@
 -- portals : le graphe des passages entre tuiles, pour les longues marches (tools/nav/portals.py).
 -- lifts : { gx, gy, couche du haut, gx, gy, couche du bas, secondes } (cases de la grille).
 -- Chaque tuile est compressée (zlib) puis en base64. x vers le nord, y vers l'ouest (UnitPosition).
-local _, root = ...
-local ns = root.Plus                 -- (le code de l'addon lit ns.Nav, ns.Passages : root.Plus)
+-- Un addon chargé à la demande (MyMapIsRich_Nav0 : Plus/Travel/Nav.lua le charge quand un itinéraire
+-- en a besoin) ; ses données vont dans le cœur, par son global.
+local ns = MyMapIsRich and MyMapIsRich.Plus
+if not ns then return end
 
 ns.Nav = ns.Nav or {}
 ns.Nav[0] = {

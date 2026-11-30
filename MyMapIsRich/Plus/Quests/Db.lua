@@ -18,10 +18,18 @@
 --   Db.Services(kind, class)  les PNJ de service (aubergistes, réparateurs...)
 --   Db.SubName(id)            le sous-titre d'un PNJ de service
 --   Db.Rares(), Db.Mailboxes() les monstres rares, les boîtes aux lettres
--- Les points ne se décodent qu'une fois, à la première demande. Les noms
--- traduits : ceux de ta langue seulement, décodés au chargement (les autres
--- sont oubliés) ; ceux que le jeu montre quand tu croises un PNJ passent
--- devant (gardés par compte, dans MyMapIsRichPlusDB.questNames).
+-- Les points se décodent à la demande et sont gardés (sauf ceux demandés en
+-- passant : Db.Places(ref, true), le calque « À ton niveau » qui passe en
+-- revue des milliers de monstres). Pas de cache faible : une vingtaine
+-- d'endroits les demandent sans les garder, et chaque nettoyage de la mémoire
+-- les faisait redécoder (la mémoire et le processeur montaient). Les
+-- noms traduits : ceux de ta langue seulement, décodés au chargement (les
+-- autres sont oubliés) ; ceux que le jeu montre quand tu croises un PNJ
+-- passent devant (gardés par compte, dans MyMapIsRichPlusDB.questNames).
+-- (1.7.0) Une quête est la ligne même de la base, lue par ses noms de champs
+-- (une métatable commune) : plus de copie de chacune. Et la base ne garde que
+-- ce qui sert à ta faction (Prune, à la connexion) : sans les quêtes de
+-- l'autre faction, ni ses PNJ et objets qui ne servent à aucune des tiennes.
 local _, root = ...
 local ns = root.Plus
 
@@ -33,7 +41,7 @@ local K = ns.Map.Coords
 local NONE = {}
 
 local data = type(ns.QuestData) == "table" and ns.QuestData or nil
-local quests, places, explore = {}, {}, {}   -- les quêtes nommées, les points décodés
+local places, explore = {}, {}  -- (les points décodés)
 local localNames = { n = {}, o = {}, s = {} } -- les noms (et sous-titres) de la base dans la langue du joueur
 
 -- Les noms traduits de ta langue (« n<id>=nom », « o<id>=nom » ou « s<id>=sous-titre », en zlib puis base64)
@@ -52,12 +60,120 @@ if data and type(data.names) == "table" then
 end
 
 function Db.Has() return data ~= nil end
+
+---------------------------------------------------------------------------
+-- La base de ta faction (1.7.0) : une fois, à la connexion. Sont retirées les
+-- quêtes que ta faction ne peut pas prendre (leurs races ne sont pas les
+-- tiennes, ou tous leurs donneurs sont amicaux envers l'autre faction
+-- seulement), puis les objets d'inventaire qui ne servent plus, puis les PNJ
+-- et objets du monde amicaux envers l'autre faction seulement qui ne servent à
+-- aucune quête gardée (ni donneur, ni preneur, ni cible, ni source d'un objet).
+-- Les monstres, les PNJ des deux factions et les tiens restent tous.
+---------------------------------------------------------------------------
+local RACES = { [1] = 77, [2] = 178 }  -- les races de chaque faction (bits : 2^(raceID - 1))
+local pruned = false
+
+local function Prune()
+    if pruned or not data then return pruned end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local side = faction == "Alliance" and 1 or faction == "Horde" and 2 or nil
+    if not side then return false end
+    pruned = true
+    local other = 3 - side
+    local band = bit.band
+    -- (les races de ta faction, et la tienne si elle n'en est pas : une race de Forever)
+    local _, _, raceID = UnitRace("player")
+    local own = RACES[side]
+    local mine = type(raceID) == "number" and raceID > 0 and 2 ^ (raceID - 1) or 0
+    if band(own, mine) == 0 then own = own + mine end
+    local npcs, objects, items = data.npcs, data.objects or {}, data.items or {}
+    local function React(ref)
+        if ref > 0 then
+            local r = npcs[ref]
+            return r and r[5] or 0
+        end
+        local r = objects[-ref]
+        return r and r[2] or 3
+    end
+    -- les quêtes
+    for id, r in pairs(data.quests) do
+        local races = r[5] or 0
+        local drop = races ~= 0 and band(races, own) == 0
+        local starts = r[8]
+        if not drop and starts and #starts > 0 then
+            drop = true
+            for _, ref in ipairs(starts) do
+                if React(ref) ~= other then
+                    drop = false
+                    break
+                end
+            end
+        end
+        if drop then data.quests[id] = nil end
+    end
+    -- ce que les quêtes gardées utilisent
+    local used, usedItems = {}, {}
+    local function Use(list)
+        for _, ref in ipairs(list or NONE) do used[ref] = true end
+    end
+    for _, r in pairs(data.quests) do
+        Use(r[8])
+        Use(r[9])
+        for _, goal in ipairs(r[10] or NONE) do Use(goal) end
+        for _, item in ipairs(r[11] or NONE) do usedItems[item] = true end
+    end
+    for id, r in pairs(items) do
+        if usedItems[id] then
+            Use(r[1])
+            Use(r[2])
+        else
+            items[id] = nil
+        end
+    end
+    -- les PNJ et les objets du monde de l'autre faction seulement, qui ne servent à rien
+    for id, r in pairs(npcs) do
+        if r[5] == other and not used[id] then
+            npcs[id] = nil
+            localNames.n[id], localNames.s[id] = nil, nil
+        end
+    end
+    for id, r in pairs(objects) do
+        if r[2] == other and not used[-id] then
+            objects[id] = nil
+            localNames.o[id] = nil
+        end
+    end
+    for id in pairs(data.services or NONE) do
+        if not npcs[id] then data.services[id] = nil end
+    end
+    for _, key in ipairs({ "rares", "mailboxes" }) do
+        local list, kept = data[key], {}
+        local from = key == "rares" and npcs or objects
+        for _, id in ipairs(list or NONE) do
+            if from[id] then kept[#kept + 1] = id end
+        end
+        if list then data[key] = kept end
+    end
+    return true
+end
+Db.Prune = Prune
+
+-- (ta faction se lit dès le chargement sur le client ; sinon à la connexion)
+if not Prune() then
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_LOGIN")
+    f:SetScript("OnEvent", function(self)
+        self:UnregisterAllEvents()
+        Prune()
+    end)
+end
 function Db.Build() return data and data.build end
 
--- /mmir sonde memoire : combien de quêtes nommées et de points décodés sont gardés
+-- /mmir sonde memoire : combien de quêtes dans la base (ta faction), et de
+-- PNJ et objets aux points décodés en ce moment
 function Db.Stats()
     local nq, np = 0, 0
-    for _, q in pairs(quests) do if q then nq = nq + 1 end end
+    for _ in pairs(data and data.quests or NONE) do nq = nq + 1 end
     for _ in pairs(places) do np = np + 1 end
     for _ in pairs(explore) do np = np + 1 end
     return nq, np
@@ -66,27 +182,32 @@ end
 ---------------------------------------------------------------------------
 -- Les quêtes
 ---------------------------------------------------------------------------
+-- (les champs d'une ligne de la base, par leur nom ; voir Data/Quests.lua)
+local LISTS = { starts = 8, ends = 9, goals = 10, items = 11, preAll = 12, exclusive = 13, preAny = 23, breadcrumbs = 25 }
+local NUMBERS = { level = 2, minLevel = 3, maxLevel = 4, races = 5, classes = 6, zone = 7 }
+local FLAGS = { hidden = 17, repeatable = 28 }
+local OTHERS = { title = 1, breadcrumb = 14, skill = 15, rep = 16, explore = 18, parent = 19, spell = 20,
+    untilDone = 21, startWith = 22, nextInChain = 24, disabledBy = 26, maxRep = 27, tag = 29, xp = 30 }
+local QuestFields = { __index = function(r, k)
+    local i = LISTS[k]
+    if i then return r[i] or NONE end
+    i = NUMBERS[k]
+    if i then return r[i] or 0 end
+    i = FLAGS[k]
+    if i then return r[i] and true or false end
+    if k == "xpLevel" then return r[31] or r[2] or 0 end
+    i = OTHERS[k]
+    if i then return r[i] or nil end
+end }
+
 function Db.Quest(id)
-    local q = quests[id]
-    if q ~= nil then return q or nil end
-    local r = data and data.quests[id]
-    if not r then
-        quests[id] = false
-        return
+    local r = data and id and data.quests[id]
+    if not r then return end
+    if not r.id then
+        setmetatable(r, QuestFields)
+        rawset(r, "id", id)
     end
-    q = {
-        id = id, title = r[1], level = r[2] or 0, minLevel = r[3] or 0, maxLevel = r[4] or 0,
-        races = r[5] or 0, classes = r[6] or 0, zone = r[7] or 0,
-        starts = r[8] or NONE, ends = r[9] or NONE, goals = r[10] or NONE, items = r[11] or NONE,
-        preAll = r[12] or NONE, exclusive = r[13] or NONE, breadcrumb = r[14] or nil, skill = r[15] or nil,
-        rep = r[16] or nil, hidden = r[17] and true or false, explore = r[18] or nil,
-        parent = r[19] or nil, spell = r[20] or nil, untilDone = r[21] or nil, startWith = r[22] or nil,
-        preAny = r[23] or NONE, nextInChain = r[24] or nil, breadcrumbs = r[25] or NONE,
-        disabledBy = r[26] or nil, maxRep = r[27] or nil, repeatable = r[28] and true or false,
-        tag = r[29] or nil, xp = r[30] or nil, xpLevel = r[31] or r[2] or 0,
-    }
-    quests[id] = q
-    return q
+    return r
 end
 
 -- Toutes les quêtes de la base : fn(id) pour chacune
@@ -379,7 +500,8 @@ end
 
 -- Les points d'un PNJ (ref > 0) ou d'un objet (ref < 0) : { { u, v } } ; à
 -- l'entrée d'un donjon : inside (son mapID d'instance) et minLevel (son niveau mini)
-function Db.Places(ref)
+-- passing : décodés sans être gardés (une revue de milliers de PNJ)
+function Db.Places(ref, passing)
     local p = places[ref]
     if p then return p end
     p = {}
@@ -394,7 +516,7 @@ function Db.Places(ref)
         end
     end
     -- (seulement une fois la carte connue : les rectangles des cartes viennent du jeu)
-    if #p > 0 or not r then places[ref] = p end
+    if not passing and (#p > 0 or not r) then places[ref] = p end
     return p
 end
 
@@ -461,7 +583,22 @@ local function Learn(unit)
     if not data.npcs[id] then return end
     local name = Plain(UnitName(unit))
     local seen = Learned()
-    if seen and type(name) == "string" and name ~= "" and name ~= _G.UNKNOWNOBJECT then seen[id] = name end
+    if seen and type(name) == "string" and name ~= "" and name ~= _G.UNKNOWNOBJECT then
+        -- (1.7.0 : seulement s'il diffère de celui de la base ; le même n'a pas à être gardé)
+        local known = localNames.n[id] or data.npcs[id][1]
+        if name == known then seen[id] = nil else seen[id] = name end
+    end
+end
+
+-- (1.7.0) À la connexion, les noms gardés qui sont ceux de la base (ou d'un PNJ
+-- qu'elle n'a plus : l'autre faction) sont retirés des sauvegardes
+local function TidyNames()
+    local seen = Learned()
+    if not (seen and data) then return end
+    for id, name in pairs(seen) do
+        local r = data.npcs[id]
+        if not r or name == (localNames.n[id] or r[1]) then seen[id] = nil end
+    end
 end
 
 local learner = CreateFrame("Frame")
@@ -474,3 +611,13 @@ end)
 for _, e in ipairs({ "UPDATE_MOUSEOVER_UNIT", "PLAYER_TARGET_CHANGED", "NAME_PLATE_UNIT_ADDED" }) do
     pcall(learner.RegisterEvent, learner, e)
 end
+local tidy = CreateFrame("Frame")
+tidy:RegisterEvent("PLAYER_LOGIN")
+tidy:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    -- (après la base de ta faction : Prune)
+    C_Timer.After(1, function() pcall(TidyNames) end)
+end)
+
+-- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
+ns.MeterScript(learner, "OnEvent", "Quests/Db")
