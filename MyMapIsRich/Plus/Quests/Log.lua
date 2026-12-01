@@ -8,6 +8,7 @@
 --                                       et objets < 0 à viser), item (l'objet à trouver) ou explore
 --                                       (un lieu à explorer)
 --   Log.Done(questID)                   la quête est-elle déjà faite (rendue) ?
+--   Log.IsWatched(questID, index)       la quête est-elle suivie (la liste de suivi du jeu) ?
 --   Log.Focus(questID), Log.Unfocus     la quête mise en avant pour le jeu (C_SuperTrack), ou plus
 -- Un objectif du jeu se relie d'abord par le nom (son texte, dans ta langue,
 -- dit celui du monstre ou de l'objet), sinon dans l'ordre de la base, par sorte.
@@ -182,11 +183,33 @@ end
 -- que suivent WaypointUI et les autres). Depuis la 1.7.1, « Suivre » la met
 -- aussi en avant (UI/QuestPanel.lua), comme un clic sur son icône de la carte
 ---------------------------------------------------------------------------
+-- Une quête suivie (la liste de suivi du jeu) : vrai, faux, ou nil si le jeu
+-- ne sait pas le dire. Forever (son client moderne) le dit par le type de
+-- suivi, 0 compris (« automatique ») : en premier, comme Questie et
+-- EllesmereUI. Pas d'abord le global IsQuestWatched : Forever ne l'a pas, et
+-- Questie en pose un à lui, qui dit son propre suivi (1.7.2 : « Suivre » ne
+-- se voyait pas dans les quêtes suivies)
+function Log.IsWatched(questID, index)
+    if questID and C_QuestLog and C_QuestLog.GetQuestWatchType then
+        local ok, kind = pcall(C_QuestLog.GetQuestWatchType, questID)
+        if ok and not (issecretvalue and issecretvalue(kind)) then return kind ~= nil end
+    end
+    if questID and C_QuestLog and C_QuestLog.IsQuestWatched then
+        local ok, yes = pcall(C_QuestLog.IsQuestWatched, questID)
+        if ok then return Plain(yes) and true or false end
+    end
+    local legacy = _G.IsQuestWatched
+    if type(legacy) == "function" and index then
+        local ok, yes = pcall(legacy, index)
+        if ok then return Plain(yes) and true or false end
+    end
+    return nil
+end
+
 -- Suivie (si elle ne l'est pas encore) et mise en avant
 function Log.Focus(questID)
     if not (questID and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID) then return end
-    if C_QuestLog and C_QuestLog.AddQuestWatch
-        and not (C_QuestLog.GetQuestWatchType and Plain(Call(C_QuestLog.GetQuestWatchType, questID))) then
+    if C_QuestLog and C_QuestLog.AddQuestWatch and not Log.IsWatched(questID) then
         Call(C_QuestLog.AddQuestWatch, questID)
     end
     Call(C_SuperTrack.SetSuperTrackedQuestID, questID)

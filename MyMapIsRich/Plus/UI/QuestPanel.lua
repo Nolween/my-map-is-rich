@@ -142,9 +142,9 @@ local function Progress(q)
     return "", false
 end
 
+-- (Quests/Log.lua : le type de suivi de Forever d'abord)
 local function Watched(q)
-    if C_QuestLog and C_QuestLog.IsQuestWatched and q.questID then return Call(C_QuestLog.IsQuestWatched, q.questID) and true or false end
-    return Call(_G.IsQuestWatched, q.index) and true or false
+    return ns.Quests.Log.IsWatched(q.questID, q.index) and true or false
 end
 
 -- Suivre une quête la met aussi en avant pour le jeu (sa flèche, son icône

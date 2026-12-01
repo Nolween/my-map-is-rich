@@ -1,10 +1,10 @@
--- Les boutons de la quête choisie, à l'écran (réglage questButtons, les
--- détails du calque Quêtes) :
---   - l'objet de quête : celui que le journal donne à utiliser (une torche,
---     une fiole...) ; un clic, ou son raccourci, l'utilise ;
---   - la cible : un clic, ou son raccourci, cible le monstre (ou le PNJ) de son
---     objectif en cours (/targetexact, son nom dans ta langue d'après la base
---     des quêtes) ; il n'attaque pas.
+-- Les boutons de la quête choisie, à l'écran (les détails du calque Quêtes,
+-- une case pour chacun depuis la 1.7.2) :
+--   - l'objet de quête (réglage questButtons) : celui que le journal donne à
+--     utiliser (une torche, une fiole...) ; un clic, ou son raccourci, l'utilise ;
+--   - la cible (réglage questTarget) : un clic, ou son raccourci, cible le
+--     monstre (ou le PNJ) de son objectif en cours (/targetexact, son nom dans
+--     ta langue d'après la base des quêtes) ; il n'attaque pas.
 -- La quête choisie : celle de l'itinéraire en cours, sinon celle que le jeu
 -- suit en premier (SuperTrack), sinon la première suivie ; sans objet ou sans
 -- cible, la première quête du journal qui en a.
@@ -21,7 +21,10 @@ local UI = ns.UI
 local QB = {}
 ns.QuestButtons = QB
 
-ns.Map.Settings.Own("questButtons", true)
+local Settings = ns.Map.Settings
+
+Settings.Own("questButtons", true)
+-- (questTarget n'a pas de valeur d'origine : QB.TargetOn la prend de questButtons)
 
 local SIZE = 36
 local GAP = 4
@@ -47,15 +50,27 @@ local function Call(fn, ...)
 end
 
 local function On()
-    return ns.db and ns.Map.Settings.Get("questButtons") ~= false and not (ns.Conflict and ns.Conflict())
+    return ns.db and not (ns.Conflict and ns.Conflict())
+end
+
+local function ItemOn() return Settings.Get("questButtons") ~= false end
+
+-- Le bouton de la cible : montré ? (avant la 1.7.2, une seule case coupait les
+-- deux boutons : la cible reprend une fois ce choix, puis a le sien)
+function QB.TargetOn()
+    local v = Settings.Get("questTarget")
+    if v == nil then
+        v = ItemOn()
+        Settings.Set("questTarget", v)
+    end
+    return v ~= false
 end
 
 ---------------------------------------------------------------------------
 -- La quête choisie, son objet, sa cible
 ---------------------------------------------------------------------------
 local function Watched(id, q)
-    if C_QuestLog and C_QuestLog.IsQuestWatched then return Call(C_QuestLog.IsQuestWatched, id) and true or false end
-    return q.index and Call(_G.IsQuestWatched, q.index) and true or false
+    return ns.Quests.Log.IsWatched(id, q.index) and true or false
 end
 
 -- Les quêtes du journal, la choisie d'abord
@@ -214,7 +229,8 @@ function QB.Refresh()
         return
     end
     pending = false
-    if not On() or not ns.Quests.Db.Has() then
+    local showItem, showTarget = ItemOn(), QB.TargetOn()
+    if not On() or not (showItem or showTarget) or not ns.Quests.Db.Has() then
         -- (éteints : plus rien à utiliser ni à cibler, leurs raccourcis compris)
         if frame then
             item:SetAttribute("item", nil)
@@ -226,7 +242,9 @@ function QB.Refresh()
     end
     if not Build() then return end
     local list = Ordered()
-    local it, tg = FindItem(list), FindTarget(list)
+    -- (une case décochée : son bouton n'a plus rien, son raccourci non plus)
+    local it = showItem and FindItem(list) or nil
+    local tg = showTarget and FindTarget(list) or nil
     shown.item, shown.target = it, tg
     -- (« item:numéro » : ce que l'action « item » d'un bouton protégé lit sûrement)
     local itemID = it and tonumber(it.link:match("item:(%d+)"))

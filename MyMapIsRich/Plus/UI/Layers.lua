@@ -81,6 +81,9 @@ local LAYERS = {
             { "LAYER_D_TOOLTIPS", "questTooltips", base = true },
             { "LAYER_D_PLATES", "questPlates", base = true },
             { "LAYER_D_BUTTONS", "questButtons", base = true },
+            -- (la cible à part depuis la 1.7.2 : UI/QuestButtons.lua)
+            { "LAYER_D_TARGET", base = true, get = function() return ns.QuestButtons.TargetOn() end,
+                set = function(v) ns.Map.Settings.Set("questTarget", v and true or false) end },
             { "LAYER_D_QUESTIE", questie = true },
         } },
     -- (les zones et les monstres à ton niveau : Layers/LevelSpots.lua)

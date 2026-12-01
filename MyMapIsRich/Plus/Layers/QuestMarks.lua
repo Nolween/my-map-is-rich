@@ -252,18 +252,12 @@ function QM.Tags(id)
     return tagsOf[id] or nil
 end
 
--- (une quête suivie : la liste de suivi du jeu)
+-- (une quête suivie : la liste de suivi du jeu, Quests/Log.lua ; si le jeu
+-- ne sait pas le dire, elle a ses icônes)
 local function Watched(id, q)
-    if C_QuestLog and C_QuestLog.IsQuestWatched then
-        local ok, yes = pcall(C_QuestLog.IsQuestWatched, id)
-        if ok then return yes and true or false end
-    end
-    local watched = _G.IsQuestWatched
-    if watched and q.index then
-        local ok, yes = pcall(watched, q.index)
-        return ok and yes and true or false
-    end
-    return true
+    local yes = ns.Quests.Log.IsWatched(id, q.index)
+    if yes == nil then return true end
+    return yes
 end
 
 -- Une quête du journal qui a ses icônes : pas cachée par le joueur, et suivie

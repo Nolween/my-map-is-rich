@@ -287,7 +287,7 @@ local function Collect(here)
 end
 
 local function Keep(q, filter, zoneA, zoneB, dungeonSet, dungeonName)
-    if filter == "watched" then return QP() and QP().IsWatched(q.id) or false end
+    if filter == "watched" then return Log.IsWatched(q.id, q.index) and true or false end
     if filter == "zone" then
         if q.zone ~= "" and (q.zone == zoneA or q.zone == zoneB) then return true end
         local z = q.where and Where.Zone(q.where)

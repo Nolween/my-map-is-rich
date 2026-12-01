@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 1.7.2
+
+**Le bouton cible de la quête se cache à part (votre demande sur CurseForge), et « Suivre » se voit de nouveau.** Un `/reload` suffit.
+
+- **« Suivre » se voit de nouveau**, depuis le menu du suivi des quêtes (clic droit sur une quête) comme depuis la liste des quêtes de la carte : la quête apparaît dans le filtre « Suivies », et son menu propose ensuite « Ne plus suivre ». La quête était bien suivie par le jeu, mais My Map Is Rich ne le voyait pas : il le demandait par une fonction que le client de Forever n'a pas (ou par celle que Questie pose à la place, qui dit son propre suivi). Il lit maintenant le type de suivi du jeu, comme Questie et EllesmereUI sur Forever. La case et le bouton de la fiche, les marqueurs « seulement les suivies » et le choix du bouton objet ou cible suivent aussi.
+
+- **Le bouton cible de la quête** (le viseur sous le milieu de l'écran, qui cible le monstre de ton objectif sans l'attaquer) a maintenant sa propre case, à côté de celle du **bouton objet de la quête** : cache l'un, garde l'autre. Les deux cases sont dans les détails du calque Quêtes (clic droit sur le calque dans les Calques de la carte, Y à la manette). Un bouton caché n'a plus de raccourci non plus. Si tu avais décoché l'ancienne case, qui cachait les deux, ils restent cachés tous les deux.
+
 ## 1.7.1
 
 **Des chemins à pied calculés plus vite, une base des quêtes plus légère ; la carte du jeu sur l'île de Zephras, « Suivre » qui met la quête en avant, et la taille du suivi des quêtes (vos demandes sur CurseForge).** Un `/reload` suffit.
