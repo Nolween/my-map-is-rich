@@ -95,12 +95,12 @@ local function Paint(b, on)
         b.ring:SetColorTexture(1, 0.82, 0, 1)
         b.icon:SetAlpha(1)
         b.icon:SetDesaturated(false)
-        b.text:SetFontObject("GameFontNormal")
+        b.text:SetFontObject(UI.Font("GameFontNormal"))
     else
         UI.Fill(b.ring, "edgeLight", 0.9)
         b.icon:SetAlpha(0.8)
         b.icon:SetDesaturated(true)
-        b.text:SetFontObject("GameFontHighlightSmall")
+        b.text:SetFontObject(UI.Font("GameFontHighlightSmall"))
     end
 end
 

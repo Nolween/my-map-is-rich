@@ -46,11 +46,11 @@ local function SetTabSelected(tab, on)
     if on then
         UI.Fill(tab.bg, "tabOnBottom")
         tab.edge:SetColor(1, 0.82, 0, 1)
-        tab.text:SetFontObject("GameFontHighlight")
+        tab.text:SetFontObject(UI.Font("GameFontHighlight"))
     else
         UI.Fade(tab.bg, "VERTICAL", "tabBottom", 1, "tabTop", 1)
         tab.edge:SetColor("panelEdge", 1)
-        tab.text:SetFontObject("GameFontNormal")
+        tab.text:SetFontObject(UI.Font("GameFontNormal"))
     end
 end
 
@@ -247,6 +247,12 @@ local function BuildSettings(page)
     -- (« Réglages par défaut » change le thème sans prévenir)
     refreshers[#refreshers + 1] = themes.Refresh
     y = y - 24 - 18
+    -- (1.8.0 : la police de Rich UI, Marcellus ; pas de case dans une langue
+    -- qu'elle n'écrit pas : UI.Font garde alors la police du jeu)
+    if UI.HasRichFont() then
+        Option(right, "richFont", L.OPT_RICH_FONT, L.OPT_RICH_FONT_TIP, y)
+        y = y - 62
+    end
     -- (le bouton autour de la minimap : réglé par MinimapButton.lua)
     local mm = UI.Check(right, L.OPT_MINIMAP)
     mm:SetPoint("TOPLEFT", 16, y)

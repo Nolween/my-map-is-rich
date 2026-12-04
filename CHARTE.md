@@ -19,7 +19,7 @@ Différence propre à cet addon : aucune fenêtre n'entre dans `UISpecialFrames`
 
 1. **Aucune texture du jeu en fond.** Ni marbre, ni pierre, ni fond de boîte de dialogue, ni modèle `BasicFrameTemplate`, ni bouton `UIPanelButtonTemplate`, ni barre `UIPanelScrollFrameTemplate`. Seulement des aplats de couleur en léger dégradé vertical, dessinés par l'addon.
 2. **Du brun très sombre (ou la couleur du thème choisi), des liserés d'un pixel, de l'or pour ce qui compte.** L'or signale le titre, la sélection, ce qui a été trouvé.
-3. **Les polices du jeu** (`GameFont…`) : or pour les libellés, blanc pour les valeurs, gris pour le secondaire.
+3. **La police de Rich UI, Marcellus** (depuis la 1.8.0), sur les modèles des polices du jeu (`GameFont…`) : or pour les libellés, blanc pour les valeurs, gris pour le secondaire (voir « Le texte »).
 4. **Les couleurs qui ont un sens restent** : les pastilles des boutons de la manette (Glyphs.lua), la couleur de chaque type de bouton dans le tutoriel, le vert du type par défaut, le rouge de ce qui ne marche pas, le rose vif des quêtes élites, l'orange des quêtes de donjon et de raid.
 5. **Des panneaux, pas des traits.** Chaque zone d'un écran (liste, détail, réglages) est un panneau bordé, séparé des autres par 6 px de fond.
 
@@ -46,7 +46,7 @@ La palette complète (onglets, boutons gris, cases, champs, curseurs…) est dan
 
 ## Les thèmes
 
-Le brun ci-dessus est le thème **Brun**, la référence. Les autres en dérivent couleur par couleur : **Gris clair**, **Bleu foncé**, **Vert foncé**, **Rose** (`UI.THEMES`, les mêmes que My Guild Is Rich). Le joueur choisit dans l'onglet **Options**, section Interface ; le changement est immédiat (`UI.SetTheme`), gardé dans `db.options.theme`, appliqué à la connexion (Core.lua).
+Depuis la 1.8.0, ce sont les **sept thèmes du design system Rich UI**, commun aux addons « … Is Rich » : **Brun** (ci-dessus, la référence), **Gris clair**, **Gris foncé**, **Bleu foncé**, **Vert foncé**, **Violet foncé**, **Rose** (`UI.THEMES` ; ids `brown`, `grey`, `greydark`, `blue`, `green`, `purple`, `pink`). Leurs couleurs sont celles des jetons de Rich UI (`ds/richui/tokens.json` du canevas « My Map Is Rich 2.0 »), recopiées clé par clé dans `PALETTES` de `Widgets.lua` ; les cinq clés que Rich UI ne nomme pas (`edgeDark`, `track`, `nav2Top`, `nav2Bottom`, `tabOnTop`) se prennent sur leur voisine du même thème. Avant la 1.8.0, les thèmes étaient calculés depuis le brun : l'ancien « Gris » est devenu Gris foncé (la sauvegarde change une fois, `Core.lua`). Le joueur choisit dans `/mmir`, onglet Réglages, colonne Apparence (et au tutoriel) ; le changement est immédiat (`UI.SetTheme`), gardé dans `db.options.theme`, appliqué à la connexion (Core.lua).
 
 Ne changent pas avec le thème : l'or, le rouge des boutons principaux, les couleurs qui ont un sens (`good`, `bad`, les pastilles des boutons).
 
@@ -70,7 +70,9 @@ Les états, sur n'importe quel élément :
 
 ## Le texte
 
-| Usage | Police |
+**La police est Marcellus** (`Media/Fonts/Marcellus.ttf`, licence OFL, celle de Rich UI). On ne la nomme jamais : on écrit le nom de la police du jeu qui sert de modèle, et **`UI.Font(nom)`** rend sa jumelle `MyMapIsRichFont…` (même taille, même couleur, même ombre, en Marcellus). `UI.Text`, `UI.Button`, `UI.NavButton` le font déjà ; un `CreateFontString` ou un `SetFontObject` écrit à la main passe par `UI.Font("GameFont…")`. La case « Police Rich UI » (`db.options.richFont`) rend aux jumelles la police du jeu, sans recharger (`UI.ApplyFont`). Marcellus n'écrit que l'alphabet latin, sans flèches ni symboles : en `ruRU`, `koKR`, `zhCN` et `zhTW`, les jumelles gardent la police du jeu (`UI.HasRichFont()` est faux et la case n'apparaît pas) ; « ✓ », « ▶ », « ★ » restent des images. Gardent la police du jeu : le dessin de la carte et ses noms de lieux, les légendes posées sur la carte (vols, étapes), les champs de saisie (`ChatFontNormal`) et les nombres sur les icônes (`NumberFontNormal`).
+
+| Usage | Police (passée par `UI.Font`) |
 |---|---|
 | Titre d'une fenêtre, d'un panneau, d'une couche | `GameFontNormalLarge` (or) |
 | Libellé, section, nom de bouton | `GameFontNormal` / `GameFontNormalSmall` (or) |
@@ -173,8 +175,11 @@ Tout est posé sur la vue de la carte (`UI/MapChrome.lua`, `UI/Layers.lua`), au-
 | Titre de section | `UI.Section(parent, texte, x, y, droite)` | Titre doré, trait doré jusqu'au bord. |
 | Défilement | `UI.Scroll(parent, enfant, pas)` | Un pouce doré sur fond noir, 12 px à droite du cadre ; molette. |
 | Curseur | `UI.Slider(...)` | Rail sombre bordé, partie remplie en doré, curseur doré. |
-| Fenêtre par-dessus l'écran | `UI.Dialog(nom, l, h, titre, strate)` | Fond `dialog`, barre de titre de 32 px, titre doré à gauche, croix ; le contenu commence à 40 px du haut. |
-| Petite boîte (confirmation, nom) | `UI.Confirm`, `UI.AskText` | Fond `dialog`, un trait doré en haut. |
+| Fenêtre par-dessus l'écran | `UI.Dialog(nom, l, h, titre, strate)` | Fond `dialog`, barre de titre de 32 px, titre doré à gauche, croix ; le contenu commence à 40 px du haut. *(Pas encore dans My Map Is Rich : ses fenêtres passent par `UI.DialogBackdrop` ou `UI.MapWindow`.)* |
+| Petite boîte (confirmation, nom) | `UI.Confirm`, `UI.AskText` | Fond `dialog`, un trait doré en haut. *(Pas encore dans My Map Is Rich.)* |
+| Couleur de qualité d'un objet | `UI.QualityColor(qualité)` → r, g, b | Celle du jeu (`ITEM_QUALITY_COLORS`), blanc si inconnue ; une couleur à sens, elle ne suit pas le thème (1.8.0). |
+| Somme d'argent | `UI.Coins(cuivre)` | Le texte du jeu avec les icônes des pièces (or, argent, cuivre) (1.8.0). |
+| Touche du clavier | `UI.KeyCap(parent, texte, h)` + `:SetKey(texte)` | Un carré sombre (`inputBg`) bordé `edgeLight`, le nom en blanc, 18 px de haut, la largeur suit le nom. La barre d'aide à la souris (1.8.0). |
 | Menu contextuel | `UI.ShowMenu(éléments, x, y, titre)`, `UI.HideMenu()` | 250 px, fond `dialog`, une ligne de titre grise, des lignes de 26 px (libellé doré, raccourci gris à droite), un trait doré avant un groupe ; survol en voile doré ; se ferme au clic ailleurs. |
 | Bande sur la carte | `UI.Overlay(parent)`, `UI.PaintOverlay(cadre)` | Fond de la fenêtre, liseré `windowEdge`, trait noir dedans, ombre portée. |
 | Bouton-icône à allumer | `UI.IconToggle(parent, taille, texture, atlas)` + `:SetOn(true / false / nil)` | Allumé : dégradé et liseré dorés, pastille verte (sauf `b.noDot`) ; éteint : icône à 40 % ; `nil` : un simple bouton. |
@@ -186,6 +191,6 @@ Tout est posé sur la vue de la carte (`UI/MapChrome.lua`, `UI/Layers.lua`), au-
 
 ## Cases à cocher et champs de saisie
 
-- On les crée avec **`UI.Check(parent, texte)`**, **`UI.Input(parent, l, h)`** et **`UI.SearchBox(...)`** : le modèle du jeu, habillé tout de suite (fond sombre, liseré brun, la coche dorée du jeu reste).
+- On les crée avec **`UI.Check(parent, texte)`** (et, dans les autres addons Rich, **`UI.Input(parent, l, h)`** et **`UI.SearchBox(...)`**, pas encore dans My Map Is Rich : un champ s'y crée par le modèle du jeu puis `UI.SkinInput`) : le modèle du jeu, habillé tout de suite (fond sombre, liseré brun, la coche dorée du jeu reste).
 - Un contrôle créé directement avec un modèle du jeu s'habille avec `UI.SkinCheck` / `UI.SkinInput`, ou `UI.SkinControls(cadre)` pour tout un cadre. La fenêtre de configuration passe `UI.SkinControls` après sa construction ; chaque `UI.Dialog` le fait à son ouverture.
-- Un texte de plusieurs lignes (export, import, rapport) : **`UI.TextArea`**, fond `inputBg`, liseré `dialogEdge`, barre de défilement de la charte.
+- Un texte de plusieurs lignes (export, import, rapport) : **`UI.TextArea`** dans les autres addons Rich, fond `inputBg`, liseré `dialogEdge`, barre de défilement de la charte ; dans My Map Is Rich, `UI.CopyBox` (`UI/Projects.lua`) et la fenêtre de code des épingles.

@@ -146,7 +146,7 @@ local function LightThumbs()
     for _, w in ipairs(view.side.pool.thumb) do
         local on = w:IsShown() and w.item and w.item.floor == view.floor
         if on then w.edge:SetColor(1, 0.82, 0, 1) else w.edge:SetColor("edgeDim", 1) end
-        w.name:SetFontObject(on and "GameFontNormalSmall" or "GameFontHighlightSmall")
+        w.name:SetFontObject(UI.Font(on and "GameFontNormalSmall" or "GameFontHighlightSmall"))
     end
 end
 

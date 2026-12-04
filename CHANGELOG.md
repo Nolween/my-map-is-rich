@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 1.8.0
+
+**L'allure Rich UI, commune aux addons « … Is Rich » : sa police et ses sept thèmes. C'est le premier pas vers la 2.0.** Après la mise à jour, **relance le jeu** : la police est un fichier nouveau, un `/reload` ne la trouve pas.
+
+- **La police Marcellus** habille les fenêtres de l'addon : la fenêtre `/mmir`, le panneau des quêtes, le suivi des quêtes, les fiches, la barre d'aide. Tu préfères la police du jeu ? `/mmir`, onglet Réglages, colonne Apparence : décoche « Police Rich UI ». Le changement est immédiat. Le dessin de la carte, ses noms de lieux et les champs de saisie gardent la police du jeu. En russe, en coréen et en chinois, la police du jeu reste partout (Marcellus n'écrit que l'alphabet latin) et la case n'apparaît pas.
+- **Sept thèmes**, ceux de Rich UI : Brun, Gris clair, Gris foncé, Bleu foncé, Vert foncé, Violet foncé et Rose (même endroit, les pastilles sous « Thème »). Le Gris clair est nouveau et vraiment clair ; si tu avais le Gris, te voilà en Gris foncé, presque les mêmes couleurs. Les autres thèmes prennent les couleurs exactes de Rich UI.
+- **La barre d'aide en bas de la carte** suit ce dont tu t'es servi en dernier : quand tu prends la souris, elle dit les clics et les touches ; quand tu reprends la manette, ses boutons.
+- **La base des quêtes suit QuestieDB 1.1.10** (11 quêtes, 9 PNJ, 8 objets du monde et 14 objets de quête de plus, quelques chaînes corrigées).
+
 ## 1.7.2
 
 **Le bouton cible de la quête se cache à part (votre demande sur CurseForge), et « Suivre » se voit de nouveau.** Un `/reload` suffit.

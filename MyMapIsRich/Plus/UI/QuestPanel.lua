@@ -551,7 +551,7 @@ local function FillRow(row, it)
         row.watch:Show()
         row.level:SetText(q.level and ("[" .. q.level .. "]") or "")
         row.level:SetTextColor(LevelColor(q.level))
-        row.title:SetFontObject("GameFontHighlightSmall")
+        row.title:SetFontObject(UI.Font("GameFontHighlightSmall"))
         row.title:SetText(q.title)
         if q.questID == selected then row.title:SetTextColor(1, 1, 1) else row.title:SetTextColor(1, 0.82, 0) end
         local prog, done = Progress(q)
@@ -744,23 +744,8 @@ local function FromText(q)
     return ""
 end
 
-local function QualityColor(quality)
-    local c = type(quality) == "number" and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
-    if type(c) == "table" and c.r then return c.r, c.g, c.b end
-    return 1, 1, 1
-end
-
-local function Coins(money)
-    if GetCoinTextureString then
-        local s = Call(GetCoinTextureString, money)
-        if type(s) == "string" then return s end
-    end
-    if GetMoneyString then
-        local s = Call(GetMoneyString, money)
-        if type(s) == "string" then return s end
-    end
-    return tostring(money)
-end
+-- (la couleur de qualité d'un objet et l'argent en pièces : UI/Widgets.lua)
+local QualityColor, Coins = UI.QualityColor, UI.Coins
 
 local function Big(n)
     if BreakUpLargeNumbers then

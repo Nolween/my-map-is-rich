@@ -23,9 +23,9 @@ ns.AddLocale("koKR", {
     OPT_ENABLED = "지도에서 컨트롤러 사용", OPT_PADVIEW = "지도 컨트롤러 보기 켜기",
     OPT_JUMP = "십자키로 아이콘 사이 이동", OPT_MAGNET = "아이콘 자석", OPT_MAGNET_RADIUS = "자석 범위",
     OPT_MAGNET_SMALL = "짧게", OPT_MAGNET_MEDIUM = "보통", OPT_MAGNET_LARGE = "길게", OPT_HINTS = "지도에 도움말 막대",
-    OPT_KEYBOARD = "키보드 배열", OPT_GLYPHS = "버튼 아이콘", OPT_DISTANCES = "거리", OPT_DIST_YARDS = "야드", OPT_DIST_METERS = "미터", OPT_LEVEL_BELOW = "내 레벨보다 낮게", OPT_LEVEL_ABOVE = "내 레벨보다 높게", OPT_THEME = "테마", OPT_THEME_DESC = "애드온 창의 색상입니다. 지도 그림은 자체 색상을 유지합니다.", OPT_AUTO = "자동",
+    OPT_KEYBOARD = "키보드 배열", OPT_GLYPHS = "버튼 아이콘", OPT_DISTANCES = "거리", OPT_DIST_YARDS = "야드", OPT_DIST_METERS = "미터", OPT_LEVEL_BELOW = "내 레벨보다 낮게", OPT_LEVEL_ABOVE = "내 레벨보다 높게", OPT_THEME = "테마", OPT_THEME_DESC = "애드온 창의 색상입니다. 지도 그림은 자체 색상을 유지합니다.", OPT_RICH_FONT = "Rich UI 글꼴", OPT_RICH_FONT_TIP = "Marcellus: \"... Is Rich\" 애드온들의 글꼴로, 애드온 창에 쓰입니다. 체크를 해제하면 게임 글꼴을 씁니다.", OPT_AUTO = "자동",
     OPT_RESET = "기본 설정",
-    THEME_BROWN = "갈색", THEME_GREY = "회색", THEME_BLUE = "파랑", THEME_GREEN = "초록", THEME_PURPLE = "보라", THEME_PINK = "분홍",
+    THEME_BROWN = "갈색", THEME_GREY = "밝은 회색", THEME_GREYDARK = "어두운 회색", THEME_BLUE = "어두운 파랑", THEME_GREEN = "어두운 초록", THEME_PURPLE = "어두운 보라", THEME_PINK = "분홍",
     STATUS_HEAD = "버전 %s (지도는 OpenMap %s에서 왔습니다)",
     STATUS_OPENMAP = "My Map Is Rich 호환: %s %s",
     STATUS_PADUI = "게임패드 UI 켜짐: %s",
@@ -1231,4 +1231,5 @@ ns.AddLocale("koKR", {
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100메모리가 훨씬 적게 듭니다|r: 대륙마다 걷기 격자가 이제 필요할 때만 불러오는 작은 애드온입니다(애드온 목록에서 My Map Is Rich 아래의 \"My Map Is Rich - 걷기 격자\": 체크한 채로 두세요). 내 대륙의 격자는 도착하고 몇 초 뒤에, 다른 대륙의 것은 경로가 그곳으로 갈 때만 불러옵니다. 경로가 해독하는 것이 가벼워졌고 더 이상 쌓이지 않습니다.\n• |cffffd100퀘스트 데이터베이스는 내 진영만 보관합니다|r. 퀘스트를 더 이상 복사하지 않아 같은 퀘스트 표시에 메모리는 절반입니다.\n• |cffffd100/mmir sonde processeur|r는 1분 동안 플레이 중 애드온이 하는 일을 측정하고 무엇이 가장 많이 쓰는지 알려 줍니다.",
     WHATSNEW_MMIR_1_7_1 = "• |cffffd100도보 경로 계산이 더 빨라졌습니다|r: 같은 경로를 약 5분의 1 더 짧은 시간에 찾습니다.\n• |cffffd100더 가벼운 퀘스트 데이터베이스|r: 필드를 다르게 저장하고 NPC의 장소를 각각 한 줄에 담아, 같은 표시에 메모리는 약 1.5 MB 줄었습니다.\n• |cffffd100제프라스 섬|r: 아직 지도에 없어서, 빈 지도 대신 게임의 지도가 열립니다.\n• |cffffd100추적|r (퀘스트 페이지에서 A, 또는 그 메뉴) 하면 게임에서도 강조됩니다: 게임의 화살표와 WaypointUI가 따라갑니다.\n• |cffffd100추적 창 크기|r: /mmir, 퀘스트 탭, 크기. 글자와 퀘스트 아이템이 함께 커집니다.",
     WHATSNEW_MMIR_1_7_2 = "• |cffffd100퀘스트 대상 버튼|r(화면 가운데 아래의 조준경)에 이제 |cffffd100퀘스트 아이템 버튼|r과 따로 자기 확인란이 있습니다: 하나는 숨기고 다른 하나는 둘 수 있습니다. 지도의 레이어에서 퀘스트 레이어를 오른쪽 클릭하세요(게임패드는 Y). 예전 확인란을 해제했다면 두 버튼 모두 숨겨진 채로 남습니다.\n• |cffffd100추적|r(퀘스트 추적 창의 메뉴, 지도의 퀘스트 목록)이 다시 보입니다: 퀘스트가 |cffffd100추적 중|r 필터에 나타나고, 그 메뉴에는 이후 추적 해제가 나옵니다. '추적 중인 퀘스트만' 표시도 함께 따릅니다.",
+    WHATSNEW_MMIR_1_8_0 = "• |cffffd100Rich UI 모양|r(\"... Is Rich\" 애드온 공통): 일곱 가지 테마 - 갈색, 밝은 회색, 어두운 회색, 어두운 파랑, 어두운 초록, 어두운 보라, 분홍. 회색을 쓰고 있었다면 이제 어두운 회색이며, 색은 거의 같습니다. Rich UI 글꼴은 라틴 문자만 쓰므로 한국어에서는 창이 게임 글꼴을 유지합니다.\n• |cffffd100지도 아래의 도움말 막대|r는 마지막으로 쓴 장치를 따릅니다: 마우스를 잡으면 클릭과 키, 컨트롤러를 다시 잡으면 그 버튼.\n• 퀘스트 데이터베이스가 QuestieDB 1.1.10을 따릅니다.",
 })

@@ -956,7 +956,7 @@ local function Fill()
         local width = 0
         for i, key in ipairs(TABS) do
             local t = tabs[key]
-            t.text:SetFontObject(key == tab and "GameFontNormalLarge" or (small and "GameFontDisableSmall" or "GameFontDisable"))
+            t.text:SetFontObject(UI.Font(key == tab and "GameFontNormalLarge" or (small and "GameFontDisableSmall" or "GameFontDisable")))
             t.line:SetShown(key == tab)
             t:SetWidth(t.text:GetStringWidth() + (small and 4 or 8))
             if i > 1 then

@@ -137,18 +137,9 @@ local function KeyText(key)
     return type(name) == "string" and name ~= "" and name or k[2]
 end
 
--- Une touche : un petit carré sombre bordé, son nom en blanc
+-- Une touche : un petit carré sombre bordé, son nom en blanc (UI.KeyCap)
 local function Chip(parent, text)
-    local chip = CreateFrame("Frame", nil, parent)
-    chip:SetHeight(18)
-    local bg = chip:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    UI.Fill(bg, "inputBg", 1)
-    UI.Border(chip, "edgeLight", 1)
-    local fs = UI.Text(chip, "GameFontHighlightSmall", text)
-    fs:SetPoint("CENTER", 0, 0)
-    chip:SetWidth(math.max(18, math.ceil(fs:GetStringWidth()) + 10))
-    return chip
+    return UI.KeyCap(parent, text)
 end
 
 -- Un élément de la suite : un clic (l'atlas de la souris du jeu), « + », ou une touche
@@ -206,11 +197,22 @@ local function MouseSet(ctx)
     return set
 end
 
--- La souris a la carte plein écran (l'interface manette éteinte : les
--- contextes des fenêtres peuvent se poser quand même, leurs boutons ne
--- servent pas)
+-- Le dernier appareil dont le joueur s'est servi (1.8.0) : le jeu prévient
+-- quand la manette devient l'entrée active, ou cesse de l'être
+-- (GAME_PAD_ACTIVE_CHANGED). nil tant qu'il n'a rien dit (ou sur un client
+-- qui ne le dit pas) : c'est l'interface manette du jeu qui décide.
+local padActive = nil
+
+local function UsingMouse()
+    if padActive == nil then return not ns.PadUI() end
+    return not padActive
+end
+
+-- La souris a la carte plein écran (l'interface manette éteinte, ou la
+-- souris prise en dernier : les contextes des fenêtres peuvent se poser
+-- quand même, leurs boutons ne servent pas)
 local function MouseMode()
-    return ns.MapShown() and ns.FullMap() and not ns.PadUI()
+    return ns.MapShown() and ns.FullMap() and UsingMouse()
 end
 
 -- La largeur que la barre peut prendre : celle de la carte réduite, ou de
@@ -290,6 +292,15 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
     wait = 0.4
     if P.current or (bar and bar:IsShown()) or MouseMode() then H.Refresh() end
 end)
+
+-- (l'appareil change : la barre suit tout de suite, sans attendre le tic)
+local device = CreateFrame("Frame")
+if pcall(device.RegisterEvent, device, "GAME_PAD_ACTIVE_CHANGED") then
+    device:SetScript("OnEvent", function(_, _, isActive)
+        padActive = isActive and true or false
+        if ns.MapShown() then H.Refresh() end
+    end)
+end
 
 ns.On("CONTEXT", H.Refresh)
 ns.On("OPTIONS", H.Refresh)

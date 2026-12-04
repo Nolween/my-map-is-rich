@@ -25,4 +25,8 @@ Rules rewritten from Shortest Path Forever (GPL-3.0-or-later, by cjber), with it
   Plus/Data/Transit.lua, Teleports.lua   its Data/Routes.lua and Data/Teleports.lua
                                          (made by tools/transit and tools/teleports)
 
+The Marcellus font (SIL Open Font License 1.1, by Brian J. Bonislawsky, Astigmatic; Marcellus-OFL.txt):
+  Media/Fonts/Marcellus.ttf              the Rich UI font, shared with the other "... Is Rich" addons
+                                         (from https://github.com/google/fonts, ofl/marcellus)
+
 No library is bundled since 0.6.0 (OpenMap shipped the Ace3 libraries until then).

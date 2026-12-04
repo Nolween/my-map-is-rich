@@ -23,9 +23,9 @@ ns.AddLocale("zhCN", {
     OPT_ENABLED = "在地图上使用手柄", OPT_PADVIEW = "开启地图手柄视图",
     OPT_JUMP = "十字键在图标间跳转", OPT_MAGNET = "图标磁吸", OPT_MAGNET_RADIUS = "磁吸范围",
     OPT_MAGNET_SMALL = "短", OPT_MAGNET_MEDIUM = "中", OPT_MAGNET_LARGE = "长", OPT_HINTS = "地图上的提示栏",
-    OPT_KEYBOARD = "键盘布局", OPT_GLYPHS = "按键图标", OPT_DISTANCES = "距离", OPT_DIST_YARDS = "码", OPT_DIST_METERS = "米", OPT_LEVEL_BELOW = "低于你的等级", OPT_LEVEL_ABOVE = "高于你的等级", OPT_THEME = "主题", OPT_THEME_DESC = "插件窗口的颜色。地图画面保留自己的颜色。", OPT_AUTO = "自动",
+    OPT_KEYBOARD = "键盘布局", OPT_GLYPHS = "按键图标", OPT_DISTANCES = "距离", OPT_DIST_YARDS = "码", OPT_DIST_METERS = "米", OPT_LEVEL_BELOW = "低于你的等级", OPT_LEVEL_ABOVE = "高于你的等级", OPT_THEME = "主题", OPT_THEME_DESC = "插件窗口的颜色。地图画面保留自己的颜色。", OPT_RICH_FONT = "Rich UI 字体", OPT_RICH_FONT_TIP = "Marcellus，“... Is Rich”系列插件的字体，用于本插件的窗口。取消勾选则保留游戏字体。", OPT_AUTO = "自动",
     OPT_RESET = "默认设置",
-    THEME_BROWN = "棕色", THEME_GREY = "灰色", THEME_BLUE = "蓝色", THEME_GREEN = "绿色", THEME_PURPLE = "紫色", THEME_PINK = "粉色",
+    THEME_BROWN = "棕色", THEME_GREY = "浅灰色", THEME_GREYDARK = "深灰色", THEME_BLUE = "深蓝色", THEME_GREEN = "深绿色", THEME_PURPLE = "深紫色", THEME_PINK = "粉色",
     STATUS_HEAD = "版本 %s（地图来自 OpenMap %s）",
     STATUS_OPENMAP = "My Map Is Rich 兼容：%s %s",
     STATUS_PADUI = "手柄界面已开启：%s",
@@ -1231,4 +1231,5 @@ ns.AddLocale("zhCN", {
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100内存大幅减少|r：每个大陆的行走网格现在是一个只在需要时加载的小插件（插件列表中 My Map Is Rich 下的“My Map Is Rich - 行走网格”：请保持勾选）。你所在大陆的网格在你到达几秒后加载，另一个只在路线经过那里时加载。路线解码的内容更轻，也不再堆积。\n• |cffffd100任务数据库只保留你的阵营|r，任务也不再被复制：同样的任务标记，内存减半。\n• |cffffd100/mmir sonde processeur|r 会在一分钟内测量你游戏时插件所做的事，并告诉你哪一项最耗时。",
     WHATSNEW_MMIR_1_7_1 = "• |cffffd100步行路线计算更快|r：搜索用大约少五分之一的时间找到同样的路线。\n• |cffffd100更轻的任务数据库|r：字段换了存放方式，NPC 的地点各占一行：同样的标记，内存少约 1.5 MB。\n• |cffffd100泽弗拉斯岛|r：还不在地图上，所以在那里会打开游戏的地图，而不是一张空地图。\n• |cffffd100追踪|r（在任务页按 A，或用它的菜单）也会让游戏把它设为重点任务：游戏的箭头和 WaypointUI 会跟着它。\n• |cffffd100任务追踪的大小|r：/mmir，任务标签页，大小。文字和任务物品一起变大。",
     WHATSNEW_MMIR_1_7_2 = "• |cffffd100任务目标按钮|r（屏幕中央下方的准星）现在有自己的勾选框，与|cffffd100任务物品按钮|r分开：可以隐藏一个、保留另一个。在地图的图层中右键点击任务图层（手柄按 Y）。如果你之前取消了旧的勾选框，两个按钮都保持隐藏。\n• |cffffd100追踪|r（任务追踪的菜单、地图的任务列表）重新生效：任务会出现在|cffffd100已追踪|r筛选中，之后它的菜单会提供取消追踪。“只显示已追踪”的标记也会跟着变。",
+    WHATSNEW_MMIR_1_8_0 = "• |cffffd100Rich UI 外观|r，“... Is Rich”系列插件通用：七个主题——棕色、浅灰色、深灰色、深蓝色、深绿色、深紫色和粉色。若你之前用灰色，现在是深灰色，颜色几乎不变。Rich UI 字体只写拉丁字母：中文界面的窗口保留游戏字体。\n• |cffffd100地图底部的提示栏|r跟随你最后使用的设备：拿起鼠标时显示点击和按键，重新拿起手柄时显示手柄按钮。\n• 任务数据库更新到 QuestieDB 1.1.10。",
 })

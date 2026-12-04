@@ -67,8 +67,9 @@ local DEFAULTS = {
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     questsGuide = false,   -- le Guide à la place des quêtes, dans la liste de la carte et le suivi (UI/QuestPanel.lua)
-    theme = "brown",
-    travel = true,         -- R3 sur la carte : un itinéraire jusqu'au curseur
+    theme = "brown",       -- un des sept thèmes de Rich UI (UI/Widgets.lua : UI.THEMES)
+    richFont = true,       -- la police de Rich UI, Marcellus (sinon celle du jeu ; UI.Font)
+    travel = true,        -- R3 sur la carte : un itinéraire jusqu'au curseur
     travelSpeed = "auto",  -- la vitesse de marche : auto, walk, slow, fast
     travelPath = "balanced",  -- le style de marche (Travel/Nav.lua : Nav.STYLES) : fastest (le plus rapide),
                               -- balanced (équilibré, recommandé), roads (les routes)
@@ -580,6 +581,12 @@ events:SetScript("OnEvent", function(_, event, arg)
         -- (0.5.0 : plus de carte classique, la carte plein écran est la seule)
         ns.db.options.classicMap, ns.db.options.padView = nil, nil
         Fill(ns.db.options, DEFAULTS)
+        -- (1.8.0 : les thèmes de Rich UI ; l'ancien Gris, sombre, est le Gris
+        -- foncé, et le nouveau Gris clair l'est vraiment : on garde ce qu'on voyait)
+        if not ns.db.richThemes then
+            if ns.db.options.theme == "grey" then ns.db.options.theme = "greydark" end
+            ns.db.richThemes = true
+        end
         ns.db.recent = ns.db.recent or {}
         -- (ce qui est propre au personnage : ses vols appris, son point de destination...)
         MyMapIsRichPlusCharDB = MyMapIsRichPlusCharDB or {}
@@ -588,6 +595,7 @@ events:SetScript("OnEvent", function(_, event, arg)
         ns.char.hearth = nil
         ns.Map.InitDB()
         if ns.UI and ns.UI.SetTheme then ns.UI.SetTheme(ns.db.options.theme, true) end
+        if ns.UI and ns.UI.ApplyFont then ns.UI.ApplyFont() end
         ns.Map.Attach()
     elseif event == "PLAYER_LOGIN" then
         -- (OpenMap ou OpenMap On Gamepad chargé aussi : en veille, on le dit)

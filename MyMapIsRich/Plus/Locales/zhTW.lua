@@ -23,9 +23,9 @@ ns.AddLocale("zhTW", {
     OPT_ENABLED = "在地圖上使用手把", OPT_PADVIEW = "開啟地圖手把視圖",
     OPT_JUMP = "十字鍵在圖示間跳轉", OPT_MAGNET = "圖示磁吸", OPT_MAGNET_RADIUS = "磁吸範圍",
     OPT_MAGNET_SMALL = "短", OPT_MAGNET_MEDIUM = "中", OPT_MAGNET_LARGE = "長", OPT_HINTS = "地圖上的提示列",
-    OPT_KEYBOARD = "鍵盤配置", OPT_GLYPHS = "按鍵圖示", OPT_DISTANCES = "距離", OPT_DIST_YARDS = "碼", OPT_DIST_METERS = "公尺", OPT_LEVEL_BELOW = "低於你的等級", OPT_LEVEL_ABOVE = "高於你的等級", OPT_THEME = "主題", OPT_THEME_DESC = "插件視窗的顏色。地圖畫面保留自己的顏色。", OPT_AUTO = "自動",
+    OPT_KEYBOARD = "鍵盤配置", OPT_GLYPHS = "按鍵圖示", OPT_DISTANCES = "距離", OPT_DIST_YARDS = "碼", OPT_DIST_METERS = "公尺", OPT_LEVEL_BELOW = "低於你的等級", OPT_LEVEL_ABOVE = "高於你的等級", OPT_THEME = "主題", OPT_THEME_DESC = "插件視窗的顏色。地圖畫面保留自己的顏色。", OPT_RICH_FONT = "Rich UI 字型", OPT_RICH_FONT_TIP = "Marcellus，「... Is Rich」系列插件的字型，用於本插件的視窗。取消勾選則保留遊戲字型。", OPT_AUTO = "自動",
     OPT_RESET = "預設設定",
-    THEME_BROWN = "棕色", THEME_GREY = "灰色", THEME_BLUE = "藍色", THEME_GREEN = "綠色", THEME_PURPLE = "紫色", THEME_PINK = "粉色",
+    THEME_BROWN = "棕色", THEME_GREY = "淺灰色", THEME_GREYDARK = "深灰色", THEME_BLUE = "深藍色", THEME_GREEN = "深綠色", THEME_PURPLE = "深紫色", THEME_PINK = "粉色",
     STATUS_HEAD = "版本 %s（地圖來自 OpenMap %s）",
     STATUS_OPENMAP = "My Map Is Rich 相容：%s %s",
     STATUS_PADUI = "手把介面已開啟：%s",
@@ -1231,4 +1231,5 @@ ns.AddLocale("zhTW", {
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100記憶體大幅減少|r：每個大陸的行走網格現在是一個只在需要時載入的小插件（插件列表中 My Map Is Rich 下的「My Map Is Rich - 行走網格」：請保持勾選）。你所在大陸的網格在你到達幾秒後載入，另一個只在路線經過那裡時載入。路線解碼的內容更輕，也不再堆積。\n• |cffffd100任務資料庫只保留你的陣營|r，任務也不再被複製：同樣的任務標記，記憶體減半。\n• |cffffd100/mmir sonde processeur|r 會在一分鐘內測量你遊戲時插件所做的事，並告訴你哪一項最耗時。",
     WHATSNEW_MMIR_1_7_1 = "• |cffffd100步行路線計算更快|r：搜尋用大約少五分之一的時間找到同樣的路線。\n• |cffffd100更輕的任務資料庫|r：欄位換了存放方式，NPC 的地點各佔一行：同樣的標記，記憶體少約 1.5 MB。\n• |cffffd100澤弗拉斯島|r：還不在地圖上，所以在那裡會開啟遊戲的地圖，而不是一張空地圖。\n• |cffffd100追蹤|r（在任務頁按 A，或用它的選單）也會讓遊戲把它設為重點任務：遊戲的箭頭和 WaypointUI 會跟著它。\n• |cffffd100任務追蹤的大小|r：/mmir，任務分頁，大小。文字和任務物品一起變大。",
     WHATSNEW_MMIR_1_7_2 = "• |cffffd100任務目標按鈕|r（畫面中央下方的準星）現在有自己的勾選框，與|cffffd100任務物品按鈕|r分開：可以隱藏一個、保留另一個。在地圖的圖層中右鍵點擊任務圖層（手把按 Y）。如果你之前取消了舊的勾選框，兩個按鈕都保持隱藏。\n• |cffffd100追蹤|r（任務追蹤的選單、地圖的任務清單）重新生效：任務會出現在|cffffd100已追蹤|r篩選中，之後它的選單會提供取消追蹤。「只顯示已追蹤」的標記也會跟著變。",
+    WHATSNEW_MMIR_1_8_0 = "• |cffffd100Rich UI 外觀|r，「... Is Rich」系列插件共用：七個主題——棕色、淺灰色、深灰色、深藍色、深綠色、深紫色和粉色。若你之前用灰色，現在是深灰色，顏色幾乎不變。Rich UI 字型只寫拉丁字母：中文介面的視窗保留遊戲字型。\n• |cffffd100地圖底部的提示列|r跟隨你最後使用的裝置：拿起滑鼠時顯示點擊和按鍵，重新拿起手把時顯示手把按鈕。\n• 任務資料庫更新到 QuestieDB 1.1.10。",
 })

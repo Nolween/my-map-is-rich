@@ -113,13 +113,16 @@ ns.AddLocale("enUS", {
     OPT_LEVEL_ABOVE = "Levels above yours",
     OPT_THEME = "Theme",
     OPT_THEME_DESC = "The colors of the addon's windows. The map drawing keeps its own.",
+    OPT_RICH_FONT = "Rich UI font",
+    OPT_RICH_FONT_TIP = "Marcellus, the font of the \"... Is Rich\" addons, for the addon's windows. Untick it to use the game's font.",
     OPT_AUTO = "Automatic",
     OPT_RESET = "Default settings",
     THEME_BROWN = "Brown",
-    THEME_GREY = "Grey",
-    THEME_BLUE = "Blue",
-    THEME_GREEN = "Green",
-    THEME_PURPLE = "Purple",
+    THEME_GREY = "Light grey",
+    THEME_GREYDARK = "Dark grey",
+    THEME_BLUE = "Dark blue",
+    THEME_GREEN = "Dark green",
+    THEME_PURPLE = "Dark purple",
     THEME_PINK = "Pink",
 
     -- Diagnostics
@@ -1450,4 +1453,5 @@ ns.AddLocale("enUS", {
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Much less memory|r: the walking grid of each continent is now a small addon loaded only when needed (\"My Map Is Rich - Walking grid\", under My Map Is Rich in the AddOns list: leave them ticked). The one of your continent loads a few seconds after you arrive; the other only if a route goes there. What a route decodes is lighter and no longer piles up.\n• |cffffd100The quest database keeps only your faction|r, and quests are no longer copied: the same quest markers, half the memory.\n• |cffffd100/mmir sonde processeur|r measures for a minute what the addon does while you play, and says what takes the most.",
     WHATSNEW_MMIR_1_7_1 = "• |cffffd100Walking paths computed faster|r: the search finds the same path in about a fifth less time.\n• |cffffd100A lighter quest database|r: its fields are stored differently and the places of characters fit in one line each: the same markers, about 1.5 MB less memory.\n• |cffffd100Zephras Isle|r: it isn't on the map yet, so the game's own map opens there instead of an empty one.\n• |cffffd100Track|r (A on a quest's page, or its menu) also makes it the game's focused quest: its arrow and WaypointUI follow it.\n• |cffffd100The tracker's size|r: /mmir, Quests tab, Size. The text and the quest items grow together.",
     WHATSNEW_MMIR_1_7_2 = "• |cffffd100The quest target button|r (the crosshair under the middle of the screen) now has its own box, apart from |cffffd100the quest item button|r: hide one, keep the other. Right-click the Quests layer in the map's Layers (Y with a controller). If you had unticked the old box, both stay hidden.\n• |cffffd100Track|r (the quest tracker's menu, the map's quest list) works again: the quest shows in the |cffffd100Tracked|r filter, and its menu then offers Untrack. The \"only tracked quests\" markers follow too.",
+    WHATSNEW_MMIR_1_8_0 = "• |cffffd100The Rich UI look|r, shared by the \"... Is Rich\" addons: the addon's windows use its font, Marcellus (Settings tab: untick \"Rich UI font\" to keep the game's), and its seven themes: Brown, Light grey, Dark grey, Dark blue, Dark green, Dark purple and Pink. If you used Grey, you are now on Dark grey, with nearly the same colors.\n• |cffffd100The help bar at the bottom of the map|r follows what you used last: clicks and keys when you take the mouse, the controller's buttons when you pick it up again.\n• The quest database follows QuestieDB 1.1.10.",
 })

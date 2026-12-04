@@ -113,13 +113,16 @@ ns.AddLocale("frFR", {
     OPT_LEVEL_ABOVE = "Niveaux au-dessus du tien",
     OPT_THEME = "Thème",
     OPT_THEME_DESC = "Les couleurs des fenêtres de l'addon. Le dessin de la carte garde les siennes.",
+    OPT_RICH_FONT = "Police Rich UI",
+    OPT_RICH_FONT_TIP = "Marcellus, la police des addons « … Is Rich », pour les fenêtres de l'addon. Décoche-la pour garder la police du jeu.",
     OPT_AUTO = "Automatique",
     OPT_RESET = "Réglages par défaut",
     THEME_BROWN = "Brun",
-    THEME_GREY = "Gris",
-    THEME_BLUE = "Bleu",
-    THEME_GREEN = "Vert",
-    THEME_PURPLE = "Violet",
+    THEME_GREY = "Gris clair",
+    THEME_GREYDARK = "Gris foncé",
+    THEME_BLUE = "Bleu foncé",
+    THEME_GREEN = "Vert foncé",
+    THEME_PURPLE = "Violet foncé",
     THEME_PINK = "Rose",
 
     -- Diagnostic
@@ -1450,4 +1453,5 @@ ns.AddLocale("frFR", {
     WHATSNEW_MMIR_1_7_0 = "• |cffffd100Beaucoup moins de mémoire|r : la grille de marche de chaque continent est maintenant un petit addon chargé seulement quand il sert (« My Map Is Rich - Grille de marche », sous My Map Is Rich dans la liste des AddOns : laisse-les cochés). Celle de ton continent se charge quelques secondes après ton arrivée ; l'autre seulement si un itinéraire y va. Ce qu'un itinéraire décode est plus léger et ne s'accumule plus.\n• |cffffd100La base des quêtes ne garde que ta faction|r, et les quêtes ne sont plus recopiées : les mêmes marqueurs, moitié moins de mémoire.\n• |cffffd100/mmir sonde processeur|r mesure pendant une minute ce que fait l'addon pendant que tu joues, et dit ce qui prend le plus.",
     WHATSNEW_MMIR_1_7_1 = "• |cffffd100Des chemins à pied calculés plus vite|r : la recherche trouve le même chemin en un cinquième de temps en moins environ.\n• |cffffd100Une base des quêtes plus légère|r : ses champs sont rangés autrement et les lieux des PNJ tiennent en une ligne chacun : les mêmes marqueurs, environ 1,5 Mo de mémoire en moins.\n• |cffffd100L'île de Zephras|r : elle n'est pas encore sur la carte, alors la carte du jeu s'y ouvre au lieu d'une carte vide.\n• |cffffd100Suivre|r (A sur la fiche d'une quête, ou son menu) la met aussi en avant pour le jeu : sa flèche et WaypointUI la suivent.\n• |cffffd100La taille du suivi|r : /mmir, onglet Quêtes, Taille. Le texte et les objets de quête grossissent ensemble.",
     WHATSNEW_MMIR_1_7_2 = "• |cffffd100Le bouton cible de la quête|r (le viseur sous le milieu de l'écran) a maintenant sa case, à part de |cffffd100celui de l'objet de quête|r : cache l'un, garde l'autre. Clic droit sur le calque Quêtes, dans les Calques de la carte (Y à la manette). Si tu avais décoché l'ancienne case, les deux restent cachés.\n• |cffffd100Suivre|r (le menu du suivi des quêtes, la liste des quêtes de la carte) se voit de nouveau : la quête est dans le filtre |cffffd100Suivies|r, et son menu propose ensuite Ne plus suivre. Les marqueurs « seulement les suivies » suivent aussi.",
+    WHATSNEW_MMIR_1_8_0 = "• |cffffd100L'allure Rich UI|r, commune aux addons « … Is Rich » : les fenêtres de l'addon prennent sa police, Marcellus (onglet Réglages : décoche « Police Rich UI » pour garder celle du jeu), et ses sept thèmes : Brun, Gris clair, Gris foncé, Bleu foncé, Vert foncé, Violet foncé et Rose. Si tu avais Gris, te voilà en Gris foncé, presque les mêmes couleurs.\n• |cffffd100La barre d'aide en bas de la carte|r suit ce dont tu t'es servi en dernier : les clics et les touches quand tu prends la souris, les boutons quand tu reprends la manette.\n• La base des quêtes suit QuestieDB 1.1.10.",
 })

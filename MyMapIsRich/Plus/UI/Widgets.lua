@@ -74,69 +74,110 @@ local FIXED = { gold = true, goldSoft = true, goldDim = true, good = true, onlin
 UI.COLORS = {}
 for key, c in pairs(BASE) do UI.COLORS[key] = { c[1], c[2], c[3] } end
 
--- Les thèmes : le brun de la charte, et des variantes qui en dérivent
--- couleur par couleur (teinte remplacée par hue, en degrés ; saturation
--- multipliée par sat ; clarté l -> l * mul + add). Chaque couleur garde sa
--- place par rapport aux autres : un liseré reste plus clair que son
--- panneau, un en-tête que la liste. (Les mêmes que My Guild Is Rich.)
+-- Les sept thèmes du design system Rich UI (1.8.0), dans l'ordre de ses
+-- réglages : le brun de la charte, puis les autres. Leurs couleurs sont
+-- celles des jetons de Rich UI (le canevas « My Map Is Rich 2.0 »,
+-- ds/richui/tokens.json), en hexadécimal, une par clé de la palette.
+-- (Avant la 1.8.0, les thèmes étaient calculés depuis le brun ; l'ancien
+-- « Gris » est devenu Gris foncé : Core.lua change la sauvegarde une fois.)
 UI.THEMES = {
     { id = "brown", label = "THEME_BROWN" },
-    { id = "grey", label = "THEME_GREY", sat = 0, mul = 1.1, add = 0.015 },
-    { id = "blue", label = "THEME_BLUE", hue = 215, sat = 1.25, mul = 1.1, add = 0.01 },
-    { id = "green", label = "THEME_GREEN", hue = 135, sat = 1, mul = 1.05, add = 0.008 },
-    { id = "purple", label = "THEME_PURPLE", hue = 275, sat = 1.3, mul = 1.1, add = 0.012 },
-    { id = "pink", label = "THEME_PINK", hue = 328, sat = 1.35, mul = 1.15, add = 0.02 },
+    { id = "grey", label = "THEME_GREY" },
+    { id = "greydark", label = "THEME_GREYDARK" },
+    { id = "blue", label = "THEME_BLUE" },
+    { id = "green", label = "THEME_GREEN" },
+    { id = "purple", label = "THEME_PURPLE" },
+    { id = "pink", label = "THEME_PINK" },
 }
 local THEME_BY_ID = {}
 for _, t in ipairs(UI.THEMES) do THEME_BY_ID[t.id] = t end
 
-local function ToHSL(r, g, b)
-    local max, min = math.max(r, g, b), math.min(r, g, b)
-    local l = (max + min) / 2
-    if max == min then return 0, 0, l end
-    local d = max - min
-    local s = l > 0.5 and d / (2 - max - min) or d / (max + min)
-    local h
-    if max == r then
-        h = (g - b) / d + (g < b and 6 or 0)
-    elseif max == g then
-        h = (b - r) / d + 2
-    else
-        h = (r - g) / d + 4
-    end
-    return h / 6, s, l
+local PALETTES = {
+    grey = {
+        windowBottom = "2a2a2a", windowTop = "333333", windowEdge = "5a5a5a", windowInner = "848484", panelBottom = "2f2f2f",
+        panelTop = "3b3b3b", panelEdge = "686868", headerBottom = "343434", headerTop = "484848", edgeDim = "4b4b4b",
+        well = "2b2b2b", navBottom = "333333", navTop = "494949", tabBottom = "2f2f2f", tabTop = "3f3f3f",
+        tabOnBottom = "393939", greyBottom = "3e3e3e", greyTop = "787878", greyRing = "7a7a7a", offBottom = "353535",
+        offTop = "525252", offRing = "616161", inputBg = "212121", checkBg = "242424", edgeLight = "aaaaaa",
+        dialog = "282828", dialogEdge = "8b8b8b", textDim = "e0e0e0", textFaint = "c0c0c0",
+    },
+    greydark = {
+        windowBottom = "0f0f0f", windowTop = "161616", windowEdge = "373737", windowInner = "5b5b5b", panelBottom = "131313",
+        panelTop = "1d1d1d", panelEdge = "434343", headerBottom = "171717", headerTop = "292929", edgeDim = "2b2b2b",
+        well = "101010", navBottom = "171717", navTop = "292929", tabBottom = "131313", tabTop = "212121",
+        tabOnBottom = "1c1c1c", greyBottom = "202020", greyTop = "515151", greyRing = "535353", offBottom = "171717",
+        offTop = "313131", offRing = "3e3e3e", inputBg = "080808", checkBg = "0a0a0a", edgeLight = "7b7b7b",
+        dialog = "0d0d0d", dialogEdge = "606060", textDim = "a8a8a8", textFaint = "8d8d8d",
+    },
+    blue = {
+        windowBottom = "080d13", windowTop = "0e131c", windowEdge = "243348", windowInner = "325381", panelBottom = "0c1017",
+        panelTop = "131a24", panelEdge = "2a3e59", headerBottom = "0d141e", headerTop = "1a2534", edgeDim = "1a2739",
+        well = "0a0d12", navBottom = "0d141d", navTop = "1b2534", tabBottom = "0a1019", tabTop = "131d2b",
+        tabOnBottom = "0f1826", greyBottom = "191d23", greyTop = "474e57", greyRing = "374d6b", offBottom = "12161a",
+        offTop = "282e37", offRing = "2c394d", inputBg = "030608", checkBg = "06080b", edgeLight = "5173a3",
+        dialog = "080b0f", dialogEdge = "3f5a80", textDim = "97a4b7", textFaint = "7d8a9b",
+    },
+    green = {
+        windowBottom = "09100b", windowTop = "0e1911", windowEdge = "25402c", windowInner = "377346", panelBottom = "0c150e",
+        panelTop = "132017", panelEdge = "2c5035", headerBottom = "0e1b11", headerTop = "1b2f20", edgeDim = "1c3321",
+        well = "0a100b", navBottom = "0e1a11", navTop = "1c2f21", tabBottom = "0b160d", tabTop = "142619",
+        tabOnBottom = "102114", greyBottom = "19201b", greyTop = "455148", greyRing = "396143", offBottom = "121813",
+        offTop = "27322a", offRing = "2c4533", inputBg = "040704", checkBg = "060a07", edgeLight = "549364",
+        dialog = "080d09", dialogEdge = "42734e", textDim = "91ad98", textFaint = "79927f",
+    },
+    purple = {
+        windowBottom = "0e0813", windowTop = "160d1d", windowEdge = "39224a", windowInner = "613084", panelBottom = "120b18",
+        panelTop = "1d1325", panelEdge = "45285b", headerBottom = "170d1e", headerTop = "291836", edgeDim = "2c193a",
+        well = "0f0a12", navBottom = "160d1d", navTop = "291a35", tabBottom = "13091a", tabTop = "21132b",
+        tabOnBottom = "1c0e27", greyBottom = "1f1923", greyTop = "504757", greyRing = "55356d", offBottom = "17121a",
+        offTop = "312738", offRing = "3f2a4f", inputBg = "060308", checkBg = "09050c", edgeLight = "804ea6",
+        dialog = "0c080f", dialogEdge = "643c83", textDim = "a996b8", textFaint = "8e7c9c",
+    },
+    pink = {
+        windowBottom = "170a11", windowTop = "210f19", windowEdge = "50253c", windowInner = "8e3263", panelBottom = "1c0d15",
+        panelTop = "291520", panelEdge = "632b49", headerBottom = "240f1a", headerTop = "3b1b2c", edgeDim = "401c2f",
+        well = "160c11", navBottom = "220f19", navTop = "3b1d2d", tabBottom = "1e0b15", tabTop = "311524",
+        tabOnBottom = "2c101f", greyBottom = "271c22", greyTop = "5e4c56", greyRing = "763959", offBottom = "1f151a",
+        offTop = "3d2b35", offRing = "552e43", inputBg = "0c0509", checkBg = "0f070c", edgeLight = "af5485",
+        dialog = "130a0f", dialogEdge = "8b4068", textDim = "c0a1b2", textFaint = "a48696",
+    },
+}
+
+-- Les clés que Rich UI ne nomme pas : prises sur une voisine du même thème,
+-- assombrie ou éclaircie comme dans le brun (un liseré de grille un peu
+-- plus sombre que celui d'un puits...)
+local NEIGHBOR = { edgeDark = "edgeDim", track = "well", nav2Top = "navTop", nav2Bottom = "navBottom", tabOnTop = "tabOnBottom" }
+
+local function Hex(s)
+    return tonumber(s:sub(1, 2), 16) / 255, tonumber(s:sub(3, 4), 16) / 255, tonumber(s:sub(5, 6), 16) / 255
 end
 
-local function FromHSL(h, s, l)
-    if s == 0 then return l, l, l end
-    local function Hue(p, q, t)
-        if t < 0 then t = t + 1 end
-        if t > 1 then t = t - 1 end
-        if t < 1 / 6 then return p + (q - p) * 6 * t end
-        if t < 1 / 2 then return q end
-        if t < 2 / 3 then return p + (q - p) * (2 / 3 - t) * 6 end
-        return p
+local function Luma(c) return 0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3] end
+
+-- Chaque palette, en { r, g, b } pour toutes les clés de BASE
+for id, hexes in pairs(PALETTES) do
+    local pal = {}
+    for key, s in pairs(hexes) do pal[key] = { Hex(s) } end
+    for key, near in pairs(NEIGHBOR) do
+        local k = Luma(BASE[key]) / math.max(0.001, Luma(BASE[near]))
+        local c = pal[near]
+        pal[key] = { math.min(1, c[1] * k), math.min(1, c[2] * k), math.min(1, c[3] * k) }
     end
-    local q = l < 0.5 and l * (1 + s) or l + s - l * s
-    local p = 2 * l - q
-    return Hue(p, q, h + 1 / 3), Hue(p, q, h), Hue(p, q, h - 1 / 3)
+    PALETTES[id] = pal
 end
 
--- Une couleur de la palette brune dans un thème
-local function Derive(c, theme)
-    if not theme.mul then return c[1], c[2], c[3] end
-    local h, s, l = ToHSL(c[1], c[2], c[3])
-    if theme.hue then h = theme.hue / 360 end
-    s = math.min(1, s * theme.sat)
-    l = math.min(1, l * theme.mul + theme.add)
-    return FromHSL(h, s, l)
+-- Une couleur dans un thème
+local function Derive(key, theme)
+    local pal = PALETTES[theme.id]
+    local c = (pal and pal[key]) or BASE[key]
+    return c[1], c[2], c[3]
 end
 
 -- Une couleur d'un thème, sans le choisir (l'aperçu des réglages)
 function UI.ThemeColor(id, key)
     local c = BASE[key]
     if FIXED[key] then return c[1], c[2], c[3] end
-    return Derive(c, THEME_BY_ID[id] or THEME_BY_ID.brown)
+    return Derive(key, THEME_BY_ID[id] or THEME_BY_ID.brown)
 end
 
 -- Une couleur de la palette en cours : r, g, b (multipliés par k) ; avec
@@ -229,7 +270,7 @@ function UI.SetTheme(id, quiet)
         if FIXED[key] then
             cur[1], cur[2], cur[3] = c[1], c[2], c[3]
         else
-            cur[1], cur[2], cur[3] = Derive(c, theme)
+            cur[1], cur[2], cur[3] = Derive(key, theme)
         end
     end
     for _, paint in pairs(painted) do
@@ -292,10 +333,74 @@ end
 UI.HasAtlas = HasAtlas
 
 ---------------------------------------------------------------------------
+-- La police de Rich UI (1.8.0) : Marcellus (Media/Fonts, licence OFL,
+-- LICENSES/Marcellus-OFL.txt). Chaque police du jeu dont se sert l'addon
+-- (« GameFontNormal »...) a sa jumelle « MyMapIsRichFont… » : même taille,
+-- même couleur, même ombre, en Marcellus. UI.Font(nom) rend le nom de la
+-- jumelle, à passer à CreateFontString ou SetFontObject. Le réglage
+-- richFont (Réglages) remet les jumelles à la police du jeu, sans recharger
+-- : un texte suit la police dont il hérite. Marcellus n'a que l'alphabet
+-- latin : en russe, en coréen et en chinois, on garde la police du jeu.
+-- (Le dessin de la carte, ses noms de lieux et les champs de saisie gardent
+-- la police du jeu.)
+---------------------------------------------------------------------------
+local FONT_FILE = root.Media.path .. "Fonts\\Marcellus.ttf"
+local NOT_LATIN = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
+local LATIN = not NOT_LATIN[GetLocale and GetLocale() or "enUS"]
+local twins = {}
+
+local function RichFontOn()
+    return LATIN and not (ns.db and ns.db.options and ns.db.options.richFont == false)
+end
+
+-- La jumelle prend la police du jeu ou Marcellus, à la taille de son modèle
+local function PaintTwin(name, twin)
+    local file, size, flags = _G[name]:GetFont()
+    if not (file and size) then return end
+    if RichFontOn() then
+        local ok, done = pcall(twin.SetFont, twin, FONT_FILE, size, flags or "")
+        if ok and done ~= false then return end
+    end
+    twin:SetFont(file, size, flags or "")
+end
+
+local function Twin(name)
+    local twin = twins[name]
+    if twin ~= nil then return twin end
+    twins[name] = false
+    local base = _G[name]
+    if type(base) ~= "table" or not base.GetFont or not CreateFont then return false end
+    twin = CreateFont("MyMapIsRichFont" .. name:gsub("^GameFont", ""))
+    twin:CopyFontObject(base)
+    PaintTwin(name, twin)
+    twins[name] = twin
+    return twin
+end
+
+-- La langue du jeu s'écrit en Marcellus (le réglage richFont a un sens)
+function UI.HasRichFont() return LATIN end
+
+-- Le nom de la police à utiliser à la place de name (une police du jeu)
+function UI.Font(name)
+    name = name or "GameFontHighlight"
+    if not LATIN then return name end
+    local twin = Twin(name)
+    return twin and twin:GetName() or name
+end
+
+-- Le réglage richFont a changé (ou les sauvegardes viennent d'être lues)
+function UI.ApplyFont()
+    for name, twin in pairs(twins) do
+        if twin then PaintTwin(name, twin) end
+    end
+end
+if ns.On then ns.On("OPTIONS", UI.ApplyFont) end
+
+---------------------------------------------------------------------------
 -- Textes, info-bulles
 ---------------------------------------------------------------------------
 function UI.Text(parent, font, text)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    local fs = parent:CreateFontString(nil, "OVERLAY", UI.Font(font))
     if text then fs:SetText(text) end
     return fs
 end
@@ -401,6 +506,47 @@ function UI.ClassColored(name, classFile, dim)
     return ("|cff%02x%02x%02x%s|r"):format(c.r * 255, c.g * 255, c.b * 255, name)
 end
 
+-- La couleur de qualité d'un objet (0 médiocre à 5 légendaire), celle du
+-- jeu : r, g, b ; blanc si on ne la connaît pas. Une couleur à sens : elle
+-- ne suit pas le thème.
+function UI.QualityColor(quality)
+    local c = type(quality) == "number" and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    if type(c) == "table" and c.r then return c.r, c.g, c.b end
+    return 1, 1, 1
+end
+
+-- Une somme en pièces d'or, d'argent et de cuivre, avec leurs icônes (le
+-- texte du jeu) ; à défaut, le nombre de pièces de cuivre
+function UI.Coins(money)
+    for _, fn in ipairs({ GetCoinTextureString or false, GetMoneyString or false }) do
+        if fn then
+            local ok, s = pcall(fn, money)
+            if ok and type(s) == "string" then return s end
+        end
+    end
+    return tostring(money)
+end
+
+-- Une touche du clavier : un petit carré sombre (inputBg) bordé
+-- (edgeLight), son nom en blanc ; sa largeur suit le nom (18 px au moins).
+-- La barre d'aide à la souris, le tutoriel.
+function UI.KeyCap(parent, text, height)
+    local chip = CreateFrame("Frame", nil, parent)
+    chip:SetHeight(height or 18)
+    local bg = chip:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    UI.Fill(bg, "inputBg", 1)
+    UI.Border(chip, "edgeLight", 1)
+    chip.text = UI.Text(chip, "GameFontHighlightSmall", text)
+    chip.text:SetPoint("CENTER", 0, 0)
+    function chip:SetKey(t)
+        self.text:SetText(t or "")
+        self:SetWidth(math.max(height or 18, math.ceil(self.text:GetStringWidth()) + 10))
+    end
+    chip:SetKey(text)
+    return chip
+end
+
 ---------------------------------------------------------------------------
 -- Boutons
 ---------------------------------------------------------------------------
@@ -439,15 +585,15 @@ function UI.Button(parent, text, width, height, style)
     hl:SetPoint("BOTTOMRIGHT", -1, 1)
     hl:SetColorTexture(1, 0.75, 0.5, 0.12)
     b:SetHighlightTexture(hl)
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local fs = b:CreateFontString(nil, "OVERLAY", UI.Font("GameFontNormal"))
     fs:SetPoint("LEFT", 4, 0)
     fs:SetPoint("RIGHT", -4, 0)
     fs:SetWordWrap(false)
     b:SetFontString(fs)
     local small = (height or 22) < 22
-    b:SetNormalFontObject(small and "GameFontNormalSmall" or "GameFontNormal")
-    b:SetHighlightFontObject(small and "GameFontHighlightSmall" or "GameFontHighlight")
-    b:SetDisabledFontObject(small and "GameFontDisableSmall" or "GameFontDisable")
+    b:SetNormalFontObject(UI.Font(small and "GameFontNormalSmall" or "GameFontNormal"))
+    b:SetHighlightFontObject(UI.Font(small and "GameFontHighlightSmall" or "GameFontHighlight"))
+    b:SetDisabledFontObject(UI.Font(small and "GameFontDisableSmall" or "GameFontDisable"))
     b:SetPushedTextOffset(1, -1)
     b:HookScript("OnMouseDown", function(self) if self:IsEnabled() then Paint(0.75) end end)
     b:HookScript("OnMouseUp", function(self) if self:IsEnabled() then Paint() end end)
@@ -829,7 +975,7 @@ function UI.NavButton(parent, height)
         self.isSelected = on
         self.sel:SetShown(on)
         self.selEdge:SetShown(on)
-        self.text:SetFontObject(Font(self, on))
+        self.text:SetFontObject(UI.Font(Font(self, on)))
     end
     b:SetLevel(1)
     return b

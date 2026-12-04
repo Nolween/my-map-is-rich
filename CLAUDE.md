@@ -50,7 +50,7 @@ Aucune chaîne en dur dans le code, même pour un message de discussion ou une i
 - Les clés gardent leur préfixe de rubrique : `HINT_`, `OPT_`, `TRAVEL_`, `HUD_`, `PLACES_`, `SHARE_`, `STATUS_`, `WHATSNEW_`…
 - Les noms du jeu (zones, PNJ, objets) viennent de l'API du jeu, déjà traduits ; on ne les met pas dans les Locales.
 - La longueur compte : l'allemand et le russe sont plus longs, le coréen et le chinois plus courts. Un bouton ou une colonne doit tenir en allemand.
-- **Les 10 langues ont toutes leurs clés** (1100, avec le guide de l'aide et le tutoriel). Pour compter, lire toutes les clés d'une ligne : les 8 langues en rangent souvent plusieurs par ligne. `enUS` et `frFR` ont plusieurs blocs `ns.AddLocale` : une clé redéfinie dans un bloc plus bas remplace la première, alors une clé ne s'écrit qu'une fois. Une clé que le code ne lit plus se retire des 10 fichiers.
+- **Les 10 langues ont toutes leurs clés** (1347 en 1.8.0, avec le guide de l'aide et le tutoriel). Pour compter, lire toutes les clés d'une ligne : les 8 langues en rangent souvent plusieurs par ligne. `enUS` et `frFR` ont plusieurs blocs `ns.AddLocale` : une clé redéfinie dans un bloc plus bas remplace la première, alors une clé ne s'écrit qu'une fois. Une clé que le code ne lit plus se retire des 10 fichiers.
 
 **Dans le `.toc`** : `## Notes` existe en anglais et en `Notes-xxXX` pour les 10 autres codes (`esMX` compris). Une fonction majeure ajoutée ou retirée se reporte dans les 11.
 
@@ -58,9 +58,9 @@ Aucune chaîne en dur dans le code, même pour un message de discussion ou une i
 
 Tout écran neuf, et tout écran refait, suit [CHARTE.md](CHARTE.md) (la même que My Guild Is Rich, My Gamepad Is Rich et OpenMap On Gamepad). L'essentiel :
 - **Aucune texture du jeu en fond** (`BasicFrameTemplate`, `UIPanelButtonTemplate`, `UIPanelScrollFrameTemplate`, marbre…) : des aplats et dégradés dessinés par l'addon.
-- Brun très sombre, liserés d'un pixel, **or `#ffd100`** pour le titre, la sélection, ce qui est trouvé. Polices du jeu `GameFont…` : or pour les libellés, blanc pour les valeurs, gris pour le secondaire.
-- **Une couleur se prend par sa clé** dans `UI.COLORS` (`UI.Fill`, `UI.Fade`, `UI.Border`, `UI.Tint`, `UI.OnTheme`), jamais en chiffres, sinon elle ne suit pas les 5 thèmes (Brun, Gris clair, Bleu foncé, Vert foncé, Rose). Seules l'or et les couleurs à sens (`good`, `bad`, pastilles de boutons) s'écrivent en chiffres.
-- On construit avec les composants de [Plus/UI/Widgets.lua](MyMapIsRich/Plus/UI/Widgets.lua) (`UI.Inset`, `UI.Button`, `UI.NavButton`, `UI.Dialog`, `UI.Scroll`, `UI.Check`, `UI.Input`…) avant d'en écrire un nouveau. Un composant nouveau va dans `Widgets.lua` et dans le tableau des composants de la CHARTE.
+- Brun très sombre, liserés d'un pixel, **or `#ffd100`** pour le titre, la sélection, ce qui est trouvé. La police est **Marcellus** (Rich UI, 1.8.0) : on écrit le nom d'une police du jeu `GameFont…` et `UI.Font` rend sa jumelle (or pour les libellés, blanc pour les valeurs, gris pour le secondaire) ; en russe, coréen et chinois, la police du jeu reste.
+- **Une couleur se prend par sa clé** dans `UI.COLORS` (`UI.Fill`, `UI.Fade`, `UI.Border`, `UI.Tint`, `UI.OnTheme`), jamais en chiffres, sinon elle ne suit pas les 7 thèmes de Rich UI (Brun, Gris clair, Gris foncé, Bleu foncé, Vert foncé, Violet foncé, Rose). Seules l'or et les couleurs à sens (`good`, `bad`, pastilles de boutons) s'écrivent en chiffres.
+- On construit avec les composants de [Plus/UI/Widgets.lua](MyMapIsRich/Plus/UI/Widgets.lua) (`UI.Inset`, `UI.Button`, `UI.NavButton`, `UI.Scroll`, `UI.Check`, `UI.KeyCap`, `UI.Coins`…) avant d'en écrire un nouveau. Un composant nouveau va dans `Widgets.lua` et dans le tableau des composants de la CHARTE.
 - Panneaux séparés de 6 px (`UI.PAGE_GAP`), marges intérieures de 10 à 16 px, positions calculées depuis le panneau. Une liste vide dit pourquoi, en gris.
 - Toutes les fenêtres venues d'OpenMap y sont passées : les épingles (0.7.0), la carte d'un donjon (0.10.0), le plateau de la plume (0.11.0).
 - Toute règle nouvelle de la charte s'écrit dans CHARTE.md, en français.

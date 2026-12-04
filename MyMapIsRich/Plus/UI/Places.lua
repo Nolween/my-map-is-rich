@@ -820,7 +820,7 @@ end
 Refill = function()
     if not frame then return end
     for key, t in pairs(tabs) do
-        t.text:SetFontObject(key == tab and "GameFontNormalLarge" or "GameFontDisable")
+        t.text:SetFontObject(UI.Font(key == tab and "GameFontNormalLarge" or "GameFontDisable"))
         t.line:SetShown(key == tab)
         t:SetWidth(t.text:GetStringWidth() + 8)
     end
