@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 1.16.3
+
+**L'onglet Aide, d'après la maquette de la 2.0.** Un `/reload` suffit.
+
+- **Quatorze sujets** à gauche : bien démarrer, les quatre boutons, la carte à la manette, la carte à la souris, ton chemin, la carte et tes objectifs, tes quêtes, les objectifs, le suivi en jeu, Aller à… et la fiche d'un point, les itinéraires, le groupe, épingles et plume, commandes. À droite, le sujet choisi : son titre en or, puis ses paragraphes, les mots importants en or ; il défile s'il est long.
+- **En haut**, Nouveautés et Revoir le tutoriel. **Sous les sujets**, Crédits et **Signaler**, qui ouvre Signaler un problème (`/mmir signaler` aussi, que les commandes de l'Aide nomment désormais).
+- Les textes suivent la 2.0 : l'objectif, ton chemin, le suivi selon l'objectif, l'écran Niveau et l'écran Donjon, la carte d'un donjon (LT / RT les étages, LB / RB les onglets).
+
 ## 1.16.2
 
 **Signaler un problème revient, d'après la maquette de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
