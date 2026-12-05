@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.13.2
+
+**L'Accueil du Guide, refait d'après la maquette de la 2.0 : plus d'onglets.** Un `/reload` suffit.
+
+- **L'Accueil** (aucun objectif, ou la montée guidée sans circuit ; sur la carte, et dans le suivi des quêtes carte fermée) :
+  - ton nom et ton niveau, l'XP qu'il te reste avant le niveau suivant, la barre d'XP ;
+  - **Rythme** en trois boutons : Le plus rapide, Équilibré, Toutes les quêtes (LB / RB à la manette) ;
+  - **jusqu'à quatre propositions numérotées**, en cartes basses : leur nature en couleur (Rester ici en or, Préparer un donjon en violet, Changer de zone en bleu), leur titre en or, le temps à droite, et dessous ce qu'elles donnent. Un clic, ou la croix, en choisit une ; elle n'est plus lancée d'un simple clic ;
+  - **Commencer** (A) lance son circuit, **Ajouter au chemin** (Y) met ses étapes dans ton chemin, **Pourquoi ?** dit ses raisons ; un clic droit la montre sur la carte ;
+  - **Rappels** : les maîtres de vol pas encore appris près de toi, avec leur distance (seulement une fois que la liste de tes vols a été vue chez un maître de vol) ;
+  - en bas, **Ta route de 1 à 60 ›** (View) ; à droite, **Menu : à prendre, donjons** (le bouton Menu) ouvre ces deux pages.
+- **Plus d'onglets dans le Guide.** Le circuit lancé est dans « Ta route » (1.13.1) ; Ta route de 1 à 60, À prendre et Donjons s'ouvrent depuis l'Accueil, sous un lien « ‹ Que faire maintenant ? » ; B y revient.
+- « Donjon » s'appelle maintenant « Préparer un donjon » dans les propositions.
+
 ## 1.13.1
 
 **Ta route : en montée guidée avec un circuit, le panneau de droite de la carte montre ton chemin, d'après la maquette de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

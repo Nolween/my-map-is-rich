@@ -109,6 +109,31 @@ G.KnownSet = function()
     return F and KnownSet(F) or {}
 end
 
+-- (1.13.2) Les maîtres de vol de ta faction pas encore appris, sur ton
+-- continent, à moins de radius yards, les plus proches d'abord (max au plus) :
+-- les Rappels de l'Accueil du Guide. Rien tant que la liste des vols appris
+-- n'a pas été vue chez un maître de vol (sinon tout serait « pas appris »).
+-- Rend { { name, point = { cont, x, y }, dist }, ... }
+function G.Unlearned(here, radius, max)
+    local out = {}
+    local F = Data()
+    local learned = ns.Map.Flights.Known()
+    if not (F and here and type(learned) == "table" and next(learned)) then return out end
+    local known = KnownSet(F)
+    local bit = FactionBit()
+    for id, n in pairs(F.nodes) do
+        if not known[id] and Usable(n, bit) and n[2] == here.cont then
+            local d = math.sqrt((n[3] - here.x) ^ 2 + (n[4] - here.y) ^ 2)
+            if d <= radius then
+                out[#out + 1] = { name = G.Short(n[1]), point = { cont = n[2], x = n[3], y = n[4] }, dist = d }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    while #out > (max or 2) do table.remove(out) end
+    return out
+end
+
 -- Le nom court d'un maître de vol : « Stormwind, Elwynn » -> « Stormwind »
 -- (la virgule pleine chasse cherchée en texte simple, comme Flights.lua)
 function G.Short(name)

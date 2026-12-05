@@ -6,13 +6,17 @@
 -- choix « Guide ou quêtes » est le même pour les deux et reste d'une session à
 -- l'autre (ns.db.options.questsGuide) : quand la carte s'ouvre, le Guide passe
 -- dans sa liste ; quand elle se ferme, il revient dans le suivi.
--- Cinq onglets, LT / RT à la manette :
---   Que faire ?   ta barre d'XP, ta difficulté et ton rythme ; deux ou trois
---                 propositions (Suggest.lua), la meilleure marquée
---                 « Conseillé ». A (ou un clic) lance son circuit, Y (ou un
---                 clic droit) la montre sur la carte ; son info-bulle dit
---                 pourquoi. Le bouton Rythme change le rythme.
---   Circuit       les étapes de la proposition lancée (Circuit.lua)
+-- Depuis la 1.13.2 (maquette « Accueil »), plus d'onglets : l'Accueil, et
+-- des pages qu'il ouvre, sous un lien « ‹ Que faire maintenant ? » (B y revient) :
+--   l'Accueil     ton nom, ton niveau et l'XP qui reste, la barre ; le rythme
+--                 en trois boutons (LB / RB) ; jusqu'à quatre propositions
+--                 numérotées (Suggest.lua) : la croix ou un clic choisit, A
+--                 Commencer (son circuit), Y Ajouter au chemin, Pourquoi ? ses
+--                 raisons, un clic droit la montre ; les rappels (les vols pas
+--                 encore appris près de toi) ; « Ta route de 1 à 60 › » (View) ;
+--                 « Menu : à prendre, donjons » (le bouton Menu)
+--   (Circuit)     le circuit lancé est dans « Ta route » (UI/PathView.lua) ;
+--                 l'ancien onglet n'est plus montré
 --   À prendre     les donneurs des quêtes que tu peux prendre, dans ta
 --                 difficulté, du plus proche au plus loin : A y va, Y le montre.
 --   Ta route      tes zones jusqu'au niveau 60 (Plan.lua), l'autre choix de
@@ -69,6 +73,8 @@ local dgPage, dgSel, dgEntry, dgGroup = "list", nil, nil, false
 local dgRoad, dgCircuit           -- la feuille de route ouverte, et son circuit (pas lancé)
 -- (ses cadres, dans une table : Lua 5.1 ne permet que 60 variables extérieures par fonction)
 local dgw = { Pages = {} }
+-- (l'Accueil, 1.13.2 : ses cadres, et la proposition choisie)
+local acc = { sel = 1 }
 local DgOpenDungeon, DgOpenQuest, DgUp, DgMain, DgToggleGroup   -- (les gestes : plus bas)
 
 ---------------------------------------------------------------------------
@@ -193,12 +199,24 @@ local function CardTip(self)
     GameTooltip:Show()
 end
 
+-- (1.13.2, maquette « Accueil » : une proposition en carte basse, numérotée)
+--   un rond de 18 px (plein d'or pour la choisie), sa nature en couleur sur
+--   92 px, son titre en or, le temps à droite ; dessous, en gris, ce qu'elle
+--   donne et pourquoi. Un clic (ou la croix) la choisit ; A la commence
+local KIND_COLORS = {
+    here = { 1, 0.82, 0 },
+    dungeon = { 0.64, 0.21, 0.93 },      -- #a335ee
+    zone = { 0.56, 0.72, 1 },            -- #8fb8ff
+}
+local ACC_CARD_H, ACC_CARD_GAP = 46, 4
+
 local function Card(parent, i)
     local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(CARD_H)
-    b:SetPoint("TOPLEFT", 0, -(i - 1) * (CARD_H + CARD_GAP))
+    b:SetHeight(ACC_CARD_H)
+    b:SetPoint("TOPLEFT", 0, -(i - 1) * (ACC_CARD_H + ACC_CARD_GAP))
     b:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b.index = i
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     UI.Fade(b.bg, "VERTICAL", "panelBottom", 1, "panelTop", 1)
@@ -206,39 +224,50 @@ local function Card(parent, i)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.07)
-    b.kind = UI.Text(b, "GameFontDisableSmall")
-    b.kind:SetPoint("TOPLEFT", 10, -8)
-    b.tag = UI.Tag(b, L.GUIDE_BEST)
-    b.tag:SetPoint("LEFT", b.kind, "RIGHT", 8, 0)
-    b.time = UI.Text(b, "GameFontHighlightSmall")
-    b.time:SetPoint("TOPRIGHT", -10, -8)
-    b.title = UI.Text(b, "GameFontHighlightLarge")
-    b.title:SetPoint("TOPLEFT", 10, -24)
+    b.ring = UI.Disc(b, 18, "ARTWORK", 0)
+    b.ring:ClearAllPoints()
+    b.ring:SetPoint("TOPLEFT", 10, -7)
+    b.ring:SetColorTexture(1, 0.82, 0, 1)
+    b.hole = UI.Disc(b, 16, "ARTWORK", 1)
+    b.hole:ClearAllPoints()
+    b.hole:SetPoint("CENTER", b.ring, "CENTER")
+    b.hole:SetColorTexture(1, 1, 1, 1)
+    b.n = UI.Text(b, "GameFontNormalSmall", tostring(i))
+    b.n:SetPoint("CENTER", b.ring, "CENTER", 0, 0)
+    b.kind = UI.Text(b, "GameFontHighlightSmall")
+    b.kind:SetPoint("LEFT", b.ring, "RIGHT", 7, 0)
+    b.kind:SetWidth(92)
+    b.kind:SetJustifyH("LEFT")
+    b.kind:SetWordWrap(false)
+    b.time = UI.DimText(b, "")
+    b.time:SetPoint("RIGHT", b, "TOPRIGHT", -10, -16)
+    b.title = UI.Text(b, "GameFontNormal")
+    b.title:SetPoint("LEFT", b.kind, "RIGHT", 4, 0)
+    b.title:SetPoint("RIGHT", b.time, "LEFT", -6, 0)
+    b.title:SetJustifyH("LEFT")
     b.title:SetWordWrap(false)
-    b.range = UI.Text(b, "GameFontHighlightSmall")
-    b.range:SetPoint("LEFT", b.title, "RIGHT", 6, 0)
-    b.facts = UI.Text(b, "GameFontHighlightSmall")
-    b.facts:SetPoint("TOPLEFT", 10, -48)
-    b.facts:SetJustifyH("LEFT")
-    b.gain = UI.Text(b, "GameFontNormalSmall")
-    b.gain:SetPoint("TOPRIGHT", -10, -48)
-    b.short = UI.DimText(b, "", "GameFontHighlightSmall")
-    b.short:SetPoint("TOPLEFT", 10, -66)
-    b.short:SetPoint("RIGHT", b, "RIGHT", -10, 0)
-    b.short:SetJustifyH("LEFT")
-    b.short:SetWordWrap(false)
+    b.why = UI.DimText(b, "")
+    b.why:SetPoint("TOPLEFT", 10, -29)
+    b.why:SetPoint("RIGHT", b, "RIGHT", -10, 0)
+    b.why:SetJustifyH("LEFT")
+    b.why:SetWordWrap(false)
     b:SetScript("OnClick", function(self, button)
         if not self.card then return end
-        -- (le Guide reste affiché : seul le bouton des quêtes, ou B, y revient)
         if button == "RightButton" then
             ShowThere(self.card)
-        else
-            -- (son circuit : prendre, faire, rendre, dans l'ordre le plus court ; Circuit.lua)
-            local Circuit = mod.Circuit
-            if Circuit.Start(Circuit.Build(self.card)) then GP.SetTab("circuit") end
+            return
         end
+        acc.sel = self.index
+        GP.Refresh()
     end)
-    b:SetScript("OnEnter", CardTip)
+    -- (la croix ou la souris dessus : elle devient la choisie)
+    b:SetScript("OnEnter", function(self)
+        if self.card and acc.sel ~= self.index then
+            acc.sel = self.index
+            GP.Refresh()
+        end
+        CardTip(self)
+    end)
     b:SetScript("OnLeave", GameTooltip_Hide)
     b:Hide()
     return b
@@ -246,17 +275,20 @@ end
 
 local function FillCard(b, c)
     b.card = c
-    b.kind:SetText(KindName(c.kind):upper())
-    b.tag:SetShown(c.best and true or false)
+    local on = acc.sel == b.index
+    local col = KIND_COLORS[c.kind] or KIND_COLORS.here
+    b.kind:SetText(KindName(c.kind))
+    b.kind:SetTextColor(col[1], col[2], col[3])
     local time = S.Duration(c.secs)
     if c.kind == "zone" then time = L.GUIDE_TIME_AWAY:format(time) end
-    b.time:SetText("~" .. time)
+    b.time:SetText("~ " .. time)
     b.title:SetText(c.title)
-    b.range:SetText(LevelText(c.lo, c.hi))
-    b.facts:SetText(c.facts or "")
-    b.gain:SetText(c.gain and c.gain > 0.05 and L.GUIDE_GAIN:format(S.Decimal(c.gain)) or "")
-    b.short:SetText(L.GUIDE_WHY_SHORT:format(c.short or ""))
-    if c.best then b.edge:SetColor(1, 0.82, 0, 1) else b.edge:SetColor("panelEdge", 1) end
+    local why = c.facts or ""
+    if c.short and c.short ~= "" then why = why ~= "" and (why .. " · " .. c.short) or c.short end
+    b.why:SetText(why)
+    b.hole:SetVertexColor(on and 1 or 0.05, on and 0.82 or 0.04, on and 0 or 0.03, 1)
+    if on then b.n:SetTextColor(0.05, 0.04, 0.03) else b.n:SetTextColor(1, 0.82, 0) end
+    if on then b.edge:SetColor(1, 0.82, 0, 1) else b.edge:SetColor("panelEdge", 1) end
     b:Show()
 end
 
@@ -903,24 +935,49 @@ end
 local function FillXP()
     local level = UnitLevel("player") or 1
     local cur, max = UnitXP("player") or 0, UnitXPMax("player") or 1
+    acc.who:SetText(L.GUIDE_ACC_WHO:format(UnitName and UnitName("player") or "", level))
     if level >= 60 or max <= 0 then
         xpBar.fill:SetWidth(1)
         xpBar.fill:Hide()
-        xpLeft:SetText(L.GUIDE_MAX_LEVEL)
-        xpRight:SetText("")
+        xpRight:SetText(L.GUIDE_MAX_LEVEL)
         return
     end
     local pct = math.max(0, math.min(1, cur / max))
     xpBar.fill:Show()
     xpBar.fill:SetWidth(math.max(1, (xpBar:GetWidth() - 2) * pct))
-    xpLeft:SetText(("%d %%"):format(math.floor(pct * 100)))
     xpRight:SetText(L.GUIDE_XP_LEFT:format(S.Num(max - cur), level + 1))
+end
+
+-- (le rythme : trois boutons, le choisi en or)
+local function FillPaces()
+    local pace = ns.db and ns.db.options.guidePace or "balanced"
+    for _, b in ipairs(acc.paces) do b:SetSelected(b.pace == pace) end
+end
+
+-- (les rappels : les maîtres de vol pas encore appris près de toi ; rend sa hauteur)
+local function FillRemind()
+    local G = ns.TravelGraph
+    local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    local list = G and G.Unlearned and G.Unlearned(here, 1600, 2) or {}
+    for i = 1, 2 do
+        local fs = acc.remind[i]
+        local r = list[i]
+        if r then
+            fs:SetText(L.GUIDE_REMIND_FLIGHT:format(r.name) .. UI.Hex("textDim") .. " · "
+                .. (ns.RouteHud and ns.RouteHud.Yards(r.dist) or "") .. "|r")
+            fs:Show()
+        else
+            fs:Hide()
+        end
+    end
+    acc.well:SetShown(#list > 0)
+    return #list
 end
 
 local function FillNow(r)
     FillXP()
-    diffLine:SetText(L.GUIDE_DIFFICULTY_LINE:format(r.lo, r.hi))
-    paceButton:SetText(L.GUIDE_PACE_BUTTON:format(PaceName(r.pace)))
+    FillPaces()
+    if acc.sel > #r.cards then acc.sel = 1 end
     for i, b in ipairs(cards) do
         local c = r.cards[i]
         if c then FillCard(b, c) else
@@ -928,9 +985,62 @@ local function FillNow(r)
             b:Hide()
         end
     end
-    nowEmpty:SetShown(#r.cards == 0)
+    local n = math.min(#r.cards, #cards)
+    nowEmpty:SetShown(n == 0)
     nowEmpty:SetText(L.GUIDE_NONE)
+    -- (sous les cartes : les boutons, les rappels ; le lien en bas)
+    local y = 70 + math.max(1, n) * (ACC_CARD_H + ACC_CARD_GAP) + 4
+    acc.buttons:ClearAllPoints()
+    acc.buttons:SetPoint("TOPLEFT", bodies.now, "TOPLEFT", 0, -y)
+    acc.buttons:SetPoint("RIGHT", bodies.now, "RIGHT", 0, 0)
+    acc.buttons:SetShown(n > 0)
+    acc.well:ClearAllPoints()
+    acc.well:SetPoint("TOPLEFT", bodies.now, "TOPLEFT", 0, -(y + (n > 0 and 36 or 0)))
+    acc.well:SetPoint("RIGHT", bodies.now, "RIGHT", 0, 0)
+    local shown = FillRemind()
+    acc.well:SetHeight(26 + shown * 16)
+    -- (les pastilles de la manette, sur la carte)
+    local pad = hostPad and ns.PadUI() or false
+    for _, b in ipairs({ acc.start, acc.add }) do
+        b.glyph:SetShown(pad)
+        b:GetFontString():ClearAllPoints()
+        if pad then b:GetFontString():SetPoint("LEFT", 28, 0) else b:GetFontString():SetPoint("CENTER") end
+    end
+    acc.linkGlyph:SetShown(pad)
+    acc.link.text:ClearAllPoints()
+    if pad then acc.link.text:SetPoint("LEFT", acc.linkGlyph, "RIGHT", 6, 0) else acc.link.text:SetPoint("LEFT", 0, 0) end
 end
+
+-- La proposition choisie, et ce qu'on en fait (A : la commencer ; Y : l'ajouter au chemin)
+local function SelectedCard()
+    local b = cards[acc.sel]
+    return b and b:IsShown() and b.card or nil
+end
+
+local function StartCard()
+    local c = SelectedCard()
+    if not c then return end
+    local Circuit = mod.Circuit
+    Circuit.Start(Circuit.Build(c))
+end
+
+local function AddCard()
+    local c = SelectedCard()
+    local T = ns.Travel
+    if not (c and T) then return end
+    local built = mod.Circuit.Build(c)
+    local goals = {}
+    for _, s in ipairs(built and built.stops or {}) do
+        if s.point then
+            local g = T.Copy(s.point)
+            g.name = g.name or mod.Circuit.Label(s)
+            goals[#goals + 1] = g
+        end
+    end
+    local n = #goals > 0 and T.EnqueueMany(goals) or 0
+    if n > 0 then ns.Print(L.GUIDE_ADDED_TO_PATH:format(n, c.title or "")) end
+end
+GP.StartCard, GP.AddCard = StartCard, AddCard
 
 ---------------------------------------------------------------------------
 -- Le contenu
@@ -945,29 +1055,16 @@ local function Fill()
     if not (root and root:IsShown()) then return end
     -- (les pastilles LT / RT : sur la carte, la manette branchée ; dans le suivi, la manette est au jeu)
     local pad = hostPad and ns.PadUI() or false
-    lb:SetShown(pad)
-    rb:SetShown(pad)
-    tabs.now:ClearAllPoints()
-    if pad then tabs.now:SetPoint("LEFT", lb, "RIGHT", 8, 0) else tabs.now:SetPoint("LEFT", bar, "LEFT", 4, 0) end
-    -- (cinq onglets dans la largeur : s'ils débordent, en allemand, en russe..., les
-    -- autres que le choisi passent en petit, plus serrés)
-    local room = (bar:GetWidth() or 0) - (pad and (2 * 18 + 24) or 8)
-    for _, small in ipairs({ false, true }) do
-        local width = 0
-        for i, key in ipairs(TABS) do
-            local t = tabs[key]
-            t.text:SetFontObject(UI.Font(key == tab and "GameFontNormalLarge" or (small and "GameFontDisableSmall" or "GameFontDisable")))
-            t.line:SetShown(key == tab)
-            t:SetWidth(t.text:GetStringWidth() + (small and 4 or 8))
-            if i > 1 then
-                t:ClearAllPoints()
-                t:SetPoint("LEFT", tabs[TABS[i - 1]], "RIGHT", small and 6 or 12, 0)
-            end
-            width = width + t:GetWidth() + (i > 1 and (small and 6 or 12) or 0)
-        end
-        if width <= room or room <= 0 then break end
+    -- (1.13.2, maquette « Accueil » : plus d'onglets ; l'Accueil en haut du
+    -- panneau, les autres pages sous un lien de retour)
+    bar:Hide()
+    for key, body in pairs(bodies) do
+        body:ClearAllPoints()
+        body:SetPoint("TOPLEFT", 4, key == "now" and -2 or -26)
+        body:SetPoint("BOTTOMRIGHT", -4, 4)
+        body:SetShown(key == tab)
     end
-    for key, body in pairs(bodies) do body:SetShown(key == tab) end
+    acc.back:SetShown(tab ~= "now")
     for _, g in ipairs(GP.dgGlyphs or {}) do g:SetShown(pad) end
     if hostTitle then hostTitle:SetText(L.GUIDE_TITLE_LEVEL:format(UnitLevel("player") or 1)) end
     -- (les propositions seulement pour les onglets qui les montrent, 1.6.1)
@@ -1007,8 +1104,10 @@ end
 local function FirstFocus()
     if not root then return nil end
     if tab == "now" then
-        for _, b in ipairs(cards) do if b:IsShown() then return b end end
-        return paceButton
+        local b = cards[acc.sel]
+        if b and b:IsShown() then return b end
+        for _, c in ipairs(cards) do if c:IsShown() then return c end end
+        return nil
     end
     if tab == "circuit" then
         local c = mod.Circuit.Active()
@@ -1049,6 +1148,8 @@ local function FocusFirst()
 end
 
 local function SetTab(key)
+    -- (1.13.2 : le circuit est dans « Ta route », UI/PathView.lua ; l'Accueil à sa place)
+    if key == "circuit" then key = "now" end
     tab = key
     Fill()
     FocusFirst()
@@ -1119,7 +1220,7 @@ DgMain = function()
     elseif dgCircuit and dgw.QGo:IsEnabled() then
         -- (le circuit est refait au moment de partir : depuis là où tu es)
         local c = mod.Circuit.BuildRoad(mod.Dungeons.Road(e.id), e.name) or dgCircuit
-        if mod.Circuit.Start(c) then SetTab("circuit") end
+        if mod.Circuit.Start(c) then SetTab("now") end
     end
 end
 
@@ -1420,46 +1521,149 @@ local function Build()
         bodies[key] = body
     end
 
-    -- Que faire ? : l'XP, la difficulté et le rythme, les propositions
+    -- L'Accueil (1.13.2, maquette « Accueil ») : ton nom et ton niveau, l'XP qui
+    -- reste, la barre ; le rythme en trois boutons ; quatre propositions ;
+    -- Commencer, Ajouter au chemin, Pourquoi ? ; les rappels ; « Ta route de 1
+    -- à 60 › »
     local now = bodies.now
+    acc.who = UI.Text(now, "GameFontHighlightSmall")
+    acc.who:SetPoint("TOPLEFT", 0, -4)
+    acc.who:SetJustifyH("LEFT")
+    xpRight = UI.DimText(now, "")
+    xpRight:SetPoint("TOPRIGHT", 0, -4)
     xpBar = CreateFrame("Frame", nil, now)
-    xpBar:SetHeight(10)
-    xpBar:SetPoint("TOPLEFT", 0, 0)
+    xpBar:SetHeight(6)
+    xpBar:SetPoint("TOPLEFT", 0, -20)
     xpBar:SetPoint("RIGHT", now, "RIGHT", 0, 0)
     local track = xpBar:CreateTexture(nil, "BACKGROUND")
     track:SetAllPoints()
-    UI.Fill(track, "track", 1)
+    UI.Fill(track, "well", 1)
     UI.Border(xpBar, "edgeDim", 1)
     xpBar.fill = xpBar:CreateTexture(nil, "ARTWORK")
     xpBar.fill:SetPoint("TOPLEFT", 1, -1)
     xpBar.fill:SetPoint("BOTTOMLEFT", 1, 1)
     xpBar.fill:SetWidth(1)
     UI.Gradient(xpBar.fill, "VERTICAL", 0.54, 0.43, 0.16, 1, 1, 0.82, 0, 1)
-    xpLeft = UI.Text(now, "GameFontHighlightSmall")
-    xpLeft:SetPoint("TOPLEFT", xpBar, "BOTTOMLEFT", 0, -4)
-    xpRight = UI.DimText(now, "")
-    xpRight:SetPoint("TOPRIGHT", xpBar, "BOTTOMRIGHT", 0, -4)
-    diffLine = UI.DimText(now, "")
-    diffLine:SetPoint("TOPLEFT", 0, -36)
-    diffLine:SetPoint("RIGHT", now, "RIGHT", -160, 0)
-    diffLine:SetJustifyH("LEFT")
-    paceButton = UI.Button(now, "", 150, 22, "grey")
-    paceButton:SetPoint("TOPRIGHT", 0, -32)
-    paceButton:SetScript("OnClick", function() CyclePace(1) end)
-    UI.Tip(paceButton, L.OPT_GUIDE_PACE, L.OPT_GUIDE_PACE_TIP)
+    -- (le rythme)
+    acc.paceLabel = UI.DimText(now, L.GUIDE_PACE_LABEL)
+    acc.paceLabel:SetPoint("TOPLEFT", 0, -40)
+    acc.paces = {}
+    local prevPace
+    for _, pace in ipairs(PACES) do
+        local b = CreateFrame("Button", nil, now)
+        b:SetHeight(22)
+        b.pace = pace
+        b.bg = b:CreateTexture(nil, "BACKGROUND")
+        b.bg:SetAllPoints()
+        b.edge = UI.Border(b, 1, 1, 1, 0.18)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 0.82, 0, 0.1)
+        b.text = UI.Text(b, "GameFontNormalSmall", PaceName(pace))
+        b.text:SetPoint("CENTER")
+        b:SetWidth(math.ceil(b.text:GetStringWidth()) + 14)
+        function b:SetSelected(on)
+            self.bg:SetColorTexture(on and 1 or 0, on and 0.82 or 0, 0, on and 0.18 or 0.55)
+            self.edge:SetColor(on and 1 or 1, on and 0.82 or 1, on and 0 or 1, on and 0.9 or 0.18)
+            if on then self.text:SetTextColor(1, 1, 1) else self.text:SetTextColor(1, 0.82, 0) end
+        end
+        b:SetScript("OnClick", function(self)
+            if not ns.db then return end
+            ns.db.options.guidePace = self.pace
+            ns.Fire("OPTIONS")
+            Fill()
+        end)
+        UI.Tip(b, L.OPT_GUIDE_PACE, L.OPT_GUIDE_PACE_TIP)
+        b.noGamepad = true          -- (LB / RB à la manette)
+        if prevPace then b:SetPoint("LEFT", prevPace, "RIGHT", 4, 0) else b:SetPoint("LEFT", acc.paceLabel, "RIGHT", 8, 0) end
+        prevPace = b
+        acc.paces[#acc.paces + 1] = b
+    end
+    -- (les propositions)
     local list = CreateFrame("Frame", nil, now)
-    list:SetPoint("TOPLEFT", 0, -64)
+    list:SetPoint("TOPLEFT", 0, -70)
     list:SetPoint("RIGHT", now, "RIGHT", 0, 0)
-    list:SetHeight(3 * CARD_H + 2 * CARD_GAP)
-    for i = 1, 3 do cards[i] = Card(list, i) end
+    list:SetHeight(4 * (ACC_CARD_H + ACC_CARD_GAP))
+    for i = 1, 4 do cards[i] = Card(list, i) end
     nowEmpty = UI.DimText(now, "", "GameFontHighlight")
     nowEmpty:SetPoint("TOPLEFT", 8, -80)
     nowEmpty:SetPoint("RIGHT", now, "RIGHT", -8, 0)
     nowEmpty:SetJustifyH("LEFT")
-    local note = UI.DimText(now, L.GUIDE_NOW_NOTE)
-    note:SetPoint("BOTTOMLEFT", 0, 4)
-    note:SetPoint("RIGHT", now, "RIGHT", 0, 0)
-    note:SetJustifyH("LEFT")
+    -- (Commencer, Ajouter au chemin, Pourquoi ?)
+    acc.buttons = CreateFrame("Frame", nil, now)
+    acc.buttons:SetHeight(28)
+    local function Btn(text, style, key)
+        local b = UI.Button(acc.buttons, text, 100, 28, style)
+        if key then
+            b.glyph = UI.CreateGlyph(b, 18)
+            b.glyph:SetPoint("LEFT", 6, 0)
+            b.glyph:SetKey(key)
+        end
+        b.noGamepad = true
+        return b
+    end
+    acc.why = Btn(L.GUIDE_WHY_BUTTON, "grey")
+    acc.why:SetWidth(92)
+    acc.why:SetPoint("TOPRIGHT", 0, 0)
+    acc.why:SetScript("OnClick", function()
+        local b = cards[acc.sel]
+        if b and b.card then CardTip(b) end
+    end)
+    acc.start = Btn(L.GUIDE_START, "red", "PAD1")
+    acc.start:SetPoint("TOPLEFT", 0, 0)
+    acc.start:SetPoint("RIGHT", acc.buttons, "CENTER", -49, 0)
+    acc.start:SetScript("OnClick", function() StartCard() end)
+    acc.add = Btn(L.GUIDE_ADD_TO_PATH, "grey", "PAD4")
+    acc.add:SetPoint("LEFT", acc.start, "RIGHT", 6, 0)
+    acc.add:SetPoint("RIGHT", acc.why, "LEFT", -6, 0)
+    acc.add:SetScript("OnClick", function() AddCard() end)
+    -- (les rappels)
+    acc.well = UI.Well(now)
+    acc.well.label = UI.Label(acc.well, L.GUIDE_REMINDERS)
+    acc.well.label:SetPoint("TOPLEFT", 10, -7)
+    acc.remind = {}
+    for i = 1, 2 do
+        local fs = UI.Text(acc.well, "GameFontHighlightSmall")
+        fs:SetPoint("TOPLEFT", 10, -(7 + 14 + (i - 1) * 16))
+        fs:SetPoint("RIGHT", acc.well, "RIGHT", -10, 0)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
+        acc.remind[i] = fs
+    end
+    acc.well:Hide()
+    -- (en bas : « Ta route de 1 à 60 › », View à la manette)
+    acc.link = CreateFrame("Button", nil, now)
+    acc.link:SetHeight(20)
+    acc.link:SetPoint("BOTTOMLEFT", 0, 4)
+    acc.link:SetPoint("RIGHT", now, "RIGHT", 0, 0)
+    acc.linkGlyph = UI.CreateGlyph(acc.link, 16)
+    acc.linkGlyph:SetPoint("LEFT", 0, 0)
+    acc.linkGlyph:SetKey("PADBACK")
+    acc.link.text = UI.Text(acc.link, "GameFontNormalSmall", L.GUIDE_ROUTE_LINK)
+    acc.link.text:SetPoint("LEFT", 0, 0)
+    acc.link:SetScript("OnClick", function() SetTab("route") end)
+    acc.link.noGamepad = true
+    -- (à droite, en gris : les pages À prendre et Donjons, par le menu)
+    acc.more = CreateFrame("Button", nil, now)
+    acc.more:SetHeight(20)
+    acc.more:SetPoint("BOTTOMRIGHT", 0, 4)
+    acc.more.text = UI.DimText(acc.more, L.GUIDE_MORE_LINK)
+    acc.more.text:SetPoint("RIGHT", 0, 0)
+    acc.more:SetWidth(math.ceil(acc.more.text:GetStringWidth()) + 4)
+    acc.more:SetScript("OnClick", function(self) GP.MoreMenu(self) end)
+    acc.more.noGamepad = true
+    acc.link:SetPoint("RIGHT", acc.more, "LEFT", -8, 0)
+
+    -- (les autres pages, depuis l'Accueil : un lien de retour en haut)
+    acc.back = CreateFrame("Button", nil, root)
+    acc.back:SetHeight(20)
+    acc.back:SetPoint("TOPLEFT", 4, -2)
+    acc.back.text = UI.Text(acc.back, "GameFontNormalSmall", L.GUIDE_BACK_HOME)
+    acc.back.text:SetPoint("LEFT", 0, 0)
+    acc.back:SetWidth(math.ceil(acc.back.text:GetStringWidth()) + 8)
+    acc.back:SetScript("OnClick", function() SetTab("now") end)
+    acc.back.noGamepad = true
+    acc.back:Hide()
 
     -- À prendre : les donneurs
     local take = bodies.take
@@ -1601,42 +1805,80 @@ local function DgHintA()
     if f == dgw.QShow then return dgw.QShow:GetText() end
     if dgw.QGo and dgw.QGo:IsShown() and dgw.QGo:IsEnabled() then return dgw.QGo:GetText() end
 end
+-- (Menu à la manette, ou « Menu : … » en bas de l'Accueil : les pages À
+-- prendre et Donjons, en attendant l'objectif Donjon, 1.15.0)
+local function MoreMenu(anchor)
+    local items = {
+        { L.GUIDE_TAB_TAKE, function() SetTab("take") end },
+        { L.GUIDE_TAB_DUNGEONS, function() SetTab("dungeons") end },
+    }
+    local x, y = GetCursorPosition()
+    local m = UI.ShowMenu(items, x, y, L.GUIDE_TAB_NOW)
+    if m and anchor then
+        m:ClearAllPoints()
+        m:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 4)
+    end
+end
+GP.MoreMenu = MoreMenu
+
 P.SetAction("guide", "PAD1", function()
     local f = F.Current()
+    if tab == "now" then
+        StartCard()
+        return
+    end
     if tab == "dungeons" and dgPage == "quest" and f and f.item then
         DgMain()
         return
     end
     F.Activate("LeftButton")
 end, function()
+    if tab == "now" then return SelectedCard() and "GUIDE_START" or nil end
     if tab == "dungeons" then return DgHintA() end
     return A_HINTS[tab]
 end)
-P.SetAction("guide", "PADLSHOULDER", function() CycleTab(-1) end)
-P.SetAction("guide", "PADRSHOULDER", function() CycleTab(1) end, "HINT_TABS")
+-- (LB / RB : le rythme, sur l'Accueil)
+P.SetAction("guide", "PADLSHOULDER", function() if tab == "now" then CyclePace(-1) end end)
+P.SetAction("guide", "PADRSHOULDER", function() if tab == "now" then CyclePace(1) end end, function()
+    return tab == "now" and "GUIDE_HINT_PACE" or nil
+end)
 -- (LT : ⇄ Objectif, la fenêtre « Tes objectifs » ; RT : retour à la carte)
 P.SetAction("guide", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("guide", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
-P.SetAction("guide", "PAD4", ShowFocused, "GUIDE_HINT_SHOW")
+-- (Y : sur l'Accueil, ajouter la proposition au chemin ; ailleurs, voir sur la carte)
+P.SetAction("guide", "PAD4", function()
+    if tab == "now" then AddCard() else ShowFocused() end
+end, function()
+    if tab == "now" then return SelectedCard() and "GUIDE_ADD_TO_PATH" or nil end
+    return "GUIDE_HINT_SHOW"
+end)
 P.SetAction("guide", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
--- (View, dans l'onglet Circuit : passer l'étape en cours ; sur un donjon : qui a quoi dans le groupe)
+-- (View : sur l'Accueil, « Ta route de 1 à 60 » ; sur un donjon, qui a quoi dans le groupe)
 P.SetAction("guide", "PADBACK", function()
-    if tab == "circuit" then
-        mod.Circuit.Skip()
+    if tab == "now" then
+        SetTab("route")
     elseif tab == "dungeons" and dgPage == "dungeon" then
         DgToggleGroup()
     end
 end, function()
-    if tab == "circuit" then return mod.Circuit.Active() and "GUIDE_HINT_SKIP" or nil end
+    if tab == "now" then return "GUIDE_HINT_ROUTE" end
     if tab == "dungeons" and dgPage == "dungeon" then return "GUIDE_DG_GROUP" end
 end)
--- (B : dans l'onglet Donjons, un cran plus haut ; tout en haut, la carte)
+P.SetAction("guide", "PADFORWARD", function() if tab == "now" then MoreMenu(root) end end, function()
+    return tab == "now" and "GUIDE_HINT_MORE" or nil
+end)
+-- (B : dans les Donjons, un cran plus haut ; une autre page, l'Accueil ; sur l'Accueil, la carte)
 P.SetAction("guide", "PAD2", function()
     if tab == "dungeons" and DgUp() then return end
+    if tab ~= "now" then
+        SetTab("now")
+        return
+    end
     ns.QuestPanel.Blur()
 end, function()
     if tab == "dungeons" and dgPage == "quest" and dgSel then return dgSel.name end
     if tab == "dungeons" and dgPage == "dungeon" then return "GUIDE_TAB_DUNGEONS" end
+    if tab ~= "now" then return "GUIDE_TAB_NOW" end
     return "HINT_BACK_MAP"
 end)
 F.WINDOW_CONTEXTS.guide = true
