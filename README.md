@@ -6,6 +6,10 @@ My Map Is Rich réunit dans un seul addon :
 - **la carte d'[OpenMap](https://github.com/openmap-world/openmap)** 0.8.11 : la carte assemblée, ses icônes (donjons, maîtres de vol, bateaux, PNJ de ville), les épingles, la plume, les cartes de donjon… Son code est sous licence MIT, merci à ses auteurs. De la 0.5.0 à la 1.0.0, il a été remplacé pas à pas par celui de My Map Is Rich (voir « Comment c'est fait ») ;
 - **tout [OpenMap On Gamepad](https://github.com/Nolween/openmap-on-gamepad)** 0.6.0 : la manette sur la carte, les itinéraires, le panneau de trajet et la flèche GPS, la file, la roue, les lieux et la recherche, le partage avec le groupe.
 
+## La 2.0 : un objectif, un chemin
+
+Depuis la 2.0.0, **tu choisis un objectif, l'addon te trace un chemin**. Un seul objectif à la fois (`Plus/Goals/`) : Niveau · montée guidée (le module Guide), Niveau · quêtes libres, Donjon, ou Aucun (le suivi des quêtes du jeu). Ton chemin (`Plus/Path/`) met tes étapes, puis celles de l'objectif, et le trajet les suit d'une étape à l'autre ; on le voit sur la carte (le calque Ton chemin), dans le panneau de droite (Ta route) et dans le suivi des quêtes, sous la minimap, avec la Boussole. Les écrans suivent les maquettes de la 2.0 (le détail, version par version, est dans le [CHANGELOG](CHANGELOG.md) et la [feuille de route](FEUILLE_DE_ROUTE.md)).
+
 ## La carte plein écran
 
 Depuis la 0.2.0, M (ou le bouton carte de la manette) ouvre la carte **en plein écran**, à la souris comme à la manette (ou **réduite** : le bouton en haut à droite, ou X à la manette, passe de l'un à l'autre ; réduite, le jeu reste visible, le personnage peut bouger, et la carte se joue de la même façon, seule la liste des quêtes passe dehors, collée à son bord droit) :

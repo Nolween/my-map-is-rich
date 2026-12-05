@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 2.0.0
+
+**My Map Is Rich 2.0 : un objectif, un chemin.** Tu choisis ce que tu fais, l'addon te trace le chemin. Cette version réunit ce qu'ont apporté les 1.8.0 à 1.16.4 (le détail est plus bas) et y met les finitions. Après la mise à jour, **relance le jeu** si tu viens d'une version d'avant la 1.16.2 : des fichiers s'ajoutent, un `/reload` ne les charge pas. Depuis la 1.16.2 ou après, un `/reload` suffit.
+
+- **Un objectif à la fois** : Niveau · montée guidée (le module Guide), Niveau · quêtes libres, Donjon, ou Aucun (le suivi des quêtes du jeu revient). La fenêtre Tes objectifs le change : LT dans le panneau de la carte, le menu du suivi, ou **ta touche Objectif**, à choisir dans `/mmir`, onglet Manette et touches.
+- **Ton chemin** : tes étapes, puis celles de ton objectif, que le trajet suit d'une étape à l'autre. Il est sur la carte (le calque Ton chemin, aussi sur la minimap), dans le panneau de droite (Ta route) et dans le suivi des quêtes, sous la minimap, avec la Boussole en haut.
+- **Tout est refait d'après les maquettes** : le suivi et la Boussole, le panneau de trajet, tes quêtes et leur fiche, l'Accueil du Guide et l'écran Niveau, l'objectif Donjon et la carte d'un donjon (« Pour toi »), Aller à… en quatre onglets, Signaler un problème, la fenêtre `/mmir` en sept onglets, l'Aide en quatorze sujets, et le tutoriel, remontré une fois à tous.
+- **L'allure Rich UI**, commune aux addons « … Is Rich » : la police Marcellus et sept thèmes.
+- **Les finitions** : la description de l'addon et du module Guide, dans la liste des AddOns du jeu, parle de la 2.0, dans les 11 langues ; 81 textes que plus rien n'affichait sont retirés des 10 langues (dont les nouveautés des anciennes versions) ; la fenêtre Nouveautés présente la 2.0.
+
 ## 1.16.4
 
 **Le tutoriel, d'après la maquette de la 2.0.** Un `/reload` suffit. Il se montre **une fois à tous**, même à qui l'avait déjà vu : la 2.0 change trop de choses.

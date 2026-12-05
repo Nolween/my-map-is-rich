@@ -11,7 +11,6 @@ ns.AddLocale("enUS", {
     -- Loading
     WHY_NOT_LOADED = "not loaded yet",
     WHY_NO_STITCH = "My Map Is Rich's map engine wasn't found",
-    WHY_MISSING = "this My Map Is Rich version lacks: %s",
     DISABLED_WHY = "on standby: %s.",
     RESET_DONE = "Settings reset.",
     HELP = "/mmir: settings · /mmir carte: map settings · /mmir etat: status · /mmir sonde: probe the controller's buttons (map open) · /mmir test: which buttons make the map lose its cursor · /mmir focus · /mmir on / off · /mmir lieux: place browser · /mmir news: what's new · /mmir tuto: the tutorial · /mmir trajet: the route in progress (trajet stop: cancel it, trajet passer: skip a step) · /mmir chemin: your path · /mmir panneau: put the route panel back · /mmir pourquoi <quest>: why a quest has no \"!\" · /mmir quetes export: the quests learned while playing · /mmir guide: the leveling guide (guide pourquoi: why its suggestions) · /mmir reset",
@@ -22,47 +21,33 @@ ns.AddLocale("enUS", {
     HINT_RIGHT_CLICK = "Right-click",
     HINT_BACK = "Back",
     HINT_TABS = "Tabs",
-    HINT_MENU = "Menu",
     HINT_MENU_CLOSE = "Close menu",
     HINT_SCROLL = "Scroll",
     HINT_JUMP = "Next icon",
     HINT_JUMP_PREV = "Previous icon",
-    HINT_PAN = "Move map",
     HINT_PLACES = "Places",
-    HINT_FIND_ME = "Find me",
-    HINT_PIN = "Drop a pin",
-    HINT_PIN_CANCEL = "Cancel pin",
     HINT_PIN_DROP = "Drop the pin here",
-    HINT_PINS = "Pins",
-    HINT_PRESS = "Press / zoom in",
     HINT_ZOOM_OUT = "Zoom out",
     HINT_ZOOM = "Zoom",
-    HINT_WAYPOINT = "Waypoint",
     HINT_CLOSE_MAP = "Close map",
-    HINT_QUILL_DONE = "Put the quill away",
     HINT_QUILL_TOOLS = "Quill tools",
     HINT_QUILL_PEN = "Pen down / up",
     HINT_FLOORS = "Floors",
     HINT_SIDE = "Side panel",
-    HINT_BACK_WORLD = "Back to the world",
     HINT_CANCEL = "Cancel",
     HINT_CARET = "Text cursor",
     HINT_TYPE = "Type",
     HINT_RECENTER = "Recenter on me",
     HINT_FOLLOW = "Follow me",
     HINT_FOLLOW_STOP = "Stop following me",
-    HINT_ICON_CYCLE = "Next icon (LT: previous)",
     HINT_ACTIONS = "Map actions",
     HINT_EDGE_PAN = "Cursor at the edge: move",
 
     -- Action bar (View)
-    ACTIONS_TITLE = "Map",
     ACT_MENU = "Map settings",
     ACT_PIN = "Drop a pin",
     ACT_PINS = "Pins",
     ACT_QUILL = "Quill",
-    ACT_PLACES = "Places",
-    ACT_RECENTER = "Recenter on me",
 
     -- Keyboard
     KB_TITLE = "Keyboard",
@@ -74,10 +59,6 @@ ns.AddLocale("enUS", {
 
     -- Place browser
     PLACES_TITLE = "Places",
-    PLACES_CONTINENTS = "Continents",
-    PLACES_ZONES = "Zones",
-    PLACES_HERE = "In this zone",
-    PLACES_RECENT = "Recent",
     PLACES_FIND_ME = "My position",
     PLACE_WHOLE_ZONE = "Whole zone",
     PLACE_DUNGEON = "Dungeon",
@@ -89,10 +70,6 @@ ns.AddLocale("enUS", {
     SETTINGS_HELP = "On the map: RB follow me (RB again: stop) · LB places (search, path) · LT/RT previous / next icon · View the wheel (add to path, send to group, pins, quill, menu) · R3 route to the spot under the cursor. In a window: D-pad move · A select · View right-click · B back · LB/RB tabs. A on a text field opens the keyboard.\nThe game keeps the left stick (cursor), A, B, Y, the D-pad and the right stick (zoom) on the map. X: full screen or small map. Nothing is taken in combat.",
     OPT_ENABLED = "Use the controller on the map",
     OPT_ENABLED_TIP = "With the map open and out of combat, the addon takes the D-pad and a few buttons (see the hint bar). Off: My Map Is Rich's controller view works on its own.",
-    OPT_PADVIEW = "Turn on the map's controller view",
-    OPT_PADVIEW_TIP = "My Map Is Rich's \"padView\" option: its map drawn over the game's map with the Gamepad UI on. Without it, My Map Is Rich leaves the map to Blizzard when the Gamepad UI is on.",
-    OPT_JUMP = "D-pad jumps from icon to icon",
-    OPT_JUMP_TIP = "On the map, the D-pad brings the nearest icon in that direction under the cursor (the map glides). Off: the D-pad moves the map.",
     OPT_MAGNET = "Icon magnet",
     OPT_MAGNET_TIP = "When the cursor rests near an icon, the map shifts to put it right under the cursor (its tooltip opens, A presses it).",
     OPT_MAGNET_RADIUS = "Magnet reach",
@@ -107,8 +84,6 @@ ns.AddLocale("enUS", {
     OPT_DISTANCES = "Distances",
     OPT_DIST_YARDS = "Yards",
     OPT_DIST_METERS = "Meters",
-    OPT_THEME = "Theme",
-    OPT_THEME_DESC = "The colors of the addon's windows. The map drawing keeps its own.",
     OPT_RICH_FONT = "Rich UI font",
     OPT_RICH_FONT_TIP = "Marcellus, the font of the \"... Is Rich\" addons, for the addon's windows. Untick it to use the game's font.",
     OPT_AUTO = "Automatic",
@@ -586,7 +561,6 @@ ns.AddLocale("enUS", {
     ACT_AIM_OVER_TIP = "the surface, not the cave",
     ACT_AIM_UNDER = "Aim below",
     ACT_AIM_UNDER_TIP = "the cave below the surface",
-    HINT_WHEEL_CHOOSE = "Choose",
     HINT_WHEEL_STICK = "Choose",
     HINT_CLOSE = "Close",
 
@@ -768,7 +742,6 @@ ns.AddLocale("enUS", {
     PROJECT_MMIR = "One seamless world map, with the mouse or a controller: routes, places, your group.",
     MAP_SETTINGS = "Map settings…",
     MAP_SETTINGS_TIP = "How the map looks, up close, pins and dungeons: the Map tab of the addon's window (also /mmir carte).",
-    WHATSNEW_MMIR_0_1_0 = "• |cffffd100My Map Is Rich|r: OpenMap's seamless world map and all of OpenMap On Gamepad, in one addon.\n• With a controller: the wheel (View), places and search (LB), follow me (RB), routes (R3) with the route panel, the GPS arrow, the queue and sharing with your group.\n• |cffffd100/mmir|r opens the addon's window; |cffffd100/mmir carte|r runs the map's commands.\n• With OpenMap or OpenMap On Gamepad enabled too, My Map Is Rich stays dormant: turn them off.",
 })
 
 -- 0.2.0 : la carte plein écran (UI/MapChrome.lua, UI/Layers.lua, UI/HintBar.lua)
@@ -799,8 +772,6 @@ ns.AddLocale("enUS", {
     -- Les calques (UI/Layers.lua)
     LAYERS_TITLE = "Layers",
     LAYERS_SUB = "what the map shows",
-    LAYERS_ALL = "All layers…",
-    LAYERS_ALL_TIP = "Every layer with its details (Y with a controller).",
     LAYERS_DETAILS = "%s · details",
     LAYERS_NO_DETAILS = "Nothing more to set for this layer.",
     LAYERS_TIP_ON = "Shown: click to hide it.",
@@ -866,7 +837,6 @@ ns.AddLocale("enUS", {
     -- Les réglages
 
     -- Les nouveautés
-    WHATSNEW_MMIR_0_2_0 = "• |cffffd100The map opens full screen|r, with the mouse and the controller alike: the zone under the cursor at the top left, |cffffd100Go to…|r at the top (LB, Ctrl+F), Find me, Follow me, the map's menu and Close at the top right, your coordinates and the cursor's at the bottom right, and “You” at the edge when your arrow is out of view.\n• |cffffd100The layers' rail|r on the right: dungeons, flight masters, boats, quests, townsfolk, group, pins, drawings, each shown or hidden in one click; Y or “···” opens their details.\n• With the mouse: Shift+click plans a route, Ctrl+click drops a pin, Alt+click opens the actions, the middle button finds you. The hint bar at the bottom says so.\n• The old map is still there: Settings tab, “Classic map”, then /reload.\n• Walking routes no longer make a detour to reach a road.",
 })
 
 -- 0.3.0 : la fiche d'un point, l'aperçu d'un itinéraire, le menu des actions (UI/PointCard.lua)
@@ -895,12 +865,10 @@ ns.AddLocale("enUS", {
     MENU_HERE = "Here · %s",
     MENU_CLICK = "%s+click",
     HINT_CLOSE_CARD = "Close the card",
-    WHATSNEW_MMIR_0_3_0 = "• |cffffd100The card of a point|r: A or a click on an icon of the full-screen map opens its card, under the zone: what it is, how long from you and which way, and what to do (route, queue, the dungeon's map, a flight master's flights, edit a pin, drop a pin, send to the group). The point gets a gold ring.\n• |cffffd100The route preview|r: Y (or Route) on the card shows the whole route before you leave: time, arrival, each step. A goes, X adds it to the queue, B goes back. R3 and Shift+click still leave at once.\n• |cffffd100With the mouse|r, Alt+click on the map opens the actions' menu where you clicked; Shift+click and Ctrl+click on an icon work as on the map.",
 })
 
 -- 0.4.0 : les quêtes sur la carte plein écran (UI/QuestPanel.lua)
 ns.AddLocale("enUS", {
-    QUESTS_TITLE = "Quests",
     QUESTS_COUNT = "%d / %d",
     QUESTS_BY_ZONE = "By zone",
     QUESTS_SEARCH = "Find a quest",
@@ -945,19 +913,6 @@ ns.AddLocale("enUS", {
     QUESTS_LISTEN_STOP = "Stop",
     QUESTS_LISTEN_TIP = "Read aloud by Spoken",
     QUESTS_LISTEN_NONE = "Spoken has no voice for this quest (install a voice pack).",
-    WHATSNEW_MMIR_0_4_0 = "• |cffffd100Your quests on the map|r, on the right, always shown with it. With a controller, RT goes into the list: the map cursor gives way, the D-pad moves from quest to quest and the map glides to each one; B, RT or D-pad left go back to the map (the game's D-pad left gives it the cursor) (LT now jumps from icon to icon). By zone or nearest, a search, the chosen quest's objectives and time from you; the map glides to it and shows its area. Route (Y), Add to queue (X), Track, Share. A or a click opens a quest's page, as in the game's log: its objectives, its story, its rewards (items, money, experience); B goes back to the list.\n• |cffffd100On the full-screen map, your character no longer moves|r: the movement keys glide the map, jump and autorun do nothing (in combat, you move again). The right stick no longer turns the camera there, and the left stick no longer walks you: without the map cursor, the controller is in your quests (as soon as the map opens) and the stick moves from quest to quest.\n• |cffffd100The layers' rail moves to the left|r, under the zone; the card of a point and the route preview sit to its right.\n• |cffffd100Full screen or small map|r: the new button at the top right, or X with a controller, makes the map smaller, with the game around it, where your character can move; your quests sit beside it on the right, the layers' rail and the help stay the same. Again for full screen. Kept for next time.\n• |cffffd100The route panel|r no longer shows on the full-screen map (it stays in its place with the small map); in the game, the arrow in its corner folds it down to its title and the time left (with a controller: the Routes tab of /mmir).",
-    WHATSNEW_MMIR_0_5_0 = "• |cffffd100A lighter map|r: the addon is over 300 MB smaller. What came from OpenMap without serving the full-screen map is gone: the classic map (inside the game's map window) and its settings, the sea chart, friends and guild on the map, OpenMap's own What's new and Report a problem windows, the land painted between zones (blank map paper there now) and the drawn maps of Forever's own dungeons (a blank page when the game has none). It is the first step toward replacing all of OpenMap's code with our own.\n• |cffffd100A quest's menu|r: Y or a right-click on a quest in the list opens it: show, route, queue, track, share, link in chat, abandon.\n• |cffffd100Walks|r: the Walking path setting (Roads all the way, Roads when handy, Cross-country), fewer detours, water and the other faction's towns avoided. A route's time follows your speed of the moment (mount, travel form).",
-    WHATSNEW_MMIR_0_6_0 = "• |cffffd100The map's settings in the addon's window|r: a new Map tab in /mmir (also the gear on the map, the wheel, Y in a window and /mmir carte) gathers how the map looks (unexplored areas, colours, zoom, icon size), the game's minimap up close, caves, pins others share and dungeon maps, in the addon's look and playable with the controller. It replaces OpenMap's menu and settings window.\n• |cffffd100Key bindings|r (Key Bindings > My Map Is Rich): find me, drop a pin, pins, quill and map settings now work on the full-screen map.\n• |cffffd100Credits|r: a button in the Help tab. The minimap's AddOns list and Titan Panel open the addon's window.",
-    WHATSNEW_MMIR_0_7_0 = "• |cffffd100Your pins, redone|r: a pin's card (note, colour, follow, draw on it, share with your group, guild or target, or as a code) and the list of pins (go there, its card, share all, import a code, delete all) now have the addon's look and play with the controller: the D-pad, A, X for a pin's card, B, LB / RB for the list's pages. Your pins and their settings carry over, and sharing still works with OpenMap players.\n• |cffffd100Under the hood|r: the map's coordinates are now My Map Is Rich's own (/mmir sonde carte compares them with OpenMap's).",
-    WHATSNEW_MMIR_0_8_0 = "• |cffffd100Flight masters, boats and zeppelins, redone|r in My Map Is Rich's own code: the flight masters you've learned in colour, the rest grey; on a flight master's card, its action then another's draws the flight route with its stops and time (measured on your own direct flights). The boat and zeppelin routes now light up under the mouse on the full-screen map too, not only under the controller's cursor. Your learned flight masters and measured times carry over.\n• /mmir carte forgetflights works again on the full-screen map.",
-    WHATSNEW_MMIR_0_9_0 = "• |cffffd100The map's quests, townsfolk, group and waypoint, redone|r in My Map Is Rich's own code: the quests from your log in every zone (the tracked one in gold, its area shaded), the quests you can start in the zone, Questie's townsfolk and rare mobs, your party and raid as class-coloured dots, the waypoint (the game's, and TomTom's), Find me, the zone's levels and fishing on the place's name. Your settings and this character's waypoint carry over.\n• |cffffd100Reopening the map|r: with Center on me when the map opens (Settings tab), it opens on you; without it, where you left it.",
-    WHATSNEW_MMIR_0_10_0 = "• |cffffd100Dungeons, redone|r in My Map Is Rich's own code, and their map in the addon's colours: Back to the zone, the floor between two arrows, the bosses numbered on it, and a panel with the Floors, Bosses, Quests (Questie, Dungeon Journal, NeedRoll) and Loot tabs. Several dungeons at one entrance: a menu to pick one.\n• |cffffd100Inside a dungeon|r, the map opens on its map again (Dungeon map inside dungeons, Map tab), and a dungeon you've been inside counts as found. Your dungeon settings carry over.",
-    WHATSNEW_MMIR_0_11_0 = "• |cffffd100The quill, redone|r in My Map Is Rich's own code, its tray in the addon's colours: pen, line, arrow, circle, raid marks and eraser, six inks, three widths, Undo, Clear, Done.\n• |cffffd100With the mouse|r you now draw by dragging (no more click, move, click); right-drag pans the map, the wheel zooms. With a controller, A on the raid mark already picked moves to the next one. All your drawings carry over.",
-    WHATSNEW_MMIR_0_12_0 = "• |cffffd100The map's view, redone|r in My Map Is Rich's own code: the full-screen and small map, with the mouse and the controller, your arrow, quest areas, Questie's and other addons' icons and Questie's mob paths. Nothing should change on screen.\n• |cffffd100Your map look settings carry over|r (Map tab, layer rail), and “Hide world pins in instances” now follows every instance you enter or leave.",
-    WHATSNEW_MMIR_0_13_0 = "• |cffffd100The map's icons, redone|r in My Map Is Rich's own code: dungeon entrances, docks, flight masters, quests, townsfolk, your group, your pins and drawings, the waypoint and your arrow. Nothing should change on screen.\n• |cffffd100Docks|r (boats, zeppelin towers, airships): their tooltip says where the crossing goes, and a click glides to the other end.",
-    WHATSNEW_MMIR_0_14_0 = "• |cffffd100The map's art now lives in My Map Is Rich itself|r: the stitched zones, the sea, the continents' and seas' names, the cities, unexplored areas shown, darkened or hidden, the matched colours. It's the same art as before, so nothing should change on screen.\n• |cffffd100Fixed|r: since 0.13.0 the addon could stay off at login.",
-    WHATSNEW_MMIR_0_15_0 = "• |cffffd100The close-up zoom now lives in My Map Is Rich itself|r: the minimap blended into the map as you zoom in, the major cities, the caves and dungeon entrances, the gaps in the map filled in. It works as before, so nothing should change on screen.\n• Your settings (Map tab, “Up close”) are carried over once.\n• All of the map's engine is now the addon's own code.",
-    WHATSNEW_MMIR_1_0_0 = "• |cffffd100My Map Is Rich 1.0|r: the addon no longer contains any of OpenMap's code running on its own. The map, its icons, its settings and its commands are all My Map Is Rich's own code.\n• Nothing should change on screen. Your pins, drawings, learned flight masters and map settings are carried over once, and the old ones stay in place.\n• If OpenMap or OpenMap On Gamepad is also enabled, My Map Is Rich still stays off and says so.",
 })
 
 -- /mmir focus ouverture (Diag.lua)
@@ -1458,16 +1413,6 @@ ns.AddLocale("enUS", {
     OPT_TRACKER_LOCK = "Lock in place",
     OPT_TRACKER_LOCK_TIP = "Dragging its title no longer moves it.",
     OPT_TRACKER_UNHIDE = "Show the hidden quests again (%d)",
-    WHATSNEW_MMIR_1_3_0 = "• |cffffd100A first-launch tutorial|r: the one-piece map, the quest database, routes, then your first choices, each applied at once. It also turns off the addons that do the same thing, in one click. /mmir tuto, or Replay the tutorial in the Help tab.\n• The |cffffd100Help|r tab is now a 13-step guide.\n• |cffffd100Your body on the map|r: dead or a ghost, the game's gravestone marks where you fell.\n• |cffffd100Your arrow|r is bigger, with a softly pulsing golden glow.\n• A quest marker's card has |cffffd100See the quest|r, and a |cffffd100!|r has its own card: level, what you still lack, who gives it, objectives, chain.\n• |cffffd100Townsfolk|r come from the addon's quest database, without Questie: vendors, trainers, spirit healers, rare monsters, mailboxes.\n• The |cffffd100theme|r is picked from color swatches, as in the sister addons.",
-    WHATSNEW_MMIR_1_3_1 = "• |cffffd100No more blocked gamepad targeting|r: the message saying the game blocked My Map Is Rich (SetPreferredGamepadInteractTarget()) no longer comes back. The game's quest tracker is only made invisible under ours, never closed by the addon.\n• In |cffffd100the quest tracker|r, right-click now starts with |cffffd100View in the quest log|r: the map opens on the quest's page.",
-    WHATSNEW_MMIR_1_4_0 = "• |cffffd100Three walking styles|r: Fastest, Balanced (recommended) and Roads, priced by the ground (roads, slopes, indoors). The route preview (Y on a point) shows all three with their time.\n• |cffffd100Smarter journeys|r: class teleports (mage, druid), zones far above your level avoided, flights timed per hop, a route that only changes for a real gain, and 'faster if you had the flight path at X'.\n• |cffffd100The travel button|r casts the step's teleport, or takes the planned flight at the flight master, whose map now marks the next stop. Right-click skips the step.\n• |cffffd100Boats and zeppelins|r: timetables learned on board, the real wait counted, 'Leaves in 1 min 20', and an alert with the ship's bell before it docks and before your stop.\n• |cffffd100Listen with Spoken|r: a quest Spoken voices is read aloud from the map's quest list (its line's speaker, its card, its menu).\n• The Hearthstone is no longer part of routes.",
-    WHATSNEW_MMIR_1_4_2 = "• |cffffd100Quest items in the tracker|r: a quest with an item to use (a torch, a vial...) has its button next to its title. One click uses it.\n• |cffffd100On the side you choose|r: Quests tab, Quest items: toward the center of the screen, left or right of the tracker. During a fight, the tracker keeps its order so the buttons stay next to their quests.",
-    WHATSNEW_MMIR_1_4_5 = "• |cffffd100The map keeps your zoom|r: each time it opens, it goes back to the zoom you had when you closed it, centered on you (setting « Center on me when the map opens ») or where you left it. It is kept for each character, even after a /reload.",
-    WHATSNEW_MMIR_1_4_6 = "• |cffffd100The map zooms in twice as far|r: the zoom now goes up to ×96 by default instead of ×48, and the « Maximum zoom » setting (Map tab, « Zoom and icons ») goes up to ×384. A setting left at ×48 moves to ×96; any other choice stays yours.\n• |cffffd100A dungeon map|r zooms in up to ×8 instead of ×4.",
-    WHATSNEW_MMIR_1_4_7 = "• |cffffd100Dungeon and raid quests stand out|r: when a quest giver only has dungeon or raid quests, its « ! » turns orange on the map and the minimap, and its tooltip says |cffff8020Dungeon|r or |cffff8020Raid|r. To hide them, untick « ... dungeons and raids too » in the details of the Quests layer.\n• |cffffd100Distances in meters|r: the « Distances » setting (Settings tab, « Look ») switches every distance of the addon from yards to meters: the route panel, the quest tracker, the map's quest list, the places.",
-    WHATSNEW_MMIR_1_4_8 = "• |cffffd100Discover tab|r: My Minigame Is Rich, five minigames for your group (for gold or for fun), joins my projects, with the link to its CurseForge page.",
-    WHATSNEW_MMIR_1_4_9 = "• |cffffd100At your level|r: when the map opens, the zones at your level are tinted in the quest colors (green, yellow, orange), with the number of quests you can pick up there; the other zones are dimmed. Zoom in, and soft spots show where the monsters of your level live. The range (6 levels below, 3 above) is set in the Settings tab; the layer is in the layer rail.",
-    WHATSNEW_MMIR_1_3_2 = "• In |cffffd100the map's quest list|r, the tab names are no longer cut off (|cffffd100By zone|r, |cffffd100Nearest|r).\n• Each quest of the list has |cffffd100a box|r at the start of its line, gold when the quest is tracked: a click on it, or |cffffd100RB|r on the controller, tracks it or stops tracking it.\n• |cffffd100PlayStation controllers|r are recognized by themselves (Button icons on Automatic), and View shows the Share / Create button instead of a back arrow.\n• |cffffd100M closes the map|r with the map's own close button: gamepad targeting is no longer blocked afterwards.",
 })
 
 -- Le Guide de montée de niveau (1.5.0) : le module MyMapIsRich_Guide, l'onglet Guide de /mmir
@@ -1710,7 +1655,6 @@ ns.AddLocale("enUS", {
     GUIDE_CIRCUIT_EMPTY = "Guide: nothing to chain for this suggestion.",
     GUIDE_CIRCUIT_CLICKS = "Click: go to this step. Right-click: see it on the map. Controller: A go, Y see, View skip the step in progress.",
     GUIDE_HINT_JUMP = "Go to this step",
-    GUIDE_HINT_SKIP = "Skip the step",
     GUIDE_TAB_DUNGEONS = "Dungeons",
     GUIDE_DG_INTRO = "All dungeons and raids, by level. The gold bar: your level (%d-%d).",
     GUIDE_DG_L_DONE = "done",
@@ -1782,33 +1726,9 @@ ns.AddLocale("enUS", {
     GUIDE_PROGRESS_TAKE = "To pick up: %s",
     GUIDE_PROGRESS_TURNIN = "To turn in: %s",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: step done. Next: %s.",
-    WHATSNEW_MMIR_1_5_0 = "• |cffffd100The Guide|r, a new module (untick \"My Map Is Rich - Guide\" in the AddOns list if you don't want it): its button at the top right of the map (with the controller: View, then The Guide) tells you what to do now: stay here, another zone or a dungeon, with the time, the XP and why. |cffffd100To pick up|r lists the quest givers you can visit, nearest first; |cffffd100Your route|r, your zones up to level 60.\n• Click a suggestion: its |cffffd100circuit|r chains everything in the shortest order (pick up, do, turn in), and moves on as each step gets done.\n• While you play, the button of the route panel opens the Guide in a window on the side of the screen.\n• |cffffd100Difficulty|r: the level of the monsters you want to fight (6 below yours to 3 above by default) is set in the new |cffffd100Guide|r tab of /mmir; the guide and the \"At your level\" layer follow it.\n• The |cffffd100XP|r a quest gives you at your level now shows in the quest marker tooltips and on a quest giver's card.",
-    WHATSNEW_MMIR_1_5_1 = "• |cffffd100The map no longer waits for quests to open|r: its quest markers and the \"At your level\" layer are prepared while you play. Opened right after a kill or a turn-in, it shows the previous ones and updates them a moment later.\n• |cffffd100/mmir carte temps|r tells what took time at the last map opening, and at the worst one since you logged in: add it to your message if the map still stutters.",
-    WHATSNEW_MMIR_1_5_2 = "• |cffffd100The Guide has its own tab|r, next to Quests: at the top of the map's quest list and in the header of the quest tracker. A gold badge tells how many ideas it has for you. It replaces the list with the Guide; the Quests tab brings it back. With a gamepad: RB the Guide, LB the quests, LT / RT its tabs; tracking a quest goes through its menu (Y).\n• The choice is the same for the map and the tracker: open the map, the Guide moves into its list; close it, the Guide goes back to the tracker, which widens for it.\n• The Guide's separate window, its button at the top right of the map and the one on the route panel are gone.",
-    WHATSNEW_MMIR_1_6_0 = "• |cffffd100A Dungeons tab in the Guide|r, after Your route: every dungeon and raid by level, with how many of your quests are done, in your log, to pick up or not yet.\n• Open a dungeon: its quests, sorted by what you have left to do. Open a quest you lack: how to get it, its chain traced back to what you can pick up now, then start its circuit. In a group, The group (View) shows who has each quest.\n• Ten dungeons that showed no quests now have theirs, among them Uldaman, Gnomeregan, Zul'Farrak and the five Forever dungeons.",
-    WHATSNEW_MMIR_1_6_1 = "• |cffffd100Lighter while you play|r: a kill that doesn't finish an objective no longer rebuilds the quest markers; the markers on the minimap, the quest tracker, the GPS arrow and the route dots on the minimap only update when you move or turn.\n• |cffffd100The Guide is ready when you open the map|r: its suggestions are prepared in the background after what changes them (a quest taken, finished or turned in, a level, a zone), computed once instead of twice, and its travel times are kept. The \"3 ideas\" badge no longer starts the computation.\n• |cffffd100/mmir sonde memoire|r tells the addon's memory after a cleanup, and /mmir carte temps now also lists the background work since you logged in.",
-    WHATSNEW_MMIR_1_7_0 = "• |cffffd100Much less memory|r: the walking grid of each continent is now a small addon loaded only when needed (\"My Map Is Rich - Walking grid\", under My Map Is Rich in the AddOns list: leave them ticked). The one of your continent loads a few seconds after you arrive; the other only if a route goes there. What a route decodes is lighter and no longer piles up.\n• |cffffd100The quest database keeps only your faction|r, and quests are no longer copied: the same quest markers, half the memory.\n• |cffffd100/mmir sonde processeur|r measures for a minute what the addon does while you play, and says what takes the most.",
-    WHATSNEW_MMIR_1_7_1 = "• |cffffd100Walking paths computed faster|r: the search finds the same path in about a fifth less time.\n• |cffffd100A lighter quest database|r: its fields are stored differently and the places of characters fit in one line each: the same markers, about 1.5 MB less memory.\n• |cffffd100Zephras Isle|r: it isn't on the map yet, so the game's own map opens there instead of an empty one.\n• |cffffd100Track|r (A on a quest's page, or its menu) also makes it the game's focused quest: its arrow and WaypointUI follow it.\n• |cffffd100The tracker's size|r: /mmir, Quests tab, Size. The text and the quest items grow together.",
-    WHATSNEW_MMIR_1_7_2 = "• |cffffd100The quest target button|r (the crosshair under the middle of the screen) now has its own box, apart from |cffffd100the quest item button|r: hide one, keep the other. Right-click the Quests layer in the map's Layers (Y with a controller). If you had unticked the old box, both stay hidden.\n• |cffffd100Track|r (the quest tracker's menu, the map's quest list) works again: the quest shows in the |cffffd100Tracked|r filter, and its menu then offers Untrack. The \"only tracked quests\" markers follow too.",
-    WHATSNEW_MMIR_1_8_0 = "• |cffffd100The Rich UI look|r, shared by the \"... Is Rich\" addons: the addon's windows use its font, Marcellus (Settings tab: untick \"Rich UI font\" to keep the game's), and its seven themes: Brown, Light grey, Dark grey, Dark blue, Dark green, Dark purple and Pink. If you used Grey, you are now on Dark grey, with nearly the same colors.\n• |cffffd100The help bar at the bottom of the map|r follows what you used last: clicks and keys when you take the mouse, the controller's buttons when you pick it up again.\n• The quest database follows QuestieDB 1.1.10.",
-    WHATSNEW_MMIR_1_9_0 = "• |cffffd100Your path|r: the queue becomes your path. Your own steps (View, |cffffd100Ctrl+click|r on the map, \"Add to path\") come first, then those of your objective: a circuit of the Guide no longer empties them. The route follows the path step by step: when you arrive, or as soon as a Guide step is done.\n• An added step goes to the end: your order stays. \"Quickest order\" (Y in the Path tab) sorts your steps.\n• |cffffd100The Path layer|r, on by default, the last of the rail: the steps numbered on the map, joined by a line.\n• In |cffffd100the places (LB), the Path tab|r lists the whole path; /mmir chemin opens it, /mmir chemin vider removes your steps; /mmir etat tells the objective and the next step.\n• Ctrl+click no longer drops a pin: use Alt+click or the wheel.",
-    WHATSNEW_MMIR_1_10_0 = "• |cffffd100The map's right panel follows your objective|r: at the top, its colour and name, and |cffffd100Change|r (LT) opens |cffffd100Your objectives|r. Free quests: your quest list; guided levelling: the Guide (its circuit, or What now?). The two Quests / Guide tabs are gone, here and in the quest tracker (a click on the objective's name changes it).\n• |cffffd100Four sorts|r for your quests, on LB / RB: nearby, tracked, by zone, all. In the Guide, LB / RB now change its tabs.\n• On a quest's card, |cffffd100View adds it to your path|r, as everywhere; Abandon moves to RB (two presses).\n• A key binding opens Your objectives from anywhere: Key Bindings > My Map Is Rich (no key by default).",
-    WHATSNEW_MMIR_1_11_0 = "• |cffffd100The Compass|r: in game, a small band with an arrow towards what you follow, from where you are facing (green on course): the step of your path and the time left; in blue, a route you started outside your path; the nearest tracked quest in free quests; a destination proposed by the group. On arrival, a check; a new objective shows its colour. In combat, the arrow alone.\n• It replaces the GPS arrow under the route panel (same box, now \"Compass\", Routes tab). Drag it with the mouse; /mmir boussole puts it back.",
-    WHATSNEW_MMIR_1_11_1 = "• |cffffd100The quest tracker in guided levelling|r: with a circuit under way, a simple card, where to go: the next step, its distance and place in the circuit, and what is left to do there (ticked when done). |cffffd100Roadmap|r, in its header, unfolds the whole Guide; |cffffd100Where to go|r folds it back.\n• |cffffd100In combat|r, the tracker folds to its header, unless it shows quest items (they cannot move in combat). Quests tab: \"In combat\": folded, stays or hidden; if you had \"hidden in combat\", it stays hidden.",
-    WHATSNEW_MMIR_1_12_0 = "• |cffffd100The quest tracker, redone from the mock-ups|r: under the minimap, a column that follows your objective. On top, your objective's label and the red |cffffd100Objective|r button to change it; then your step, or your quests in the log.\n• |cffffd100The Compass lives in it|r: the arrow, what to do, where and how far, and the marks of your path. On the spot, the count and its bar; a step done, \"Done\" in green; walking away, it says so in orange; a destination from your group, in blue: A, X or B answer it, even with the map closed.\n• |cffffd100Guided levelling|r: your XP bar and the step where you level up; |cffffd100Next up|r unfolds the steps after.\n• |cffffd100Free quests|r: Nearby, Tracked, By zone, All; a gold diamond marks the quests of your path.\n• |cffffd100In combat|r, it goes to 60 % and keeps only the essentials.\n• |cffffd100None · game tracker|r, in Your objectives, gives back the game's tracker.",
-    WHATSNEW_MMIR_1_12_1 = "• |cffffd100The route panel, redone from the mock-ups|r: the step, the time left in big, the arrival, the bar by stage; the landing alert in a gold frame; the rally lines in gold.\n• |cffffd100Its foot always says what comes next|r: \"Next: Sentinel Hill, then 2 more steps of your path\", what to do on landing, or who suggested the rally.\n• |cffffd100The big arrow is back under the panel|r, on foot and as a ghost: the Compass in big. The Compass setting turns it off too.\n• The fold arrow leaves its corner: fold the panel from the Routes tab or with /mmir panneau replier.",
-    WHATSNEW_MMIR_1_13_0 = "• |cffffd100Your objectives, redone from the mock-ups|r: on the map, a 520 px window, one line per objective with its sign, its live state (\"Westfall · step 3 / 7\", \"8 quests in log\", \"game tracker\") and |cffffd100Settings ›|r. With a gamepad: D-pad to choose, A to follow, Y for settings, B to close.\n• |cffffd100In the game|r, the red |cffffd100Objective|r button of the quest tracker opens the same list as a menu, right in the tracker (with a gamepad: D-pad, A, Y, B while it is open).\n• |cffffd100The map's right panel|r has the header of the mock-ups: your objective in small capitals, then \"Your route\", \"Your quests\" or \"What now?\"; the red |cffffd100Objective|r button (LT) and × to close it until the map opens again (RT or L bring it back).\n• Labels in capitals keep their accents (zones in the tracker).",
-    WHATSNEW_MMIR_1_13_1 = "• |cffffd100Your route|r: in guided levelling with a circuit, the map's right panel shows your path as in the mock-ups. On top, your zone, your level and your XP bar, the time left and the step where you level up. Then the steps: a round mark (ticked when done, filled gold for the current one), what to do, the count. Below, the chosen step: where, how far and in which direction, |cff40ff40Why|r when we know it, and Route (Y), Skip the step or Remove (View), Sheet (A).\n• The Menu button (or a right-click) sorts or clears your own steps, or stops the circuit.\n• Restart the game: a file is added.",
-    WHATSNEW_MMIR_1_13_2 = "• |cffffd100The Home page|r of the Guide, from the mock-ups (no objective, or guided levelling without a circuit): your name, level and XP left, the bar; the pace in three buttons; four numbered suggestions (Stay here, Prepare a dungeon, Change zone), each with its time and what it gives. Click or D-pad to choose, then |cffffd100Start|r (A) or |cffffd100Add to path|r (Y); |cffffd100Why?|r gives the reasons.\n• |cffffd100Reminders|r: the flight paths you have not learned near you.\n• No more tabs in the Guide: |cffffd100Your route from 1 to 60 ›|r (View) at the bottom; to pick up and dungeons through the Menu.",
-    WHATSNEW_MMIR_1_13_3 = "• |cffffd100Your quests, from the mock-ups|r (the map's right panel, free quests): a gold diamond marks the quests of your path; zones and headings are small gold lines with their count; \"Tracked\" shows how many; Tracked puts the quests to turn in first; All is sorted into To turn in and In progress, by level. Ctrl+click adds a quest to your path. The tracking box leaves the rows: Track is in the sheet and the menu.\n• |cffffd100The quest sheet|r: × to close; the time from you now says \"step 3 of your path\"; \"Already in your path\" instead of Add to path when it is.",
-    WHATSNEW_MMIR_1_13_4 = "• |cffffd100Your path on the map, from the mock-ups|r: gold dashes from you, then from step to step; the current step in a gold circle with a glow, the next ones in dark circles ringed with gold, the last two done ticked in green. Your path is now the first layer of the rail, with three details: numbered steps, the line linking them, the path on the minimap.\n• |cffffd100On the minimap|r, the steps in view as small numbered circles, and the current step on the edge when it is out of view.\n• |cffffd100Your objective|r, first of the buttons at the top right of the map: opens or closes the right panel.",
-    WHATSNEW_MMIR_1_14_0 = "• |cffffd100The Level screen|r, from the mock-ups: Settings › (Your objectives, Your route), Why? and Your route from 1 to 60 › open it. Three columns:\n• |cffffd100What you aim for|r: your XP, guided levelling or free quests, up to which level, the pace, the monster level from −6 to +3, dungeons and reminders.\n• |cffffd100Your roadmap|r: one zone per level band with its quests; \"or …\" takes the other zone and the rest is worked out again.\n• |cffffd100The chosen zone|r: why the Guide picks it, what it does there or what you will do, the reminders, how to get there; Resume the path or Put on the path (A), See on the map (Y).",
-    WHATSNEW_MMIR_1_15_0 = "• |cffffd100The Dungeon objective|r, from the mock-ups: in Your objectives, then the Dungeon screen (Settings ›; LB / RB from the Level screen). Three columns: the dungeons within reach and the chosen one; what to gather before going in (recommended level, chains, quests to pick up, a group of 5) and all its quests with their state; where to get the chosen quest, its chain, how to go there.\n• |cffffd100Add everything to the path|r (Menu) makes it your objective: your path takes the chain first, then the quests to pick up, then the entrance. This quest to the path (View), the dungeon map (A).\n• It works with the Guide module unticked.",
-    WHATSNEW_MMIR_1_15_1 = "• |cffffd100The Dungeon objective on the map and in the quest tracker|r, from the mock-ups.\n• On the map, the right panel shows it: \"Prepare The Deadmines\", what is ready and the time left, then Before you go in (a green tick for what is ready, › for the current step) and the NPCs to see, with the entrance. Route (Y) to the chosen NPC, Resume the path or Skip the step (View), the Dungeon screen (A), the dungeon's loot (Menu).\n• In the quest tracker: \"2 / 6 ready\", the bar, the Compass, Before you go in; the footer \"Inside: 6 bosses\" unfolds the bosses.\n• The entrance now counts among what is ready: \"you are there\" when you reach it.",
-    WHATSNEW_MMIR_1_15_2 = "• |cffffd100For you|r, the first tab of a dungeon map, from the mock-ups: what matters to you here (the quests from your log that end inside, those to pick up before going in, after a chain or not), the group and the levels, and Prepare this dungeon, which opens the Dungeon screen on it.\n• The floors are chosen at the top (the Floors tab is gone). With a gamepad, LT / RT now change the floor and LB / RB the tab, like the help bar of the mock-ups.",
-    WHATSNEW_MMIR_1_16_0 = "• |cffffd100The /mmir window in seven tabs|r, from the mock-ups: Map, Display, Travel, Objectives, Gamepad and keys, Help, Discover (LB / RB).\n• |cffffd100Map|r: the layers on the left (a green dot when shown), on the right the chosen one with all its details and its settings (shared pins, dungeon maps, Ctrl+click to the path).\n• |cffffd100Display|r: the map drawing, the unexplored areas, the map window, the minimap and the look of the addon. |cffffd100Travel|r: routes, guidance (the Compass, the quest tracker), group and sharing.\n• |cffffd100Objectives|r: the Guide module, what Questie adds, your objectives and what you get at login. |cffffd100Gamepad and keys|r: the gamepad on the map, the Objective key chosen on the keyboard, the buttons on the map.",
     WHATSNEW_MMIR_1_16_1 = "• |cffffd100Go to… in four tabs|r, from the mock-ups: Search, Browse, Recent, Pins (LB / RB).\n• |cffffd100Search|r: places, your quests, your pins, and Questie's NPCs and objects; the filters All, Places, NPCs, Objects, Quests, Pins (LT / RT); each result with its kind, its zone and its distance.\n• |cffffd100Browse|r in three columns: continent, zone with its levels in your level's colours, place; My position. |cffffd100Pins|r: your pins with their tags and distance, their card with A, Import a code…, Send all…\n• Near me and Where to go are gone. Your path is in the map's right panel: with free quests, Menu or the Your path link opens it, B goes back to your quests.",
     WHATSNEW_MMIR_1_16_2 = "• |cffffd100Report a problem|r is back, from the mock-ups: |cffffd100/mmir report|r circles in gold the spot the map is looking at, then you say what is wrong (a misplaced icon, a wrong name, an odd route, something else) and, if you like, write a sentence.\n• You get a code to copy and the link of the reports page: paste the code into a new report. Nothing is sent by the addon.",
     WHATSNEW_MMIR_1_16_3 = "• |cffffd100The Help tab, from the mock-ups|r: fourteen subjects on the left (getting started, the four buttons, the map with a gamepad and with a mouse, your path, the map and your objectives, your quests, the objectives, the tracker, Go to…, routes, the group, pins and quill, commands), the chosen one on the right with its key words in gold.\n• At the top, What's new and Replay the tutorial; under the subjects, Credits and |cffffd100Report|r, which opens Report a problem.",
     WHATSNEW_MMIR_1_16_4 = "• |cffffd100The tutorial, from the mock-ups|r, shown once to everyone for the 2.0: seven steps with a picture on the left and the text on the right. Welcome; gamepad or keyboard and mouse; your objective (guided, free quests, a dungeon); your map and your path; the tracker in game; |cffffd100your Objective key|r, chosen on the keyboard; a few last settings (the quest tracker, the addons doing the same thing to turn off) and a summary.\n• Replay it in Settings › Help, or /mmir tuto.",
+    WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0: one objective, one path.|r Choose what you are doing (guided levelling, free quests, a dungeon, or nothing): the addon draws your path, on the map, in the right-hand panel and in the quest tracker, with the Compass.\n• Everything was redone from the mock-ups: the tracker under the minimap, the route panel, your quests and their sheet, the Level screen, the Dungeon objective, Go to…, the /mmir window, Help and the tutorial; and the Rich UI look, its font and its seven themes.\n• |cffffd100Your Objective key|r switches objective in one press (/mmir, Gamepad and keys tab). Something wrong? /mmir report.",
 })
