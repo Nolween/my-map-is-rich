@@ -465,20 +465,61 @@ local function Filtered()
     return out
 end
 
+-- (1.13.3) Les quêtes de ton chemin (Path/Path.lua) : questID -> le rang de
+-- leur étape ; le losange d'or de la liste, « étape 3 de ton chemin » et
+-- « Déjà dans ton chemin » dans la fiche
+local inPath = {}
+local function ReadPath()
+    wipe(inPath)
+    for i, st in ipairs(ns.Path and ns.Path.Steps() or {}) do
+        local id = st.point and st.point.questID
+        if id and not inPath[id] then inPath[id] = i end
+        for _, qid in ipairs(st.quests or {}) do
+            if not inPath[qid] then inPath[qid] = i end
+        end
+    end
+end
+
+-- (par distance, la plus proche d'abord ; sans distance, l'ordre du journal)
+local function ByDist(a, b)
+    if a.dist and b.dist then return a.dist < b.dist end
+    if a.dist then return true end
+    if b.dist then return false end
+    return a.index < b.index
+end
+
+-- Les lignes (maquette « Carte-Journal ») : Proches, par distance ; Suivies,
+-- celles à rendre d'abord, puis par distance ; Tout, en rubriques À rendre et
+-- En cours, par niveau ; Par zone, une rubrique par zone
 local function BuildItems()
     wipe(items)
+    ReadPath()
     local quests = Filtered()
     if sortBy == "all" then
-        table.sort(quests, function(a, b) return a.index < b.index end)
-        for _, q in ipairs(quests) do items[#items + 1] = { quest = q } end
+        local turnin, active = {}, {}
+        for _, q in ipairs(quests) do table.insert(q.complete and turnin or active, q) end
+        local function ByLevel(a, b)
+            if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+            return a.index < b.index
+        end
+        table.sort(turnin, ByLevel)
+        table.sort(active, ByLevel)
+        if #turnin > 0 then
+            items[#items + 1] = { head = L.TRACKER_TURNIN_HEAD, count = #turnin }
+            for _, q in ipairs(turnin) do items[#items + 1] = { quest = q } end
+        end
+        if #active > 0 then
+            items[#items + 1] = { head = L.TRACKER_ACTIVE_HEAD, count = #active }
+            for _, q in ipairs(active) do items[#items + 1] = { quest = q } end
+        end
         return
     end
     if sortBy == "near" or sortBy == "watched" then
         table.sort(quests, function(a, b)
-            if a.dist and b.dist then return a.dist < b.dist end
-            if a.dist then return true end
-            if b.dist then return false end
-            return a.index < b.index
+            if sortBy == "watched" and (a.complete and true or false) ~= (b.complete and true or false) then
+                return a.complete and true or false
+            end
+            return ByDist(a, b)
         end)
         for _, q in ipairs(quests) do items[#items + 1] = { quest = q } end
         return
@@ -541,13 +582,16 @@ local function FillRow(row, it)
         row.elite:Hide()
         row.prog:SetText("")
         row.dist:SetText("")
-        row.head:SetText(it.head)
-        row.count:SetText(tostring(it.count))
-        row.band:Show()
-        row.bar:Show()
+        -- (1.13.3, maquette « Carte-Journal » : le nom en or, petit, son nombre
+        -- en pâle juste après, un trait d'or léger dessous)
+        row.path:Hide()
+        row.head:SetText(it.head .. "  " .. UI.Hex("textFaint") .. tostring(it.count) .. "|r")
+        row.count:SetText("")
+        row.band:Hide()
+        row.bar:Hide()
         row.line:Show()
         row.head:Show()
-        row.count:Show()
+        row.count:Hide()
         row:Show()
     else
         local q = it.quest
@@ -558,10 +602,9 @@ local function FillRow(row, it)
         row.head:Hide()
         row.count:Hide()
         row.selected:SetShown(q.questID == selected)
-        local watched = Watched(q)
-        row.watch.fill:SetShown(watched)
-        row.watch.edge:SetColor(1, 0.82, 0, watched and 0.9 or 0.45)
-        row.watch:Show()
+        -- (1.13.3 : plus de case « suivre » ; Suivre est dans la fiche et le menu)
+        row.watch:Hide()
+        row.path:SetShown(inPath[q.questID] ~= nil)
         row.level:SetText(q.level and ("[" .. q.level .. "]") or "")
         row.level:SetTextColor(LevelColor(q.level))
         row.title:SetFontObject(UI.Font("GameFontHighlightSmall"))
@@ -656,6 +699,14 @@ local function FillHead()
     local n = #entries
     local max = MaxQuests()
     for key, tab in pairs(panel.tabs) do tab:SetSelected(key == sortBy) end
+    -- (« Suivies 4 », maquette « Carte-Journal »)
+    local nWatched = 0
+    for _, q in ipairs(entries) do if Watched(q) then nWatched = nWatched + 1 end end
+    local wt = panel.tabs.watched
+    if wt then
+        wt.text:SetText(L[SORT_LABELS.watched] .. " " .. UI.Hex("textDim") .. nWatched .. "|r")
+        wt:SetWidth(math.ceil(wt.text:GetStringWidth()) + 40)   -- (TAB_PAD, déclaré plus bas)
+    end
     local pad = ns.PadUI()
     local isList = view == "list"
     panel.lb:SetShown(pad and isList)
@@ -929,10 +980,15 @@ function FillPage(fresh)
     page.level:SetText(elite and (elite .. (level ~= "" and "  " or "") .. level) or level)
     page.level:SetTextColor(LevelColor(q.level))
     page.zone:SetText(q.zone)
-    page.from:SetText(FromText(q))
+    -- (le temps depuis toi ; et sa place dans ton chemin, s'il y est)
+    local rank = inPath[q.questID]
+    local from = FromText(q)
+    if rank then from = (from ~= "" and (from .. " · ") or "") .. L.QUESTS_PATH_STEP:format(rank) end
+    page.from:SetText(from)
     local canGo = q.point ~= nil and ns.db.options.travel and true or false
     page.route:SetEnabled(canGo)
-    page.queue:SetEnabled(canGo)
+    page.queue:SetText(rank and L.QUESTS_IN_PATH or L.ACT_QUEUE)
+    page.queue:SetEnabled(canGo and not rank)
     page.track:SetText(Watched(q) and L.QUESTS_UNTRACK or L.QUESTS_TRACK)
     -- (Écouter, si Spoken a une voix pour la quête : Arrêter pendant la lecture)
     local talks = HasVoice(q)
@@ -1620,9 +1676,9 @@ local function Row(i)
     row.line:SetPoint("BOTTOMLEFT", 0, 0)
     row.line:SetPoint("BOTTOMRIGHT", 0, 0)
     row.line:SetHeight(1)
-    row.line:SetColorTexture(1, 0.82, 0, 0.6)
-    row.head = UI.Text(row, "GameFontNormalLarge")
-    row.head:SetPoint("LEFT", 10, -1)
+    row.line:SetColorTexture(1, 0.82, 0, 0.22)
+    row.head = UI.Text(row, "GameFontNormalSmall")
+    row.head:SetPoint("BOTTOMLEFT", 4, 3)
     row.head:SetTextColor(1, 0.82, 0)
     row.head:SetJustifyH("LEFT")
     row.head:SetWordWrap(false)
@@ -1664,14 +1720,21 @@ local function Row(i)
     watch:Hide()
     row.watch = watch
     row.level = UI.Text(row, "GameFontHighlightSmall")
-    row.level:SetPoint("LEFT", 21, 0)
+    row.level:SetPoint("LEFT", 6, 0)
     row.level:SetWidth(26)
     row.dist = UI.DimText(row, nil, "GameFontHighlightSmall")
     row.dist:SetPoint("RIGHT", -4, 0)
-    row.dist:SetWidth(64)
+    row.dist:SetWidth(58)
     row.dist:SetJustifyH("RIGHT")
+    -- (le losange d'or : la quête est dans ton chemin ; la police n'a pas « ◆ »)
+    row.path = row:CreateTexture(nil, "ARTWORK")
+    row.path:SetSize(6, 6)
+    row.path:SetPoint("CENTER", row.dist, "LEFT", -11, 0)
+    row.path:SetColorTexture(1, 0.82, 0, 1)
+    if row.path.SetRotation then row.path:SetRotation(math.pi / 4) end
+    row.path:Hide()
     row.prog = UI.Text(row, "GameFontHighlightSmall")
-    row.prog:SetPoint("RIGHT", row.dist, "LEFT", -6, 0)
+    row.prog:SetPoint("RIGHT", row.dist, "LEFT", -22, 0)
     -- (la voix de Spoken : un haut-parleur avant la progression, sur les quêtes
     -- qu'il double ; un clic la lit ou l'arrête, sans ouvrir la fiche. La croix
     -- de la manette ne s'y arrête pas : Y, le menu de la quête, a « Écouter »)
@@ -1722,6 +1785,10 @@ local function Row(i)
             ShowQuestMenu(q, self)
         elseif IsShiftKeyDown() then
             if T() then T().AtQuest(q.questID) end
+        elseif IsControlKeyDown() then
+            -- (1.13.3 : Ctrl+clic ajoute au chemin, comme sur la carte)
+            local point = RoutePoint(q)
+            if point and T() then T().Enqueue(point) end
         else
             OpenQuest(q)
             -- (à la manette, A au curseur sur une quête : la manette entre dans la fiche)
@@ -1812,7 +1879,7 @@ local function Build(chrome)
     panel.goalTitle:SetPoint("TOPLEFT", panel.goalName, "BOTTOMLEFT", 0, -1)
     panel.goalTitle:SetJustifyH("LEFT")
     panel.goalTitle:SetWordWrap(false)
-    -- (le nombre de quêtes, en attendant le résumé de « Tes quêtes » : 1.13.3)
+    -- (le nombre de quêtes à côté de « Tes quêtes », en gris : maquette « Carte-Journal »)
     panel.goalCount = UI.DimText(panel.switch, nil, "GameFontHighlightSmall")
     panel.goalCount:SetPoint("BOTTOMLEFT", panel.goalTitle, "BOTTOMRIGHT", 8, 1)
     panel.goalTitle:SetPoint("RIGHT", panel.goalButton, "LEFT", -60, 0)
@@ -1881,8 +1948,12 @@ local function Build(chrome)
     page.back:SetPoint("TOPLEFT", 10, -10)
     page.back:SetScript("OnClick", function() BackToList() end)
     -- (Abandonner, en haut à droite, loin des autres boutons : deux appuis)
+    -- (× : le panneau se ferme, maquette « Carte-Journal »)
+    page.close = UI.CloseButton(page, 22, function() QP.UserHide() end)
+    page.close:SetPoint("TOPRIGHT", -10, -10)
+    page.close.noGamepad = true
     page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey", "PADRSHOULDER")
-    page.abandon:SetPoint("TOPRIGHT", -12, -10)
+    page.abandon:SetPoint("TOPRIGHT", page.close, "TOPLEFT", -6, 0)
     page.abandon:SetScript("OnClick", function() AbandonPress() end)
     -- (Écouter, entre les deux, si Spoken a la voix de la quête : à la souris ;
     -- à la manette, B puis Y, le menu de la quête)

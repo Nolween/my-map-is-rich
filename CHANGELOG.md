@@ -1,5 +1,21 @@
 # Journal des versions — My Map Is Rich
 
+## 1.13.3
+
+**Tes quêtes et leur fiche, refaites d'après la maquette « Carte-Journal » de la 2.0.** Un `/reload` suffit.
+
+- **La liste** (le panneau de droite de la carte, en quêtes libres) :
+  - un **losange d'or** marque les quêtes de ton chemin, entre leur avancée et leur distance ;
+  - les zones et les rubriques sont de **petites lignes d'or** avec leur nombre en pâle et un trait d'or léger, à la place du grand bandeau ;
+  - le tri **Suivies** dit combien tu en suis (« Suivies 4 ») et met **les quêtes à rendre en tête**, puis les plus proches ;
+  - **Tout** se range en **À rendre** et **En cours**, par niveau ;
+  - **Ctrl+clic** sur une quête l'ajoute à ton chemin, comme sur la carte ;
+  - la petite case « suivre » quitte les lignes (la maquette n'en a pas) : Suivre est dans la fiche et dans le menu de la quête (clic droit, Y à la manette).
+- **La fiche d'une quête** :
+  - **×** en haut à droite ferme le panneau (Abandonner passe juste à sa gauche) ;
+  - sous la zone, le temps depuis toi dit aussi **« étape 3 de ton chemin »** quand la quête y est ;
+  - le bouton du chemin dit **« Déjà dans ton chemin »** (grisé) à la place de Ajouter au chemin quand elle y est.
+
 ## 1.13.2
 
 **L'Accueil du Guide, refait d'après la maquette de la 2.0 : plus d'onglets.** Un `/reload` suffit.
