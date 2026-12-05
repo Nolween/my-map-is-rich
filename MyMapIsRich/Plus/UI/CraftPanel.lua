@@ -353,6 +353,8 @@ Fill = function()
         Fit(f.main, main, pad)
         f.main:SetWidth(hasRoute and (w - 120 - 6) or w)
     end
+    -- (aucun métier choisi : le bouton vers l'écran Métiers, en gros sous la phrase)
+    if ns.QuestPanel then ns.QuestPanel.SetupButton(f, p == nil, w, pad) end
     f.route:SetEnabled(hasRoute and Selected().point ~= nil)
 end
 

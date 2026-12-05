@@ -2003,6 +2003,48 @@ function QP.Place()
     panel:SetPoint("BOTTOMRIGHT", panel.chrome, "BOTTOMRIGHT", -EDGE, BOTTOM)
 end
 
+-- Un objectif pas encore réglé (Équipement sans liste, Donjon sans donjon,
+-- Métiers sans métier, Raid sans courses ; demandé par le joueur) : le bouton
+-- qui ouvre son écran grossit et monte juste sous la phrase qui le dit, pour
+-- qu'on ait envie de cliquer ; à la manette, il montre A. Réglé, il redescend
+-- en bas du panneau, à sa taille, avec View.
+--   f     le cadre d'un panneau d'objectif (UI/GearPanel.lua…) : son bouton
+--         du bas f.main (à pastille), sa phrase f.empty, son liseré f.sep
+--   big   l'objectif n'est pas réglé
+--   w     la largeur du panneau, moins ses marges
+--   pad   la manette est dans le panneau (la pastille est montrée)
+-- (appelé après que le panneau a écrit et placé le texte de f.main)
+local CALL_H = 44            -- px : le gros bouton
+function QP.SetupButton(f, big, w, pad)
+    local b = f and f.main
+    if not (b and b.glyph) then return end
+    local fs = b:GetFontString()
+    b:ClearAllPoints()
+    b.glyph:ClearAllPoints()
+    if f.sep then f.sep:SetShown(not big) end
+    if big then
+        b:SetPoint("TOPLEFT", f.empty, "BOTTOMLEFT", -4, -14)
+        b:SetSize(w, CALL_H)
+        b:SetNormalFontObject(UI.Font("GameFontNormalLarge"))
+        b:SetHighlightFontObject(UI.Font("GameFontHighlightLarge"))
+        b.glyph:SetSize(26, 26)
+        b.glyph:SetPoint("LEFT", 10, 0)
+        b.glyph:SetKey("PAD1")
+        if fs then
+            fs:ClearAllPoints()
+            fs:SetPoint("CENTER", pad and 14 or 0, 0)
+        end
+    else
+        b:SetPoint("BOTTOMLEFT", 4, 6)
+        b:SetHeight(30)
+        b:SetNormalFontObject(UI.Font("GameFontNormal"))
+        b:SetHighlightFontObject(UI.Font("GameFontHighlight"))
+        b.glyph:SetSize(18, 18)
+        b.glyph:SetPoint("LEFT", 6, 0)
+        b.glyph:SetKey("PADBACK")
+    end
+end
+
 -- L'en-tête (1.10.0) : l'objectif, sa pastille et son nom, le nombre de
 -- quêtes dans la liste ; à droite « Changer » (LT à la manette)
 local SWITCH_H = 44          -- px : l'en-tête

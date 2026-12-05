@@ -170,6 +170,14 @@ function Goals.Settings(key)
     return p and p.settings or nil
 end
 
+-- (2.3.4) A-t-il de quoi se régler : un onglet de /mmir ou son propre écran
+-- (Métiers, Donjon, Raid, Équipement n'ont que leur écran) ? Le bouton
+-- « Régler › » de Tes objectifs et du menu du suivi se montre alors
+function Goals.HasSettings(key)
+    local p = providers[key or Goals.Active()]
+    return p ~= nil and (p.settings ~= nil or type(p.OpenSettings) == "function")
+end
+
 -- « Régler › » : l'écran de l'objectif s'il en a un (OpenSettings : l'écran
 -- Niveau du Guide, 1.14.0), sinon l'onglet de /mmir qui le règle
 function Goals.OpenSettings(key)

@@ -16,7 +16,8 @@
 --               raccourci carte fermée) : les mêmes lignes en 28 px. GP.Mark
 --               dessine le signe pour les deux.
 -- Sans le module Guide, la montée guidée n'y est pas : une ligne grise le dit.
--- (Métiers, Donjon, Raid, Équipement viendront : FEUILLE_DE_ROUTE.md.)
+-- « Régler › » est un bouton gris (2.3.4), sur toute ligne qui a de quoi se
+-- régler (Goals.HasSettings : un onglet de /mmir ou l'écran de l'objectif).
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -28,6 +29,7 @@ ns.GoalPicker = GP
 
 local W = 520
 local ROW_H = 44
+local SET_H = 26             -- px : le bouton « Régler › », centré sur la ligne
 local PAD = 10               -- px : les lignes, depuis les bords
 local ARROW = "Interface\\AddOns\\MyMapIsRich\\Media\\Arrow"
 local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", dungeon = "GOAL_DUNGEON_DESC", gear = "GOAL_GEAR_DESC",
@@ -98,7 +100,7 @@ local function Pick(key)
 end
 
 local function Settings(key)
-    if not (key and ns.Goals and ns.Goals.Settings(key)) then return end
+    if not (key and ns.Goals and ns.Goals.HasSettings(key)) then return end
     win:Hide()
     ns.Goals.OpenSettings(key)
 end
@@ -144,15 +146,10 @@ local function Row(i)
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    -- (« Régler › », à droite de la ligne)
-    r.set = CreateFrame("Button", nil, win.content)
-    r.set:SetHeight(ROW_H)
-    r.set.text = UI.Text(r.set, "GameFontNormalSmall", L.GOAL_SETTINGS)
-    r.set.text:SetPoint("CENTER")
-    r.set:SetWidth(math.ceil(r.set.text:GetStringWidth()) + 24)
-    local shl = r.set:CreateTexture(nil, "HIGHLIGHT")
-    shl:SetAllPoints()
-    shl:SetColorTexture(1, 0.82, 0, 0.07)
+    -- (« Régler › », à droite de la ligne : un vrai bouton, qu'on voie qu'il se
+    -- règle, 2.3.4)
+    r.set = UI.Button(win.content, L.GOAL_SETTINGS, 90, SET_H, "grey")
+    r.set:SetWidth(math.max(84, math.ceil(r.set:GetFontString():GetStringWidth()) + 24))
     r.set:SetScript("OnClick", function(self) Settings(self.key) end)
     rows[i] = r
     return r
@@ -184,11 +181,11 @@ local function Fill()
         r.now:SetTextColor(cr, cg, cb)
         r.edge:SetColorTexture(cr, cg, cb, on and 1 or 0)
         r.bg:SetColorTexture(1, 0.82, 0, on and 0.08 or 0)
-        local hasSet = G.Settings(key) ~= nil
+        local hasSet = G.HasSettings(key)
         r.set:ClearAllPoints()
-        r.set:SetPoint("TOPRIGHT", win.content, "TOPRIGHT", -(PAD - 6), -y)
+        r.set:SetPoint("TOPRIGHT", win.content, "TOPRIGHT", -PAD, -(y + math.floor((ROW_H - SET_H) / 2)))
         r.set:SetShown(hasSet)
-        r:SetPoint("RIGHT", hasSet and r.set or win.content, hasSet and "LEFT" or "RIGHT", hasSet and 0 or -(PAD - 6), 0)
+        r:SetPoint("RIGHT", hasSet and r.set or win.content, hasSet and "LEFT" or "RIGHT", hasSet and -8 or -(PAD - 6), 0)
         r:Show()
         y = y + ROW_H
     end
