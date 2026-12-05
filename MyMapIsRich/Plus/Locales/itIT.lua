@@ -1364,6 +1364,10 @@ ns.AddLocale("itIT", {
     GEAR_ALSO = "Anche per te",
     GEAR_ALSO_N = "altri %d",
     GEAR_TRACKER_EMPTY = "Metti una stella su un oggetto: /mmir gear.",
+    GEAR_KIND_AH = "Casa d'aste",
+    GEAR_WHY_AH = "Il più basso visto: %s l'uno, %s fa. Il prezzo può essere cambiato.",
+    GEAR_CHECK_MONEY = "Hai %s",
+    GEAR_PANEL_AH = "alla casa d'aste: %s",
     DG_HINT_GOAL = "obiettivo",
     DG_PRE_ENTRANCE = "L'ingresso, a %s",
     DG_PRE_ENTRANCE_ANY = "L'ingresso dell'istanza",
@@ -1538,4 +1542,5 @@ ns.AddLocale("itIT", {
     WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0: un obiettivo, un cammino.|r Scegli cosa fai (salita guidata, missioni libere, un'istanza o niente): l'addon traccia il tuo cammino, sulla mappa, nel pannello di destra e nel tracciamento delle missioni, con la Bussola.\n• Tutto è stato rifatto secondo i bozzetti: il tracciamento sotto la minimappa, il pannello del percorso, le tue missioni e la loro scheda, la schermata Livello, l'obiettivo Istanza, Vai a…, la finestra /mmir, l'Aiuto e il tutorial; e l'aspetto Rich UI, il suo carattere e i suoi sette temi.\n• |cffffd100Il tasto Obiettivo|r cambia obiettivo con un tocco (/mmir, scheda Controller e tasti). Qualcosa non va? /mmir report.",
     WHATSNEW_MMIR_2_1_0 = "• |cffffd100L'obiettivo Equipaggiamento|r (bozzetto «Equipaggiamento»): il tuo miglior potenziamento e dove ottenerlo. A sinistra ciò che indossi; al centro ciò che va nello slot, ordinato per la tua specializzazione (frecce verdi, il guadagno in %); a destra la sua fonte (missione, mercante, istanza, incursione, mostro) e il percorso.\n• Metti una stella su ciò che vuoi (X): |cffffd100Tutta la mia lista nel cammino|r ne fa il tuo obiettivo. /mmir gear, o I tuoi obiettivi.",
     WHATSNEW_MMIR_2_1_1 = "• |cffffd100L'equipaggiamento sulla mappa e in gioco|r (bozzetti «Mappa-Obiettivi» e «Tracciamento»): il pannello di destra della mappa mostra la tua lista, per luogo, dal più vicino al più lontano; il tracciamento dice il tuo prossimo potenziamento, la tua lista e, aperto, altri potenziamenti per te.\n• I passi della tua lista sono numerati come nel livello Il tuo cammino. L'Aiuto ne parla (Gli obiettivi).",
+    WHATSNEW_MMIR_2_1_2 = "• |cffffd100I prezzi della casa d'aste|r: quando guardi un oggetto della tua lista alla casa d'aste (una ricerca, o l'oggetto aperto), My Map Is Rich tiene il suo prezzo più basso e quando l'ha visto. Niente da installare, niente chiesto al server.\n• L'obiettivo Equipaggiamento propone allora la casa d'aste come fonte (dopo una missione e un mercante): il prezzo, da quando, se hai abbastanza denaro, e il percorso fino al banditore più vicino.",
 })

@@ -74,6 +74,7 @@ local function Detail(s)
     if s.kind == "quest" then return L.GEAR_PANEL_QUEST:format(s.name or "?") end
     if s.kind == "vendor" then return L.GEAR_PANEL_VENDOR:format(s.name or "?") end
     if s.kind == "object" then return L.GEAR_PANEL_OBJECT:format(s.name or "?") end
+    if s.kind == "ah" then return L.GEAR_PANEL_AH:format(ns.Prices.Money(s.price)) end
     return L.GEAR_PANEL_DROP:format(s.name or "?")
 end
 

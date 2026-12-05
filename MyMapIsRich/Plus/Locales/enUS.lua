@@ -1638,6 +1638,10 @@ ns.AddLocale("enUS", {
     GEAR_ALSO = "Also for you",
     GEAR_ALSO_N = "%d more",
     GEAR_TRACKER_EMPTY = "Star an item: /mmir gear.",
+    GEAR_KIND_AH = "Auction house",
+    GEAR_WHY_AH = "Lowest seen: %s each, %s ago. The price may have changed since.",
+    GEAR_CHECK_MONEY = "You have %s",
+    GEAR_PANEL_AH = "at the auction house: %s",
     DG_HINT_GOAL = "objective",
     DG_PRE_ENTRANCE = "The entrance, in %s",
     DG_PRE_ENTRANCE_ANY = "The dungeon entrance",
@@ -1812,4 +1816,5 @@ ns.AddLocale("enUS", {
     WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0: one objective, one path.|r Choose what you are doing (guided levelling, free quests, a dungeon, or nothing): the addon draws your path, on the map, in the right-hand panel and in the quest tracker, with the Compass.\n• Everything was redone from the mock-ups: the tracker under the minimap, the route panel, your quests and their sheet, the Level screen, the Dungeon objective, Go to…, the /mmir window, Help and the tutorial; and the Rich UI look, its font and its seven themes.\n• |cffffd100Your Objective key|r switches objective in one press (/mmir, Gamepad and keys tab). Something wrong? /mmir report.",
     WHATSNEW_MMIR_2_1_0 = "• |cffffd100The Gear objective|r (mock-up \"Gear\"): your best upgrade, and where to get it. On the left what you wear; in the middle what fits the slot, ranked for your spec (green arrows, the gain in %); on the right its source (quest, vendor, dungeon, raid, monster) and the way there.\n• Star what you want (X): |cffffd100My whole list to the path|r makes it your objective. /mmir gear, or Your objectives.",
     WHATSNEW_MMIR_2_1_1 = "• |cffffd100Gear on the map and in game|r (mock-ups \"Map-Objectives\" and \"Tracker\"): the map's right-hand panel shows your list, grouped by place, nearest first; the tracker gives your next upgrade, your list and, unfolded, other upgrades for you.\n• Your list's steps are numbered as on the Your path layer. Help covers it (Objectives).",
+    WHATSNEW_MMIR_2_1_2 = "• |cffffd100Auction house prices|r: when you look at an item of your list at the auction house (a search, or the item opened), My Map Is Rich keeps its lowest price and when it was seen. Nothing to install, nothing asked of the server.\n• The Gear objective then offers the auction house as a source (after a quest and a vendor): the price, how long ago, whether you have the money, and the way to the nearest auctioneer.",
 })

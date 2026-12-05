@@ -1364,6 +1364,10 @@ ns.AddLocale("ptBR", {
     GEAR_ALSO = "Também para você",
     GEAR_ALSO_N = "mais %d",
     GEAR_TRACKER_EMPTY = "Marque um item com uma estrela: /mmir gear.",
+    GEAR_KIND_AH = "Casa de leilões",
+    GEAR_WHY_AH = "O menor visto: %s cada, há %s. O preço pode ter mudado.",
+    GEAR_CHECK_MONEY = "Você tem %s",
+    GEAR_PANEL_AH = "na casa de leilões: %s",
     DG_HINT_GOAL = "objetivo",
     DG_PRE_ENTRANCE = "A entrada, em %s",
     DG_PRE_ENTRANCE_ANY = "A entrada da masmorra",
@@ -1538,4 +1542,5 @@ ns.AddLocale("ptBR", {
     WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0: um objetivo, um caminho.|r Escolha o que você faz (subida guiada, missões livres, uma masmorra ou nada): o addon traça seu caminho, no mapa, no painel da direita e no rastreador de missões, com a Bússola.\n• Tudo foi refeito pelos protótipos: o rastreador sob o minimapa, o painel de trajeto, suas missões e a ficha delas, a tela Nível, o objetivo Masmorra, Ir para…, a janela /mmir, a Ajuda e o tutorial; e o visual Rich UI, sua fonte e seus sete temas.\n• |cffffd100Sua tecla Objetivo|r troca de objetivo com um toque (/mmir, aba Controle e teclas). Algum problema? /mmir report.",
     WHATSNEW_MMIR_2_1_0 = "• |cffffd100O objetivo Equipamento|r (protótipo \"Equipamento\"): sua melhor melhoria e onde conseguir. À esquerda o que você usa; no meio o que serve no espaço, ordenado para sua especialização (setas verdes, o ganho em %); à direita a fonte (missão, vendedor, masmorra, raide, monstro) e o trajeto.\n• Marque com uma estrela o que você quer (X): |cffffd100Toda a minha lista no caminho|r faz dela seu objetivo. /mmir gear, ou Seus objetivos.",
     WHATSNEW_MMIR_2_1_1 = "• |cffffd100O equipamento no mapa e no jogo|r (protótipos \"Mapa-Objetivos\" e \"Rastreador\"): o painel direito do mapa mostra sua lista, por lugar, do mais perto ao mais longe; o rastreador diz sua próxima melhoria, sua lista e, aberto, outras melhorias para você.\n• Os passos da sua lista são numerados como na camada Seu caminho. A Ajuda explica (Os objetivos).",
+    WHATSNEW_MMIR_2_1_2 = "• |cffffd100Os preços da casa de leilões|r: quando você olha um item da sua lista na casa de leilões (uma busca, ou o item aberto), o My Map Is Rich guarda o menor preço e quando o viu. Nada a instalar, nada pedido ao servidor.\n• O objetivo Equipamento passa a propor a casa de leilões como fonte (depois de uma missão e de um vendedor): o preço, desde quando, se você tem o dinheiro, e o trajeto até o leiloeiro mais próximo.",
 })

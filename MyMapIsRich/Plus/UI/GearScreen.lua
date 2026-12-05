@@ -43,6 +43,7 @@ local KIND = {
     dungeon = { "GEAR_KIND_DUNGEON", { 0.75, 0.54, 1 } }, raid = { "GEAR_KIND_RAID", { 1, 0.6, 0.25 } },
     drop = { "GEAR_KIND_DROP", { 0.78, 0.75, 0.69 } }, object = { "GEAR_KIND_OBJECT", { 0.78, 0.75, 0.69 } },
     world = { "GEAR_KIND_WORLD", { 0.78, 0.75, 0.69 } }, worn = { "GEAR_KIND_WORN", { 1, 0.82, 0 } },
+    ah = { "GEAR_KIND_AH", { 0.78, 0.75, 0.69 } },
 }
 local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat = { 0.35, 0.62, 1 },
     zeppelin = { 1, 0.38, 0.32 }, portal = { 0.75, 0.45, 1 }, tram = { 0.65, 0.72, 0.8 }, teleport = { 0.45, 0.85, 1 } }
@@ -407,6 +408,8 @@ local function Why(e)
     elseif s.kind == "dungeon" or s.kind == "raid" then why = L.GEAR_WHY_DUNGEON:format(s.name or "?", s.where or "?")
     elseif s.kind == "drop" then why = L.GEAR_WHY_DROP:format(s.name or "?")
     elseif s.kind == "object" then why = L.GEAR_WHY_OBJECT:format(s.name or "?")
+    elseif s.kind == "ah" then
+        why = L.GEAR_WHY_AH:format(ns.Prices.Money(s.price), ns.RouteHud and ns.RouteHud.Duration(s.age or 0) or "")
     else why = L.GEAR_WHY_WORLD end
     if (e.gain or 0) < -G().SMALL then why = L.GEAR_WHY_WORSE .. " " .. why end
     return why
@@ -466,6 +469,11 @@ local function FillWhere(s)
     local checks = {}
     if r and not e.worn and r.req > 0 then
         checks[#checks + 1] = (Level() >= r.req and CHECK or CROSS) .. " " .. L.GEAR_CHECK_LEVEL:format(r.req)
+    end
+    -- (l'hôtel des ventes : as-tu de quoi payer ?)
+    if e.best and e.best.kind == "ah" and GetMoney then
+        local money = GetMoney()
+        checks[#checks + 1] = (money >= e.best.price and CHECK or CROSS) .. " " .. L.GEAR_CHECK_MONEY:format(ns.Prices.Money(money))
     end
     if e.best and e.best.quest and ns.Quests.Log and ns.Quests.Log.Quests()[e.best.quest] then
         checks[#checks + 1] = CHECK .. " " .. L.GEAR_CHECK_IN_LOG

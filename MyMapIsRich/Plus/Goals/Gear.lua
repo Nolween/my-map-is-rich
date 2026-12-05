@@ -11,14 +11,15 @@
 --                         caractéristiques aussi, une fois l'objet chargé
 --   le gain               (score de l'objet − score de ce qu'il remplace) / score
 --                         de tout ce que tu portes, en % : ▲▲ ≥ 5, ▲ > 0,5, = , ▼
---   où l'avoir            une quête (sûre) avant un marchand, un donjon, un
---                         monstre, un objet du monde, puis le butin du monde ;
---                         le plus proche de toi dans chaque sorte
+--   où l'avoir            une quête (sûre) avant un marchand, l'hôtel des
+--                         ventes (2.1.2 : un prix relevé, Goals/Prices.lua), un
+--                         donjon, un monstre, un objet du monde, puis le butin
+--                         du monde ; le plus proche de toi dans chaque sorte
 --   ta liste ★            ns.char.gearWish = { objet, ... } : ses objets que tu
 --                         n'as pas encore sont les étapes de l'objectif (du plus
 --                         proche au plus loin)
 -- Les chances de butin ne sont pas connues (QuestieDB ne les garde pas pour
--- Forever) ; l'hôtel des ventes vient en 2.1.2, l'artisanat avec les Métiers.
+-- Forever) ; l'artisanat viendra avec les Métiers.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -332,7 +333,7 @@ end
 ---------------------------------------------------------------------------
 -- Où l'avoir
 ---------------------------------------------------------------------------
-local ORDER = { quest = 1, vendor = 2, dungeon = 3, raid = 3, drop = 4, object = 5, world = 6 }
+local ORDER = { quest = 1, vendor = 2, ah = 3, dungeon = 4, raid = 4, drop = 5, object = 6, world = 7 }
 
 local function Nums(s)
     local t = {}
@@ -382,6 +383,13 @@ function GG.Sources(id)
         if react == 0 or react == 3 or react == side then
             out[#out + 1] = { kind = "vendor", ref = v, name = Db.Name(v), where = Db.Name(v), point = Point(v) }
         end
+    end
+    -- (l'hôtel des ventes : un prix relevé, au commissaire-priseur le plus proche)
+    local P = ns.Prices
+    local price, age = P and P.Get(id)
+    if price then
+        out[#out + 1] = { kind = "ah", name = L.GEAR_KIND_AH, where = L.GEAR_KIND_AH, price = price, age = age,
+            point = P.Auctioneer() }
     end
     if r.drops == "*" then
         out[#out + 1] = { kind = "world" }
@@ -609,6 +617,10 @@ events:SetScript("OnEvent", function(_, event, id)
     end
     worn, total, spec = nil, nil, nil
     Soon(true)
+end)
+-- (un prix relevé à l'hôtel des ventes pour un objet de ta liste : Goals/Prices.lua)
+ns.On("PRICES", function(id)
+    if GG.InWish(id) then Soon(true) end
 end)
 ns.On("QUESTS_CHANGED", function(sigChanged)
     if sigChanged == false then return end

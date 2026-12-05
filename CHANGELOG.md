@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 2.1.2
+
+**Les prix de l'hôtel des ventes, relevés par l'addon.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- Quand tu regardes à l'hôtel des ventes un objet de ta liste ★ (le résultat d'une recherche, ou l'objet ouvert), My Map Is Rich garde son prix le plus bas à l'unité et le moment où il l'a vu, pour ce royaume et ta faction. Rien à installer, rien de demandé au serveur : l'addon lit ce que le jeu te montre déjà. Un prix de plus de 14 jours ne compte plus.
+- **L'objectif Équipement** propose alors l'**hôtel des ventes** comme source, après une quête et un marchand, avant un donjon : le prix, depuis quand, une coche si tu as de quoi payer, et le trajet jusqu'au commissaire-priseur de ta faction le plus proche. Dans le panneau de la carte : « à l'hôtel des ventes : 12 po ».
+
 ## 2.1.1
 
 **L'objectif Équipement sur la carte et en jeu, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

@@ -1638,6 +1638,10 @@ ns.AddLocale("frFR", {
     GEAR_ALSO = "Aussi pour toi",
     GEAR_ALSO_N = "%d de plus",
     GEAR_TRACKER_EMPTY = "Mets une étoile sur un objet : /mmir equipement.",
+    GEAR_KIND_AH = "Hôtel des ventes",
+    GEAR_WHY_AH = "Le plus bas vu : %s l'unité, il y a %s. Le prix a pu changer depuis.",
+    GEAR_CHECK_MONEY = "Tu as %s",
+    GEAR_PANEL_AH = "à l'hôtel des ventes : %s",
     DG_HINT_GOAL = "objectif",
     DG_PRE_ENTRANCE = "L'entrée, à %s",
     DG_PRE_ENTRANCE_ANY = "L'entrée du donjon",
@@ -1812,4 +1816,5 @@ ns.AddLocale("frFR", {
     WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0 : un objectif, un chemin.|r Choisis ce que tu fais (montée guidée, quêtes libres, un donjon, ou rien) : l'addon trace ton chemin, sur la carte, dans le panneau de droite et dans le suivi des quêtes, avec la Boussole.\n• Tout a été refait d'après les maquettes : le suivi sous la minimap, le panneau de trajet, tes quêtes et leur fiche, l'écran Niveau, l'objectif Donjon, Aller à…, la fenêtre /mmir, l'Aide et le tutoriel ; et l'allure Rich UI, sa police et ses sept thèmes.\n• |cffffd100Ta touche Objectif|r change d'objectif d'un geste (/mmir, onglet Manette et touches). Un souci ? /mmir signaler.",
     WHATSNEW_MMIR_2_1_0 = "• |cffffd100L'objectif Équipement|r (maquette « Équipement ») : ta meilleure amélioration, et où l'avoir. À gauche ce que tu portes ; au milieu ce qui va à l'emplacement, classé pour ta spécialisation (flèches vertes, le gain en %) ; à droite sa source (quête, marchand, donjon, raid, monstre) et le trajet.\n• Mets une étoile sur ce que tu veux (X) : |cffffd100Toute ma liste au chemin|r en fait ton objectif. /mmir equipement, ou Tes objectifs.",
     WHATSNEW_MMIR_2_1_1 = "• |cffffd100L'Équipement sur la carte et en jeu|r (maquettes « Carte-Objectifs » et « Suivi ») : le panneau de droite de la carte montre ta liste, rangée par endroit, du plus proche au plus loin ; le suivi dit ta prochaine amélioration, ta liste et, déplié, d'autres améliorations pour toi.\n• Les étapes de ta liste sont numérotées comme sur le calque Ton chemin. L'Aide en parle (Les objectifs).",
+    WHATSNEW_MMIR_2_1_2 = "• |cffffd100Les prix de l'hôtel des ventes|r : quand tu regardes un objet de ta liste à l'hôtel des ventes (une recherche, ou l'objet ouvert), My Map Is Rich garde son prix le plus bas et quand il l'a vu. Rien à installer, rien de demandé au serveur.\n• L'objectif Équipement propose alors l'hôtel des ventes comme source (après une quête et un marchand) : le prix, depuis quand, si tu as de quoi payer, et le trajet jusqu'au commissaire-priseur le plus proche.",
 })

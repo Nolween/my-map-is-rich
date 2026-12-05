@@ -1364,6 +1364,10 @@ ns.AddLocale("esES", {
     GEAR_ALSO = "También para ti",
     GEAR_ALSO_N = "%d más",
     GEAR_TRACKER_EMPTY = "Marca un objeto con una estrella: /mmir gear.",
+    GEAR_KIND_AH = "Casa de subastas",
+    GEAR_WHY_AH = "El más bajo visto: %s por unidad, hace %s. El precio puede haber cambiado.",
+    GEAR_CHECK_MONEY = "Tienes %s",
+    GEAR_PANEL_AH = "en la casa de subastas: %s",
     DG_HINT_GOAL = "objetivo",
     DG_PRE_ENTRANCE = "La entrada, en %s",
     DG_PRE_ENTRANCE_ANY = "La entrada de la mazmorra",
@@ -1538,4 +1542,5 @@ ns.AddLocale("esES", {
     WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0: un objetivo, un camino.|r Elige lo que haces (subida guiada, misiones libres, una mazmorra o nada): el addon traza tu camino, en el mapa, en el panel derecho y en el seguimiento de misiones, con la Brújula.\n• Todo se rehízo según las maquetas: el seguimiento bajo el minimapa, el panel de trayecto, tus misiones y su ficha, la pantalla Nivel, el objetivo Mazmorra, Ir a…, la ventana /mmir, la Ayuda y el tutorial; y el aspecto Rich UI, su fuente y sus siete temas.\n• |cffffd100Tu tecla Objetivo|r cambia de objetivo de un toque (/mmir, pestaña Mando y teclas). ¿Algún problema? /mmir report.",
     WHATSNEW_MMIR_2_1_0 = "• |cffffd100El objetivo Equipo|r (maqueta «Equipo»): tu mejor mejora y dónde conseguirla. A la izquierda lo que llevas; en el centro lo que va en la ranura, ordenado para tu especialización (flechas verdes, la mejora en %); a la derecha su fuente (misión, vendedor, mazmorra, banda, monstruo) y el trayecto.\n• Marca con una estrella lo que quieres (X): |cffffd100Toda mi lista al camino|r la convierte en tu objetivo. /mmir gear, o Tus objetivos.",
     WHATSNEW_MMIR_2_1_1 = "• |cffffd100El equipo en el mapa y en el juego|r (maquetas «Mapa-Objetivos» y «Seguimiento»): el panel derecho del mapa muestra tu lista, por lugar, del más cercano al más lejano; el seguimiento dice tu próxima mejora, tu lista y, desplegado, otras mejoras para ti.\n• Los pasos de tu lista están numerados como en la capa Tu camino. La Ayuda lo explica (Los objetivos).",
+    WHATSNEW_MMIR_2_1_2 = "• |cffffd100Los precios de la casa de subastas|r: cuando miras un objeto de tu lista en la casa de subastas (una búsqueda, o el objeto abierto), My Map Is Rich guarda su precio más bajo y cuándo lo vio. Nada que instalar, nada pedido al servidor.\n• El objetivo Equipo propone entonces la casa de subastas como fuente (tras una misión y un vendedor): el precio, desde cuándo, si tienes dinero suficiente y el trayecto hasta el subastador más cercano.",
 })

@@ -1364,6 +1364,10 @@ ns.AddLocale("deDE", {
     GEAR_ALSO = "Auch für dich",
     GEAR_ALSO_N = "%d weitere",
     GEAR_TRACKER_EMPTY = "Markiere einen Gegenstand mit einem Stern: /mmir gear.",
+    GEAR_KIND_AH = "Auktionshaus",
+    GEAR_WHY_AH = "Niedrigster gesehener Preis: %s pro Stück, vor %s. Er kann sich seitdem geändert haben.",
+    GEAR_CHECK_MONEY = "Du hast %s",
+    GEAR_PANEL_AH = "im Auktionshaus: %s",
     DG_HINT_GOAL = "Vorhaben",
     DG_PRE_ENTRANCE = "Der Eingang, in %s",
     DG_PRE_ENTRANCE_ANY = "Der Dungeoneingang",
@@ -1538,4 +1542,5 @@ ns.AddLocale("deDE", {
     WHATSNEW_MMIR_2_0_0 = "• |cffffd100My Map Is Rich 2.0: ein Vorhaben, ein Weg.|r Wähle, was du tust (geführter Aufstieg, freie Quests, ein Dungeon oder nichts): Das Addon zeichnet deinen Weg, auf der Karte, im rechten Bereich und in der Questverfolgung, mit dem Kompass.\n• Alles wurde nach den Entwürfen neu gemacht: die Verfolgung unter der Minikarte, die Routenanzeige, deine Quests und ihr Blatt, die Stufen-Ansicht, das Vorhaben Dungeon, Gehe zu…, das Fenster /mmir, die Hilfe und das Tutorial; dazu der Rich-UI-Look, seine Schrift und seine sieben Themen.\n• |cffffd100Deine Vorhaben-Taste|r wechselt das Vorhaben mit einem Druck (/mmir, Reiter Controller und Tasten). Ein Problem? /mmir report.",
     WHATSNEW_MMIR_2_1_0 = "• |cffffd100Das Vorhaben Ausrüstung|r (Entwurf „Ausrüstung“): deine beste Verbesserung und wo du sie bekommst. Links, was du trägst; in der Mitte, was an den Platz passt, nach deiner Spezialisierung geordnet (grüne Pfeile, der Gewinn in %); rechts die Quelle (Quest, Händler, Dungeon, Schlachtzug, Monster) und der Weg.\n• Markiere mit einem Stern, was du willst (X): |cffffd100Meine ganze Liste auf den Weg|r macht sie zu deinem Vorhaben. /mmir gear oder Deine Vorhaben.",
     WHATSNEW_MMIR_2_1_1 = "• |cffffd100Ausrüstung auf der Karte und im Spiel|r (Entwürfe „Karte-Vorhaben“ und „Verfolgung“): Der rechte Bereich der Karte zeigt deine Liste, nach Ort geordnet, der nächste zuerst; die Verfolgung nennt deine nächste Verbesserung, deine Liste und, aufgeklappt, weitere Verbesserungen für dich.\n• Die Schritte deiner Liste sind nummeriert wie auf der Ebene Dein Weg. Die Hilfe erklärt es (Die Vorhaben).",
+    WHATSNEW_MMIR_2_1_2 = "• |cffffd100Preise im Auktionshaus|r: Wenn du dir einen Gegenstand deiner Liste im Auktionshaus ansiehst (eine Suche oder der geöffnete Gegenstand), merkt sich My Map Is Rich seinen niedrigsten Preis und wann er gesehen wurde. Nichts zu installieren, keine Anfrage an den Server.\n• Das Vorhaben Ausrüstung bietet dann das Auktionshaus als Quelle an (nach Quest und Händler): der Preis, seit wann, ob du genug Gold hast, und der Weg zum nächsten Auktionator.",
 })
