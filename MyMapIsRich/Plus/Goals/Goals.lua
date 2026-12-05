@@ -64,7 +64,7 @@ local providers = {
 
 -- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
 -- (Métiers, Donjon, Raid, Équipement viendront : FEUILLE_DE_ROUTE.md)
-Goals.ORDER = { "level", "free", "none" }
+Goals.ORDER = { "level", "free", "dungeon", "none" }
 
 function Goals.Register(key, provider)
     if type(key) ~= "string" or type(provider) ~= "table" then return end

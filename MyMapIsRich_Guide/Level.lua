@@ -730,12 +730,8 @@ local function Build()
     head.close.noGamepad = true
     head.where = UI.DimText(head, "")
     head.where:SetPoint("RIGHT", head.close, "LEFT", -12, 0)
-    -- (les objectifs qui ont leur écran : Niveau pour l'instant, au milieu)
-    head.tab = Tab(head, L.LEVEL_TAB, function() end)
-    head.tab:SetWidth(120)
-    head.tab:SetPoint("CENTER", 0, 0)
-    head.tab:SetSelected(true)
-    head.tab.noGamepad = true
+    -- (les objectifs qui ont leur écran, au milieu : Niveau, Donjon ; le cœur
+    -- les tient, Plus/UI/DungeonScreen.lua : ns.ObjectiveScreens)
     win.head = head
     -- (les trois colonnes)
     win.aim = Section(0, COL1, L.LEVEL_COL1)
@@ -836,6 +832,8 @@ function LV.Refresh()
     win.head.who:SetText(L.LEVEL_WHO:format(race, class, Level()))
     local zone, sub = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
     win.head.where:SetText(sub ~= "" and sub ~= zone and (zone .. " · " .. sub) or zone)
+    local OS = ns.ObjectiveScreens
+    if OS then OS.Tabs(win.head, "level", OS.MakeTab) end
     FillAim(win.aim)
     -- (la route, jusqu'au niveau visé)
     if not route then
@@ -900,6 +898,14 @@ P.SetAction("level", "PADRTRIGGER", function() LV.Swap() end, function()
     return step and step.alt and "LEVEL_HINT_SWAP" or nil
 end)
 P.SetAction("level", "PAD2", function() LV.Close() end, "HINT_CLOSE")
+-- (LB / RB : l'écran de l'objectif d'à côté, Donjon)
+P.SetAction("level", "PADLSHOULDER", function() if ns.ObjectiveScreens then ns.ObjectiveScreens.Cycle("level", -1) end end)
+P.SetAction("level", "PADRSHOULDER", function() if ns.ObjectiveScreens then ns.ObjectiveScreens.Cycle("level", 1) end end,
+    function() return ns.ObjectiveScreens and #ns.ObjectiveScreens.list > 1 and "DG_HINT_GOAL" or nil end)
+if ns.ObjectiveScreens then
+    ns.ObjectiveScreens.Register({ key = "level", label = "LEVEL_TAB", order = 1, Open = function() LV.Open() end,
+        Close = function() LV.Close() end, Shown = function() return LV.Shown() end })
+end
 F.WINDOW_CONTEXTS.level = true
 
 for _, e in ipairs({ "GUIDE_ROUTE", "OPTIONS", "GOAL", "QUESTS_CHANGED", "PATH" }) do

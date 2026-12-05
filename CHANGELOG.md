@@ -1,5 +1,18 @@
 # Journal des versions — My Map Is Rich
 
+## 1.15.0
+
+**L'objectif Donjon, d'après les maquettes de la 2.0 : préparer un donjon, ses quêtes et sa chaîne, jusqu'à l'entrée.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **Dans Tes objectifs**, une ligne de plus : **Donjon** (le losange violet), avec son état en direct (« Les Mortemines · 2 / 6 prêts »). « Régler › » ouvre **l'écran Donjon**. Depuis l'écran Niveau, LB / RB (ou les onglets en haut) passent de l'un à l'autre.
+- **1 · Les donjons à ta portée** : ceux de quelques niveaux sous toi à quelques niveaux au-dessus, avec leurs niveaux aux couleurs du jeu, la zone, le nombre de quêtes, « plus tard » ou « loin ». Celui de ton objectif est choisi d'office à l'ouverture. En dessous, le donjon choisi : sa zone, ses niveaux, le temps jusqu'à l'entrée, le compte de ses quêtes.
+- **2 · Ce qu'il faut réunir** :
+  - **Avant d'entrer** : le niveau conseillé, les chaînes à faire avant, les quêtes à prendre, un groupe de 5, chacun coché quand c'est bon ;
+  - **Toutes les quêtes du donjon**, avec leur état (au journal, à prendre, chaîne avant) ; LT / RT montre aussi celles faites ou qui ne sont plus pour toi.
+- **3 · Où la prendre, comment y aller** : le donneur de la quête choisie et sa zone, pourquoi (« à prendre en passant », « une chaîne avant »…), la chaîne étape par étape, le trajet jusqu'à lui (ou jusqu'à l'entrée). **Cette quête au chemin** (View), **La carte du donjon** (A).
+- **Préparer ce donjon** : **Tout ajouter au chemin** (Menu) en fait ton objectif. Ton chemin prend la chaîne d'abord, puis les quêtes à prendre, puis l'entrée ; il se refait quand ton journal change. Le panneau de la carte et le suivi des quêtes le montrent comme Ta route.
+- L'objectif Donjon est au cœur : il marche **le module Guide décoché**. L'addon ne monte pas ton groupe, et ne prend ni ne rend de quête à ta place.
+
 ## 1.14.0
 
 **L'écran Niveau, d'après la maquette de la 2.0 : ce que tu vises, ta feuille de route zone par zone, et la zone choisie.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute au module Guide, un `/reload` ne le charge pas.

@@ -728,7 +728,7 @@ local function FillHead()
     local title
     if key == "free" then
         title = L.PANEL_TITLE_QUESTS
-    elseif key == "level" and G.Call("Current") ~= nil then
+    elseif key ~= "none" and G.Call("Current") ~= nil then
         title = L.PANEL_TITLE_ROUTE
     else
         title = L.TRACKER_WHAT_NOW
@@ -1135,7 +1135,8 @@ end
 -- son module là), sinon la liste des quêtes
 local function BodyView()
     local Gl = ns.Goals
-    if ns.PathView and Gl and Gl.Active() == "level" and Gl.Call("Current") ~= nil then return "route" end
+    local key = Gl and Gl.Active()
+    if ns.PathView and key and key ~= "free" and key ~= "none" and Gl.Call("Current") ~= nil then return "route" end
     if Guide() and Gl and Gl.Active() ~= "free" then return "guide" end
     return "list"
 end

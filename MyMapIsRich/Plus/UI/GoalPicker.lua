@@ -30,7 +30,7 @@ local W = 520
 local ROW_H = 44
 local PAD = 10               -- px : les lignes, depuis les bords
 local ARROW = "Interface\\AddOns\\MyMapIsRich\\Media\\Arrow"
-local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", none = "GOAL_NONE_DESC" }
+local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", dungeon = "GOAL_DUNGEON_DESC", none = "GOAL_NONE_DESC" }
 
 local win
 local rows = {}
@@ -55,6 +55,12 @@ function GP.Mark(parent, size, ring)
     m.arrow:SetPoint("CENTER")
     m.arrow:SetTexture(ARROW)
     m.arrow:SetRotation(-math.pi / 2)
+    -- (le losange de l'objectif Donjon : un carré tourné ; la police n'a pas « ◆ »)
+    m.diamond = m:CreateTexture(nil, "OVERLAY")
+    m.diamond:SetSize(math.floor(size * 0.34), math.floor(size * 0.34))
+    m.diamond:SetPoint("CENTER")
+    m.diamond:SetColorTexture(1, 1, 1, 1)
+    if m.diamond.SetRotation then m.diamond:SetRotation(math.pi / 4) end
     function m:Set(key)
         local G = ns.Goals
         local r, g, b = G.Color(key)
@@ -62,8 +68,11 @@ function GP.Mark(parent, size, ring)
         if self.ring then self.ring:SetVertexColor(r, g, b, 1) end
         self.arrow:SetShown(glyph == "arrow")
         self.arrow:SetVertexColor(r, g, b, 1)
-        self.text:SetShown(glyph ~= "arrow")
-        self.text:SetText(glyph ~= "arrow" and glyph or "")
+        self.diamond:SetShown(glyph == "diamond")
+        self.diamond:SetVertexColor(r, g, b, 1)
+        local text = glyph ~= "arrow" and glyph ~= "diamond"
+        self.text:SetShown(text)
+        self.text:SetText(text and glyph or "")
         self.text:SetTextColor(r, g, b)
     end
     return m

@@ -279,7 +279,7 @@ local function Build()
     f.set.text = UI.Text(f.set, "GameFontNormalSmall", L.GOAL_SETTINGS)
     f.set.text:SetPoint("RIGHT")
     f.set:SetWidth(math.ceil(f.set.text:GetStringWidth()) + 4)
-    f.set:SetScript("OnClick", function() if G() then G().OpenSettings("level") end end)
+    f.set:SetScript("OnClick", function() if G() then G().OpenSettings() end end)
     f.set.noGamepad = true
     f.sum:SetPoint("RIGHT", f.set, "LEFT", -6, 0)
     local bar = CreateFrame("Frame", nil, f)

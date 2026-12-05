@@ -545,7 +545,8 @@ end
 -- barre d'XP, la Boussole, « La suite »)
 local function Circuit()
     local G = ns.Goals
-    return G ~= nil and G.Active() == "level" and G.Call("Current") ~= nil
+    local key = G and G.Active()
+    return key ~= nil and key ~= "free" and key ~= "none" and G.Call("Current") ~= nil
 end
 
 -- Le Guide à la place des quêtes, ici : la montée guidée sans circuit (il
@@ -1412,7 +1413,7 @@ local MAX_LINES = 5
 -- ou nil s'il n'y a pas d'étape
 local function DrawCard(here)
     local G = ns.Goals
-    local step = G and G.Active() == "level" and G.Call("Current")
+    local step = G and G.Active() ~= "free" and G.Active() ~= "none" and G.Call("Current")
     local card = frame.card
     if not (type(step) == "table" and step.point) then
         card:Hide()
