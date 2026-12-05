@@ -64,7 +64,8 @@ local SORTS = { "near", "watched", "zone", "all" }
 local SORT_LABELS = { near = "TRACKER_FILTER_NEAR", watched = "TRACKER_FILTER_WATCHED", zone = "QUESTS_BY_ZONE",
     all = "TRACKER_FILTER_ALL" }
 local selected               -- le questID choisi
-local view = "list"          -- "list", "quest" (la fiche de la quête choisie) ou "guide" (le Guide à la place de la liste)
+local view = "list"          -- "list", "quest" (la fiche de la quête choisie), "guide" (le Guide à la place de la liste)
+                             -- ou "route" (« Ta route », UI/PathView.lua, 1.13.1)
 local readCache = {}         -- questID → ce que le journal dit de la quête (Details)
 local openedAt, userAt = -10, -10
 local focused = false        -- la manette dans le panneau (QP.Focus)
@@ -1031,6 +1032,7 @@ end
 function ShowView(v)
     local G = Guide()
     if v == "guide" and not G then v = "list" end
+    if v == "route" and not ns.PathView then v = "list" end
     view = v
     CloseQuestMenu()
     local isList, isGuide = v == "list", v == "guide"
@@ -1045,6 +1047,10 @@ function ShowView(v)
         G.Body.Attach(panel.guideHost, { pad = true })
     elseif G then
         G.Body.Detach(panel.guideHost)
+    end
+    -- (« Ta route » : la montée guidée avec un circuit, UI/PathView.lua)
+    if ns.PathView then
+        if v == "route" then ns.PathView.Attach(panel.routeHost) else ns.PathView.Detach(panel.routeHost) end
     end
     if isList then
         GameTooltip:Hide()
@@ -1068,10 +1074,13 @@ local function OpenQuest(q)
     Spot()
 end
 
--- Ce que le panneau montre sous l'objectif : le Guide (montée guidée, aucun
--- objectif ; son module là), sinon la liste des quêtes
+-- Ce que le panneau montre sous l'objectif : « Ta route » (montée guidée avec
+-- un circuit, 1.13.1), le Guide (montée guidée sans circuit, aucun objectif ;
+-- son module là), sinon la liste des quêtes
 local function BodyView()
-    if Guide() and ns.Goals and ns.Goals.Active() ~= "free" then return "guide" end
+    local Gl = ns.Goals
+    if ns.PathView and Gl and Gl.Active() == "level" and Gl.Call("Current") ~= nil then return "route" end
+    if Guide() and Gl and Gl.Active() ~= "free" then return "guide" end
     return "list"
 end
 
@@ -1080,8 +1089,9 @@ end
 local function BackToList()
     local cur = F.Current and F.Current()
     if cur and cur.isReward then F.SetCurrent(nil) end
-    if BodyView() == "guide" then
-        ShowView("guide")
+    local body = BodyView()
+    if body == "guide" or body == "route" then
+        ShowView(body)
         return
     end
     ShowView("list")
@@ -1118,7 +1128,7 @@ function QP.ShowBody(focus)
     local want = BodyView()
     if QP.Shown() then
         if view ~= want then
-            if want == "guide" then ShowView("guide") else BackToList() end
+            if want == "list" then BackToList() else ShowView(want) end
         end
         if focus and ns.PadUI() then QP.Focus() end
     elseif want == "guide" and focus and not (ns.Tracker and ns.Tracker.Active()) then
@@ -1155,6 +1165,18 @@ end)
 function QP.GuideFocused()
     return QP.Focused() and view == "guide" and F.Top() == panel
 end
+
+-- La manette dans « Ta route » (son contexte : UI/PathView.lua)
+function QP.RouteFocused()
+    return QP.Focused() and view == "route" and F.Top() == panel
+end
+
+-- (un circuit lancé ou fini : « Ta route » ou le Guide, et le titre)
+ns.On("GOAL_STEPS", function()
+    if not QP.Shown() then return end
+    if view ~= "quest" and view ~= BodyView() then QP.ShowBody() end
+    FillHead()
+end)
 
 -- (la manette dans la fiche : la croix haut / bas fait défiler, gauche /
 -- droite va de récompense en récompense, avec son info-bulle)
@@ -1954,6 +1976,10 @@ local function Build(chrome)
     panel.guideHost = CreateFrame("Frame", nil, panel)
     panel.guideHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
     panel.guideHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
+    -- (« Ta route », au même endroit : UI/PathView.lua)
+    panel.routeHost = CreateFrame("Frame", nil, panel)
+    panel.routeHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
+    panel.routeHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     -- (le tri gardé d'une session à l'autre ; « dist » : son nom d'avant la 1.10.0)
     local saved = ns.db and ns.db.options.questsSort
     sortBy = (saved == "dist" and "near") or (SORT_LABELS[saved] and saved) or "zone"
@@ -1969,6 +1995,7 @@ local function Build(chrome)
                 local G = Guide()
                 return G and G.Body.First() or nil
             end
+            if view == "route" then return ns.PathView and ns.PathView.First() or nil end
             -- (dans la fiche, rien n'est choisi d'avance : la croix fait défiler)
             if view ~= "list" then return nil end
             for _, row in ipairs(list.rows) do
@@ -2005,7 +2032,9 @@ function QP.Show()
     panel:Show()
     QP.Refresh()
     FillHead()
-    if QP.GuideOn() then
+    if BodyView() == "route" then
+        ShowView("route")
+    elseif QP.GuideOn() then
         -- (le Guide, selon l'objectif : il quitte le suivi pour le panneau de
         -- la carte ; sa durée rangée : /mmir carte temps)
         ns.Timed("QP.Guide", ShowView, "guide")
@@ -2435,7 +2464,7 @@ local function StickStep(dir)
         if F.Top() ~= panel then return end
         if view == "list" then
             ListStep(dir)
-        elseif view == "guide" then
+        elseif view == "guide" or view == "route" then
             F.Move(0, dir)
         else
             PageScroll(-dir)

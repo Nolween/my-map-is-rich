@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.13.1
+
+**Ta route : en montée guidée avec un circuit, le panneau de droite de la carte montre ton chemin, d'après la maquette de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **En haut**, ta zone, ton niveau et ton XP (« Marche de l'Ouest · niveau 15 · 62 % »), « Régler › » (l'onglet Guide de `/mmir`), la barre d'XP, et en gris « ≈ 38 min en tout · niveau 16 à l'étape 5 ».
+- **Les étapes**, une ligne chacune : un rond (coché en vert quand c'est fait ; plein d'or, son numéro sombre, pour celle en cours ; son numéro en or pour les suivantes), la nature (« Tuer »), la chose (« Voleurs défias »), le compte à droite (« 4 / 15 », « 2 quêtes »). Les deux dernières étapes faites restent, barrées ; tes propres étapes (View, Ctrl+clic) passent en tête.
+- **L'étape choisie**, dans une case dessous : sa nature et la chose en or, son temps (« ~ 4 min », « fait ») ; où (« Mine de Jango, 190 m au nord-ouest ») ; **Pourquoi**, en vert, quand on le sait (plusieurs quêtes au même endroit, plusieurs quêtes rendues d'un coup, le niveau que tu y prends) ; et trois boutons : **Itinéraire** (Y), **Passer l'étape** ou **Retirer** une de tes étapes (View), **Fiche** de sa quête (A).
+- **En bas** : « Se refait tout seul quand ton journal change. Menu : ranger, vider. » Le bouton **Menu** de la manette, ou un clic droit sur une étape, range ou vide tes étapes, ou arrête le circuit.
+- À la manette (RT entre dans le panneau) : la croix choisit l'étape, A sa fiche, Y l'itinéraire, View passer ou retirer, Menu le menu, LT tes objectifs, B ou RT revient à la carte.
+- Sans circuit, le Guide propose toujours quoi faire, comme avant ; l'onglet Chemin d'Aller à… reste jusqu'à la refonte d'Aller à….
+
 ## 1.13.0
 
 **Tes objectifs et l'en-tête du panneau de la carte, refaits d'après les maquettes de la 2.0.** Un `/reload` suffit.

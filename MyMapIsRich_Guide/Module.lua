@@ -96,6 +96,8 @@ local Goal = {
     end,
     Skip = function() C.Skip() end,
     Go = function(i) C.Jump(i) end,
+    -- (1.13.1 : arrêter le circuit, le menu de « Ta route »)
+    Stop = function() C.Stop() end,
     -- (1.11.1 : ce qu'il reste à faire à l'étape en cours, { { text, done, ready } } ; le suivi des quêtes)
     Progress = function()
         local c = C.Active()
@@ -106,6 +108,69 @@ local Goal = {
     Place = function()
         local c = C.Active()
         if c then return c.at, #c.stops end
+    end,
+    -- (1.13.1 : les dernières étapes faites, n au plus, pour « Ta route » :
+    -- UI/PathView.lua ; la forme de Steps, done = true)
+    History = function(n)
+        local c, out = C.Active(), {}
+        if not c then return out end
+        for i = math.max(1, c.at - (n or 2)), c.at - 1 do
+            local s = c.stops[i]
+            if s and s.point then
+                local st = Step(s, i, c.at)
+                st.done = true
+                out[#out + 1] = st
+            end
+        end
+        return out
+    end,
+    -- (1.13.1 : d'une étape du circuit, son compte à droite (« 4 / 15 »,
+    -- « 2 quêtes ») et sa raison, « Pourquoi » ; nil si rien à dire)
+    StepInfo = function(i)
+        local c = C.Active()
+        local s = c and c.stops[i]
+        if not s then return nil end
+        local nq = #(s.quests or {})
+        local count
+        if s.kind == "turnin" or s.kind == "take" then
+            if nq > 1 then count = L.PATH_N_QUESTS:format(nq) end
+        else
+            for _, l in ipairs(C.Progress(s)) do
+                if not l.done then
+                    local a, b = tostring(l.text or ""):match("(%d+)%s*/%s*(%d+)")
+                    if a then count = a .. " / " .. b end
+                    break
+                end
+            end
+        end
+        local why
+        local lvl, at = nil, nil
+        if s.kind == "turnin" then
+            -- (le niveau d'après : l'XP des quêtes rendues d'ici là, Goal.LevelAt)
+            local Db = ns.Quests and ns.Quests.Db
+            local need = UnitXPMax and UnitXP and (UnitXPMax("player") or 0) - (UnitXP("player") or 0) or 0
+            local level = UnitLevel and UnitLevel("player") or 1
+            local sum = 0
+            if Db and need > 0 then
+                for k = c.at, i do
+                    local t = c.stops[k]
+                    if t and t.kind == "turnin" then
+                        for _, id in ipairs(t.quests or {}) do sum = sum + (Db.XP(id, level) or 0) end
+                    end
+                    if sum >= need and not at then lvl, at = level + 1, k end
+                end
+            end
+            if at == i then
+                why = L.PATH_WHY_LEVEL:format(lvl)
+            elseif nq > 1 then
+                why = L.PATH_WHY_TURNIN:format(nq)
+            end
+        elseif s.kind == "take" then
+            if nq > 1 then why = L.PATH_WHY_TAKE:format(nq) end
+        elseif nq > 1 then
+            why = L.PATH_WHY_SAME:format(nq)
+        end
+        return { count = count, why = why, quests = s.quests }
     end,
     -- (1.12.0 : le nom du circuit ; le titre du suivi)
     Title = function()
