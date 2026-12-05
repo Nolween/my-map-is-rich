@@ -9,10 +9,14 @@
 --           MyMapIsRich_Guide (son champ Goal, Module.lua) ; ses étapes sont
 --           celles du circuit lancé ; sans circuit, le Guide propose quoi faire.
 --           Sans le module, il n'est pas là
---   none    aucun objectif : après un circuit fini ou arrêté ; le panneau
---           propose quoi faire (le Guide), sinon la liste des quêtes
--- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter remet
--- « none » (seulement si « level » était l'objectif).
+--   none    Aucun · suivi du jeu (1.12.0, maquette « Suivi ») : notre suivi
+--           s'efface et celui du jeu revient (UI/Tracker.lua) ; sur la carte,
+--           le panneau propose quoi faire (le Guide), sinon la liste des quêtes
+-- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter le garde
+-- (le Guide propose la suite).
+-- 1.12.0 : « none » voulait dire « le Guide propose quoi faire » ; ce sens est
+-- passé à « level » sans circuit, et les personnages qui l'avaient y passent.
+-- Il est maintenant le dernier de la fenêtre « Tes objectifs ».
 --
 -- Un fournisseur d'objectif est une table :
 --   label        la clé du nom dans les Locales (GOAL_…)
@@ -37,7 +41,7 @@ local providers = {
 
 -- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
 -- (Métiers, Donjon, Raid, Équipement viendront : FEUILLE_DE_ROUTE.md)
-Goals.ORDER = { "level", "free" }
+Goals.ORDER = { "level", "free", "none" }
 
 function Goals.Register(key, provider)
     if type(key) ~= "string" or type(provider) ~= "table" then return end
@@ -73,10 +77,17 @@ function Goals.Active()
     if not ns.char then return "free" end
     if not ns.char.goalSet then
         ns.char.goalSet = true
+        ns.char.goalSet12 = true
         if ns.char.goal == nil then
             local first = FirstGoal()
-            ns.char.goal = first ~= "none" and first or nil
+            ns.char.goal = first ~= "none" and first or "level"
         end
+    end
+    -- (1.12.0 : « aucun objectif » d'avant, c'était le Guide qui propose ;
+    -- sans le module, Available le ramène aux quêtes libres)
+    if not ns.char.goalSet12 then
+        ns.char.goalSet12 = true
+        if ns.char.goal == nil then ns.char.goal = "level" end
     end
     local key = ns.char.goal or "none"
     if Available(key) then return key end
@@ -118,12 +129,13 @@ function Goals.Call(name, ...)
     local p = providers[Goals.Active()]
     local fn = p and p[name]
     if type(fn) ~= "function" then return nil end
-    local ok, result = pcall(fn, ...)
-    if not ok then
-        if geterrorhandler then geterrorhandler()(result) end
+    -- (toutes ses valeurs : Place rend l'étape et leur nombre)
+    local results = { pcall(fn, ...) }
+    if not results[1] then
+        if geterrorhandler then geterrorhandler()(results[2]) end
         return nil
     end
-    return result
+    return unpack(results, 2, table.maxn(results))
 end
 
 -- (le module Guide inscrit son objectif en s'inscrivant lui-même)

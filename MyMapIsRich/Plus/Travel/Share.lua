@@ -213,6 +213,7 @@ local function CloseInvite()
     invite = nil
     if frame then frame:Hide() end
     P.Dirty()
+    ns.Fire("SHARE_INVITE")
 end
 
 local function Accept()
@@ -235,6 +236,9 @@ end
 local function Decline()
     CloseInvite()
 end
+
+-- (les réponses, aussi depuis la Boussole, carte fermée : UI/Compass.lua)
+SH.Accept, SH.Later, SH.Decline = Accept, Later, Decline
 
 local function GlyphButton(parent, text, key, w, style, onClick)
     local b = UI.Button(parent, text, w, 34, style)
@@ -328,6 +332,7 @@ local function OnMessage(text, sender)
             if m.name == who then classFile = m.classFile end
         end
         invite = { from = who, colored = (Colored(who, classFile)), id = id, goal = goal, name = name, t = GetTime() }
+        ns.Fire("SHARE_INVITE", invite)
         if ns.MapShown() then
             ShowInvite()
         else

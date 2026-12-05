@@ -1,25 +1,24 @@
--- La Boussole (1.11.0, la 2.0) : en jeu, une petite bande à la charte avec
--- une flèche qui montre la direction de ce que tu suis, par rapport à là où
--- tu regardes (verte dans l'axe), une ligne de texte et la distance. Elle
--- remplace la flèche GPS du panneau de trajet (même réglage : travelArrow,
--- « Boussole », onglet Trajets). Ses états, du plus pressant au moins :
---   en combat         la flèche seule, sans texte (la bande se réduit)
---   étape faite       une coche, « Étape faite », 2 s après une arrivée
---   nouvel objectif   « Nouvel objectif : … » à sa couleur, 3 s (Goals/Goals.lua)
---   destination du    un membre du groupe te propose un lieu (Travel/Share.lua) :
---   groupe            son nom ; la carte ouverte, sa fenêtre répond (A, View, B)
---   en route          un trajet vers une étape de ton chemin : son nom, le
---                     temps qu'il reste ; à la couleur de ton objectif (tes
---                     étapes en blanc)
---   itinéraire hors   un trajet lancé à la main, hors du chemin : en bleu
---   du chemin
---   sur place         la prochaine étape du chemin est là : son nom, sans flèche
---   hors du chemin    une étape du chemin, sans trajet en cours : la flèche
---                     droit vers elle, sa distance
---   quêtes suivies    en quêtes libres, sans chemin : la quête suivie la plus
---                     proche (Quests/Where.lua)
--- Rien à suivre : cachée. La carte plein écran la cache aussi. On la glisse à
--- la souris (hors de la carte) ; /mmir boussole la remet à sa place.
+-- La Boussole (1.11.0 ; aux maquettes « Boussole », « Suivi » en 1.12.0) :
+-- la bande « maintenant » en haut du suivi des quêtes (UI/Tracker.lua, qui la
+-- loge sous son en-tête), sous la minimap ; seule (le suivi coupé), elle se
+-- pose à la place du suivi. Elle dit où aller maintenant, en une ligne :
+--   un rond de 34 px et sa flèche, vers ce que tu suis, par rapport à là où
+--   regarde ton personnage (le jeu ne donne pas l'orientation de la caméra) ;
+--   la ligne (« Tuer · Voleurs défias »), la sous-ligne (le lieu et la
+--   direction, ou l'étape du trajet), la distance à droite ;
+--   dessous, les traits de ton chemin (faits, en cours, à venir), et selon
+--   l'état une barre (sur place) ou les boutons d'une destination du groupe.
+-- Ses états (maquette « Boussole ») et leur couleur (à sens, fixe) :
+--   en route (or, celle de l'objectif), sur place (le compte et sa barre),
+--   étape finie (vert, « Fait · … », « Ensuite : … »), nouvel objectif (sa
+--   couleur), en combat (la bande à 55 %, sans sous-ligne), hors du chemin
+--   (orange : tu t'éloignes d'une étape ; au bout de 2 min, le chemin se met en
+--   pause, Path/Path.lua), tes quêtes suivies (quêtes libres), un itinéraire
+--   hors du chemin (blanc : l'étape du trajet et l'arrivée), une destination du
+--   groupe (bleu ; carte ouverte, sa fenêtre répond).
+-- Le réglage travelArrow (« Boussole », onglet Trajets) la coupe ; la carte
+-- plein écran la cache. En combat, sa hauteur ne change pas : les objets de
+-- quête du suivi (protégés) restent en face de leurs quêtes.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -28,23 +27,80 @@ local UI = ns.UI
 local CO = {}
 ns.Compass = CO
 
-local DISC = 52
-local WIDTH = 280
-local HEIGHT = 60
+local BAND_H = 48
+local RING = 34
+local ARROW = 20
+local DOTS = 8
+local DOT_W, DOT_H, DOT_GAP = 14, 4, 3
 local HERE = 25                  -- yd : l'étape est « sur place »
-local EVERY = 0.05               -- s : la flèche (20 fois par seconde, comme la flèche du panneau de trajet)
+local AWAY_FAR = 300             -- yd : au-delà, une étape qui s'éloigne...
+local AWAY_GAIN = 60             -- ... de tant en AWAY_SPAN secondes : « hors du chemin »
+local AWAY_SPAN = 15
+local PAUSE_AFTER = 120          -- s hors du chemin : le chemin se met en pause
+local EVERY = 0.05               -- s : la flèche
 local STATE_EVERY = 0.5          -- s : ce qu'elle montre
-local ON_COURSE = math.rad(15)   -- d'aussi près dans l'axe : verte
-local DEFAULT_POS = { "TOP", 0, -110 }
-local HAND = { 0.95, 0.93, 0.88 }
-local BLUE = { 0.56, 0.72, 1 }   -- #8fb8ff : un itinéraire hors du chemin (la spécification de la 2.0)
-local GOLD = { 1, 0.82, 0 }
-local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local DEFAULT_POS = { "TOP", 0, -110 }   -- (seule, le suivi coupé ou « Aucun » : en haut de l'écran)
 
-local frame
-local state                      -- ce qu'elle montre : { kind, title, sub, target, color }
-local flash                      -- un état de quelques secondes : { kind, title, sub, color, untilT }
+local GOLD = { 1, 0.82, 0 }
+local GOOD = { 0.36, 0.83, 0.36 }        -- #5bd35b
+local WARN = { 1, 0.62, 0.23 }           -- #ff9d3a
+local WHITE = { 0.95, 0.95, 0.95 }       -- #f2f2f2 : un itinéraire hors du chemin
+local BLUE = { 0.56, 0.72, 1 }           -- #8fb8ff : une destination du groupe
+local ICONS = {
+    here = "Interface\\Minimap\\Tracking\\None",
+    done = "Interface\\RaidFrame\\ReadyCheck-Ready",
+    goal = "Interface\\Buttons\\UI-RefreshButton",
+    watched = "Interface\\GossipFrame\\AvailableQuestIcon",
+    group = "Interface\\Icons\\INV_Letter_15",
+}
+
+local band                       -- la bande
+local ANSWER_FOR = 12            -- s : A / X / B répondent au groupe, carte fermée
+local ACTS = {
+    { key = "PAD1", label = "SHARE_GO", fn = "Accept" },
+    { key = "PAD3", label = "COMPASS_ACT_PATH", fn = "Later" },
+    { key = "PAD2", label = "COMPASS_ACT_NO", fn = "Decline" },
+}
+
+-- Répondre à une destination du groupe (Travel/Share.lua)
+local function Answer(fn)
+    local SH = ns.TravelShare
+    if SH and SH[fn] then SH[fn]() end
+end
+
+-- A / X / B carte fermée : des raccourcis prioritaires vers des boutons
+-- invisibles, quelques secondes après l'arrivée d'une destination, hors
+-- combat et à la manette seulement ; rendus dès qu'on répond, que le temps
+-- passe, que la carte s'ouvre (sa fenêtre répond) ou qu'un combat commence.
+local keyOwner = CreateFrame("Frame")
+local keyButtons, keysOn = {}, false
+for _, a in ipairs(ACTS) do
+    local b = CreateFrame("Button", "MyMapIsRichCompass" .. a.fn, UIParent)
+    b:Hide()
+    b:SetScript("OnClick", function() Answer(a.fn) end)
+    keyButtons[a.key] = b
+end
+local function SetKeys(on)
+    on = on and true or false
+    if on == keysOn or InCombatLockdown() then return end
+    keysOn = on
+    ClearOverrideBindings(keyOwner)
+    if on then
+        for key, b in pairs(keyButtons) do SetOverrideBindingClick(keyOwner, true, key, b:GetName(), "LeftButton") end
+    end
+end
+local function KeysWanted()
+    local SH = ns.TravelShare
+    local inv = SH and SH.Pending and SH.Pending()
+    return inv and GetTime() - inv.t <= ANSWER_FOR and not ns.MapShown() and not InCombatLockdown()
+        and ns.PadUI() and not (ns.db and ns.db.options.travelArrow == false) and true or false
+end
+local state, flash
+local hosted = false             -- logée dans le suivi
+local lastH = 0
 local aimed = {}
+local away = { dist = nil, t = 0, since = nil, said = false }
+local lastCurrent                -- (l'étape en cours de l'objectif : changée, « Fait »)
 
 local function Opt() return ns.db and ns.db.options or {} end
 
@@ -60,109 +116,194 @@ local function Dist(a, b)
     return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
 end
 
-local function Yards(d) return ns.RouteHud and ns.RouteHud.Yards and ns.RouteHud.Yards(d) or tostring(math.floor(d)) end
-local function Duration(s) return ns.RouteHud and ns.RouteHud.Duration and ns.RouteHud.Duration(s) or "" end
+local function Yards(d) return ns.RouteHud and ns.RouteHud.Yards(d) or tostring(math.floor(d)) end
 
----------------------------------------------------------------------------
--- La place
----------------------------------------------------------------------------
-local function Place()
-    if not frame then return end
-    local p = ns.db and ns.db.compassPos or DEFAULT_POS
-    frame:ClearAllPoints()
-    frame:SetPoint(p[1] or "TOP", UIParent, p[1] or "TOP", p[2] or 0, p[3] or -110)
+-- La direction d'un point depuis toi, en mots (« au nord-ouest »)
+local DIRS = { "DIR_N", "DIR_NW", "DIR_W", "DIR_SW", "DIR_S", "DIR_SE", "DIR_E", "DIR_NE" }
+local function Direction(here, p)
+    if not (here and p and here.cont == p.cont) then return end
+    local a = math.atan2(p.y - here.y, p.x - here.x)       -- (x vers le nord, y vers l'ouest)
+    local i = math.floor((a / (2 * math.pi)) * 8 + 0.5) % 8 + 1
+    return L[DIRS[i]]
 end
 
-function CO.ResetPosition()
-    if ns.db then ns.db.compassPos = nil end
-    Place()
+local function Where(here, p)
+    local zone = ns.TravelPlanner and ns.TravelPlanner.ZoneName(p)
+    local dir = Direction(here, p)
+    if zone and dir then return L.COMPASS_WHERE:format(zone, dir) end
+    return zone or dir or ""
 end
 
----------------------------------------------------------------------------
--- Le cadre
----------------------------------------------------------------------------
-local function Build()
-    if frame then return end
-    local f = UI.Overlay(UIParent)
-    f:SetFrameStrata("MEDIUM")
-    f:SetSize(WIDTH, HEIGHT)
-    f:SetClampedToScreen(true)
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self) if not ns.MapShown() then self:StartMoving() end end)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, _, x, y = self:GetPoint(1)
-        if ns.db then ns.db.compassPos = { point, x, y } end
-    end)
-    -- (la flèche : un disque sombre au liseré du panneau, un cran doré en
-    -- haut pour « devant toi », la flèche de l'addon, Media/Arrow.tga)
-    local a = CreateFrame("Frame", nil, f)
-    a:SetSize(DISC, DISC)
-    a:SetPoint("LEFT", 4, 0)
-    UI.Fill(UI.Disc(a, DISC, "BACKGROUND", 0), "panelEdge", 1)
-    UI.Fade(UI.Disc(a, DISC - 2, "BACKGROUND", 1), "VERTICAL", "panelBottom", 0.95, "panelTop", 0.95)
-    a.notch = a:CreateTexture(nil, "BORDER")
-    a.notch:SetSize(2, 5)
-    a.notch:SetPoint("TOP", 0, -3)
-    UI.Fill(a.notch, "goldDim", 1)
-    a.tex = a:CreateTexture(nil, "ARTWORK")
-    a.tex:SetSize(DISC - 12, DISC - 12)
-    a.tex:SetPoint("CENTER")
-    a.tex:SetTexture("Interface\\AddOns\\MyMapIsRich\\Media\\Arrow")
-    a.icon = a:CreateTexture(nil, "ARTWORK", nil, 1)
-    a.icon:SetSize(DISC - 24, DISC - 24)
-    a.icon:SetPoint("CENTER")
-    a.icon:Hide()
-    f.arrow = a
-    -- (le texte : le nom en couleur, la distance et le temps en gris)
-    f.title = UI.Text(f, "GameFontNormal")
-    f.title:SetPoint("TOPLEFT", a, "TOPRIGHT", 8, -10)
-    f.title:SetPoint("RIGHT", -10, 0)
-    f.title:SetJustifyH("LEFT")
-    f.title:SetWordWrap(false)
-    f.sub = UI.DimText(f, nil, "GameFontHighlightSmall")
-    f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
-    f.sub:SetPoint("RIGHT", -10, 0)
-    f.sub:SetJustifyH("LEFT")
-    f.sub:SetWordWrap(false)
-    f:Hide()
-    frame = f
-    Place()
-end
-
----------------------------------------------------------------------------
--- Ce qu'elle montre
----------------------------------------------------------------------------
 local function GoalColor(key)
     if ns.Goals and ns.Goals.Get(key) then return { ns.Goals.Color(key) } end
     return GOLD
 end
 
--- La couleur d'un trajet : celle de l'étape du chemin qu'il suit
-local function TravelColor(goal)
-    if goal.path == "hand" then return HAND end
-    if goal.path == "goal" then return GoalColor(ns.Goals and ns.Goals.Active()) end
-    return BLUE
+-- L'heure d'arrivée (« 21:44 »)
+local function Clock(secs)
+    if not (secs and date and time) then return "" end
+    return date("%H:%M", time() + secs)
 end
 
--- En quêtes libres, la quête suivie la plus proche (au plus 8 regardées)
-local function NearestWatched(here)
-    local Q = ns.Quests
-    if not (Q and Q.Log and Q.Where and here) then return end
-    local best, bestD, n = nil, math.huge, 0
-    for id, q in pairs(Q.Log.Quests()) do
-        if n >= 8 then break end
-        if Q.Log.IsWatched(id, q.index) then
-            n = n + 1
-            local p = Q.Where.Point(id)
-            local d = p and Dist(here, p)
-            if d and d < bestD then best, bestD = { id = id, title = q.title, point = p }, d end
+-- Un compte dans un texte d'objectif (« Voleurs défias tués : 7/15 ») : have, need
+local function Count(text)
+    local a, b = tostring(text or ""):match("(%d+)%s*/%s*(%d+)")
+    return tonumber(a), tonumber(b)
+end
+
+---------------------------------------------------------------------------
+-- La bande
+---------------------------------------------------------------------------
+local function Build()
+    if band then return end
+    local f = CreateFrame("Frame", "MyMapIsRichCompass", UIParent)
+    f:SetFrameStrata("MEDIUM")
+    f:SetFrameLevel(30)
+    f:SetSize(262, BAND_H)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetPoint("TOPLEFT")
+    f.bg:SetPoint("TOPRIGHT")
+    f.bg:SetHeight(BAND_H)
+    f.bg:SetColorTexture(0, 0, 0, 0.72)
+    f.edge = UI.Border(f, 0.23, 0.18, 0.13, 1)
+    f.shine = f:CreateTexture(nil, "BORDER")
+    f.shine:SetPoint("TOPLEFT", 1, -1)
+    f.shine:SetPoint("TOPRIGHT", -1, -1)
+    f.shine:SetHeight(1)
+    f.shine:SetColorTexture(1, 0.82, 0, 0.25)
+    -- (le rond : un disque clair à 6 %, un liseré à la couleur de l'état)
+    local r = CreateFrame("Frame", nil, f)
+    r:SetSize(RING, RING)
+    r:SetPoint("TOPLEFT", 8, -(BAND_H - RING) / 2)
+    r.edge = UI.Disc(r, RING, "BACKGROUND", 0)
+    r.edge:SetColorTexture(1, 1, 1, 1)
+    r.fill = UI.Disc(r, RING - 2, "BACKGROUND", 1)
+    r.fill:SetColorTexture(0.07, 0.07, 0.07, 1)
+    r.arrow = r:CreateTexture(nil, "ARTWORK")
+    r.arrow:SetSize(ARROW, ARROW)
+    r.arrow:SetPoint("CENTER")
+    r.arrow:SetTexture("Interface\\AddOns\\MyMapIsRich\\Media\\Arrow")
+    r.icon = r:CreateTexture(nil, "ARTWORK", nil, 1)
+    r.icon:SetSize(18, 18)
+    r.icon:SetPoint("CENTER")
+    r.icon:Hide()
+    f.ring = r
+    f.dist = UI.Text(f, "GameFontNormal")
+    f.dist:SetPoint("RIGHT", f, "TOPRIGHT", -10, -BAND_H / 2)
+    f.line = UI.Text(f, "GameFontHighlight")
+    f.line:SetPoint("TOPLEFT", r, "TOPRIGHT", 10, -2)
+    f.line:SetPoint("RIGHT", f.dist, "LEFT", -6, 0)
+    f.line:SetJustifyH("LEFT")
+    f.line:SetWordWrap(false)
+    f.sub = UI.Text(f, "GameFontHighlightSmall")
+    f.sub:SetPoint("TOPLEFT", f.line, "BOTTOMLEFT", 0, -3)
+    f.sub:SetPoint("RIGHT", f.dist, "LEFT", -6, 0)
+    f.sub:SetJustifyH("LEFT")
+    f.sub:SetWordWrap(false)
+    -- (sous la bande : la barre de « sur place », la ligne des boutons du groupe)
+    f.bar = CreateFrame("Frame", nil, f)
+    f.bar:SetHeight(4)
+    f.bar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -BAND_H)
+    f.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -BAND_H)
+    f.bar.bg = f.bar:CreateTexture(nil, "BACKGROUND")
+    f.bar.bg:SetAllPoints()
+    f.bar.bg:SetColorTexture(0, 0, 0, 0.72)
+    f.bar.fill = f.bar:CreateTexture(nil, "ARTWORK")
+    f.bar.fill:SetPoint("TOPLEFT")
+    f.bar.fill:SetPoint("BOTTOMLEFT")
+    f.bar.fill:SetColorTexture(1, 0.82, 0, 1)
+    -- (les réponses à une destination du groupe : A, X, B ; à la souris aussi)
+    f.acts = CreateFrame("Frame", nil, f)
+    f.acts:SetHeight(18)
+    local x = 0
+    for _, a in ipairs(ACTS) do
+        local b = CreateFrame("Button", nil, f.acts)
+        b:SetHeight(18)
+        b.glyph = UI.CreateGlyph(b, 14)
+        b.glyph:SetPoint("LEFT")
+        b.glyph:SetKey(a.key)
+        b.text = UI.Text(b, "GameFontHighlightSmall", L[a.label])
+        b.text:SetPoint("LEFT", b.glyph, "RIGHT", 4, 0)
+        b:SetWidth(18 + b.text:GetStringWidth() + 4)
+        b:SetPoint("LEFT", f.acts, "LEFT", x, 0)
+        b:SetScript("OnClick", function() Answer(a.fn) end)
+        x = x + b:GetWidth() + 10
+    end
+    -- (les traits du chemin, alignés à droite)
+    f.dots = {}
+    for i = 1, DOTS do
+        local d = f:CreateTexture(nil, "ARTWORK")
+        d:SetSize(DOT_W, DOT_H)
+        f.dots[i] = d
+    end
+    f:Hide()
+    band = f
+end
+
+---------------------------------------------------------------------------
+-- Ce qu'elle montre : { kind, line, sub, dist, target, accent, edge, icon,
+-- bar (0..1), acts, dots = { at, total } }
+---------------------------------------------------------------------------
+local function GoalStep()
+    local G = ns.Goals
+    local step = G and G.Call("Current")
+    if type(step) == "table" and step.point then return step end
+end
+
+-- Le chemin en traits : l'étape en cours de l'objectif et leur nombre
+local function PathDots()
+    local G = ns.Goals
+    if not G then return end
+    local at, total = G.Call("Place")
+    if at and total then return { at = at, total = total } end
+end
+
+-- Le compte de l'étape en cours de l'objectif (« 4 / 15 · »), devant le lieu
+local function GoalCount()
+    local lines = ns.Goals and ns.Goals.Call("Progress")
+    if type(lines) ~= "table" then return "" end
+    for _, l in ipairs(lines) do
+        if not (l.done or l.ready) then
+            local have, need = Count(l.text)
+            if have and need then return have .. " / " .. need .. " · " end
+            return ""
         end
     end
-    if best then best.dist = bestD end
-    return best
+    return ""
+end
+
+-- (hors du chemin : la distance à l'étape qui grandit depuis un moment)
+local function Away(d, p)
+    local now = GetTime()
+    -- (une autre étape : on repart de sa distance à elle)
+    if p ~= away.p then
+        away.p, away.dist, away.t, away.since = p, d, now, nil
+        return false
+    end
+    if not d or d < AWAY_FAR then
+        away.dist, away.t, away.since, away.said = d, now, nil, false
+        if ns.Path and ns.Path.Paused and ns.Path.Paused() and d and d < AWAY_FAR then ns.Path.SetPaused(false) end
+        return false
+    end
+    if not away.dist or d < away.dist then
+        away.dist, away.t = d, now
+        -- (tu reviens vers l'étape : plus hors du chemin, la pause levée)
+        if away.since and d < (away.from or d) - AWAY_GAIN then
+            away.since = nil
+            if ns.Path and ns.Path.Paused and ns.Path.Paused() then ns.Path.SetPaused(false) end
+        end
+        return away.since ~= nil
+    end
+    if not away.since and d - away.dist >= AWAY_GAIN and now - away.t <= AWAY_SPAN * 4 then
+        away.since, away.from = now, d
+        -- (dit une fois : le son de « hors de l'itinéraire »)
+        if not away.said and ns.Travel and ns.Travel.Feedback then ns.Travel.Feedback("off") end
+        away.said = true
+    end
+    if away.since and now - away.since >= PAUSE_AFTER and ns.Path and ns.Path.SetPaused and not ns.Path.Paused() then
+        ns.Path.SetPaused(true)
+    end
+    return away.since ~= nil
 end
 
 local function Compute()
@@ -172,36 +313,85 @@ local function Compute()
     -- (une destination du groupe, en attente de réponse)
     local share = ns.TravelShare and ns.TravelShare.Pending and ns.TravelShare.Pending()
     if share then
-        return { kind = "group", title = share.name or "", sub = L.COMPASS_GROUP:format(share.colored or share.from or "?"),
-            target = share.goal, color = GOLD }
+        return { kind = "group", line = L.COMPASS_GROUP_LINE:format(share.colored or share.from or "?", share.name or ""),
+            sub = (ns.TravelPlanner and ns.TravelPlanner.ZoneName(share.goal)) or "", icon = ICONS.group,
+            accent = BLUE, edge = BLUE, acts = true, target = share.goal, dots = PathDots() }
     end
-    -- (un trajet en cours)
     local T = ns.Travel
     local st = T and T.Status()
+    local step = GoalStep()
     if st then
         local g = st.goal
-        local off = g.path ~= "hand" and g.path ~= "goal" and not g.corpse
-        return { kind = off and "off" or "route", title = T.GoalName(g),
-            sub = st.remaining and Duration(st.remaining) or "", target = T.Target(),
-            color = g.corpse and HAND or TravelColor(g) }
+        -- (un itinéraire lancé hors du chemin : en blanc, l'étape du trajet et l'arrivée)
+        if g.path ~= "hand" and g.path ~= "goal" and not g.corpse then
+            local legs = st.plan and st.plan.legs or {}
+            return { kind = "off", line = st.leg and T.LegText(st.leg) or T.GoalName(g),
+                sub = L.COMPASS_LEG:format(st.index or 1, #legs, T.GoalName(g), Clock(st.remaining)),
+                dist = st.legLeft and Yards(st.legLeft) or "", target = T.Target(), accent = WHITE }
+        end
+        local accent = g.path == "hand" and GOLD or GoalColor(ns.Goals and ns.Goals.Active())
+        local target = T.Target()
+        local d = Dist(here, g)
+        return { kind = "route", line = (g.path == "goal" and step and step.label) or T.GoalName(g),
+            sub = (g.path == "goal" and GoalCount() or "") .. Where(here, g), dist = d and Yards(d) or "", target = target, accent = accent, dots = PathDots() }
     end
     -- (la prochaine étape du chemin, sans trajet)
-    local step = ns.Path and ns.Path.Steps()[1]
-    if step and step.point then
-        local d = Dist(here, step.point)
-        local color = (step.source == "hand" or step.source == "travel") and HAND or GoalColor(step.source)
+    local first = ns.Path and ns.Path.Steps()[1]
+    if first and first.point then
+        local d = Dist(here, first.point)
+        local accent = first.source == "hand" and GOLD or GoalColor(first.source)
         if d and d <= HERE then
-            return { kind = "here", title = step.label or "", sub = L.COMPASS_HERE, color = color }
+            -- (sur place : le compte de l'objectif, ce qui se fait au même endroit)
+            local lines = (first.source ~= "hand") and ns.Goals and ns.Goals.Call("Progress") or nil
+            local todo = {}
+            if type(lines) == "table" then
+                for _, l in ipairs(lines) do if not (l.done or l.ready) then todo[#todo + 1] = l.text end end
+            end
+            if todo[1] then
+                local have, need = Count(todo[1])
+                return { kind = "here", line = todo[1], sub = todo[2] and L.COMPASS_ALSO:format(todo[2]) or "",
+                    icon = ICONS.here, accent = accent, bar = have and need and need > 0 and have / need or nil,
+                    dots = PathDots() }
+            end
+            return { kind = "here", line = first.label or "", sub = L.COMPASS_HERE, icon = ICONS.here, accent = accent,
+                dots = PathDots() }
         end
-        return { kind = "path", title = step.label or "", target = step.point, color = color,
-            sub = d and (Yards(d) .. " · " .. L.COMPASS_NO_ROUTE) or L.COMPASS_NO_ROUTE }
+        if Away(d, first.point) then
+            local at = PathDots()
+            return { kind = "away", line = L.COMPASS_AWAY,
+                sub = L.COMPASS_STEP_N:format(at and at.at or 1, first.label or ""), dist = d and Yards(d) or "",
+                target = first.point, accent = WARN, edge = WARN, dots = at }
+        end
+        return { kind = "path", line = first.label or "",
+            sub = (first.source ~= "hand" and first.source ~= "travel" and GoalCount() or "") .. Where(here, first.point),
+            dist = d and Yards(d) or "", target = first.point, accent = accent, dots = PathDots() }
     end
     -- (quêtes libres : la suivie la plus proche)
     if ns.Goals and ns.Goals.Active() == "free" then
-        local w = NearestWatched(here)
-        if w then
-            return { kind = "watched", title = w.title or "", target = w.point, color = GOLD,
-                sub = Yards(w.dist) .. " · " .. L.COMPASS_WATCHED }
+        local Q = ns.Quests
+        local best, bestD, second
+        if Q and Q.Log and Q.Where and here then
+            local n = 0
+            for id, q in pairs(Q.Log.Quests()) do
+                if n >= 8 then break end
+                if Q.Log.IsWatched(id, q.index) then
+                    n = n + 1
+                    local p = Q.Where.Point(id)
+                    local d = p and Dist(here, p)
+                    if d and (not bestD or d < bestD) then
+                        second = best
+                        best, bestD = { title = q.title, point = p }, d
+                    elseif d then
+                        second = second or { title = q.title }
+                    end
+                end
+            end
+        end
+        if best then
+            local sub = Yards(bestD)
+            if second then sub = sub .. " · " .. L.COMPASS_THEN_LOW:format(second.title) end
+            return { kind = "watched", line = best.title or "", sub = sub, icon = ICONS.watched, accent = GOLD,
+                target = best.point }
         end
     end
 end
@@ -213,70 +403,162 @@ local function Wanted()
     return true
 end
 
-function CO.Refresh()
-    if not Wanted() then
-        if frame then frame:Hide() end
-        state = nil
-        return
-    end
-    state = Compute()
-    if not state then
-        if frame then frame:Hide() end
-        return
-    end
-    Build()
-    local f = frame
+local function Paint()
+    local f = band
+    local s = state
     local combat = InCombatLockdown()
-    -- (en combat : la flèche seule)
-    f:SetWidth(combat and DISC + 8 or WIDTH)
-    f.title:SetShown(not combat)
+    local a = s.accent or GOLD
+    local e = s.edge
+    if e then f.edge:SetColor(e[1], e[2], e[3], 1) else f.edge:SetColor(0.23, 0.18, 0.13, 1) end
+    f.ring.edge:SetVertexColor(a[1], a[2], a[3], 1)
+    f.line:SetText(s.line or "")
+    f.sub:SetText(s.sub or "")
     f.sub:SetShown(not combat)
-    local c = state.color or GOLD
-    f.title:SetText(state.title or "")
-    f.title:SetTextColor(c[1], c[2], c[3])
-    f.sub:SetText(state.sub or "")
-    -- (sans cible : une icône au centre du disque, pas de flèche)
-    local icon = (state.kind == "here" or state.kind == "done") and CHECK or nil
-    f.arrow.icon:SetShown(icon ~= nil)
-    if icon then f.arrow.icon:SetTexture(icon) end
-    f.arrow.tex:SetShown(state.target ~= nil)
+    -- (la sous-ligne : grise ; la ligne d'une destination du groupe, bleue)
+    f.sub:SetTextColor(UI.RGB("textDim"))
+    if s.kind == "group" then f.line:SetTextColor(a[1], a[2], a[3]) else f.line:SetTextColor(1, 1, 1) end
+    f.dist:SetText(s.dist or "")
+    f.dist:SetTextColor(a[1], a[2], a[3])
+    f.ring.arrow:SetShown(s.target ~= nil and not s.icon)
+    f.ring.arrow:SetVertexColor(a[1], a[2], a[3], 1)
+    f.ring.icon:SetShown(s.icon ~= nil)
+    if s.icon then f.ring.icon:SetTexture(s.icon) end
     aimed.target = nil
-    f:Show()
+    -- (dessous : la barre, les boutons du groupe, puis les traits ; en combat, rien
+    -- ne change de hauteur)
+    local y = BAND_H
+    local showBar = s.bar ~= nil and not combat
+    f.bar:SetShown(showBar)
+    if showBar then
+        f.bar.fill:SetWidth(math.max(1, (f:GetWidth() - 2) * math.min(1, s.bar)))
+        y = y + 4
+    end
+    local showActs = s.acts ~= nil and not combat
+    f.acts:SetShown(showActs)
+    if showActs then
+        f.acts:ClearAllPoints()
+        f.acts:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(y + 4))
+        f.acts:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+        y = y + 24
+    end
+    local dots = s.dots
+    for i = 1, DOTS do f.dots[i]:Hide() end
+    if dots and dots.total and dots.total > 0 then
+        local start = math.max(1, math.min(dots.at - 3, dots.total - DOTS + 1))
+        local x = -2
+        for i = DOTS, 1, -1 do
+            local k = start + i - 1
+            if k <= dots.total then
+                local d = f.dots[i]
+                d:ClearAllPoints()
+                d:SetPoint("TOPRIGHT", f, "TOPRIGHT", x - (DOTS - i) * (DOT_W + DOT_GAP), -(y + 5))
+                if k < dots.at then d:SetColorTexture(1, 0.82, 0, 0.45)
+                elseif k == dots.at then d:SetColorTexture(1, 0.82, 0, 1)
+                else d:SetColorTexture(1, 1, 1, 0.18) end
+                d:Show()
+            end
+        end
+        y = y + 5 + DOT_H
+    end
+    f:SetAlpha(combat and 0.55 or 1)
+    -- (en combat, la hauteur d'avant : rien ne bouge sous elle)
+    if not combat then f:SetHeight(y) end
 end
 
--- La flèche, 20 fois par seconde : la direction de la cible, par rapport à
--- là où regarde le personnage. Les points du monde (Pl.WorldOf) : x vers le
--- nord, y vers l'ouest ; l'angle depuis le nord, dans le sens inverse des
--- aiguilles d'une montre, comme GetPlayerFacing
+-- La hauteur qu'elle prend (0 cachée)
+function CO.Height()
+    if not (band and band:IsShown()) then return 0 end
+    return band:GetHeight()
+end
+
+-- Le suivi la loge sous son en-tête (host, y, width) ; sans hôte, elle se pose seule
+local function Update(quiet)
+    SetKeys(KeysWanted())
+    Build()
+    -- (logée dans le suivi, en combat : elle ne paraît ni ne disparaît, sa
+    -- hauteur ne change pas ; les objets de quête du suivi restent en face
+    -- de leurs quêtes)
+    if hosted and InCombatLockdown() then
+        if band:IsShown() then
+            state = (Wanted() and Compute()) or state
+            if state then Paint() end
+        end
+        return
+    end
+    state = Wanted() and Compute() or nil
+    -- (dans le suivi, en quêtes libres : pas la quête suivie la plus proche,
+    -- la liste la montre ; maquette « Suivi »)
+    if state and hosted and state.kind == "watched" then state = nil end
+    if not state then
+        band:Hide()
+    else
+        if not hosted and not band:GetPoint(1) then CO.Host(nil) end
+        Paint()
+        band:Show()
+    end
+    local h = CO.Height()
+    if h ~= lastH then
+        lastH = h
+        if not quiet then ns.Fire("COMPASS_LAYOUT") end
+    end
+end
+
+-- Le suivi la loge sous son titre (host, x, y, width), et lit aussitôt sa
+-- hauteur (CO.Height) ; sans hôte, elle se pose seule en haut de l'écran
+function CO.Host(host, x, y, width)
+    Build()
+    local was = hosted
+    hosted = host ~= nil
+    band:ClearAllPoints()
+    if host then
+        if band:GetParent() ~= host then
+            band:SetParent(host)
+            band:SetFrameLevel(host:GetFrameLevel() + 10)
+        end
+        band:SetPoint("TOPLEFT", host, "TOPLEFT", x or 0, -(y or 0))
+        band:SetWidth(width or 272)
+        Update(true)
+    else
+        if band:GetParent() ~= UIParent then
+            band:SetParent(UIParent)
+            band:SetFrameLevel(30)
+        end
+        band:SetPoint(DEFAULT_POS[1], UIParent, DEFAULT_POS[1], DEFAULT_POS[2], DEFAULT_POS[3])
+        band:SetWidth(262)
+        if was then Update(true) end
+    end
+end
+
+function CO.Refresh() Update(false) end
+
+-- (rétro : /mmir boussole remettait sa place quand on la glissait)
+function CO.ResetPosition()
+    if ns.db then ns.db.compassPos = nil end
+    if not hosted then CO.Host(nil) end
+end
+
+-- La flèche : la direction de la cible, par rapport à là où regarde le
+-- personnage (x vers le nord, y vers l'ouest ; l'angle depuis le nord, dans le
+-- sens inverse des aiguilles d'une montre, comme GetPlayerFacing)
 local function Turn()
-    local a = frame and frame.arrow
+    local a = band and band.ring.arrow
     local target = state and state.target
-    if not (a and target and a.tex:IsShown()) then return end
+    if not (a and target and a:IsShown()) then return end
     local here = ns.TravelPlanner.PlayerPoint()
     local facing = here and Facing()
-    -- (une téléportation : rien à suivre, le bouton de voyage la lance)
-    local leg
-    if state.kind == "route" or state.kind == "off" then
-        local plan, index = ns.Travel.Live()
-        leg = plan and plan.legs[index]
-    end
-    if not (facing and here.cont == target.cont) or (leg and leg.kind == "teleport") then
-        a.tex:SetAlpha(0.25)
+    if not (facing and here.cont == target.cont) then
+        a:SetAlpha(0.25)
         return
     end
     local north, west = target.x - here.x, target.y - here.y
     if north * north + west * west < 1 then return end
     if aimed.target == target and aimed.facing == facing and aimed.cont == here.cont
-        and (aimed.x - here.x) ^ 2 + (aimed.y - here.y) ^ 2 < 0.25 and a.tex:GetAlpha() > 0.99 then
+        and (aimed.x - here.x) ^ 2 + (aimed.y - here.y) ^ 2 < 0.25 and a:GetAlpha() > 0.99 then
         return
     end
     aimed.target, aimed.facing, aimed.cont, aimed.x, aimed.y = target, facing, here.cont, here.x, here.y
-    local turn = math.atan2(west, north) - facing
-    a.tex:SetRotation(turn)
-    local off = math.abs((turn + math.pi) % (2 * math.pi) - math.pi)
-    local c = state.color or GOLD
-    if off <= ON_COURSE then a.tex:SetVertexColor(0.35, 1, 0.35) else a.tex:SetVertexColor(c[1], c[2], c[3]) end
-    a.tex:SetAlpha(1)
+    a:SetRotation(math.atan2(west, north) - facing)
+    a:SetAlpha(1)
 end
 
 local ticker = CreateFrame("Frame")
@@ -287,11 +569,10 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
         stateWait = STATE_EVERY
         CO.Refresh()
     end
-    if not (frame and frame:IsShown()) then return end
+    if not (band and band:IsShown()) then return end
     turnWait = turnWait - elapsed
     if turnWait > 0 then return end
     turnWait = EVERY
-    -- (le trajet a changé de cible depuis le dernier état : la suivre tout de suite)
     if state and (state.kind == "route" or state.kind == "off") and ns.Travel and ns.Travel.Target() then
         state.target = ns.Travel.Target()
     end
@@ -299,26 +580,54 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 -- (quelques secondes : une étape faite, un nouvel objectif)
-local function Flash(kind, title, sub, color, secs)
-    flash = { kind = kind, title = title, sub = sub, color = color, untilT = GetTime() + secs }
+local function Flash(s, secs)
+    s.untilT = GetTime() + secs
+    flash = s
     CO.Refresh()
 end
 
+local function Done(label)
+    local nxt = ns.Path and ns.Path.Steps()[1]
+    Flash({ kind = "done", line = L.COMPASS_DONE_X:format(label or ""),
+        sub = nxt and nxt.label and L.COMPASS_THEN:format(nxt.label) or "", icon = ICONS.done,
+        accent = GOOD, edge = GOOD, dots = PathDots() }, 2)
+end
+
 ns.On("TRAVEL_ARRIVED", function(goal)
-    if goal and not goal.corpse then Flash("done", L.COMPASS_DONE, ns.Travel.GoalName(goal), { 0.35, 1, 0.35 }, 2) end
+    if goal and not goal.corpse and goal.path ~= "goal" then Done(ns.Travel.GoalName(goal)) end
+end)
+-- (une étape de l'objectif faite : son étape en cours a changé)
+ns.On("GOAL_STEPS", function()
+    local step = GoalStep()
+    local id = step and step.index
+    if lastCurrent and id and id > lastCurrent.index then
+        Done(lastCurrent.label)
+        -- (le son et la vibration d'une arrivée : l'étape s'est faite sans trajet)
+        if ns.Travel and ns.Travel.Feedback then ns.Travel.Feedback("arrive") end
+    end
+    lastCurrent = step and { index = step.index, label = step.label } or nil
 end)
 ns.On("GOAL", function(key)
     if not ns.Goals then return end
-    local step = ns.Path and ns.Path.Steps()[1]
-    Flash("goal", L.COMPASS_NEW_GOAL:format(ns.Goals.Name(key)), step and step.label or "", GoalColor(key), 3)
+    lastCurrent = nil
+    local step = GoalStep()
+    local c = GoalColor(key)
+    Flash({ kind = "goal", line = ns.Goals.Name(key),
+        sub = step and L.COMPASS_FIRST:format(step.label or "") or "", icon = ICONS.goal,
+        accent = c, edge = c, target = step and step.point, dots = PathDots() }, 3)
 end)
 for _, e in ipairs({ "TRAVEL", "PATH", "OPTIONS", "MAP_SHOW", "MAP_HIDE", "MAP_SIZE" }) do
     ns.On(e, function() stateWait = 0 end)
 end
+ns.On("SHARE_INVITE", function() stateWait = 0 end)
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:SetScript("OnEvent", function() stateWait = 0 end)
+events:SetScript("OnEvent", function(_, event)
+    -- (le combat commence : les boutons rendus au jeu, juste avant le verrouillage)
+    if event == "PLAYER_REGEN_DISABLED" then SetKeys(false) end
+    stateWait = 0
+end)
 
 -- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)
 ns.MeterScript(ticker, "OnUpdate", "UI/Compass")

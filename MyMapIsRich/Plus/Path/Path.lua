@@ -28,6 +28,7 @@ ns.Path = Path
 local MAX = 40               -- étapes au plus (le calque, l'onglet)
 
 local function T() return ns.Travel end
+local paused = false
 
 local cache, lastSig
 
@@ -91,6 +92,7 @@ end
 function Path.Drive(force)
     local t = T()
     if not (t and ns.db and ns.db.options.travel) then return end
+    if paused and not force then return end
     local goal = t.Goal()
     if goal then
         if goal.corpse or goal.path == "hand" then return end
@@ -110,6 +112,18 @@ function Path.Drive(force)
     dest.name = dest.name or step.label
     dest.path = "goal"
     t.Go(dest, true)
+end
+
+-- La pause (1.12.0) : la Boussole la met quand tu t'éloignes d'une étape
+-- depuis 2 min (tu fais autre chose) ; le chemin ne lance plus de trajet
+-- jusqu'à ce que tu reviennes vers lui, ou qu'un trajet soit lancé exprès.
+function Path.Paused() return paused end
+function Path.SetPaused(on)
+    on = on and true or false
+    if on == paused then return end
+    paused = on
+    ns.Fire("PATH_PAUSE", on)
+    if not on then Path.Drive() end
 end
 
 -- (la liste a changé : on ne prévient que si les étapes ont vraiment bougé,

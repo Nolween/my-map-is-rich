@@ -59,7 +59,8 @@ end
 local C = mod.Circuit
 
 local function Step(s, i, at)
-    return { kind = s.kind, label = s.label, point = s.point, index = i, current = i == at }
+    return { kind = s.kind, label = s.label, point = s.point, index = i, current = i == at, quests = s.quests,
+        secs = s.secs }
 end
 
 local Goal = {
@@ -92,6 +93,43 @@ local Goal = {
     Place = function()
         local c = C.Active()
         if c then return c.at, #c.stops end
+    end,
+    -- (1.12.0 : le nom du circuit ; le titre du suivi)
+    Title = function()
+        local c = C.Active()
+        return c and c.title or nil
+    end,
+    -- (1.12.0 : le temps qu'il reste au circuit, en secondes ; le suivi, « La suite »)
+    Remaining = function()
+        if C.Active() then return C.Remaining() end
+    end,
+    -- (1.12.0 : le niveau suivant, et l'étape où il vient : l'XP des quêtes
+    -- rendues d'ici là, au niveau d'aujourd'hui ; le suivi, sous sa barre d'XP)
+    LevelAt = function()
+        local c = C.Active()
+        local Db = ns.Quests and ns.Quests.Db
+        if not (c and Db and UnitXP and UnitXPMax) then return end
+        local need = (UnitXPMax("player") or 0) - (UnitXP("player") or 0)
+        if need <= 0 then return end
+        local level = UnitLevel and UnitLevel("player") or 1
+        local sum = 0
+        for i = c.at, #c.stops do
+            local s = c.stops[i]
+            if s.kind == "turnin" then
+                for _, id in ipairs(s.quests or {}) do sum = sum + (Db.XP(id, level) or 0) end
+                if sum >= need then return level + 1, i end
+            end
+        end
+    end,
+    -- (1.12.0 : la zone de la dernière étape, si le circuit en change ; « Ensuite »)
+    NextZone = function()
+        local c = C.Active()
+        local last = c and c.stops[#c.stops]
+        local Pl = ns.TravelPlanner
+        if not (last and last.point and Pl) then return end
+        local here = Pl.PlayerPoint and Pl.PlayerPoint()
+        local zone = Pl.ZoneName(last.point)
+        if zone and here and zone ~= Pl.ZoneName(here) then return zone end
     end,
 }
 

@@ -98,17 +98,17 @@ Pendant un itinéraire, en jeu (la carte plein écran le cache, la carte réduit
 
 ## Le suivi des quêtes
 
-Depuis la 1.2.0, à droite de l'écran, **le suivi des quêtes de My Map Is Rich** remplace celui du jeu :
-- tes quêtes, **la plus proche d'abord**, avec leur distance : jusqu'au plus proche de ce qu'il reste à faire (un monstre, un objet, un lieu à explorer, d'après la base des quêtes de l'addon), ou jusqu'à celui qui reprend la quête une fois finie ; la liste se range toute seule quand tu marches (pas sous la souris) ; ou **par zone**, la tienne d'abord, chaque zone repliable ;
-- **À rendre** en tête : à qui rendre la quête, et où ;
-- **des filtres** : Toutes, Suivies, Zone, Proches (moins de 800 yd) ; dans un donjon, ses quêtes seules ;
+Depuis la 1.2.0, **le suivi des quêtes de My Map Is Rich** remplace celui du jeu. Depuis la 1.12.0, c'est une colonne de 276 px sous la minimap, faite d'après les maquettes de la 2.0 (`Plus/UI/Tracker.lua`) : en tête, l'étiquette de ton **objectif** et le bouton rouge **Objectif** (la fenêtre Tes objectifs), une ligne grise (« étape 3 / 7 », « 8 au journal · 4 suivies ») et le titre ; puis **la Boussole** (`Plus/UI/Compass.lua`), la bande « maintenant » : sa flèche, ce qu'il faut faire, où et à quelle distance, les traits de ton chemin, et ses états (sur place, étape faite, nouvel objectif, hors du chemin, itinéraire hors du chemin, destination du groupe avec A / X / B même carte fermée). En **montée guidée** avec un circuit : la barre d'XP et « La suite » (les étapes d'après). En **quêtes libres** :
+- tes quêtes, avec leur distance : jusqu'au plus proche de ce qu'il reste à faire (un monstre, un objet, un lieu à explorer, d'après la base des quêtes de l'addon), ou jusqu'à celui qui reprend la quête une fois finie ; la liste se range toute seule quand tu marches (pas sous la souris) ;
+- **quatre tris** : Proches (les 7 plus proches), Suivies (À rendre d'abord, puis par zone, avec leurs objectifs), Par zone (chaque zone repliable), Tout (À rendre, puis En cours par niveau) ; dans un donjon, Donjon s'ajoute ; un losange d'or marque les quêtes de ton chemin ;
+- **À rendre** : à qui rendre la quête, et où ;
 - sous chaque quête, ses objectifs (celui qui avance s'allume d'or), le temps qui reste à une quête minutée, et **l'avancée du groupe** : ceux qui ont My Map Is Rich et la même quête (« Pam : 3/8 ») ;
 - un **clic** : l'itinéraire jusqu'au plus proche (encore un clic : annulé) ; **Maj+clic** : le lien dans la discussion ; **clic droit** : le menu (voir dans le journal, itinéraire, file, suivre, masquer du suivi, partager, lien) ;
 - **les objets de quête** : en face d'une quête qui a un objet à utiliser (une torche, une fiole…), sa case, sur le bord du suivi tourné vers le centre de l'écran (ou à gauche, ou à droite, au choix) ; un clic l'utilise. En combat, les cases ne peuvent pas bouger : la liste garde alors son ordre.
 
 **Suivre une quête** (son menu ici, ou A sur sa fiche dans la liste de la carte) la met aussi **en avant pour le jeu** depuis la 1.7.1 : sa flèche, son icône dorée sur la carte, et les addons qui suivent la quête du jeu (WaypointUI…). Ne plus la suivre la retire, si c'était elle.
 
-Il reste en jeu et avec la carte réduite ; la carte plein écran le cache (sa liste des quêtes fait la même chose, à la manette aussi, et son menu peut masquer une quête du suivi). Ses réglages sont dans **l'onglet Quêtes** de `/mmir` (tri, filtre, opacité du fond, taille de 80 à 150 % depuis la 1.7.1, progrès du groupe, masquer en combat, verrouiller, les objets de quête et leur côté). Si le suivi d'**EllesmereUI** ou celui de **Questie** est actif, celui de My Map Is Rich s'efface et l'onglet Quêtes le dit, avec un bouton pour passer au nôtre.
+Il reste en jeu et avec la carte réduite ; la carte plein écran le cache (sa liste des quêtes fait la même chose, à la manette aussi, et son menu peut masquer une quête du suivi). En combat, il passe à 60 % et ne garde que l'en-tête et la Boussole. L'objectif **Aucun · suivi du jeu** l'efface et rend celui du jeu. Ses réglages sont dans **l'onglet Quêtes** de `/mmir` (tri, opacité du fond, taille de 80 à 150 % depuis la 1.7.1, progrès du groupe, masquer en combat, verrouiller, les objets de quête et leur côté). Si le suivi d'**EllesmereUI** ou celui de **Questie** est actif, celui de My Map Is Rich s'efface et l'onglet Quêtes le dit, avec un bouton pour passer au nôtre.
 
 ## Le Guide (module)
 

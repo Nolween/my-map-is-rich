@@ -1,5 +1,32 @@
 # Journal des versions — My Map Is Rich
 
+## 1.12.0
+
+**Le suivi des quêtes et la Boussole, refaits d'après les maquettes de la 2.0 : une seule colonne sous la minimap.** Un `/reload` suffit.
+
+- **Le suivi des quêtes** se range sous la minimap, en une colonne de 276 px. Si tu l'avais déplacé, il reste où tu l'as mis ; « Remettre à sa place » (onglet Quêtes) le ramène sous la minimap.
+  - **En tête** : l'étiquette de ton objectif, à sa couleur, et le bouton rouge **Objectif**, qui ouvre la fenêtre Tes objectifs. Dessous, en gris, l'étape où tu en es (« étape 3 / 7 ») ou tes quêtes (« 8 au journal · 4 suivies »), puis le titre.
+  - **La Boussole y loge**, sous le titre : sa flèche dans un rond, ce qu'il faut faire (« Tuer · Voleurs défias »), le compte, le lieu et la direction (« 4 / 15 · Marche de l'Ouest, au nord-ouest »), la distance à droite, et en dessous les traits de ton chemin : faits, en cours, à venir.
+- **En montée guidée, avec un circuit** : la barre d'XP (« Niveau 15 · 62 % · niveau 16 à l'étape 5 »), la Boussole, puis **La suite : 4 étapes ≈ 34 min**. Un clic déplie les étapes d'après (le temps de chacune, où tu prends un niveau), puis **Ensuite**, la zone d'après ; **Replier** les range. Sans circuit, le Guide te propose quoi faire, comme avant. La « Feuille de route » de la 1.11.1 laisse sa place à La suite.
+- **En quêtes libres**, quatre tris sur toute la largeur :
+  - **Proches** : les 7 plus proches, puis « + 2 autres, plus loin » ;
+  - **Suivies** (d'office) : À rendre d'abord, puis par zone, avec leurs objectifs ;
+  - **Par zone** : toutes tes quêtes, la zone où tu es d'abord, leur avancée à droite (une zone se replie d'un clic) ;
+  - **Tout** : À rendre, puis En cours, par niveau.
+  - Le titre de chaque quête est à la couleur de son niveau (vert quand elle est à rendre). Un petit losange d'or marque celles qui sont dans ton chemin. En bas, **Toutes tes quêtes, sur la carte** ouvre la carte. Le réglage « Tri » de l'onglet Quêtes s'en va : Par zone le remplace.
+- **Ce que dit la Boussole** :
+  - **sur place** : ce qu'il reste à faire, et une barre d'or pour le compte ;
+  - **une étape faite** : « Fait · … » en vert, puis « Ensuite : … », avec un son et la vibration de la manette, même quand l'étape se fait sans trajet (des monstres, un objet) ;
+  - **un nouvel objectif** : son nom à sa couleur, et sa première étape ;
+  - **hors du chemin** : si tu t'éloignes de ton étape, « Tu t'éloignes du chemin » en orange, une seule fois avec un son. Au bout de 2 minutes, le chemin se met en pause : il ne lance plus de trajet tant que tu ne reviens pas vers lui ;
+  - **un itinéraire lancé hors de ton chemin** : en blanc, l'étape du trajet (« À pied · maître de vol ») et « Étape 1 / 3 vers … · arrivée 21:44 » ;
+  - **une destination du groupe** : en bleu, « Morwen te propose : … », et trois réponses : **Y aller**, **Au chemin**, **Non**. Un clic, ou à la manette **A**, **X** ou **B**, même carte fermée, pendant 12 secondes et hors combat ; ensuite, la carte ouverte répond comme avant ;
+  - en quêtes libres, la quête suivie la plus proche ne s'y montre plus : la liste dessous le fait. Le suivi coupé, la Boussole revient seule en haut de l'écran et la montre.
+- **En combat**, le suivi passe à 60 % : l'en-tête, le titre et la Boussole restent ; les tris, la barre, la liste et le pied s'effacent. S'il montre des objets de quête, rien ne bouge (ils ne peuvent pas bouger en combat) : la liste reste, le reste s'efface sur place. Le choix de l'onglet Quêtes (« En combat » : replié, il reste ou caché) est le même.
+- **Aucun · suivi du jeu**, nouveau dans Tes objectifs : le suivi de My Map Is Rich s'efface et celui du jeu revient. La carte, les itinéraires et la Boussole restent. Sur la carte, le panneau de droite te propose quoi faire.
+- **Finir ou arrêter un circuit** garde la montée guidée : le Guide propose la suite. Si tu avais « aucun objectif » (le Guide qui propose), tu passes en montée guidée, qui fait la même chose.
+- Corrigé : « étape 3 / ? » dans le suivi de la 1.11.1 (le nombre d'étapes manquait).
+
 ## 1.11.1
 
 **Le suivi des quêtes en montée guidée : où aller, tout simplement ; et replié en combat.** Un `/reload` suffit.

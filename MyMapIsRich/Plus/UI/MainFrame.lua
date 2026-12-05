@@ -319,13 +319,11 @@ local function BuildQuests(page)
     place:SetPoint("TOPRIGHT", -16, y)
     place:SetScript("OnClick", function() if TR() then TR().ResetPosition() end end)
     y = y - 76
-    Cycle(left, "trackerSort", L.OPT_TRACKER_SORT, {
-        { "dist", L.TRACKER_SORT_DIST }, { "zone", L.TRACKER_SORT_ZONE },
-    }, y)
-    y = y - 38
+    -- (1.12.0 : les quatre tris de la maquette « Suivi » ; « Par zone » remplace
+    -- l'ancien réglage Tri)
     Cycle(left, "trackerFilter", L.OPT_TRACKER_FILTER, {
-        { "all", L.TRACKER_FILTER_ALL }, { "watched", L.TRACKER_FILTER_WATCHED },
-        { "zone", L.TRACKER_FILTER_ZONE }, { "near", L.TRACKER_FILTER_NEAR },
+        { "near", L.TRACKER_FILTER_NEAR }, { "watched", L.TRACKER_FILTER_WATCHED },
+        { "zone", L.TRACKER_FILTER_ZONE }, { "all", L.TRACKER_FILTER_ALL },
     }, y)
     y = y - 40
     -- (l'opacité du fond : en direct, sans repasser par tous les réglages)

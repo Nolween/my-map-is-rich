@@ -1,30 +1,31 @@
--- Le suivi des quêtes : à droite de l'écran, à la place de celui du jeu, un
--- panneau à la charte qui dit, pour chaque quête du journal, ce qu'il reste à
--- faire et où aller.
---   l'en-tête    deux onglets, « Quêtes 38/40 » | « Guide » (s'il est là),
---                le tri (Distance ou Zone), la flèche qui le replie ; on le
---                glisse par là (sauf « Verrouiller »)
---   les filtres  Toutes · Suivies (la liste de suivi du jeu) · Zone (celle où
---                tu es) · Proches (moins de 800 yd) ; dans un donjon, Donjon
---                s'ajoute et se choisit tout seul
---   À rendre     en tête : les quêtes finies, à qui les rendre et où
---   la liste     par distance, la plus proche d'abord (Quests/Where.lua : le
---                plus proche de ce qu'il reste à faire) ; ou par zone, celle
---                où tu es d'abord, chaque zone repliable
---   une quête    [niveau] dans la couleur de sa difficulté, son titre, Élite
---                (en rose vif), Donjon..., la distance (un autre continent : sa zone) ; ses
---                objectifs (un objectif qui avance s'allume d'or), le temps
---                qu'il reste à une quête minutée, et l'avancée de ceux du
---                groupe qui l'ont aussi (Quests/Party.lua). La barre d'or :
---                la quête de l'itinéraire en cours ; le fond doré : celle que
---                le jeu suit en priorité
+-- Le suivi des quêtes : sous la minimap, à la place de celui du jeu, une
+-- colonne de 276 px qui suit ton objectif (1.12.0, maquettes « Suivi »,
+-- « Suivi-Objectifs », « Jeu-Ecran ») :
+--   l'en-tête    l'étiquette de l'objectif (à sa couleur), « ⇄ Objectif » en
+--                rouge (la fenêtre Tes objectifs) ; dessous, en gris, « étape
+--                3 / 7 » ou « 8 au journal · 4 suivies », puis le titre ; on le
+--                glisse par l'en-tête (sauf « Verrouiller »)
+--   la Boussole  la bande « maintenant » (UI/Compass.lua) se loge sous le titre
+--   montée guidée, un circuit lancé : la barre d'XP (« Niveau 15 · 62 % ·
+--                niveau 16 à l'étape 5 »), la Boussole, puis le pied « La suite :
+--                4 étapes » qui déplie les étapes d'après et « Ensuite »
+--   montée guidée sans circuit : le Guide propose quoi faire (400 px)
+--   quêtes libres : les tris Proches (les 7 plus proches) · Suivies (À rendre,
+--                puis par zone, avec leurs objectifs) · Par zone · Tout (À
+--                rendre, En cours par niveau) ; dans un donjon, Donjon s'ajoute
+--                et se choisit tout seul ; le ◆ : une quête de ton chemin ; le
+--                pied « Toutes tes quêtes, sur la carte »
+--   une quête    « [14] Le titre » dans la couleur de son niveau (vert : à
+--                rendre), Élite (en rose vif), Donjon..., à droite sa distance
+--                ou son avancée ; ses objectifs (un objectif qui avance
+--                s'allume d'or), le temps qu'il reste à une quête minutée, et
+--                l'avancée de ceux du groupe qui l'ont aussi (Quests/Party.lua).
+--                La barre d'or : la quête de l'itinéraire en cours ; le fond
+--                doré : celle que le jeu suit en priorité
 --   en bas       « 3 quêtes masquées » : un clic les montre (pâles)
---   le Guide     (le module MyMapIsRich_Guide, s'il est là) son onglet met
---                le Guide à la place des quêtes : le suivi passe à 400 px
---                (vers la gauche), sans le tri ; l'onglet Quêtes y revient.
---                Le choix est celui de la liste des
---                quêtes de la carte aussi (UI/QuestPanel.lua : QP.SetGuide) ;
---                carte ouverte, le Guide est dans sa liste. À la souris.
+--   en combat    à 60 % : l'en-tête, le titre et la Boussole ; le reste
+--                s'efface (sans rien déplacer s'il y a des objets de quête)
+--   « Aucun · suivi du jeu » (l'objectif) : le nôtre s'efface, celui du jeu revient
 -- À la souris : un clic, l'itinéraire jusqu'au plus proche (encore : annulé) ;
 -- Maj+clic, le lien dans la discussion ; un clic droit, le menu de la quête.
 -- La liste ne se réordonne pas sous la souris, et un écart de moins de 30 yd
@@ -66,33 +67,38 @@ local Db = ns.Quests.Db
 local Where = ns.Quests.Where
 local Party = ns.Quests.Party
 
-local WIDTH = 300
+local WIDTH = 276            -- px : la colonne de la maquette « Suivi »
 local GUIDE_W = 400          -- px : la largeur avec le Guide (celle de la liste des quêtes de la carte)
 local GUIDE_H = 500          -- px : la hauteur du Guide au plus (moins s'il n'y a pas la place jusqu'au bas de l'écran)
-local PAD = 8                -- px : la marge gauche de la liste
+local SIDE = 2               -- px : la marge de la colonne
+local LIST_PAD = 8           -- px : la marge dans la liste
 local BAR_W = 14             -- px : à droite, la place de la barre de défilement
-local HEAD_H = 28
-local FILTER_H = 20
-local GAP = UI.PAGE_GAP
-local LINE_GAP = 2
-local BLOCK_GAP = 3
-local INDENT = 14            -- px : les objectifs, sous le titre
-local NEAR = 800             -- yd : « Proches »
+local MARK_W = 16            -- px : la colonne du ◆ et des numéros
+local HEAD_H = 22            -- px : l'en-tête (« ⇄ Objectif »)
+local TRI_H = 20
+local FOOT_H = 24
+local GAP = 4                -- px : entre deux pièces de la colonne
+local LINE_GAP = 1
+local BLOCK_GAP = 2
+local INDENT = 20            -- px : les objectifs, sous le titre
+local NEAR_MAX = 7           -- « Proches » : les 7 plus proches
+local MAX_NEXT = 6           -- « La suite » : ses étapes au plus
+local COMBAT_ALPHA = 0.6
 local STEP = 30              -- yd : un écart plus petit ne change pas l'ordre
 local FLASH = 1.5            -- s : un objectif qui avance, en or
 local TICK = 1               -- s : les distances relues
 local TICK_STILL = 3         -- yd : moins que ça depuis la dernière fois, rien à relire (1.6.1)
 local MAX_SHARE = 0.6        -- la hauteur au plus, en part de l'écran
-local DEFAULT_POS = { "TOPRIGHT", -70, -230 }
+local DEFAULT_POS = { "TOPRIGHT", -14, -210 }   -- (sous la minimap, maquette « Jeu-Ecran »)
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "   -- (la coche : la police du jeu n'a pas « ✓ »)
-local FILTERS = { "all", "watched", "zone", "near" }
+local FILTERS = { "near", "watched", "zone", "all" }
 local FILTER_KEYS = {
     all = "TRACKER_FILTER_ALL", watched = "TRACKER_FILTER_WATCHED", zone = "TRACKER_FILTER_ZONE",
     near = "TRACKER_FILTER_NEAR", dungeon = "TRACKER_FILTER_DUNGEON",
 }
 
 local frame, scroll, child, emptyText
-local heads, blocks, filterButtons = {}, {}, {}
+local heads, blocks, filterButtons, steps = {}, {}, {}, {}
 local shownQuests = {}       -- les quêtes affichées : { q, block }
 local rank = {}              -- questID -> sa place dans la dernière liste (l'ordre gardé)
 local lastObj, flashUntil = {}, {}
@@ -183,6 +189,7 @@ end
 -- Le nôtre actif (le réglage, ni veille ni autre suivi) : celui du jeu caché
 local function Active()
     return ns.db ~= nil and Opt().tracker ~= false and not ns.Conflict() and TR.Rival() == nil
+        and not (ns.Goals ~= nil and ns.Goals.Active() == "none")
 end
 TR.Active = Active
 
@@ -286,18 +293,16 @@ local function Collect(here)
     return list
 end
 
-local function Keep(q, filter, zoneA, zoneB, dungeonSet, dungeonName)
-    if filter == "watched" then return Log.IsWatched(q.id, q.index) and true or false end
-    if filter == "zone" then
-        if q.zone ~= "" and (q.zone == zoneA or q.zone == zoneB) then return true end
-        local z = q.where and Where.Zone(q.where)
-        return z ~= nil and (z == zoneA or z == zoneB)
+-- Les quêtes de ton chemin (le ◆ de la maquette) : celles de tes étapes et
+-- celles des étapes de ton objectif
+local function PathQuests()
+    local set = {}
+    for _, s in ipairs(ns.Path and ns.Path.Steps() or {}) do
+        local id = s.point and s.point.questID
+        if id then set[id] = true end
+        for _, qid in ipairs(s.quests or {}) do set[qid] = true end
     end
-    if filter == "near" then return q.dist ~= nil and q.dist <= NEAR end
-    if filter == "dungeon" then
-        return (dungeonSet and dungeonSet[q.id]) or (dungeonName ~= nil and q.zone == dungeonName) or false
-    end
-    return true
+    return set
 end
 
 -- L'ordre : par distance, en pas de 30 yd (dans un même pas, l'ordre d'avant),
@@ -321,8 +326,49 @@ local function Sorter(byDist, frozen)
     end
 end
 
--- Ce que la liste montre : { head = texte, count, zone } ou { quest = q } ;
--- et le nombre de quêtes masquées
+-- (par niveau, puis l'ordre du journal : le tri Tout)
+local function ByLevel(frozen)
+    local journal = Sorter(false, frozen)
+    return function(a, b)
+        if not frozen and (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+        return journal(a, b)
+    end
+end
+
+-- (des quêtes rangées par zone : celle où tu es d'abord, puis la plus proche)
+local function ByZone(quests, zoneA, zoneB, frozen)
+    local zones, byZone = {}, {}
+    for _, q in ipairs(quests) do
+        local z = q.zone
+        if not byZone[z] then
+            byZone[z] = { name = z, quests = {}, first = q.index }
+            zones[#zones + 1] = byZone[z]
+        end
+        local g = byZone[z]
+        table.insert(g.quests, q)
+        if q.dist and (not g.dist or q.dist < g.dist) then g.dist = q.dist end
+    end
+    table.sort(zones, function(a, b)
+        local ha, hb = a.name == zoneA or a.name == zoneB, b.name == zoneA or b.name == zoneB
+        if ha ~= hb then return ha end
+        if not frozen and (a.dist or b.dist) and a.dist ~= b.dist then
+            if not a.dist then return false end
+            if not b.dist then return true end
+            return a.dist < b.dist
+        end
+        return a.first < b.first
+    end)
+    return zones
+end
+
+-- Ce que la liste montre (maquette « Suivi », quêtes libres) :
+--   { head, count, zone, folded } une rubrique (« À RENDRE · 1 », une zone)
+--   { quest = q, right = "dist"|"prog", objs, path } une quête
+--   { note = texte } une ligne grise (« + 1 autre, plus loin »)
+-- Proches : les 7 plus proches, sans leurs objectifs. Suivies : À rendre, puis
+-- par zone, avec leurs objectifs. Par zone : toutes, par zone, leur avancée.
+-- Tout : À rendre, puis En cours par niveau. Rend aussi le nombre de quêtes
+-- masquées, le tri, et le nombre de quêtes gardées.
 local function Rows(list, frozen)
     local filter = Filter()
     local zoneA = GetRealZoneText and GetRealZoneText() or ""
@@ -335,59 +381,81 @@ local function Rows(list, frozen)
         for _, qid in ipairs(Db.DungeonQuests(id)) do dungeonSet[qid] = true end
     end
     local hidden = Hidden()
+    local onPath = PathQuests()
     local turnin, active, nHidden = {}, {}, 0
     for _, q in ipairs(list) do
         if hidden[q.id] then nHidden = nHidden + 1 end
-        if (not hidden[q.id] or showHidden) and Keep(q, filter, zoneA, zoneB, dungeonSet, dungeonName) then
+        local keep = true
+        if filter == "watched" then
+            keep = Log.IsWatched(q.id, q.index) and true or false
+        elseif filter == "dungeon" then
+            keep = (dungeonSet[q.id] or (dungeonName ~= nil and q.zone == dungeonName)) and true or false
+        end
+        if (not hidden[q.id] or showHidden) and keep then
             q.hidden = hidden[q.id] and true or false
             table.insert(q.complete and turnin or active, q)
         end
     end
-    local byDist = Opt().trackerSort ~= "zone"
-    table.sort(turnin, Sorter(true, frozen))
     local rows = {}
-    if #turnin > 0 then
-        rows[#rows + 1] = { head = L.TRACKER_TURNIN_HEAD, count = #turnin }
-        for _, q in ipairs(turnin) do rows[#rows + 1] = { quest = q } end
+    local function Head(text, count, zone)
+        rows[#rows + 1] = { head = text, count = count, zone = zone, folded = zone ~= nil and FoldedZones()[zone] or false }
     end
-    if byDist then
-        table.sort(active, Sorter(true, frozen))
-        if #turnin > 0 and #active > 0 then rows[#rows + 1] = { head = L.TRACKER_ACTIVE_HEAD, count = #active } end
-        for _, q in ipairs(active) do rows[#rows + 1] = { quest = q } end
-    else
-        -- (par zone : celle où tu es d'abord, puis la plus proche)
-        local zones, byZone = {}, {}
-        for _, q in ipairs(active) do
-            local z = q.zone
-            if not byZone[z] then
-                byZone[z] = { name = z, quests = {}, first = q.index }
-                zones[#zones + 1] = byZone[z]
+    local function Quest(q, right, objs)
+        rows[#rows + 1] = { quest = q, right = right, objs = objs, path = onPath[q.id] or false }
+    end
+    local nKept = #turnin + #active
+    if filter == "near" then
+        local all = {}
+        for _, q in ipairs(turnin) do all[#all + 1] = q end
+        for _, q in ipairs(active) do all[#all + 1] = q end
+        table.sort(all, Sorter(true, frozen))
+        local n = 0
+        for _, q in ipairs(all) do
+            if q.dist and n < NEAR_MAX then
+                n = n + 1
+                Quest(q, "dist", false)
             end
-            local g = byZone[z]
-            table.insert(g.quests, q)
-            if q.dist and (not g.dist or q.dist < g.dist) then g.dist = q.dist end
         end
-        table.sort(zones, function(a, b)
-            local ha, hb = a.name == zoneA or a.name == zoneB, b.name == zoneA or b.name == zoneB
-            if ha ~= hb then return ha end
-            if not frozen and (a.dist or b.dist) and a.dist ~= b.dist then
-                if not a.dist then return false end
-                if not b.dist then return true end
-                return a.dist < b.dist
-            end
-            return a.first < b.first
-        end)
+        local rest = #all - n
+        if rest > 0 then
+            rows[#rows + 1] = { note = rest == 1 and L.TRACKER_MORE_ONE or L.TRACKER_MORE_N:format(rest) }
+        end
+    elseif filter == "watched" or filter == "dungeon" then
+        table.sort(turnin, Sorter(true, frozen))
+        if #turnin > 0 then
+            Head(L.TRACKER_TURNIN_HEAD, #turnin)
+            for _, q in ipairs(turnin) do Quest(q, "dist", true) end
+        end
+        for _, g in ipairs(ByZone(active, zoneA, zoneB, frozen)) do
+            Head(g.name ~= "" and g.name or L.TRACKER_OTHER, #g.quests)
+            table.sort(g.quests, Sorter(true, frozen))
+            for _, q in ipairs(g.quests) do Quest(q, "dist", true) end
+        end
+    elseif filter == "zone" then
+        local all = {}
+        for _, q in ipairs(turnin) do all[#all + 1] = q end
+        for _, q in ipairs(active) do all[#all + 1] = q end
         local folded = FoldedZones()
-        for _, g in ipairs(zones) do
-            local name = g.name ~= "" and g.name or L.TRACKER_OTHER
-            rows[#rows + 1] = { head = name, count = #g.quests, zone = g.name, folded = folded[g.name] and true or false }
+        for _, g in ipairs(ByZone(all, zoneA, zoneB, frozen)) do
+            Head(g.name ~= "" and g.name or L.TRACKER_OTHER, #g.quests, g.name)
             if not folded[g.name] then
                 table.sort(g.quests, Sorter(false, frozen))
-                for _, q in ipairs(g.quests) do rows[#rows + 1] = { quest = q } end
+                for _, q in ipairs(g.quests) do Quest(q, "prog", false) end
             end
         end
+    else
+        table.sort(turnin, ByLevel(frozen))
+        table.sort(active, ByLevel(frozen))
+        if #turnin > 0 then
+            Head(L.TRACKER_TURNIN_HEAD, #turnin)
+            for _, q in ipairs(turnin) do Quest(q, "prog", false) end
+        end
+        if #active > 0 then
+            Head(L.TRACKER_ACTIVE_HEAD, #active)
+            for _, q in ipairs(active) do Quest(q, "prog", false) end
+        end
     end
-    return rows, nHidden, filter, #turnin + #active
+    return rows, nHidden, filter, nKept
 end
 
 ---------------------------------------------------------------------------
@@ -420,7 +488,7 @@ local function Lines(q, now)
         else
             text = L.TRACKER_TURNIN_ANY
         end
-        out[#out + 1] = CHECK .. UI.Hex("good") .. text .. "|r"
+        out[#out + 1] = "|cff40ff40" .. text .. "|r"
     else
         for j, o in ipairs(Log.Objectives(q.id, q.index)) do
             local key = q.id .. ":" .. j
@@ -432,11 +500,11 @@ local function Lines(q, now)
             end
             lastObj[key] = have
             if o.finished then
-                out[#out + 1] = CHECK .. UI.Hex("textDim") .. o.text .. "|r"
+                out[#out + 1] = "|cff40ff40" .. o.text .. "|r"
             elseif (flashUntil[key] or 0) > now then
-                out[#out + 1] = "|cffffd100- " .. o.text .. "|r"
+                out[#out + 1] = "|cffffd100" .. o.text .. "|r"
             else
-                out[#out + 1] = "- " .. o.text
+                out[#out + 1] = "|cffc8c0b0" .. o.text .. "|r"
             end
         end
     end
@@ -461,7 +529,9 @@ end
 ---------------------------------------------------------------------------
 -- Le cadre
 ---------------------------------------------------------------------------
-local function ContentWidth() return WIDTH - PAD - BAR_W end
+-- (la colonne : 276 px moins ses marges ; la liste, moins sa marge et sa barre)
+local function BoxWidth() return frame and (frame:GetWidth() - 2 * SIDE) or (WIDTH - 2 * SIDE) end
+local function ContentWidth() return BoxWidth() - 2 * LIST_PAD - BAR_W end
 
 local function MapCovers() return ns.MapShown() and not ns.MapSmall() end
 
@@ -471,19 +541,19 @@ local function Guide()
     return G and G.Body and G or nil
 end
 
--- Le Guide à la place des quêtes, ici : l'objectif le montre (montée guidée,
--- aucun objectif : UI/QuestPanel.lua, QP.GuideOn), et pas le panneau de la
--- carte (la carte réduite l'y montre ; le suivi garde alors ses quêtes)
-local function GuideHere()
-    local QP = ns.QuestPanel
-    return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown()
+-- La montée guidée avec un circuit lancé : la maquette « Suivi » (en-tête,
+-- barre d'XP, la Boussole, « La suite »)
+local function Circuit()
+    local G = ns.Goals
+    return G ~= nil and G.Active() == "level" and G.Call("Current") ~= nil
 end
 
--- Les onglets de l'en-tête glissent le suivi comme l'en-tête (Build)
-local function Draggable(tab)
-    tab:RegisterForDrag("LeftButton")
-    tab:SetScript("OnDragStart", function() frame.head:GetScript("OnDragStart")(frame.head) end)
-    tab:SetScript("OnDragStop", function() frame.head:GetScript("OnDragStop")(frame.head) end)
+-- Le Guide à la place des quêtes, ici : la montée guidée sans circuit (il
+-- propose quoi faire : UI/QuestPanel.lua, QP.GuideOn), et pas le panneau de
+-- la carte (la carte réduite l'y montre ; le suivi garde alors ses quêtes)
+local function GuideHere()
+    local QP = ns.QuestPanel
+    return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown() and not Circuit()
 end
 
 -- Sa taille (le réglage trackerScale, depuis la 1.7.1 : l'onglet Quêtes). Le
@@ -522,12 +592,12 @@ function TR.ResetPosition()
     Place()
 end
 
+-- (le fond de la liste : un dégradé sombre vers la droite, comme la maquette ;
+-- le réglage trackerAlpha le fonce ou l'éclaircit, 0,7 étant la maquette)
 local function PaintBackground()
     if not frame then return end
-    local a = math.max(0, math.min(1, tonumber(Opt().trackerAlpha) or 0.7))
-    UI.Fade(frame.bg, "VERTICAL", "panelBottom", a, "panelTop", a)
-    frame.edge:SetColor("panelEdge", math.max(0.35, a))
-    frame.inner:SetColor(0, 0, 0, 0.7 * a)
+    local k = math.max(0, math.min(1, tonumber(Opt().trackerAlpha) or 0.7)) / 0.7
+    UI.Gradient(frame.box.bg, "HORIZONTAL", 0, 0, 0, math.min(1, 0.25 * k), 0, 0, 0, math.min(1, 0.62 * k))
 end
 TR.Repaint = PaintBackground
 
@@ -597,23 +667,34 @@ local function QuestTip(self)
     GameTooltip:Show()
 end
 
+-- Une quête (maquette « Suivi ») : à gauche, le ◆ si elle est dans ton chemin ;
+-- « [14] Le titre » dans la couleur de son niveau (vert : à rendre) ; à droite,
+-- sa distance ou son avancée ; dessous, ses objectifs (tri Suivies)
 local function QuestBlock(i)
     local b = blocks[i]
     if b then return b end
     b = CreateFrame("Button", nil, child)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     UI.RowBackground(b)
+    b.stripe:Hide()
     b.mark = UI.MarkBar(b)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.07)
+    -- (le ◆ : un carré d'or tourné ; la police n'a pas le signe)
+    b.diamond = b:CreateTexture(nil, "ARTWORK")
+    b.diamond:SetSize(6, 6)
+    b.diamond:SetPoint("TOPLEFT", 4, -6)
+    b.diamond:SetColorTexture(1, 0.82, 0, 1)
+    if b.diamond.SetRotation then b.diamond:SetRotation(math.pi / 4) end
     b.title = UI.Text(b, "GameFontNormal")
     b.title:SetJustifyH("LEFT")
-    b.title:SetPoint("TOPLEFT", 8, -3)
+    b.title:SetWordWrap(false)
+    b.title:SetPoint("TOPLEFT", MARK_W, -2)
     b.dist = UI.DimText(b, "")
     b.dist:SetJustifyH("RIGHT")
     b.dist:SetWordWrap(false)
-    b.dist:SetPoint("TOPRIGHT", -4, -4)
+    b.dist:SetPoint("TOPRIGHT", -2, -3)
     b.lines = {}
     b:SetScript("OnClick", function(self, button)
         local q = self.q
@@ -641,69 +722,100 @@ local function Line(b, k)
     return fs
 end
 
+-- L'avancée d'une quête, à droite (tris Par zone et Tout) : « 4/30 », ou la coche
+local function Progress(q)
+    if q.complete then return CHECK end
+    local have, need = 0, 0
+    for _, o in ipairs(Log.Objectives(q.id, q.index)) do
+        local h, n = tonumber(o.have), tonumber(o.need)
+        if h and n then have, need = have + h, need + n end
+    end
+    if need > 0 then return have .. "/" .. need end
+    return ""
+end
+
 -- Une quête dans son bloc ; rend sa hauteur
-local function FillQuest(b, q, now, stripe)
+local function FillQuest(b, q, now, row)
     local cw = ContentWidth()
     b.q = q
+    b.right = row.right
     b:SetWidth(cw)
-    b.stripe:SetShown(stripe)
     b.selected:SetShown(q.superTracked)
     b.mark:SetShown(Where.Routed(q.id))
+    b.diamond:SetShown(row.path and true or false)
     b:SetAlpha(q.hidden and 0.5 or 1)
-    b.dist:SetText(DistText(q))
-    local dw = math.min(120, math.max(0, math.ceil(b.dist:GetStringWidth())))
+    b.dist:SetText(row.right == "prog" and Progress(q) or DistText(q))
+    local dw = math.min(110, math.max(0, math.ceil(b.dist:GetStringWidth())))
     b.dist:SetWidth(dw + 2)
     -- (élite : le mot en rose vif, à la place de « (Élite) » en gris du jeu)
     local elite = Db.EliteTag(q.id)
     local tag = not elite and Tag(q)
     tag = elite or (tag and (UI.Hex("textDim") .. tag .. "|r"))
-    b.title:SetWidth(cw - 12 - dw - (dw > 0 and 8 or 0))
+    if q.complete then
+        b.title:SetTextColor(0.25, 1, 0.25)
+    else
+        b.title:SetTextColor(LevelColor(q.level))
+    end
+    b.title:SetWidth(cw - MARK_W - dw - (dw > 0 and 8 or 2))
     b.title:SetText(Prefix(q) .. (q.title or "") .. (tag and (" " .. tag) or ""))
-    local h = 3 + math.max(12, b.title:GetStringHeight() or 12)
+    local h = 2 + math.max(13, b.title:GetStringHeight() or 13)
     local k = 0
     b.timer = nil
-    for _, line in ipairs(Lines(q, now)) do
-        k = k + 1
-        local fs = Line(b, k)
-        local text, indent = line, INDENT
-        if type(line) == "table" then
-            text = line.text
-            if line.party then indent = INDENT + 10 end
-            if line.timer then b.timer = fs end
+    if row.objs then
+        for _, line in ipairs(Lines(q, now)) do
+            k = k + 1
+            local fs = Line(b, k)
+            local text, indent = line, INDENT
+            if type(line) == "table" then
+                text = line.text
+                if line.party then indent = INDENT + 10 end
+                if line.timer then b.timer = fs end
+            end
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", indent, -(h + LINE_GAP))
+            fs:SetWidth(cw - indent - 6)
+            fs:SetText(text)
+            fs:Show()
+            h = h + LINE_GAP + (fs:GetStringHeight() or 12)
         end
-        fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", indent, -(h + LINE_GAP))
-        fs:SetWidth(cw - indent - 6)
-        fs:SetText(text)
-        fs:Show()
-        h = h + LINE_GAP + (fs:GetStringHeight() or 12)
+    else
+        -- (sans ses objectifs, la minuterie reste)
+        local ends = timerEnd[q.id]
+        if ends then
+            k = 1
+            local fs = Line(b, 1)
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", INDENT, -(h + LINE_GAP))
+            fs:SetWidth(cw - INDENT - 6)
+            fs:SetText("|cffffd100" .. L.TRACKER_TIME_LEFT:format(Duration(ends - now)) .. "|r")
+            fs:Show()
+            b.timer = fs
+            h = h + LINE_GAP + (fs:GetStringHeight() or 12)
+        end
     end
     for j = k + 1, #b.lines do b.lines[j]:Hide() end
-    h = h + 4
+    h = h + 3
     b:SetHeight(h)
     return h
 end
 
+-- Une rubrique (maquette : en or, petite, « À RENDRE · 1 ») ; une zone du tri
+-- Par zone se replie d'un clic. À droite, une précision (« ≈ 34 min »)
 local function HeadBlock(i)
     local h = heads[i]
     if h then return h end
     h = CreateFrame("Button", nil, child)
     h:SetHeight(18)
     h.text = UI.Text(h, "GameFontNormalSmall")
-    h.text:SetPoint("LEFT", 6, 0)
+    h.text:SetPoint("BOTTOMLEFT", 2, 2)
     h.text:SetJustifyH("LEFT")
     h.text:SetWordWrap(false)
-    h.count = UI.Text(h, "GameFontDisableSmall")
-    h.count:SetPoint("RIGHT", -6, 0)
+    h.count = UI.DimText(h, "")
+    h.count:SetPoint("BOTTOMRIGHT", -2, 2)
     h.arrow = h:CreateTexture(nil, "ARTWORK")
     h.arrow:SetSize(9, 8)
-    h.arrow:SetPoint("RIGHT", h.count, "LEFT", -4, 0)
+    h.arrow:SetPoint("BOTTOMRIGHT", -2, 4)
     h.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
-    h.line = h:CreateTexture(nil, "ARTWORK")
-    h.line:SetHeight(1)
-    h.line:SetPoint("BOTTOMLEFT", 6, 0)
-    h.line:SetPoint("BOTTOMRIGHT", -6, 0)
-    h.line:SetColorTexture(1, 0.82, 0, 0.22)
     h.hl = h:CreateTexture(nil, "HIGHLIGHT")
     h.hl:SetAllPoints()
     h.hl:SetColorTexture(1, 0.82, 0, 0.07)
@@ -728,39 +840,110 @@ end
 local function FillHead(h, row)
     h:SetWidth(ContentWidth())
     h.zone = row.zone
-    h.count:SetText(tostring(row.count or ""))
-    if row.zone ~= nil then
-        -- (une zone : son nom en or, repliable)
-        h.text:SetFontObject(UI.Font("GameFontNormalSmall"))
-        h.text:SetText(row.head)
-        h:EnableMouse(true)
-        h.arrow:Show()
-        if row.folded then h.arrow:SetTexCoord(0, 0.5625, 0, 1) else h.arrow:SetTexCoord(0, 0.5625, 1, 0) end
-        h.text:SetPoint("RIGHT", h.arrow, "LEFT", -4, 0)
-    else
-        -- (une rubrique : « À RENDRE », en petites capitales grises)
-        h.text:SetFontObject(UI.Font("GameFontDisableSmall"))
-        h.text:SetText(row.head:upper())
-        h:EnableMouse(false)
-        h.arrow:Hide()
-        h.text:SetPoint("RIGHT", h.count, "LEFT", -4, 0)
-    end
+    -- (les rubriques en capitales ; une zone garde son nom : string.upper ne
+    -- connaît pas les lettres accentuées)
+    local text = row.zone ~= nil and row.head or row.head:upper()
+    if row.count then text = text .. " · " .. row.count end
+    h.text:SetText(text)
+    h.count:SetText(row.side or "")
+    h:EnableMouse(row.zone ~= nil)
+    h.arrow:SetShown(row.zone ~= nil)
+    if row.folded then h.arrow:SetTexCoord(0, 0.5625, 0, 1) else h.arrow:SetTexCoord(0, 0.5625, 1, 0) end
+    local right = row.zone ~= nil and 15 or (row.side and (h.count:GetStringWidth() + 8) or 2)
+    h.text:SetPoint("RIGHT", h, "RIGHT", -right, 0)
 end
 
-local function LayoutFilters()
+-- Une étape de « La suite » (maquette : son numéro en or, l'étape, à droite
+-- « ~ 9 min » ou « niveau 16 ») ; ou une ligne grise (« + 1 autre, plus loin »)
+local function StepRow(i)
+    local r = steps[i]
+    if r then return r end
+    r = CreateFrame("Frame", nil, child)
+    r:SetHeight(16)
+    r.num = UI.Text(r, "GameFontNormalSmall")
+    r.num:SetPoint("LEFT", 0, 0)
+    r.num:SetWidth(MARK_W - 2)
+    r.num:SetJustifyH("CENTER")
+    r.text = UI.Text(r, "GameFontHighlightSmall")
+    r.text:SetPoint("LEFT", MARK_W, 0)
+    r.text:SetJustifyH("LEFT")
+    r.text:SetWordWrap(false)
+    r.side = UI.DimText(r, "")
+    r.side:SetPoint("RIGHT", -2, 0)
+    steps[i] = r
+    return r
+end
+
+local function FillStep(r, row)
+    r:SetWidth(ContentWidth())
+    r.num:SetText(row.num or "")
+    if row.dim then r.num:SetTextColor(UI.RGB("textDim")) else r.num:SetTextColor(1, 0.82, 0) end
+    r.text:SetText(row.text or row.note or "")
+    if row.note then
+        r.text:SetTextColor(UI.RGB("textDim"))
+        r.text:SetPoint("LEFT", INDENT, 0)
+    else
+        r.text:SetTextColor(1, 1, 1)
+        r.text:SetPoint("LEFT", MARK_W, 0)
+    end
+    r.side:SetText(row.right or "")
+    r.text:SetPoint("RIGHT", r, "RIGHT", -(math.ceil(r.side:GetStringWidth()) + 8), 0)
+end
+
+-- « La suite » de la montée guidée (maquette « Suivi », dépliée) : les étapes
+-- du circuit après celle en cours, puis « Ensuite » (la zone d'après) ; rend
+-- les lignes, et le nombre d'étapes qui restent après celle en cours
+local function NextRows()
+    local G = ns.Goals
+    local rows = {}
+    local at, total = G.Call("Place")
+    local left = (at and total) and math.max(0, total - at) or 0
+    local secs = G.Call("Remaining")
+    rows[1] = { head = L.TRACKER_NEXT_HEAD, side = (secs and secs > 0) and ("≈ " .. Duration(secs)) or nil }
+    local cur = G.Call("Current")
+    local lvl, lvlAt = G.Call("LevelAt")
+    local n = 0
+    for _, s in ipairs(ns.Path and ns.Path.Steps() or {}) do
+        if s.source ~= "hand" and s.source ~= "travel" and not s.current and s.index then
+            if n >= MAX_NEXT then break end
+            n = n + 1
+            local right
+            if lvlAt and s.index == lvlAt then
+                right = L.TRACKER_LEVEL_N:format(lvl)
+            elseif cur and cur.point and s.point and cur.point.x == s.point.x and cur.point.y == s.point.y then
+                right = L.TRACKER_HERE_TOO
+            elseif s.secs and s.secs > 0 then
+                right = "~ " .. Duration(s.secs)
+            end
+            rows[#rows + 1] = { step = true, num = tostring(s.index), text = s.label, right = right }
+        end
+    end
+    local zone = G.Call("NextZone")
+    if zone then
+        rows[#rows + 1] = { head = L.TRACKER_THEN_HEAD }
+        rows[#rows + 1] = { step = true, num = "·", dim = true, text = zone }
+    end
+    return rows, left
+end
+
+-- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
+-- en or, les autres sombres au texte d'or ; Donjon s'ajoute dans un donjon)
+local function LayoutTris(y, alpha)
     local list = {}
     for _, key in ipairs(FILTERS) do list[#list + 1] = key end
     if instance then list[#list + 1] = "dungeon" end
     local n = #list
-    local inner = WIDTH - 2 * PAD
+    local inner = BoxWidth()
     local w = math.floor((inner - (n - 1) * 3) / n)
     local current = Filter()
     for i, key in ipairs(list) do
         local b = filterButtons[key]
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + (i - 1) * (w + 3), -(HEAD_H + GAP))
-        b:SetWidth(w)
+        b:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDE + (i - 1) * (w + 3), -y)
+        b:SetWidth(i == n and (inner - (n - 1) * (w + 3)) or w)
         b:SetSelected(key == current)
+        b:SetAlpha(alpha)
+        b:EnableMouse(alpha > 0)
         b:Show()
     end
     if not instance then filterButtons.dungeon:Hide() end
@@ -781,10 +964,53 @@ local function FilterTip(self)
     local key = self.key
     GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
     GameTooltip:SetText(L[FILTER_KEYS[key]], 1, 0.82, 0)
-    local tip = L[FILTER_KEYS[key] .. "_TIP"]
-    if key == "near" then tip = tip:format(Yards(NEAR)) end
-    GameTooltip:AddLine(tip, 1, 1, 1, true)
+    GameTooltip:AddLine(L[FILTER_KEYS[key] .. "_TIP"], 1, 1, 1, true)
     GameTooltip:Show()
+end
+
+local function TriButton(key)
+    local b = CreateFrame("Button", nil, frame)
+    b:SetHeight(TRI_H)
+    b.key = key
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    b.edge = UI.Border(b, 1, 1, 1, 0.18)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.1)
+    b.text = UI.Text(b, "GameFontNormalSmall", L[FILTER_KEYS[key]])
+    b.text:SetPoint("LEFT", 2, 0)
+    b.text:SetPoint("RIGHT", -2, 0)
+    b.text:SetJustifyH("CENTER")
+    b.text:SetWordWrap(false)
+    function b:SetSelected(on)
+        if on then
+            self.bg:SetColorTexture(1, 0.82, 0, 0.18)
+            self.edge:SetColor(1, 0.82, 0, 0.9)
+            self.text:SetTextColor(1, 1, 1)
+        else
+            self.bg:SetColorTexture(0, 0, 0, 0.55)
+            self.edge:SetColor(1, 1, 1, 0.18)
+            self.text:SetTextColor(1, 0.82, 0)
+        end
+    end
+    b:SetScript("OnClick", function() ChooseFilter(key) end)
+    b:SetScript("OnEnter", FilterTip)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+end
+
+-- Le pied (maquette : 24 px, liseré d'or pâle) : en montée guidée, « La suite :
+-- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
+-- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
+local function FootClick()
+    if Circuit() then
+        Opt().trackerNextOpen = not Opt().trackerNextOpen
+        Dirty()
+        return
+    end
+    if InCombatLockdown() or ns.MapShown() or not _G.ToggleWorldMap then return end
+    if ns.Risky("OpenMap") then pcall(_G.ToggleWorldMap) end
 end
 
 local function Build()
@@ -793,27 +1019,21 @@ local function Build()
     frame = f
     f:SetScale(Scale())
     f:SetWidth(WIDTH)
-    f:SetHeight(HEAD_H + 2)
+    f:SetHeight(HEAD_H)
     f:SetFrameStrata("MEDIUM")
     f:SetFrameLevel(20)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(false)
-    f.bg = f:CreateTexture(nil, "BACKGROUND")
-    f.bg:SetAllPoints()
-    f.edge = UI.Border(f, "panelEdge", 1)
-    f.inner = UI.Border(f, 0, 0, 0, 0.7, 1)
 
-    -- (l'en-tête : on le glisse, il porte le tri et le repli)
+    -- (l'en-tête : l'étiquette de l'objectif à gauche, « ⇄ Objectif » à
+    -- droite ; on le glisse par là, sauf « Verrouiller »)
     local head = CreateFrame("Button", nil, f)
-    head:SetPoint("TOPLEFT", 1, -1)
-    head:SetPoint("TOPRIGHT", -1, -1)
+    head:SetPoint("TOPLEFT", SIDE, 0)
+    head:SetPoint("TOPRIGHT", -SIDE, 0)
     head:SetHeight(HEAD_H)
     head:EnableMouse(true)
     head:RegisterForDrag("LeftButton")
-    head.bg = head:CreateTexture(nil, "BACKGROUND")
-    head.bg:SetAllPoints()
-    UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.95, "headerTop", 0.95)
     head:SetScript("OnDragStart", function()
         if not Opt().trackerLock then f:StartMoving() end
     end)
@@ -823,103 +1043,106 @@ local function Build()
     end)
     UI.Tip(head, L.TRACKER_TITLE, function() return Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG end)
     f.head = head
-    -- (1.10.0 : l'objectif, son nom et, avec les quêtes, leur nombre ; un
-    -- clic ouvre la fenêtre Tes objectifs, UI/GoalPicker.lua)
-    f.questsTab = UI.SwitchTab(head, HEAD_H, "GameFontNormal")
-    f.questsTab:SetPoint("LEFT", 0, 0)
-    f.questsTab:SetLabel(L.TRACKER_TITLE)
-    f.questsTab:Fit(10)
-    f.questsTab:SetSelected(true)
-    f.questsTab:SetScript("OnClick", function()
-        if ns.GoalPicker then ns.GoalPicker.Open() end
-    end)
-    UI.Tip(f.questsTab, L.GOAL_CHANGE, function()
-        return L.GOAL_CHANGE_TIP .. "\n" .. (Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG)
-    end)
-    Draggable(f.questsTab)
+    local chip = CreateFrame("Frame", nil, head)
+    chip:SetHeight(16)
+    chip:SetPoint("LEFT", 0, 0)
+    chip.bg = chip:CreateTexture(nil, "BACKGROUND")
+    chip.bg:SetAllPoints()
+    chip.bg:SetColorTexture(0, 0, 0, 0.45)
+    chip.edge = UI.Border(chip, 1, 0.82, 0, 1)
+    chip.text = UI.Text(chip, "GameFontNormalSmall")
+    chip.text:SetPoint("CENTER", 0, 0)
+    f.chip = chip
+    -- (le bouton rouge : la fenêtre Tes objectifs, UI/GoalPicker.lua ; la
+    -- police n'a pas « ⇄ » : une icône à sa place)
+    local goal = UI.Button(head, L.TRACKER_GOAL_BUTTON, 90, HEAD_H, "red")
+    goal:SetPoint("RIGHT", 0, 0)
+    goal.icon = goal:CreateTexture(nil, "ARTWORK")
+    goal.icon:SetSize(12, 12)
+    goal.icon:SetPoint("LEFT", 6, 0)
+    goal.icon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
+    goal:GetFontString():ClearAllPoints()
+    goal:GetFontString():SetPoint("LEFT", 21, 0)
+    goal:SetWidth(21 + math.ceil(goal:GetFontString():GetStringWidth()) + 8)
+    goal:SetScript("OnClick", function() if ns.GoalPicker then ns.GoalPicker.Open() end end)
+    UI.Tip(goal, L.GOAL_CHANGE, L.GOAL_CHANGE_TIP)
+    f.goal = goal
+    -- (dessous, à droite, en gris : « étape 3 / 7 », « 8 au journal · 4 suivies » ;
+    -- puis le titre, à la couleur de l'objectif)
+    f.side = UI.DimText(f, "")
+    f.side:SetPoint("TOPRIGHT", f, "TOPRIGHT", -SIDE - 2, -(HEAD_H + 2))
+    f.side:SetJustifyH("RIGHT")
+    f.title = UI.Text(f, "GameFontNormal")
+    f.title:SetJustifyH("LEFT")
+    f.title:SetWordWrap(false)
 
-    f.fold = UI.Button(head, "", 18, 18, "grey")
-    f.fold:SetPoint("RIGHT", -6, 0)
-    f.fold.arrow = f.fold:CreateTexture(nil, "ARTWORK")
-    f.fold.arrow:SetSize(10, 9)
-    f.fold.arrow:SetPoint("CENTER")
-    f.fold.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
-    f.fold:SetScript("OnClick", function() TR.ToggleFold() end)
-    UI.Tip(f.fold, function() return Opt().trackerFolded and L.HUD_UNFOLD or L.HUD_FOLD end)
+    -- (les tris des quêtes libres)
+    for _, key in ipairs({ "near", "watched", "zone", "all", "dungeon" }) do
+        filterButtons[key] = TriButton(key)
+        filterButtons[key]:Hide()
+    end
 
-    f.sort = UI.Button(head, "", 76, 18, "grey")
-    f.sort:SetPoint("RIGHT", f.fold, "LEFT", -4, 0)
-    f.sort:SetScript("OnClick", function()
-        Opt().trackerSort = Opt().trackerSort == "zone" and "dist" or "zone"
-        if scroll then scroll:ToTop() end
-        ns.Fire("TRACKER")
-        Dirty()
-    end)
-    UI.Tip(f.sort, L.OPT_TRACKER_SORT, L.TRACKER_SORT_TIP)
-    -- (1.11.1, en montée guidée avec un circuit : « Feuille de route » déplie
-    -- le Guide entier, « Où aller » revient à la carte simple)
-    f.road = UI.Button(head, "", 120, 18, "grey")
-    f.road:SetPoint("RIGHT", f.fold, "LEFT", -4, 0)
-    f.road:SetScript("OnClick", function()
-        Opt().trackerRoadmap = not Opt().trackerRoadmap
-        Dirty()
-    end)
-    f.road:Hide()
-    -- (le Guide à la place des quêtes : son contenu se loge ici, sous l'en-tête)
-    f.guideHost = CreateFrame("Frame", nil, f)
-    f.guideHost:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(HEAD_H + GAP))
-    f.guideHost:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
-    -- (1.11.1 : la carte « où aller » de la montée guidée : la prochaine étape,
-    -- sa distance et sa place, ce qu'il reste à y faire)
+    -- (la barre d'XP de la montée guidée : 4 px, liseré clair, à la couleur de
+    -- l'objectif ; dessous, « Niveau 15 · 62 % · niveau 16 à l'étape 5 »)
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetHeight(6)
+    bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+    bar.bg:SetAllPoints()
+    bar.bg:SetColorTexture(0, 0, 0, 0.6)
+    UI.Border(bar, 1, 1, 1, 0.12)
+    bar.fill = bar:CreateTexture(nil, "ARTWORK")
+    bar.fill:SetPoint("TOPLEFT", 1, -1)
+    bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
+    bar.text = UI.DimText(f, "")
+    bar.text:SetJustifyH("LEFT")
+    bar.text:SetWordWrap(false)
+    bar:Hide()
+    bar.text:Hide()
+    f.bar = bar
+
+    -- (sans la Boussole, en montée guidée : la carte « où aller » de la 1.11.1)
     local card = CreateFrame("Frame", nil, f)
-    card:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 4, -(HEAD_H + GAP + 4))
-    card:SetPoint("RIGHT", f, "RIGHT", -PAD - 4, 0)
     card:SetHeight(10)
+    card.bg = card:CreateTexture(nil, "BACKGROUND")
+    card.bg:SetPoint("TOPLEFT", -6, 6)
+    card.bg:SetPoint("BOTTOMRIGHT", 6, -6)
+    card.bg:SetColorTexture(0, 0, 0, 0.72)
     card.label = UI.Label(card, L.TRACKER_NEXT_STEP)
     card.label:SetPoint("TOPLEFT", 0, 0)
-    card.title = UI.Text(card, "GameFontNormalLarge")
-    card.title:SetPoint("TOPLEFT", card.label, "BOTTOMLEFT", 0, -6)
+    card.title = UI.Text(card, "GameFontNormal")
+    card.title:SetPoint("TOPLEFT", card.label, "BOTTOMLEFT", 0, -4)
     card.title:SetPoint("RIGHT", card, "RIGHT", 0, 0)
     card.title:SetJustifyH("LEFT")
     card.where = UI.DimText(card, nil, "GameFontHighlightSmall")
-    card.where:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
+    card.where:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
     card.where:SetPoint("RIGHT", card, "RIGHT", 0, 0)
     card.where:SetJustifyH("LEFT")
     card.lines = {}
     card:Hide()
     f.card = card
 
-    -- (les filtres)
-    for _, key in ipairs({ "all", "watched", "zone", "near", "dungeon" }) do
-        local b = UI.NavButton(f, FILTER_H)
-        b:SetLevel(2)
-        b.key = key
-        b.text:SetText(L[FILTER_KEYS[key]])
-        b.text:SetJustifyH("CENTER")
-        b.text:ClearAllPoints()
-        b.text:SetPoint("LEFT", 3, 0)
-        b.text:SetPoint("RIGHT", -3, 0)
-        b:SetScript("OnClick", function() ChooseFilter(key) end)
-        b:SetScript("OnEnter", FilterTip)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        filterButtons[key] = b
-    end
-
-    -- (la liste)
-    scroll = UI.Scroll(f, nil, 36)
-    scroll:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(HEAD_H + GAP + FILTER_H + GAP))
+    -- (la liste : un dégradé sombre ; le Guide s'y loge aussi, sans circuit)
+    local box = CreateFrame("Frame", nil, f)
+    box.bg = box:CreateTexture(nil, "BACKGROUND")
+    box.bg:SetAllPoints()
+    f.box = box
+    f.guideHost = CreateFrame("Frame", nil, box)
+    f.guideHost:SetPoint("TOPLEFT", box, "TOPLEFT", LIST_PAD, -6)
+    f.guideHost:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -LIST_PAD, 6)
+    scroll = UI.Scroll(box, nil, 36)
+    scroll:SetPoint("TOPLEFT", box, "TOPLEFT", LIST_PAD, -6)
     scroll:SetWidth(ContentWidth())
     scroll:SetHeight(40)
     child = scroll.child
     child:SetWidth(ContentWidth())
     emptyText = UI.Text(child, "GameFontDisableSmall")
-    emptyText:SetPoint("TOPLEFT", 6, -6)
-    emptyText:SetWidth(ContentWidth() - 12)
+    emptyText:SetPoint("TOPLEFT", 2, -4)
+    emptyText:SetWidth(ContentWidth() - 4)
     emptyText:SetJustifyH("LEFT")
     f.more = CreateFrame("Button", nil, child)
     f.more:SetHeight(18)
     f.more.text = UI.Text(f.more, "GameFontDisableSmall")
-    f.more.text:SetPoint("LEFT", 6, 0)
+    f.more.text:SetPoint("LEFT", INDENT, 0)
     f.more.text:SetPoint("RIGHT", -6, 0)
     f.more.text:SetJustifyH("LEFT")
     local hl = f.more:CreateTexture(nil, "HIGHLIGHT")
@@ -929,6 +1152,31 @@ local function Build()
         showHidden = not showHidden
         Dirty()
     end)
+
+    -- (le pied)
+    local foot = CreateFrame("Button", nil, f)
+    foot:SetHeight(FOOT_H)
+    foot.bg = foot:CreateTexture(nil, "BACKGROUND")
+    foot.bg:SetAllPoints()
+    foot.bg:SetColorTexture(0, 0, 0, 0.6)
+    UI.Border(foot, 1, 0.82, 0, 0.35)
+    local fhl = foot:CreateTexture(nil, "HIGHLIGHT")
+    fhl:SetAllPoints()
+    fhl:SetColorTexture(1, 0.82, 0, 0.08)
+    foot.arrow = foot:CreateTexture(nil, "ARTWORK")
+    foot.arrow:SetSize(9, 8)
+    foot.arrow:SetPoint("LEFT", 8, 0)
+    foot.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+    foot.side = UI.DimText(foot, "")
+    foot.side:SetPoint("RIGHT", -8, 0)
+    foot.text = UI.Text(foot, "GameFontNormalSmall")
+    foot.text:SetPoint("LEFT", 22, 0)
+    foot.text:SetPoint("RIGHT", foot.side, "LEFT", -6, 0)
+    foot.text:SetJustifyH("LEFT")
+    foot.text:SetWordWrap(false)
+    foot:SetScript("OnClick", FootClick)
+    foot:Hide()
+    f.foot = foot
 
     PaintBackground()
     f:Hide()
@@ -942,12 +1190,12 @@ local function Wanted()
     if not Active() then return false end
     if MapCovers() then return false end
     if Opt().trackerCombat and InCombatLockdown() then return false end
-    -- (le Guide se montre aussi sans quête dans le journal)
-    return next(Log.Quests()) ~= nil or GuideHere()
+    -- (le Guide et le circuit se montrent aussi sans quête dans le journal)
+    return next(Log.Quests()) ~= nil or GuideHere() or Circuit()
 end
 
 local EMPTY = {
-    all = "TRACKER_EMPTY_HIDDEN", watched = "TRACKER_EMPTY_WATCHED", zone = "TRACKER_EMPTY_ZONE",
+    all = "TRACKER_EMPTY_HIDDEN", watched = "TRACKER_EMPTY_WATCHED", zone = "TRACKER_EMPTY_HIDDEN",
     near = "TRACKER_EMPTY_NEAR", dungeon = "TRACKER_EMPTY_DUNGEON",
 }
 
@@ -966,11 +1214,10 @@ end
 
 local Draw                   -- (juste dessous)
 
-local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "
 local MAX_LINES = 5
 
--- La carte « où aller » (montée guidée, un circuit lancé) : rend sa hauteur,
--- ou nil s'il n'y a pas d'étape (le Guide entier se montre alors)
+-- La carte « où aller » (montée guidée, la Boussole coupée) : rend sa hauteur,
+-- ou nil s'il n'y a pas d'étape
 local function DrawCard(here)
     local G = ns.Goals
     local step = G and G.Active() == "level" and G.Call("Current")
@@ -985,10 +1232,10 @@ local function DrawCard(here)
         local d = math.sqrt((here.x - step.point.x) ^ 2 + (here.y - step.point.y) ^ 2)
         parts[#parts + 1] = ns.RouteHud.Yards(d)
     end
-    local at, total = G.Call("Place")
-    if at and total then parts[#parts + 1] = L.TRACKER_STEP_OF:format(at, total) end
+    local zone = ns.TravelPlanner and ns.TravelPlanner.ZoneName(step.point)
+    if zone then parts[#parts + 1] = zone end
     card.where:SetText(table.concat(parts, " · "))
-    local h = card.label:GetStringHeight() + 6 + card.title:GetStringHeight() + 4 + card.where:GetStringHeight()
+    local h = card.label:GetStringHeight() + 4 + card.title:GetStringHeight() + 3 + card.where:GetStringHeight()
     local progress = G.Call("Progress")
     local n = 0
     if type(progress) == "table" then
@@ -1002,17 +1249,17 @@ local function DrawCard(here)
                 card.lines[n] = fs
             end
             fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -(h + 6))
+            fs:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -(h + 4))
             fs:SetPoint("RIGHT", card, "RIGHT", 0, 0)
             if line.done or line.ready then
                 fs:SetText(CHECK .. (line.text or ""))
                 fs:SetTextColor(0.25, 1, 0.25)
             else
-                fs:SetText("• " .. (line.text or ""))
-                fs:SetTextColor(1, 1, 1)
+                fs:SetText(line.text or "")
+                fs:SetTextColor(0.78, 0.75, 0.69)
             end
             fs:Show()
-            h = h + 6 + fs:GetStringHeight()
+            h = h + 4 + fs:GetStringHeight()
         end
     end
     for i = n + 1, #card.lines do card.lines[i]:Hide() end
@@ -1026,85 +1273,172 @@ function TR.Refresh()
     ns.Fire("TRACKER_LAYOUT")
 end
 
+-- (la place de la liste jusqu'au bas de l'écran, et la part de l'écran permise)
+local function Room(top, below)
+    local f = frame
+    local k = f:GetScale()
+    local ftop = f:GetTop() or UIParent:GetTop() / k
+    return math.min(UIParent:GetHeight() / k * MAX_SHARE, ftop - (UIParent:GetBottom() or 0) / k - 20) - top - below
+end
+
 Draw = function()
     Mute()
     local G = Guide()
+    local CO = ns.Compass
     if not Wanted() then
         if frame then
             if G then G.Body.Detach(frame.guideHost) end
             frame:Hide()
         end
+        if CO then CO.Host(nil) end
         return
     end
     Build()
     local f = frame
     local now = GetTime()
-    -- (1.11.1 : replié en combat, sauf s'il montre des objets de quête, qu'on
-    -- ne peut ni cacher ni déplacer en combat : UI/TrackerItems.lua)
-    local combatFold = InCombatLockdown() and Opt().trackerCombatMode == "fold"
-        and not (ns.TrackerItems and ns.TrackerItems.Any())
-    local folded = (Opt().trackerFolded or combatFold) and true or false
-    local guide = GuideHere()
+    local combat = InCombatLockdown()
+    local items = ns.TrackerItems ~= nil and ns.TrackerItems.Any()
+    -- (en combat, maquette « Suivi » : à 60 %, l'en-tête, le titre et la
+    -- Boussole ; les tris, la barre, la liste et le pied s'effacent. Avec des
+    -- objets de quête (protégés, ils ne peuvent pas bouger), la liste reste à
+    -- sa place et le reste s'efface sans rien déplacer)
+    local fight = combat and Opt().trackerCombatMode ~= "show"
+    local ghost = fight and items
+    local folded = (Opt().trackerFolded or (fight and not items)) and true or false
+    local fade = ghost and 0 or 1
+    local mode = (Circuit() and "circuit") or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
-    local max = C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept and Plain(Call(C_QuestLog.GetMaxNumQuestsCanAccept))
-    f.sort:SetText(Opt().trackerSort == "zone" and L.TRACKER_SORT_ZONE or L.TRACKER_SORT_DIST)
-    if folded then f.fold.arrow:SetTexCoord(0, 0.5625, 0, 1) else f.fold.arrow:SetTexCoord(0, 0.5625, 1, 0) end
-    -- (l'objectif, et le nombre de quêtes avec la liste ; le Guide, plus large et sans le tri)
-    local name = ns.Goals and ns.Goals.Name() or L.TRACKER_TITLE
-    f.questsTab:SetLabel(name, not guide and (type(max) == "number" and max > 0 and L.QUESTS_COUNT:format(#list, max)
-        or tostring(#list)) or nil)
-    f.questsTab:Fit(10)
-    f.questsTab:SetSelected(true)
-    f:SetWidth(guide and GUIDE_W or WIDTH)
-    f.sort:SetShown(not guide)
-    -- (la montée guidée avec un circuit : le bouton de la feuille de route)
-    local G2 = ns.Goals
-    local hasCircuit = guide and G2 and G2.Active() == "level" and G2.Call("Current") ~= nil
-    f.road:SetShown(hasCircuit and not folded)
-    f.road:SetText(Opt().trackerRoadmap and L.TRACKER_WHERE or L.TRACKER_ROADMAP)
+    local Gl = ns.Goals
+    local r, g, b = 1, 0.82, 0
+    if Gl then r, g, b = Gl.Color() end
+    f:SetAlpha(fight and COMBAT_ALPHA or 1)
+    f:SetWidth((mode == "guide" and not folded) and GUIDE_W or WIDTH)
     f:Show()
-    if folded or guide then
-        for _, b in pairs(filterButtons) do b:Hide() end
-        scroll:Hide()
-        wipe(shownQuests)
+
+    -- (l'en-tête : l'étiquette de l'objectif, à sa couleur)
+    f.chip.text:SetText(Gl and Gl.Name() or L.TRACKER_TITLE)
+    f.chip.text:SetTextColor(r, g, b)
+    f.chip.edge:SetColor(r, g, b, 1)
+    f.chip:SetWidth(math.ceil(f.chip.text:GetStringWidth()) + 12)
+    local side, title
+    if mode == "circuit" then
+        local at, total = Gl.Call("Place")
+        side = (at and total) and L.TRACKER_STEP_OF:format(at, total) or ""
+        title = Gl.Call("Title") or ""
+    elseif mode == "guide" then
+        side, title = "", L.TRACKER_WHAT_NOW
+    else
+        local watched = 0
+        for _, q in ipairs(list) do
+            if Log.IsWatched(q.id, q.index) then watched = watched + 1 end
+        end
+        side, title = L.TRACKER_SIDE_FREE:format(#list, watched), L.TRACKER_TITLE
     end
+    f.side:SetText(side)
+    local y = HEAD_H + 2
+    if side ~= "" then y = y + math.ceil(f.side:GetStringHeight()) + 2 end
+    f.title:SetText(title)
+    f.title:SetTextColor(r, g, b)
+    f.title:ClearAllPoints()
+    f.title:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 2, -y)
+    f.title:SetWidth(BoxWidth() - 4)
+    y = y + math.ceil(f.title:GetStringHeight()) + GAP
+
+    -- (les tris : quêtes libres)
+    if mode == "free" and not folded then
+        LayoutTris(y, fade)
+        y = y + TRI_H + GAP
+    else
+        for _, btn in pairs(filterButtons) do btn:Hide() end
+    end
+
+    -- (la barre d'XP : montée guidée)
+    local bar = f.bar
+    if mode == "circuit" and not folded and UnitXP and UnitXPMax then
+        local xp, max = UnitXP("player") or 0, UnitXPMax("player") or 0
+        local pct = max > 0 and xp / max or 0
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 2, -y)
+        bar:SetWidth(BoxWidth() - 4)
+        bar.fill:SetWidth(math.max(1, (BoxWidth() - 6) * pct))
+        bar.fill:SetColorTexture(r, g, b, 1)
+        local level = UnitLevel and UnitLevel("player") or 1
+        local text = L.TRACKER_XP:format(level, math.floor(pct * 100))
+        local lvl, lvlAt = Gl.Call("LevelAt")
+        if lvl and lvlAt then text = text .. " · " .. L.TRACKER_XP_AT:format(lvl, lvlAt) end
+        bar.text:SetText(text)
+        bar.text:ClearAllPoints()
+        bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
+        bar.text:SetWidth(BoxWidth() - 4)
+        bar:SetAlpha(fade)
+        bar.text:SetAlpha(fade)
+        bar:Show()
+        bar.text:Show()
+        y = y + 6 + 3 + math.ceil(bar.text:GetStringHeight()) + GAP
+    else
+        bar:Hide()
+        bar.text:Hide()
+    end
+
+    -- (la Boussole, logée ici : UI/Compass.lua ; elle dit sa hauteur)
+    local bandH = 0
+    if CO then
+        CO.Host(f, SIDE, y, BoxWidth())
+        bandH = CO.Height()
+    end
+    if bandH > 0 then y = y + bandH + GAP end
+    -- (la Boussole coupée, en montée guidée : la carte « où aller »)
+    f.card:Hide()
+    if mode == "circuit" and bandH == 0 then
+        f.card:ClearAllPoints()
+        f.card:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 8, -(y + 6))
+        f.card:SetWidth(BoxWidth() - 16)
+        local h = DrawCard(here)
+        if h then y = y + h + 12 + GAP end
+    end
+
     if folded then
         if G then G.Body.Detach(f.guideHost) end
-        f.card:Hide()
-        f:SetHeight(HEAD_H + 2)
+        f.box:Hide()
+        f.foot:Hide()
+        wipe(shownQuests)
+        f:SetHeight(math.max(HEAD_H, y - GAP))
         return
     end
-    -- (montée guidée, un circuit lancé, la feuille de route repliée : la carte « où aller »)
-    if hasCircuit and not Opt().trackerRoadmap then
-        if G then G.Body.Detach(f.guideHost) end
-        local h = DrawCard(here)
-        if h then
-            f:SetHeight(HEAD_H + GAP + 4 + h + PAD + 8)
-            return
-        end
-    end
-    f.card:Hide()
-    if guide then
-        -- (sa hauteur : GUIDE_H, ou jusqu'au bas de l'écran)
-        -- (en unités du suivi : celles de l'écran divisées par sa taille)
-        local k = f:GetScale()
-        local top = f:GetTop() or UIParent:GetTop() / k
-        local room = top - (UIParent:GetBottom() or 0) / k - 20 - (HEAD_H + GAP) - PAD
-        f:SetHeight(HEAD_H + GAP + math.max(240, math.min(GUIDE_H, room)) + PAD)
+
+    -- (le Guide, sans circuit : il propose quoi faire, dans la liste)
+    if mode == "guide" then
+        scroll:Hide()
+        f.foot:Hide()
+        local h = math.max(240, math.min(GUIDE_H, Room(y, 0)))
+        f.box:ClearAllPoints()
+        f.box:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+        f.box:SetSize(BoxWidth(), h)
+        f.box:Show()
+        wipe(shownQuests)
         G.Body.Attach(f.guideHost)
+        f:SetHeight(y + h)
         return
     end
     if G then G.Body.Detach(f.guideHost) end
-    LayoutFilters()
-    scroll:Show()
 
+    -- (la liste : les quêtes, ou « La suite » de la montée guidée dépliée)
     local frozen = Held() and next(rank) ~= nil
     pending = false
     ReadTimers()
+    local rows, nHidden, filter, nShown, left
+    if mode == "circuit" then
+        left = 0
+        local all
+        all, left = NextRows()
+        rows = Opt().trackerNextOpen and all or {}
+        nHidden, filter, nShown = 0, nil, #rows
+    else
+        rows, nHidden, filter, nShown = Rows(list, frozen)
+    end
     local super = C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and Plain(Call(C_SuperTrack.GetSuperTrackedQuestID))
-    local rows, nHidden, filter, nShown = Rows(list, frozen)
-    local y, nHead, nQuest = 0, 0, 0
+    local ly, nHead, nQuest, nStep = 0, 0, 0, 0
     wipe(shownQuests)
     local newRank = {}
     for _, row in ipairs(rows) do
@@ -1113,21 +1447,29 @@ Draw = function()
             local h = HeadBlock(nHead)
             FillHead(h, row)
             h:ClearAllPoints()
-            h:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(y + (y > 0 and 4 or 0)))
+            h:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -ly)
             h:Show()
-            y = y + (y > 0 and 4 or 0) + 18 + 2
-        else
+            ly = ly + 18
+        elseif row.quest then
             nQuest = nQuest + 1
             local q = row.quest
             q.superTracked = super ~= nil and super == q.id
-            local b = QuestBlock(nQuest)
-            local bh = FillQuest(b, q, now, nQuest % 2 == 0)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
-            b:Show()
-            y = y + bh + BLOCK_GAP
-            shownQuests[#shownQuests + 1] = { q = q, block = b }
+            local blk = QuestBlock(nQuest)
+            local bh = FillQuest(blk, q, now, row)
+            blk:ClearAllPoints()
+            blk:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -ly)
+            blk:Show()
+            ly = ly + bh + BLOCK_GAP
+            shownQuests[#shownQuests + 1] = { q = q, block = blk }
             newRank[q.id] = #shownQuests
+        else
+            nStep = nStep + 1
+            local s = StepRow(nStep)
+            FillStep(s, row)
+            s:ClearAllPoints()
+            s:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(ly + 1))
+            s:Show()
+            ly = ly + 18
         end
     end
     for i = nHead + 1, #heads do heads[i]:Hide() end
@@ -1135,51 +1477,81 @@ Draw = function()
         blocks[i].q = nil
         blocks[i]:Hide()
     end
+    for i = nStep + 1, #steps do steps[i]:Hide() end
     -- (l'ordre gardé : la souris dessus, les quêtes nouvelles se mettent au bout)
     if frozen then
         local n = 0
-        for _, r in pairs(rank) do n = math.max(n, r) end
-        for id, r in pairs(newRank) do if not rank[id] then n = n + 1 rank[id] = n end end
+        for _, rk in pairs(rank) do n = math.max(n, rk) end
+        for id, rk in pairs(newRank) do if not rank[id] then n = n + 1 rank[id] = n end end
     else
         rank = newRank
     end
 
     -- (une liste vide dit pourquoi)
-    if nShown == 0 then
-        local key = EMPTY[filter] or "TRACKER_EMPTY_HIDDEN"
-        local text = L[key]
-        if filter == "near" then text = text:format(Yards(NEAR)) end
-        emptyText:SetText(text)
+    if mode == "free" and nShown == 0 then
+        emptyText:SetText(L[EMPTY[filter] or "TRACKER_EMPTY_HIDDEN"])
         emptyText:Show()
-        y = y + 6 + (emptyText:GetStringHeight() or 12) + 6
+        ly = ly + 4 + (emptyText:GetStringHeight() or 12) + 6
     else
         emptyText:Hide()
     end
     -- (en bas : les quêtes masquées)
     if nHidden > 0 then
         f.more:ClearAllPoints()
-        f.more:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(y + 2))
+        f.more:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(ly + 2))
         f.more:SetWidth(ContentWidth())
         local text = nHidden == 1 and L.TRACKER_HIDDEN_ONE or L.TRACKER_HIDDEN_N:format(nHidden)
         if showHidden then text = L.TRACKER_HIDDEN_HIDE end
         f.more.text:SetText(text)
         f.more:Show()
-        y = y + 2 + 18
+        ly = ly + 2 + 18
     else
         f.more:Hide()
         showHidden = false
     end
 
-    -- (la hauteur : le contenu, jusqu'à la part de l'écran permise et au bas de l'écran)
-    child:SetHeight(math.max(1, y))
-    -- (en unités du suivi : celles de l'écran divisées par sa taille)
-    local k = f:GetScale()
-    local top = f:GetTop() or UIParent:GetTop() / k
-    local listTop = HEAD_H + GAP + FILTER_H + GAP
-    local room = math.min(UIParent:GetHeight() / k * MAX_SHARE, top - (UIParent:GetBottom() or 0) / k - 20) - listTop - PAD
-    local view = math.max(30, math.min(y, room))
-    scroll:SetHeight(view)
-    f:SetHeight(listTop + view + PAD)
+    -- (le pied)
+    local foot = f.foot
+    if mode == "circuit" then
+        local open = Opt().trackerNextOpen and true or false
+        foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.TRACKER_NEXT_N:format(left))
+        local secs = Gl.Call("Remaining")
+        foot.side:SetText((not open and secs and secs > 0) and ("≈ " .. Duration(secs)) or "")
+        if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
+        foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+    else
+        foot.text:SetText(L.TRACKER_ALL_ON_MAP)
+        foot.side:SetText("")
+        foot.arrow:SetTexCoord(0, 0.5625, 0, 1)
+        foot.arrow:SetRotation(math.pi / 2)
+    end
+    foot:SetAlpha(fade)
+    foot:EnableMouse(fade > 0)
+
+    -- (les hauteurs : la liste jusqu'à la part de l'écran permise, puis le pied)
+    local hasList = ly > 0
+    local listH = 0
+    if hasList then
+        child:SetWidth(ContentWidth())
+        scroll:SetWidth(ContentWidth())
+        child:SetHeight(math.max(1, ly))
+        local view = math.max(30, math.min(ly, Room(y, 12 + FOOT_H + GAP)))
+        scroll:SetHeight(view)
+        scroll:Show()
+        listH = view + 12
+        f.box:ClearAllPoints()
+        f.box:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+        f.box:SetSize(BoxWidth(), listH)
+        f.box:Show()
+        y = y + listH + GAP
+    else
+        f.box:Hide()
+    end
+    foot:ClearAllPoints()
+    foot:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+    foot:SetWidth(BoxWidth())
+    foot:Show()
+    f:SetHeight(y + FOOT_H)
 end
 
 -- (plusieurs changements de suite : une seule relecture)
@@ -1204,7 +1576,8 @@ local function Tick()
         and (lastTick.x - here.x) ^ 2 + (lastTick.y - here.y) ^ 2 < TICK_STILL * TICK_STILL
     if here and not still then lastTick.cont, lastTick.x, lastTick.y = here.cont, here.x, here.y end
     local now = GetTime()
-    local byDist = Opt().trackerSort ~= "zone"
+    local filter = Filter()
+    local byDist = filter == "near" or filter == "watched" or filter == "dungeon"
     local moved = false
     for _, s in ipairs(shownQuests) do
         local q = s.q
@@ -1213,7 +1586,7 @@ local function Tick()
             q.dist = q.where and q.where.dist or nil
         end
         if s.block.q == q then
-            if not still then
+            if not still and s.block.right ~= "prog" then
                 local text = DistText(q)
                 if text ~= s.block.dist:GetText() then
                     s.block.dist:SetText(text)
@@ -1350,6 +1723,8 @@ ns.On("GOAL_STEPS", Dirty)
 ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)
+ns.On("PATH", Dirty)
+ns.On("COMPASS_LAYOUT", Dirty)
 ns.On("OPTIONS", function()
     PaintBackground()
     -- (la taille remise par « réinitialiser », par exemple)

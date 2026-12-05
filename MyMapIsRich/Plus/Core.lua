@@ -88,8 +88,8 @@ local DEFAULTS = {
     travelShare = true,    -- les destinations envoyées par le groupe (Travel/Share.lua)
     travelShareChat = true, -- envoyer au groupe : aussi une ligne dans la discussion
     tracker = true,        -- le suivi des quêtes à droite de l'écran, à la place de celui du jeu (UI/Tracker.lua)
-    trackerSort = "dist",  -- ... rangé par distance (dist) ou par zone (zone)
-    trackerFilter = "all", -- ... ce qu'il montre : all, watched (suivies), zone, near (proches)
+    trackerFilter = "watched", -- ... son tri, en quêtes libres : near (les 7 plus proches), watched (suivies),
+                           -- zone (par zone), all (tout) ; 1.12.0, maquette « Suivi »
     trackerAlpha = 0.7,    -- ... l'opacité de son fond
     trackerScale = 1,      -- ... sa taille (de 0,8 à 1,5 ; ses objets de quête suivent)
     trackerParty = true,   -- ... l'avancée du groupe sous les quêtes communes (Quests/Party.lua)
@@ -98,7 +98,7 @@ local DEFAULTS = {
     trackerCombat = false, -- ... caché en combat (tenu par trackerCombatMode ; lu par UI/TrackerItems.lua)
     trackerCombatMode = "fold", -- ... en combat : show (il reste), fold (replié, 1.11.1 ; pas s'il montre
                            -- des objets de quête), hide (caché)
-    trackerRoadmap = false, -- ... en montée guidée : la feuille de route (le Guide entier) au lieu de « où aller »
+    trackerNextOpen = false, -- ... en montée guidée : « La suite » dépliée (1.12.0)
     trackerLock = false,   -- ... verrouillé à sa place
     trackerFolded = false, -- ... replié : l'en-tête seul
 }

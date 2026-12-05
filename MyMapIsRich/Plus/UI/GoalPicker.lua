@@ -22,7 +22,7 @@ ns.GoalPicker = GP
 local W = 440
 local CARD_H = 60
 local GAP = 6
-local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC" }
+local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", none = "GOAL_NONE_DESC" }
 
 local win
 local cards = {}
