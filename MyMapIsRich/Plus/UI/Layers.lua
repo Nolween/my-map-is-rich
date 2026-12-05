@@ -285,6 +285,15 @@ local function SetDetail(d, on)
     Changed()
 end
 
+-- (pour l'onglet Carte de /mmir, UI/MapPage.lua : les mêmes calques, avec
+-- tous leurs détails)
+function LY.List() return LAYERS end
+LY.IsOn = IsOn
+LY.Available = Available
+LY.DetailOn = DetailOn
+LY.DetailAvailable = DetailAvailable
+LY.SetDetail = SetDetail
+
 ---------------------------------------------------------------------------
 -- Le rail
 ---------------------------------------------------------------------------

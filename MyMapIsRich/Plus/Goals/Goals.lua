@@ -197,3 +197,13 @@ ns.On("MODULES", function(key)
     local G = ns.Modules.Get("guide")
     if G and G.Goal then Goals.Register("level", G.Goal) end
 end)
+
+-- Au démarrage (1.16.0, onglet Objectifs) : « Aucun » le veut à chaque
+-- connexion ; sinon, le dernier objectif revient
+local startup = CreateFrame("Frame")
+startup:RegisterEvent("PLAYER_LOGIN")
+startup:SetScript("OnEvent", function()
+    if not (ns.db and ns.char) or ns.db.options.goalStart ~= "none" then return end
+    Goals.Active()
+    ns.char.goal = nil
+end)

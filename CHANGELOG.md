@@ -1,5 +1,17 @@
 # Journal des versions — My Map Is Rich
 
+## 1.16.0
+
+**La fenêtre /mmir en sept onglets, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **Les onglets** : Carte, Affichage, Trajets, Objectifs, Manette et touches, Aide, Découvrir. LB / RB passent de l'un à l'autre. Les onglets Réglages, Quêtes et Guide s'en vont : leurs réglages sont rangés dans les nouveaux.
+- **Carte** : à gauche, les calques, les mêmes que le rail de la carte (un point vert quand il est montré). À droite, celui que tu choisis : ce qu'il montre, « Montré sur la carte », tous ses détails, et les réglages qui vont avec lui (les épingles partagées, les cartes des donjons, Ctrl+clic au chemin, les quêtes cachées).
+- **Affichage** : le zoom et les icônes, les couleurs, les zones inexplorées, ce qui est écrit sur la carte ; la carte à l'ouverture ; la minimap mêlée à la carte de près, le bouton de la minimap ; le thème, la police, les distances, les nouveautés ; les curseurs et les réglages par défaut.
+- **Trajets**, en trois colonnes : les itinéraires ; le guidage (la Boussole, le panneau de trajet, la minimap, les vibrations, les sons, et tout le suivi des quêtes) ; le groupe et le partage.
+- **Objectifs** : le module Guide (le couper ou le remettre), ce que Questie ajoute (l'addon n'en a pas besoin), tes objectifs avec leur état et « Régler › », qui ouvre leur écran sans les changer, et **Au démarrage** : reprendre le dernier objectif, ou aucun.
+- **Manette et touches** : la manette sur la carte (dont la caméra au stick droit, qui n'avait pas de case), l'aimant, les icônes des boutons, le clavier ; **la touche Objectif**, que tu choisis en cliquant puis en appuyant sur une touche (une touche déjà prise par le jeu demande « Remplacer ») ; la liste des boutons sur la carte ; « Tester ma manette ».
+- Le rythme du Guide, sa difficulté et ses donjons se règlent dans l'écran Niveau (1.14.0).
+
 ## 1.15.2
 
 **« Pour toi » dans la carte d'un donjon, d'après la maquette de la 2.0.** Un `/reload` suffit.
