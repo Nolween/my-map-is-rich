@@ -409,6 +409,13 @@ function Db.SubName(id)
     return localNames.s[id] or s[3] or nil
 end
 
+-- Son sous-titre anglais, celui de la base (« Tailoring Trainer » : le maître
+-- d'un métier, Goals/Gathering.lua, quelle que soit la langue du jeu)
+function Db.SubNameBase(id)
+    local s = data and data.services and data.services[id]
+    return s and s[3] or nil
+end
+
 -- Les monstres rares (élite rare, rare) : { npcID, ... } ; les boîtes aux lettres : { objectID, ... }
 function Db.Rares() return data and data.rares or NONE end
 function Db.Mailboxes() return data and data.mailboxes or NONE end

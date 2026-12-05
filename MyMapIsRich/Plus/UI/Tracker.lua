@@ -563,6 +563,13 @@ local function GearMode()
     return G ~= nil and G.Active() == "gear" and ns.GearGoal ~= nil
 end
 
+-- Les Métiers (2.2.1, maquette « Suivi », mode Métiers) : ce qui manque, la
+-- récolte autour de toi, le plan
+local function CraftMode()
+    local G = ns.Goals
+    return G ~= nil and G.Active() == "craft" and ns.CraftGoal ~= nil
+end
+
 local function Circuit()
     local G = ns.Goals
     local key = G and G.Active()
@@ -1015,6 +1022,51 @@ local function GearRows(open)
     return rows, nAlso
 end
 
+-- Les Métiers : « IL TE MANQUE » (les composants, ce que tu as / ce qu'il
+-- faut), ou en récolte « AUTOUR DE TOI » ; dépliée, « LE PLAN ». Rend les
+-- lignes et le nombre de recettes du plan
+local function CraftRows(open)
+    local CG = ns.CraftGoal
+    local rows = {}
+    local id, p = CG.Chosen()
+    if not p then
+        rows[1] = { note = L.CRAFT_EMPTY_PROFS }
+        return rows, 0
+    end
+    if CG.Gathering(id) then
+        local mine = {}
+        for _, x in ipairs(ns.Gathering and ns.Gathering.Nearby(6) or {}) do
+            if x.prof == id then mine[#mine + 1] = x end
+        end
+        if #mine > 0 then
+            rows[1] = { head = L.CRAFT_AROUND:format(#mine) }
+            for i, x in ipairs(mine) do rows[#rows + 1] = { step = true, num = tostring(i), text = x.name or "?" } end
+        end
+        return rows, 0
+    end
+    local needs = CG.Needs()
+    if #needs > 0 then
+        rows[#rows + 1] = { head = L.CRAFT_MISSING }
+        for _, n in ipairs(needs) do
+            rows[#rows + 1] = { step = true, num = "·", text = GetItemInfo(n.item) or "…",
+                right = ("%d / %d"):format(n.have, n.need), ok = n.have >= n.need }
+        end
+    end
+    local plan = CG.Plan()
+    if open and #plan > 0 then
+        rows[#rows + 1] = { head = L.CRAFT_PLAN }
+        for i, x in ipairs(plan) do
+            if i > 5 then break end
+            rows[#rows + 1] = { step = true, num = tostring(i), text = x.rec.n or "?", right = L.CRAFT_TIMES:format(x.crafts) }
+        end
+    end
+    return rows, #plan
+end
+
+-- (les modes Équipement et Métiers d'un seul tenant : la fonction qui dessine
+-- le suivi touche déjà près de 60 valeurs du dehors, la limite de Lua 5.1)
+local Modes = { Gear = GearMode, Craft = CraftMode, GearRows = GearRows, CraftRows = CraftRows }
+
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
 -- en or, les autres sombres au texte d'or ; Donjon s'ajoute dans un donjon)
 local function LayoutTris(y, alpha)
@@ -1093,7 +1145,7 @@ end
 -- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
 -- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
 local function FootClick()
-    if Circuit() or GearMode() then
+    if Circuit() or GearMode() or CraftMode() then
         Opt().trackerNextOpen = not Opt().trackerNextOpen
         Dirty()
         return
@@ -1592,7 +1644,7 @@ Draw = function()
     local ghost = fight and items
     local folded = (Opt().trackerFolded or (fight and not items)) and true or false
     local fade = ghost and 0 or 1
-    local mode = (GearMode() and "gear") or (Circuit() and (DungeonMode() and "dungeon" or "circuit"))
+    local mode = (Modes.Gear() and "gear") or (Modes.Craft() and "craft") or (Circuit() and (DungeonMode() and "dungeon" or "circuit"))
         or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
@@ -1618,6 +1670,10 @@ Draw = function()
         title = Gl.Call("Title") or ""
     elseif mode == "gear" then
         side, title = L.GEAR_SIDE:format(#ns.GearGoal.Wish()), L.GEAR_NEXT
+    elseif mode == "craft" then
+        local _, p = ns.CraftGoal.Chosen()
+        side = p and p.name or ""
+        title = p and L.CRAFT_ST:format(p.name or "?", p.skill or 0, ns.CraftGoal.Target() or 0) or L.GOAL_CRAFT
     elseif mode == "circuit" then
         local at, total = Gl.Call("Place")
         side = (at and total) and L.TRACKER_STEP_OF:format(at, total) or ""
@@ -1671,6 +1727,24 @@ Draw = function()
         bar:Show()
         bar.text:Show()
         y = y + 6 + 3 + math.ceil(bar.text:GetStringHeight()) + GAP
+    elseif mode == "craft" and not folded and ns.CraftGoal.Chosen() then
+        local _, p = ns.CraftGoal.Chosen()
+        local target = ns.CraftGoal.Target() or 1
+        local pct = math.min(1, (p.skill or 0) / math.max(1, target))
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 2, -y)
+        bar:SetWidth(BoxWidth() - 4)
+        bar.fill:SetWidth(math.max(1, (BoxWidth() - 6) * pct))
+        bar.fill:SetColorTexture(r, g, b, 1)
+        bar.text:SetText(L.CRAFT_BAR:format(p.skill or 0, p.max or target))
+        bar.text:ClearAllPoints()
+        bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
+        bar.text:SetWidth(BoxWidth() - 4)
+        bar:SetAlpha(fade)
+        bar.text:SetAlpha(fade)
+        bar:Show()
+        bar.text:Show()
+        y = y + 6 + 3 + math.ceil(bar.text:GetStringHeight()) + GAP
     elseif mode == "circuit" and not folded and UnitXP and UnitXPMax then
         local xp, max = UnitXP("player") or 0, UnitXPMax("player") or 0
         local pct = max > 0 and xp / max or 0
@@ -1706,7 +1780,7 @@ Draw = function()
     if bandH > 0 then y = y + bandH + GAP end
     -- (la Boussole coupée, en montée guidée : la carte « où aller »)
     f.card:Hide()
-    if (mode == "circuit" or mode == "dungeon" or mode == "gear") and bandH == 0 then
+    if (mode == "circuit" or mode == "dungeon" or mode == "gear" or mode == "craft") and bandH == 0 then
         f.card:ClearAllPoints()
         f.card:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 8, -(y + 6))
         f.card:SetWidth(BoxWidth() - 16)
@@ -1744,9 +1818,12 @@ Draw = function()
     pending = false
     ReadTimers()
     local rows, nHidden, filter, nShown, left
-    local nBosses, nDungeonQuests, nAlso = 0, 0, 0
-    if mode == "gear" then
-        rows, nAlso = GearRows(Opt().trackerNextOpen)
+    local nBosses, nDungeonQuests, nAlso, nPlan = 0, 0, 0, 0
+    if mode == "craft" then
+        rows, nPlan = Modes.CraftRows(Opt().trackerNextOpen)
+        nHidden, filter, nShown = 0, nil, #rows
+    elseif mode == "gear" then
+        rows, nAlso = Modes.GearRows(Opt().trackerNextOpen)
         nHidden, filter, nShown = 0, nil, #rows
     elseif mode == "dungeon" then
         rows, nBosses, nDungeonQuests = DungeonRows(Opt().trackerNextOpen)
@@ -1835,7 +1912,13 @@ Draw = function()
 
     -- (le pied)
     local foot = f.foot
-    if mode == "gear" then
+    if mode == "craft" then
+        local open = Opt().trackerNextOpen and true or false
+        foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.CRAFT_PLAN)
+        foot.side:SetText((not open and nPlan > 0) and L.CRAFT_PLAN_N:format(nPlan) or "")
+        if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
+        foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+    elseif mode == "gear" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.GEAR_ALSO)
         foot.side:SetText((not open and nAlso > 0) and L.GEAR_ALSO_N:format(nAlso) or "")
@@ -2058,6 +2141,7 @@ ns.On("GOAL_STEPS", Dirty)
 -- (l'Équipement : ta liste, tes objets, ceux que le serveur envoie)
 ns.On("GEAR", function() if GearMode() then Dirty() end end)
 ns.On("GEAR_ITEMS", function() if GearMode() then Dirty() end end)
+ns.On("CRAFTS", function() if CraftMode() then Dirty() end end)
 ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)

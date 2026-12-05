@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 2.2.1
+
+**Les Métiers sur la carte et en jeu, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **Le panneau de droite de la carte**, quand Métiers est ton objectif : « Couture 245 → 300 » et sa barre, Régler › (l'écran Métiers), ce que tu dois faire maintenant, puis **Il te manque** (ce que tu as / ce qu'il faut) et **Le plus près** (la source la plus proche de chaque composant). Y : l'itinéraire vers la ligne choisie ; View : passer l'étape ; A : l'écran Métiers.
+- **Minage et Herboristerie** se montent en récoltant : ils sont dans tes métiers même sans fenêtre lue, et le panneau montre **Autour de toi** les filons ou les plantes les plus proches qui donnent encore des points, à ta couleur (orange, jaune, vert). **La boucle au chemin** (View) les met tous dans ton chemin.
+- **Le calque Récolte** (le rail des calques, sous À ton niveau), quand Métiers est ton objectif : les filons et les plantes de tes métiers de récolte, aux mêmes couleurs ; ses détails : filons, plantes, seulement ceux de ton niveau de métier.
+- **Le suivi des quêtes** : le titre et la barre de ton métier, Il te manque (ou Autour de toi), et, déplié, le plan.
+- **Plus aucune recette ne donne de points** : ton chemin mène au maître de ton métier le plus proche.
+- **L'Aide**, sujet Les objectifs : un paragraphe sur les métiers.
+
 ## 2.2.0
 
 **L'objectif Métiers, d'après la maquette de la 2.0 : monter un métier, pas à pas.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.

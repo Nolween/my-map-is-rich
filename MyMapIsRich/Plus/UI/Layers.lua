@@ -93,6 +93,14 @@ local LAYERS = {
             { "LAYER_D_LEVEL_TINT", "levelTint" },
             { "LAYER_D_LEVEL_MOBS", "levelMobs", base = true },
         } },
+    -- (les filons et les plantes, quand l'objectif Métiers est actif : Layers/Gathering.lua, 2.2.1)
+    { id = "gather", label = "LAYER_GATHER", texture = Icon("Trade_Mining"),
+        keys = { "gatherShown" },
+        details = {
+            { "LAYER_D_GATHER_MINING", "gatherMining" },
+            { "LAYER_D_GATHER_HERBS", "gatherHerbs" },
+            { "LAYER_D_GATHER_LEVEL", "gatherMyLevel" },
+        } },
     { id = "townsfolk", label = "LAYER_TOWNSFOLK", texture = Icon("INV_Misc_Bag_10"),
         folk = { "vendor", "repair", "innkeeper", "stable", "banker", "mailbox", "classTrainer", "profTrainer",
             "spirit", "rare" },

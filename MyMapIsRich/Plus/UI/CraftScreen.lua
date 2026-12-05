@@ -152,7 +152,7 @@ local function FillProfs(s)
 end
 
 local function FillPlan(s)
-    local _, p = CG().Chosen()
+    local id, p = CG().Chosen()
     local plan = CG().Plan()
     s.side:SetText(p and L.CRAFT_ST:format(p.name or "?", p.skill or 0, CG().Target() or 0) or "")
     for _, r in ipairs(planRows) do r:Hide() end
@@ -170,7 +170,10 @@ local function FillPlan(s)
     local empty
     if not p then empty = L.CRAFT_EMPTY_PROFS
     elseif (p.skill or 0) >= (CG().Target() or 0) then empty = L.CRAFT_DONE:format(p.skill or 0)
-    elseif #plan == 0 then empty = L.CRAFT_NO_RECIPE end
+    elseif #plan == 0 then
+        -- (la récolte se monte en récoltant : le panneau de la carte et le calque Récolte, 2.2.1)
+        empty = CG().Gathering(id) and L.CRAFT_GATHER_PLAN or L.CRAFT_NO_RECIPE
+    end
     s.planEmpty:SetText(empty or "")
     s.planEmpty:SetShown(empty ~= nil)
     local y = 64 + math.max(1, math.min(#plan, MAX_PLAN)) * 30 + 4

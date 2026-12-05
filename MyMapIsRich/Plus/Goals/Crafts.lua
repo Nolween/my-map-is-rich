@@ -19,6 +19,12 @@
 --   où l'avoir         Data/Crafts.lua (QuestieDB) : ramasser (filons, plantes,
 --                      coffres), acheter (marchands, hôtel des ventes), tuer
 --                      (un monstre), le butin du monde
+--   la récolte (2.2.1) Minage et Herboristerie se montent en récoltant : leurs
+--                      étapes sont les nœuds les plus proches qui donnent encore
+--                      des points (Goals/Gathering.lua) ; ils sont dans tes
+--                      métiers même sans fenêtre lue
+--   le maître (2.2.1)  aucune recette apprise ne donne plus de points : l'étape
+--                      est le maître de ton métier le plus proche
 -- Les étapes de l'objectif : les sources des composants qui manquent, de la
 -- plus proche à la plus loin. Le choix : ns.char.craftGoal = { prof, target }.
 local _, root = ...
@@ -110,10 +116,30 @@ local function Read()
 end
 CG.Read = Read
 
+-- Un métier de récolte (il se monte en récoltant, pas en fabriquant)
+local function Gathering(id)
+    local GA = ns.Gathering
+    return GA ~= nil and (id == GA.MINING or id == GA.HERBALISM)
+end
+CG.Gathering = Gathering
+
 -- Les niveaux d'après les lignes de compétences du jeu (le métier n'a pas besoin d'être ouvert)
 local function Levels()
     local all = Char()
-    if not (all and GetNumSkillLines and GetSkillLineInfo) then return end
+    if not all then return end
+    -- (la récolte : Minage et Herboristerie, même jamais ouverts)
+    local GA = ns.Gathering
+    if GA then
+        for line, rank in pairs(GA.Skills()) do
+            local info = GA.lines[line] or {}
+            local p = all[line] or { recipes = {} }
+            p.name = p.name or info.name
+            p.skill = rank
+            if type(info.max) == "number" and info.max > 0 then p.max = info.max end
+            all[line] = p
+        end
+    end
+    if not (GetNumSkillLines and GetSkillLineInfo) then return end
     local byName = {}
     for _, p in pairs(all) do if p.name then byName[p.name] = p end end
     for i = 1, GetNumSkillLines() or 0 do
@@ -209,8 +235,8 @@ local plan                               -- gardé jusqu'au prochain changement
 function CG.Plan()
     if plan then return plan end
     plan = {}
-    local _, p = CG.Chosen()
-    if not p then return plan end
+    local id, p = CG.Chosen()
+    if not p or Gathering(id) then return plan end
     local target = CG.Target() or 0
     local left = math.max(0, target - (p.skill or 0))
     if left == 0 then return plan end
@@ -352,10 +378,27 @@ function CG.SkipKey(item)
     CG.Changed()
 end
 
--- Les étapes : la source la plus proche de chaque composant qui manque
+-- Les étapes : la source la plus proche de chaque composant qui manque ; en
+-- récolte, les nœuds les plus proches ; sans recette qui donne des points, le maître
 function CG.Steps()
     if cache then return cache end
     local out = {}
+    local id, p = CG.Chosen()
+    local left = p and (CG.Target() or 0) > (p.skill or 0)
+    if p and left and Gathering(id) and ns.Gathering then
+        for _, x in ipairs(ns.Gathering.Nearby(5)) do
+            if x.prof == id and x.point and not Skipped(-x.id) then
+                out[#out + 1] = { kind = "go", label = L.CRAFT_STEP_GATHER:format(x.name or "?"), point = x.point, key = -x.id,
+                    node = x, where = x.name, secs = x.d }
+            end
+        end
+    elseif p and left and #CG.Plan() == 0 and ns.Gathering then
+        local point = ns.Gathering.Trainer(id)
+        if point and not Skipped("trainer") then
+            out[#out + 1] = { kind = "go", label = L.CRAFT_STEP_TRAINER:format(p.name or "?"), point = point, key = "trainer",
+                trainer = true, where = point.name }
+        end
+    end
     for _, n in ipairs(CG.Needs()) do
         local missing = n.need - n.have
         if missing > 0 and not Skipped(n.item) then
