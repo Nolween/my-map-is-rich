@@ -471,9 +471,9 @@ local function Guide()
     return G and G.Body and G or nil
 end
 
--- Le Guide à la place des quêtes, ici : choisi (UI/QuestPanel.lua :
--- QP.GuideOn), et pas dans la liste des quêtes de la carte (la carte réduite
--- l'y montre ; le suivi garde alors ses quêtes)
+-- Le Guide à la place des quêtes, ici : l'objectif le montre (montée guidée,
+-- aucun objectif : UI/QuestPanel.lua, QP.GuideOn), et pas le panneau de la
+-- carte (la carte réduite l'y montre ; le suivi garde alors ses quêtes)
 local function GuideHere()
     local QP = ns.QuestPanel
     return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown()
@@ -484,32 +484,6 @@ local function Draggable(tab)
     tab:RegisterForDrag("LeftButton")
     tab:SetScript("OnDragStart", function() frame.head:GetScript("OnDragStart")(frame.head) end)
     tab:SetScript("OnDragStop", function() frame.head:GetScript("OnDragStop")(frame.head) end)
-end
-
--- L'onglet du Guide, à droite de l'onglet Quêtes (son module là : son
--- Button) : le Guide à la place des quêtes
-local function BuildGuideTab()
-    if not frame or frame.guideTab then return end
-    local G = Guide()
-    local spec = G and G.Button
-    if not spec then return end
-    local t = UI.SwitchTab(frame.head, HEAD_H, "GameFontNormal", spec.texture)
-    t:SetPoint("LEFT", frame.questsTab, "RIGHT", 0, 0)
-    t:SetLabel(spec.short or spec.title)
-    t:Fit(10)
-    t:SetScript("OnClick", function()
-        local QP = ns.QuestPanel
-        if QP then QP.SetGuide(true) end
-    end)
-    UI.Tip(t, spec.title, spec.tip)
-    Draggable(t)
-    -- (le liseré qui le sépare de l'onglet Quêtes)
-    local sep = t:CreateTexture(nil, "BORDER")
-    sep:SetWidth(1)
-    sep:SetPoint("TOPLEFT", 0, 0)
-    sep:SetPoint("BOTTOMLEFT", 0, 0)
-    UI.Fill(sep, "panelEdge")
-    frame.guideTab = t
 end
 
 -- Sa taille (le réglage trackerScale, depuis la 1.7.1 : l'onglet Quêtes). Le
@@ -849,17 +823,19 @@ local function Build()
     end)
     UI.Tip(head, L.TRACKER_TITLE, function() return Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG end)
     f.head = head
-    -- (les onglets : Quêtes et leur nombre, puis le Guide s'il est là)
+    -- (1.10.0 : l'objectif, son nom et, avec les quêtes, leur nombre ; un
+    -- clic ouvre la fenêtre Tes objectifs, UI/GoalPicker.lua)
     f.questsTab = UI.SwitchTab(head, HEAD_H, "GameFontNormal")
     f.questsTab:SetPoint("LEFT", 0, 0)
     f.questsTab:SetLabel(L.TRACKER_TITLE)
     f.questsTab:Fit(10)
     f.questsTab:SetSelected(true)
     f.questsTab:SetScript("OnClick", function()
-        local QP = ns.QuestPanel
-        if QP and GuideHere() then QP.SetGuide(false) end
+        if ns.GoalPicker then ns.GoalPicker.Open() end
     end)
-    UI.Tip(f.questsTab, L.TRACKER_TITLE, function() return Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG end)
+    UI.Tip(f.questsTab, L.GOAL_CHANGE, function()
+        return L.GOAL_CHANGE_TIP .. "\n" .. (Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG)
+    end)
     Draggable(f.questsTab)
 
     f.fold = UI.Button(head, "", 18, 18, "grey")
@@ -880,7 +856,6 @@ local function Build()
         Dirty()
     end)
     UI.Tip(f.sort, L.OPT_TRACKER_SORT, L.TRACKER_SORT_TIP)
-    BuildGuideTab()
     -- (le Guide à la place des quêtes : son contenu se loge ici, sous l'en-tête)
     f.guideHost = CreateFrame("Frame", nil, f)
     f.guideHost:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(HEAD_H + GAP))
@@ -988,11 +963,12 @@ Draw = function()
     local max = C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept and Plain(Call(C_QuestLog.GetMaxNumQuestsCanAccept))
     f.sort:SetText(Opt().trackerSort == "zone" and L.TRACKER_SORT_ZONE or L.TRACKER_SORT_DIST)
     if folded then f.fold.arrow:SetTexCoord(0, 0.5625, 0, 1) else f.fold.arrow:SetTexCoord(0, 0.5625, 1, 0) end
-    -- (les onglets : l'ouvert souligné d'or ; le Guide, plus large et sans le tri)
-    f.questsTab:SetLabel(L.TRACKER_TITLE, type(max) == "number" and max > 0 and L.QUESTS_COUNT:format(#list, max) or tostring(#list))
+    -- (l'objectif, et le nombre de quêtes avec la liste ; le Guide, plus large et sans le tri)
+    local name = ns.Goals and ns.Goals.Name() or L.TRACKER_TITLE
+    f.questsTab:SetLabel(name, not guide and (type(max) == "number" and max > 0 and L.QUESTS_COUNT:format(#list, max)
+        or tostring(#list)) or nil)
     f.questsTab:Fit(10)
-    f.questsTab:SetSelected(not guide)
-    if f.guideTab then f.guideTab:SetSelected(guide) end
+    f.questsTab:SetSelected(true)
     f:SetWidth(guide and GUIDE_W or WIDTH)
     f.sort:SetShown(not guide)
     f:Show()
@@ -1266,10 +1242,8 @@ end
 
 ns.On("QUESTS_CHANGED", Dirty)
 ns.On("QUESTS_GUIDE", Dirty)
-ns.On("MODULES", function()
-    BuildGuideTab()
-    Dirty()
-end)
+ns.On("GOAL", Dirty)
+ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)
 ns.On("OPTIONS", function()

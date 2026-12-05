@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.10.0
+
+**Le panneau de droite de la carte suit ton objectif, et la fenêtre « Tes objectifs » le change.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **En haut du panneau**, ton objectif : sa pastille de couleur, son nom et, avec la liste, le nombre de tes quêtes. **Changer** (LT à la manette) ouvre **Tes objectifs**. Les deux onglets Quêtes / Le Guide s'en vont.
+- **Tes objectifs** : « Niveau · montée guidée » (le Guide) ou « Niveau · quêtes libres » (ta liste de quêtes). Un clic, ou A, l'active tout de suite ; B ou la croix ferment. Sans le module Guide, une ligne grise dit qu'il n'y a pas de montée guidée. Métiers, Donjon, Raid et Équipement viendront.
+- **Ce que montre le panneau** : en quêtes libres, la liste ; en montée guidée, le Guide, sur son circuit s'il en a un, sinon sur « Que faire ? ». Un circuit fini ou arrêté te laisse sans objectif : « Que faire ? » te propose la suite.
+- **Rien ne change pour toi la première fois** : si tu voyais la liste de tes quêtes, te voilà en quêtes libres ; si tu voyais le Guide, il est toujours là ; un circuit en cours te met en montée guidée. Chaque personnage a son objectif.
+- **Quatre tris pour tes quêtes**, sur leur ligne sous l'en-tête, à **LB / RB** à la manette : Proches, Suivies, Par zone, Toutes (dans l'ordre du journal). Le tri est gardé d'une session à l'autre. Sans quête suivie, la liste dit comment en suivre une.
+- **Le suivi des quêtes**, carte fermée, montre lui aussi le nom de ton objectif ; un clic dessus ouvre Tes objectifs. Il montre le Guide ou tes quêtes selon l'objectif, comme le panneau.
+- **Dans le Guide**, ses onglets (Que faire ?, Circuit, À prendre, Ta route, Donjons) passent à **LB / RB** ; LT ouvre Tes objectifs, B et RT reviennent à la carte.
+- **Dans la fiche d'une quête**, **View l'ajoute à ton chemin**, comme partout ; **Abandonner** passe sur **RB** (toujours deux appuis).
+- **Un raccourci du jeu** ouvre Tes objectifs de partout, carte ouverte ou non : Raccourcis > My Map Is Rich, « tes objectifs ». Il n'a pas de touche d'office : O ouvre déjà la fenêtre Social du jeu.
+
 ## 1.9.0
 
 **La file devient ton chemin : tes étapes, puis celles de ton objectif, que le trajet suit d'une étape à l'autre. C'est le moteur de la 2.0.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.

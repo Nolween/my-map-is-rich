@@ -15,23 +15,24 @@
 -- curseur à la carte). Rien n'est écrit dans les cadres du jeu : ses gestes
 -- sont seulement observés (hooksecurefunc, HookScript).
 --
--- Le panneau : les quêtes du journal, par zone ou les plus proches (LT / RT),
--- une recherche. A ou un clic ouvre la fiche d'une quête à la place de la
--- liste, comme le journal de la carte du jeu : ses objectifs, son histoire,
--- ses récompenses (les objets, l'argent, l'expérience), le temps depuis toi ;
--- Itinéraire (Y : part tout de suite), Ajouter à la file (X), Suivre (A), Partager
--- (LT), Abandonner (View, deux appuis). B revient à la liste. La carte glisse
--- jusqu'à la quête.
+-- Le panneau (1.10.0) suit ton objectif (Goals/Goals.lua) : en haut, sa
+-- pastille, son nom et « Changer » (LT : la fenêtre Tes objectifs,
+-- UI/GoalPicker.lua). Dessous :
+--   quêtes libres     les quêtes du journal, quatre tris à LB / RB (Proches,
+--                     Suivies, Par zone, Tout), une recherche ;
+--   montée guidée,    le Guide (le module MyMapIsRich_Guide) : son circuit, ou
+--   aucun objectif    « Que faire ? » ; sans le module, la liste.
+-- A ou un clic sur une quête ouvre sa fiche à la place de la liste, comme le
+-- journal de la carte du jeu : ses objectifs, son histoire, ses récompenses
+-- (les objets, l'argent, l'expérience), le temps depuis toi ; Itinéraire (Y :
+-- part tout de suite), Ajouter au chemin (View), Suivre (A), Partager (LT),
+-- Abandonner (RB, deux appuis). B revient à la liste. La carte glisse jusqu'à
+-- la quête.
 -- Le menu d'une quête : Y dans la liste, ou un clic droit, ouvre toutes ses
--- actions sans passer par la fiche (voir la quête, itinéraire, file, suivre,
--- partager, lien dans la discussion, abandonner après confirmation).
+-- actions sans passer par la fiche (voir la quête, itinéraire, chemin,
+-- suivre, partager, lien dans la discussion, abandonner après confirmation).
 -- À la souris : clic la fiche, Maj+clic l'itinéraire tout de suite, clic
 -- droit le menu.
--- En haut, deux onglets : Quêtes (et leur nombre) | Le Guide (le module
--- MyMapIsRich_Guide, s'il est là ; une pastille d'or dit ses idées, le nombre
--- de ses propositions). L'onglet du Guide (RB à la manette) le met à la place
--- de la liste ; Quêtes (LB ou B) y revient. Le choix est celui du suivi des quêtes
--- aussi (QP.SetGuide).
 -- Avec Spoken (facultatif), une quête qu'il double se lit à voix haute : le
 -- haut-parleur de sa ligne, Écouter dans sa fiche, ou son menu (la manette).
 local _, root = ...
@@ -58,7 +59,10 @@ local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "   -- (la coche
 local panel, list, page, search
 local entries = {}           -- les quêtes du journal : { index, questID, title, level, complete, zone, point, dist }
 local items = {}             -- ce que la liste montre : { head = zone, count } ou { quest = q }
-local sortBy = "zone"        -- "zone" ou "dist"
+local sortBy = "zone"        -- "near" (proches), "watched" (suivies), "zone", "all" (tout, dans l'ordre du journal)
+local SORTS = { "near", "watched", "zone", "all" }
+local SORT_LABELS = { near = "TRACKER_FILTER_NEAR", watched = "TRACKER_FILTER_WATCHED", zone = "QUESTS_BY_ZONE",
+    all = "TRACKER_FILTER_ALL" }
 local selected               -- le questID choisi
 local view = "list"          -- "list", "quest" (la fiche de la quête choisie) ou "guide" (le Guide à la place de la liste)
 local readCache = {}         -- questID → ce que le journal dit de la quête (Details)
@@ -452,7 +456,10 @@ local function Filtered()
     local text = search and strtrim(search:GetText() or ""):lower() or ""
     local out = {}
     for _, q in ipairs(entries) do
-        if text == "" or q.title:lower():find(text, 1, true) or q.zone:lower():find(text, 1, true) then out[#out + 1] = q end
+        if (text == "" or q.title:lower():find(text, 1, true) or q.zone:lower():find(text, 1, true))
+            and (sortBy ~= "watched" or Watched(q)) then
+            out[#out + 1] = q
+        end
     end
     return out
 end
@@ -460,7 +467,12 @@ end
 local function BuildItems()
     wipe(items)
     local quests = Filtered()
-    if sortBy == "dist" then
+    if sortBy == "all" then
+        table.sort(quests, function(a, b) return a.index < b.index end)
+        for _, q in ipairs(quests) do items[#items + 1] = { quest = q } end
+        return
+    end
+    if sortBy == "near" or sortBy == "watched" then
         table.sort(quests, function(a, b)
             if a.dist and b.dist then return a.dist < b.dist end
             if a.dist then return true end
@@ -594,7 +606,8 @@ local function FillList()
         end
     end
     list.empty:SetShown(#items == 0)
-    list.empty:SetText(#entries == 0 and L.QUESTS_NONE or L.QUESTS_NONE_FOUND)
+    list.empty:SetText(#entries == 0 and L.QUESTS_NONE
+        or (sortBy == "watched" and L.QUESTS_NONE_WATCHED) or L.QUESTS_NONE_FOUND)
 end
 
 -- La lecture de Spoken a changé (lancée, finie, arrêtée de ses sous-titres) :
@@ -643,24 +656,19 @@ local function FillHead()
     local max = MaxQuests()
     for key, tab in pairs(panel.tabs) do tab:SetSelected(key == sortBy) end
     local pad = ns.PadUI()
-    panel.lt:SetShown(pad and view == "list")
+    local isList = view == "list"
+    panel.lb:SetShown(pad and isList)
+    panel.rb:SetShown(pad and isList)
     panel.rt:SetShown(pad and view ~= "guide")
+    panel.goalButton.glyph:SetShown(pad)
     for _, b in ipairs(page.actions) do if b.glyph then b.glyph:SetShown(pad) end end
     page.back.glyph:SetShown(pad)
-    -- (les deux onglets : Quêtes et son nombre, LB depuis le Guide ; le Guide
-    -- et ses idées, RB depuis la liste)
-    local guide = view == "guide"
-    panel.questsTab:SetSelected(not guide)
-    panel.questsTab:SetGlyph(pad and guide and "PADLSHOULDER" or nil)
-    panel.questsTab:SetLabel(L.QUESTS_TITLE, max and L.QUESTS_COUNT:format(n, max) or tostring(n))
-    local gt = panel.guideTab
-    if gt then
-        gt:SetSelected(guide)
-        gt:SetGlyph(pad and view == "list" and "PADRSHOULDER" or nil)
-        local G = Guide()
-        local ideas = not guide and G and G.Body.Count and G.Body.Count() or nil
-        gt:SetPill(ideas and ideas > 0 and (ideas == 1 and L.GUIDE_IDEAS_ONE or L.GUIDE_IDEAS_N:format(ideas)) or nil)
-    end
+    -- (l'objectif : sa pastille de couleur, son nom ; dans la liste, le nombre de quêtes)
+    local G = ns.Goals
+    local key = G and G.Active() or "free"
+    if G then panel.goalDot:SetVertexColor(G.Color(key)) end
+    panel.goalName:SetText(G and G.Name(key) or L.QUESTS_TITLE)
+    panel.goalCount:SetText(isList and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
 end
 
 local ShowView               -- (plus bas)
@@ -997,9 +1005,8 @@ function FillPage(fresh)
     if fresh then page.scroll:ToTop() end
 end
 
--- La liste, la fiche ou le Guide, à la même place. En haut, les deux
--- onglets (Quêtes | Le Guide) avec la liste et le Guide ; la fiche a sa
--- propre ligne (Retour, Abandonner)
+-- La liste, la fiche ou le Guide, à la même place. En haut, l'objectif avec
+-- la liste et le Guide ; la fiche a sa propre ligne (Retour, Abandonner)
 function ShowView(v)
     local G = Guide()
     if v == "guide" and not G then v = "list" end
@@ -1008,6 +1015,7 @@ function ShowView(v)
     local isList, isGuide = v == "list", v == "guide"
     panel.switch:SetShown(v ~= "quest")
     for _, tab in pairs(panel.tabs) do tab:SetShown(isList) end
+    panel.sortRow:SetShown(isList)
     if not isList and search:HasFocus() then search:ClearFocus() end
     search:SetShown(isList)
     list:SetShown(isList)
@@ -1039,10 +1047,22 @@ local function OpenQuest(q)
     Spot()
 end
 
--- B ou Retour : la liste, sur la même quête (et la manette avec)
+-- Ce que le panneau montre sous l'objectif : le Guide (montée guidée, aucun
+-- objectif ; son module là), sinon la liste des quêtes
+local function BodyView()
+    if Guide() and ns.Goals and ns.Goals.Active() ~= "free" then return "guide" end
+    return "list"
+end
+
+-- B ou Retour : la liste, sur la même quête (et la manette avec) ; le Guide
+-- si c'est lui que l'objectif montre
 local function BackToList()
     local cur = F.Current and F.Current()
     if cur and cur.isReward then F.SetCurrent(nil) end
+    if BodyView() == "guide" then
+        ShowView("guide")
+        return
+    end
     ShowView("list")
     for k, it in ipairs(items) do
         if it.quest and it.quest.questID == selected then
@@ -1063,33 +1083,52 @@ local function BackToList()
     end
 end
 
--- Le Guide ou les quêtes : un seul choix pour la liste de la carte et le
--- suivi des quêtes (UI/Tracker.lua), gardé d'une session à l'autre
--- (ns.db.options.questsGuide). Le Guide va dans la liste de la carte quand
--- elle est affichée, sinon dans le suivi. Sans son module, c'est les quêtes.
+-- Le Guide ou les quêtes : depuis la 1.10.0, c'est l'objectif qui le décide
+-- (Goals/Goals.lua), pour la carte comme pour le suivi des quêtes
+-- (UI/Tracker.lua). Le Guide va dans le panneau de la carte quand elle est
+-- affichée, sinon dans le suivi. Sans son module, c'est les quêtes.
 function QP.GuideOn()
-    return Guide() ~= nil and ns.db ~= nil and ns.db.options.questsGuide == true
+    return BodyView() == "guide"
 end
 
--- focus : à la manette, la carte ouverte, elle entre dans le Guide (ou
--- revient sur la quête choisie de la liste)
-function QP.SetGuide(on, focus)
-    if not (ns.db and Guide()) then return end
-    on = on and true or false
-    ns.db.options.questsGuide = on
+-- Montrer ce que l'objectif demande ; focus : à la manette, la carte
+-- ouverte, elle y entre
+function QP.ShowBody(focus)
+    local want = BodyView()
     if QP.Shown() then
-        if on then
-            if view ~= "guide" then ShowView("guide") end
-            if focus and ns.PadUI() then QP.Focus() end
-        elseif view == "guide" then
-            BackToList()
+        if view ~= want then
+            if want == "guide" then ShowView("guide") else BackToList() end
         end
-    elseif on and not (ns.Tracker and ns.Tracker.Active()) then
+        if focus and ns.PadUI() then QP.Focus() end
+    elseif want == "guide" and focus and not (ns.Tracker and ns.Tracker.Active()) then
         -- (carte fermée et suivi coupé : le Guide n'a pas où s'afficher)
         ns.Print(L.GUIDE_NO_TRACKER)
     end
-    ns.Fire("QUESTS_GUIDE", on)
+    ns.Fire("QUESTS_GUIDE", want == "guide")
 end
+
+-- (d'avant la 1.10.0 : le Guide, ou les quêtes, par l'objectif)
+function QP.SetGuide(on, focus)
+    if not (ns.Goals and Guide()) then return end
+    if on and ns.Goals.Active() == "free" then ns.Goals.Set("level") end
+    if not on then ns.Goals.Set("free") end
+    QP.ShowBody(focus)
+end
+
+-- L'objectif a changé : l'onglet du Guide qui va avec (son circuit s'il en a
+-- un, sinon « Que faire ? »), puis le panneau
+ns.On("GOAL", function()
+    local G = Guide()
+    if G and G.Body.SetTab and ns.Goals.Active() ~= "free" then
+        G.Body.SetTab(ns.Goals.Call("Current") and "circuit" or "now")
+    end
+    if QP.Shown() then
+        if view ~= "quest" then QP.ShowBody() end
+        FillHead()
+    else
+        ns.Fire("QUESTS_GUIDE", BodyView() == "guide")
+    end
+end)
 
 -- La manette dans le Guide de la liste (son contexte : MyMapIsRich_Guide/Panel.lua)
 function QP.GuideFocused()
@@ -1206,6 +1245,7 @@ end
 
 local function Sort(key)
     sortBy = key
+    if ns.db then ns.db.options.questsSort = key end
     if list then list.offset = 0 end
     BuildItems()
     FillHead()
@@ -1673,37 +1713,11 @@ function QP.Place()
     panel:SetPoint("BOTTOMRIGHT", panel.chrome, "BOTTOMRIGHT", -EDGE, BOTTOM)
 end
 
--- L'onglet du Guide, la moitié droite des onglets du haut, quand son module
--- est là (son Button : l'icône, l'info-bulle) : le Guide à la place de la
--- liste, et la pastille de ses idées (le nombre de ses propositions). Sans
--- lui, l'onglet Quêtes prend toute la largeur. À la manette : RB dans la liste
-local SWITCH_H = 44          -- px : les onglets du haut
-local function BuildGuideTab()
-    if not panel or panel.guideTab then return end
-    local G = Guide()
-    local spec = G and G.Button
-    if not spec then return end
-    local t = UI.SwitchTab(panel.switch, SWITCH_H, "GameFontNormalLarge", spec.texture)
-    t:SetPoint("TOPLEFT", panel.switch, "TOP", 0, 0)
-    t:SetPoint("BOTTOMRIGHT", panel.switch, "BOTTOMRIGHT", 0, 0)
-    t:SetLabel(spec.title)
-    t.noGamepad = true
-    t:SetScript("OnClick", function() QP.SetGuide(true) end)
-    UI.Tip(t, spec.title, spec.tip)
-    panel.guideTab = t
-    -- (le liseré entre les deux)
-    local sep = panel.switch:CreateTexture(nil, "BORDER")
-    sep:SetWidth(1)
-    sep:SetPoint("TOPLEFT", t, "TOPLEFT", 0, 0)
-    sep:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 0, 0)
-    UI.Fill(sep, "panelEdge")
-    panel.questsTab:ClearAllPoints()
-    panel.questsTab:SetPoint("TOPLEFT", panel.switch, "TOPLEFT", 0, 0)
-    panel.questsTab:SetPoint("BOTTOMRIGHT", panel.switch, "BOTTOM", 0, 0)
-    FillHead()
-end
-ns.On("MODULES", function() BuildGuideTab() end)
--- (les idées du Guide prêtes : sa pastille)
+-- L'en-tête (1.10.0) : l'objectif, sa pastille et son nom, le nombre de
+-- quêtes dans la liste ; à droite « Changer » (LT à la manette)
+local SWITCH_H = 44          -- px : l'en-tête
+local SORT_Y = -(SWITCH_H + 8)
+-- (les idées du Guide prêtes : l'en-tête)
 ns.On("GUIDE_SUGGEST", function() if QP.Shown() then FillHead() end end)
 
 local function Build(chrome)
@@ -1720,7 +1734,7 @@ local function Build(chrome)
     panel:EnableMouse(true)
     Grip(panel)
     panel:SetFrameLevel(chrome:GetFrameLevel() + 20)
-    -- (les onglets du haut : Quêtes et son nombre, le Guide s'il est là)
+    -- (l'en-tête : l'objectif, et « Changer »)
     panel.switch = CreateFrame("Frame", nil, panel)
     panel.switch:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
     panel.switch:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -1)
@@ -1730,28 +1744,55 @@ local function Build(chrome)
     under:SetPoint("BOTTOMLEFT", 0, -1)
     under:SetPoint("BOTTOMRIGHT", 0, -1)
     UI.Fill(under, "panelEdge")
-    panel.questsTab = UI.SwitchTab(panel.switch, SWITCH_H, "GameFontNormalLarge")
-    panel.questsTab:SetAllPoints(panel.switch)
-    panel.questsTab:SetLabel(L.QUESTS_TITLE)
-    panel.questsTab:SetSelected(true)
-    panel.questsTab.noGamepad = true
-    panel.questsTab:SetScript("OnClick", function() if view == "guide" then QP.SetGuide(false) end end)
-    -- (la ligne du tri, à droite de la recherche ; RT, la manette y entre)
-    panel.rt = UI.CreateGlyph(panel, 16)
-    panel.rt:SetPoint("TOPRIGHT", -12, -55)
+    -- (la pastille de l'objectif, à sa couleur ; son nom en or ; le nombre en gris)
+    panel.goalDot = panel.switch:CreateTexture(nil, "ARTWORK")
+    panel.goalDot:SetSize(12, 12)
+    panel.goalDot:SetPoint("LEFT", 14, 0)
+    if UI.HasAtlas("WhiteCircle-RaidBlips") then panel.goalDot:SetAtlas("WhiteCircle-RaidBlips")
+    else panel.goalDot:SetTexture("Interface\\Buttons\\WHITE8X8") end
+    panel.goalName = UI.Text(panel.switch, "GameFontNormalLarge")
+    panel.goalName:SetPoint("LEFT", panel.goalDot, "RIGHT", 8, 0)
+    panel.goalCount = UI.DimText(panel.switch, nil, "GameFontHighlightSmall")
+    -- (RT : la manette entre dans le panneau, ou en ressort)
+    panel.rt = UI.CreateGlyph(panel.switch, 16)
+    panel.rt:SetPoint("RIGHT", -10, 0)
     panel.rt:SetKey("PADRTRIGGER")
-    panel.tabs = { dist = Tab(panel, L.QUESTS_NEAREST, "dist"), zone = Tab(panel, L.QUESTS_BY_ZONE, "zone") }
-    panel.tabs.dist:SetPoint("RIGHT", panel.rt, "LEFT", -4, 0)
-    panel.tabs.zone:SetPoint("RIGHT", panel.tabs.dist, "LEFT", -4, 0)
-    panel.lt = UI.CreateGlyph(panel, 16)
-    panel.lt:SetPoint("RIGHT", panel.tabs.zone, "LEFT", -4, 0)
-    panel.lt:SetKey("PADLTRIGGER")
-    -- (la recherche)
+    -- (« Changer » : la fenêtre Tes objectifs, LT à la manette)
+    panel.goalButton = Button(panel.switch, L.GOAL_CHANGE, 112, 24, "grey", "PADLTRIGGER")
+    panel.goalButton:SetPoint("RIGHT", panel.rt, "LEFT", -6, 0)
+    panel.goalButton.noGamepad = true
+    panel.goalButton:SetScript("OnClick", function() if ns.GoalPicker then ns.GoalPicker.Open() end end)
+    UI.Tip(panel.goalButton, L.GOAL_CHANGE, L.GOAL_CHANGE_TIP)
+    -- (le nombre contre « Changer », le nom coupé avant lui)
+    panel.goalCount:SetPoint("RIGHT", panel.goalButton, "LEFT", -8, 0)
+    panel.goalName:SetPoint("RIGHT", panel.goalCount, "LEFT", -8, 0)
+    panel.goalName:SetWordWrap(false)
+    panel.goalName:SetJustifyH("LEFT")
+    -- (les tris, sur leur ligne : LB, Proches, Suivies, Par zone, Tout, RB)
+    panel.sortRow = CreateFrame("Frame", nil, panel)
+    panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, SORT_Y)
+    panel.sortRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, SORT_Y)
+    panel.sortRow:SetHeight(22)
+    panel.lb = UI.CreateGlyph(panel.sortRow, 16)
+    panel.lb:SetPoint("LEFT", 0, 0)
+    panel.lb:SetKey("PADLSHOULDER")
+    panel.tabs = {}
+    local prev = panel.lb
+    for _, key in ipairs(SORTS) do
+        local t = Tab(panel.sortRow, L[SORT_LABELS[key]], key)
+        t:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+        panel.tabs[key] = t
+        prev = t
+    end
+    panel.rb = UI.CreateGlyph(panel.sortRow, 16)
+    panel.rb:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+    panel.rb:SetKey("PADRSHOULDER")
+    -- (la recherche, sous les tris)
     search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
     search:SetAutoFocus(false)
     search:SetHeight(22)
-    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -52)
-    search:SetPoint("RIGHT", panel.lt, "LEFT", -8, 0)
+    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, SORT_Y - 28)
+    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, SORT_Y - 28)
     UI.SkinInput(search)
     search.hint = UI.DimText(search, L.QUESTS_SEARCH, "GameFontDisableSmall")
     search.hint:SetPoint("LEFT", 2, 0)
@@ -1765,7 +1806,7 @@ local function Build(chrome)
     search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     -- (la liste : des lignes réutilisées, qui défilent à la molette et à la croix)
     list = CreateFrame("Frame", nil, panel)
-    list:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -82)
+    list:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, SORT_Y - 56)
     list:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     list:EnableMouseWheel(true)
     list.rows, list.offset = {}, 0
@@ -1792,7 +1833,7 @@ local function Build(chrome)
     page.back:SetPoint("TOPLEFT", 10, -10)
     page.back:SetScript("OnClick", function() BackToList() end)
     -- (Abandonner, en haut à droite, loin des autres boutons : deux appuis)
-    page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey", "PADBACK")
+    page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey", "PADRSHOULDER")
     page.abandon:SetPoint("TOPRIGHT", -12, -10)
     page.abandon:SetScript("OnClick", function() AbandonPress() end)
     -- (Écouter, entre les deux, si Spoken a la voix de la quête : à la souris ;
@@ -1858,8 +1899,8 @@ local function Build(chrome)
     page.route = Button(page, L.FICHE_ROUTE, half, 28, nil, "PAD4")
     page.route:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 12, 42)
     page.route:SetScript("OnClick", Route)
-    -- (à la manette, la file depuis la liste : View ; X ne fait que la taille de la carte)
-    page.queue = Button(page, L.ACT_QUEUE, half, 28, "grey")
+    -- (à la manette, View, comme partout ; X ne fait que la taille de la carte)
+    page.queue = Button(page, L.ACT_QUEUE, half, 28, "grey", "PADBACK")
     page.queue:SetPoint("LEFT", page.route, "RIGHT", 6, 0)
     page.queue:SetScript("OnClick", Queue)
     page.track = Button(page, L.QUESTS_TRACK, half, 24, "grey", "PAD1")
@@ -1883,11 +1924,13 @@ local function Build(chrome)
     page.back.noGamepad = true
     page.scroll.bar.noGamepad = true
     for _, b in ipairs(page.actions) do b.noGamepad = true end
-    -- (le Guide à la place de la liste, sous les onglets : MyMapIsRich_Guide)
+    -- (le Guide à la place de la liste, sous l'en-tête : MyMapIsRich_Guide)
     panel.guideHost = CreateFrame("Frame", nil, panel)
     panel.guideHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
     panel.guideHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
-    BuildGuideTab()
+    -- (le tri gardé d'une session à l'autre ; « dist » : son nom d'avant la 1.10.0)
+    local saved = ns.db and ns.db.options.questsSort
+    sortBy = (saved == "dist" and "near") or (SORT_LABELS[saved] and saved) or "zone"
     QP.Place()
     panel:Hide()
     panel.padPassive = true    -- (au repos tant que Menu n'y entre pas)
@@ -1910,6 +1953,13 @@ local function Build(chrome)
     })
 end
 
+-- (LB / RB : le tri d'avant, celui d'après)
+local function CycleSort(dir)
+    local at = 1
+    for i, k in ipairs(SORTS) do if k == sortBy then at = i end end
+    Sort(SORTS[(at - 1 + dir) % #SORTS + 1])
+end
+
 ---------------------------------------------------------------------------
 -- Ouvrir, fermer ; le journal du jeu suivi
 ---------------------------------------------------------------------------
@@ -1928,9 +1978,10 @@ function QP.Show()
     QP.Place()
     panel:Show()
     QP.Refresh()
+    FillHead()
     if QP.GuideOn() then
-        -- (le Guide choisi : il quitte le suivi pour la liste de la carte ;
-        -- sa durée rangée : /mmir carte temps)
+        -- (le Guide, selon l'objectif : il quitte le suivi pour le panneau de
+        -- la carte ; sa durée rangée : /mmir carte temps)
         ns.Timed("QP.Guide", ShowView, "guide")
         ns.Fire("QUESTS_GUIDE", true)
     else
@@ -2160,11 +2211,9 @@ P.SetAction("quests", "PAD4", function()
     Select(q, false)
     ShowQuestMenu(q, F.Current())
 end, "HINT_QUESTS_MENU")
--- (LB / RB : les onglets du haut, Quêtes | Le Guide. RB : le Guide à la place
--- de la liste, son module là ; LB ou B y revient. Suivre une quête : son menu, Y)
-P.SetAction("quests", "PADRSHOULDER", function() if Guide() then QP.SetGuide(true, true) end end,
-    function() return Guide() and "ACT_GUIDE" or nil end)
-P.SetAction("quests", "PADLSHOULDER", function() end)
+-- (LB / RB : les tris, Proches, Suivies, Par zone, Tout. Suivre une quête : son menu, Y)
+P.SetAction("quests", "PADLSHOULDER", function() CycleSort(-1) end)
+P.SetAction("quests", "PADRSHOULDER", function() CycleSort(1) end, "HINT_QUESTS_SORT")
 -- (R3 : l'itinéraire tout de suite, sans aperçu, comme R3 sur la carte et
 -- Maj+clic ; R3 sur la quête du trajet en cours l'annule)
 P.SetAction("quests", "PADRSTICK", function()
@@ -2180,16 +2229,16 @@ end, function()
     if goal and goal.questID == q.questID then return "HINT_TRAVEL_CANCEL" end
     return "HINT_TRAVEL_QUEST"
 end)
--- (View : la quête dans la file ; X : la taille de la carte, rien d'autre)
+-- (View : la quête au chemin ; X : la taille de la carte, rien d'autre)
 P.SetAction("quests", "PADBACK", function()
     local q = Current()
     if q then Select(q, false) end
     Queue()
 end, "ACT_QUEUE")
 P.SetAction("quests", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
--- (LT : le tri, par zone ou les plus proches ; RT : revenir à la carte, comme
+-- (LT : ⇄ Objectif, la fenêtre Tes objectifs ; RT : revenir à la carte, comme
 -- B ; la liste reste)
-P.SetAction("quests", "PADLTRIGGER", function() Sort(sortBy == "zone" and "dist" or "zone") end, "HINT_QUESTS_SORT")
+P.SetAction("quests", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("quests", "PADRTRIGGER", function() QP.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("quests", "PAD2", function() QP.Blur() end, "HINT_BACK_MAP")
 F.WINDOW_CONTEXTS.quests = true
@@ -2210,9 +2259,9 @@ F.WINDOW_CONTEXTS.questmenu = true
 
 ---------------------------------------------------------------------------
 -- La manette dans la fiche : la croix haut / bas fait défiler, gauche /
--- droite va de récompense en récompense ; A suivre, Y l'itinéraire, X la
--- taille de la carte, LT partager, View abandonner (deux fois), RT revient à
--- la carte ; B revient à la liste (Ajouter au chemin : le menu, Y dans la liste)
+-- droite va de récompense en récompense ; A suivre, Y l'itinéraire, View au
+-- chemin, X la taille de la carte, LT partager, RB abandonner (deux fois), RT
+-- revient à la carte ; B revient à la liste
 ---------------------------------------------------------------------------
 local function Act(fn)
     return function()
@@ -2238,7 +2287,8 @@ end)
 P.SetAction("questpage", "PAD4", function() Route() end, "FICHE_ROUTE")
 P.SetAction("questpage", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("questpage", "PADLTRIGGER", Act(Share), "QUESTS_SHARE")
-P.SetAction("questpage", "PADBACK", function() AbandonPress() end, function()
+P.SetAction("questpage", "PADBACK", function() Queue() end, "ACT_QUEUE")
+P.SetAction("questpage", "PADRSHOULDER", function() AbandonPress() end, function()
     local q = Selected()
     return (q and armed == q.questID) and "QUESTS_ABANDON_SURE" or "QUESTS_ABANDON"
 end)

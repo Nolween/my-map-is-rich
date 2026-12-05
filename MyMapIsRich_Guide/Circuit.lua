@@ -589,7 +589,7 @@ local function Done()
     active = nil
     Save()
     Changed()
-    if ns.Goals then ns.Goals.Set("none") end
+    if ns.Goals and ns.Goals.Active() == "level" then ns.Goals.Set("none") end
 end
 
 -- L'étape en cours : passée si elle est faite ; sinon le trajet y va, par le
@@ -665,7 +665,7 @@ function C.Stop()
     active = nil
     Save()
     Changed()
-    if ns.Goals then ns.Goals.Set("none") end
+    if ns.Goals and ns.Goals.Active() == "level" then ns.Goals.Set("none") end
 end
 
 -- (une étape faite : la suivante, un peu après, le temps que le jeu ait tout dit)

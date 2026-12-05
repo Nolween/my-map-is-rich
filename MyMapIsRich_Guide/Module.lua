@@ -1,13 +1,15 @@
 -- Le module Guide de My Map Is Rich : chargé après ses fichiers, il s'inscrit
 -- auprès du cœur (MyMapIsRich/Plus/Modules.lua) avec ce qu'il lui offre :
---   Show, Hide, Toggle   le Guide à la place des quêtes, ou les quêtes
---                        (UI/QuestPanel.lua : QP.SetGuide)
+--   Show, Hide, Toggle   le Guide, ou les quêtes : depuis la 1.10.0, c'est
+--                        l'objectif (Plus/Goals/Goals.lua) qui le décide ; Show
+--                        prend la montée guidée, Hide les quêtes libres
 --   Command(sub)         /mmir guide [pourquoi | sonde]
---   Body                 son contenu (Panel.lua), que le cœur loge dans la
---                        liste des quêtes de la carte (UI/QuestPanel.lua) ou
---                        dans le suivi des quêtes (UI/Tracker.lua)
---                        (Count : le nombre de ses propositions, la pastille de son onglet)
---   Button               l'icône, le nom et l'info-bulle de l'onglet du Guide de ces deux listes
+--   Body                 son contenu (Panel.lua), que le cœur loge dans le
+--                        panneau de droite de la carte (UI/QuestPanel.lua) ou
+--                        dans le suivi des quêtes (UI/Tracker.lua) quand
+--                        l'objectif n'est pas « quêtes libres » (Count : le
+--                        nombre de ses propositions ; SetTab : l'onglet montré)
+--   Button               l'icône, le nom et l'info-bulle du Guide
 --   Wheel                son action dans la roue des actions, View (UI/ActionBar.lua)
 --   Goal                 l'objectif « Niveau · montée guidée » (Plus/Goals/Goals.lua) :
 --                        le circuit en cours, en étapes du chemin (1.9.0)
@@ -20,15 +22,22 @@ local L = ns.L
 local GP, S, Plan = mod.Panel, mod.Suggest, mod.Plan
 local ICON = "Interface\\Icons\\Ability_Hunter_Pathfinding"
 
--- (le Guide montré, ou les quêtes ; focus : à la manette, sur la carte, elle y entre)
+-- (le Guide montré : la montée guidée, sauf si l'objectif le montre déjà ;
+-- les quêtes : les quêtes libres. Puis le panneau de la carte, la manette y
+-- entre : UI/QuestPanel.lua)
 local function SetGuide(on, focus)
+    local G = ns.Goals
+    if G then
+        if on and G.Active() == "free" then G.Set("level") end
+        if not on then G.Set("free") end
+    end
     local QP = ns.QuestPanel
-    if QP and QP.SetGuide then QP.SetGuide(on, focus) end
+    if QP and QP.ShowBody then QP.ShowBody(focus) end
 end
 
 local function Toggle()
-    local QP = ns.QuestPanel
-    SetGuide(not (QP and QP.GuideOn and QP.GuideOn()), true)
+    local G = ns.Goals
+    SetGuide(not (G and G.Active() ~= "free"), true)
 end
 
 -- /mmir guide sonde : la route et ce qui la fait
@@ -45,7 +54,8 @@ local function Probe()
 end
 
 -- L'objectif « Niveau · montée guidée » du cœur (Plus/Goals/Goals.lua) : le
--- circuit en cours, ses étapes à partir de celle en cours (1.9.0)
+-- circuit en cours, ses étapes à partir de celle en cours (1.9.0) ; sans
+-- circuit, pas d'étapes : le Guide propose quoi faire (1.10.0)
 local C = mod.Circuit
 
 local function Step(s, i, at)
@@ -55,7 +65,7 @@ end
 local Goal = {
     label = "GOAL_LEVEL",
     color = { 1, 0.82, 0 },
-    Available = function() return C.Active() ~= nil end,
+    Available = function() return true end,
     Steps = function()
         local c, out = C.Active(), {}
         if not c then return out end
@@ -89,7 +99,8 @@ ns.Modules.Register("guide", {
     Hide = function() SetGuide(false) end,
     Toggle = Toggle,
     Command = Command,
-    Body = { Attach = GP.Attach, Detach = GP.Detach, Shown = GP.Shown, First = GP.First, Count = GP.Count },
+    Body = { Attach = GP.Attach, Detach = GP.Detach, Shown = GP.Shown, First = GP.First, Count = GP.Count,
+        SetTab = GP.SetTab, Tab = GP.Tab },
     Button = { texture = ICON, title = L.GUIDE_TITLE, short = L.GUIDE_TAB, tip = L.GUIDE_BUTTON_TIP },
     Wheel = { "ACT_GUIDE", "ACT_GUIDE_TIP", ICON, function() SetGuide(true, true) end },
     Goal = Goal,

@@ -1055,6 +1055,7 @@ local function SetTab(key)
 end
 
 GP.SetTab = SetTab
+function GP.Tab() return tab end
 
 local function CycleTab(dir)
     local at = 1
@@ -1394,7 +1395,7 @@ local function Build()
     bar:SetPoint("TOPRIGHT", 0, 0)
     bar:SetHeight(TABS_H)
     lb = UI.CreateGlyph(bar, 18)
-    lb:SetKey("PADLTRIGGER")
+    lb:SetKey("PADLSHOULDER")
     lb:SetPoint("LEFT", 4, 0)
     tabs = {}
     local labels = { now = L.GUIDE_TAB_NOW, circuit = L.GUIDE_TAB_CIRCUIT, take = L.GUIDE_TAB_TAKE,
@@ -1407,7 +1408,7 @@ local function Build()
     end
     tabs.now:SetPoint("LEFT", lb, "RIGHT", 8, 0)
     rb = UI.CreateGlyph(bar, 18)
-    rb:SetKey("PADRTRIGGER")
+    rb:SetKey("PADRSHOULDER")
     rb:SetPoint("LEFT", prev, "RIGHT", 8, 0)
 
     bodies = {}
@@ -1583,10 +1584,11 @@ ns.On("MAP_SHOW", function()
 end)
 ns.On("MAP_HIDE", function() pendingShow = nil end)
 
--- La manette dans le Guide, sur la carte (la liste des quêtes l'a : RT y
--- entre, RB y met le Guide) : la croix et A, ceux des fenêtres ; LT / RT ses
--- onglets (Que faire ?, Circuit...), LB ou B l'onglet Quêtes (un 2e B, la
--- carte), Y voir sur la carte, View passer l'étape (Circuit), X la taille de
+-- La manette dans le Guide, sur la carte (le panneau de droite le montre
+-- quand l'objectif n'est pas « quêtes libres », 1.10.0 ; RT y entre) : la
+-- croix et A, ceux des fenêtres ; LB / RB ses onglets (Que faire ?,
+-- Circuit...), LT ⇄ Objectif (UI/GoalPicker.lua), B ou RT revient à la
+-- carte, Y voir sur la carte, View passer l'étape (Circuit), X la taille de
 -- la carte. Le rythme : la croix jusqu'à son bouton, puis A
 P.DefineContext("guide", 53, function() return GP.Shown() and PadHere() end, "window")
 local A_HINTS = { now = "GUIDE_HINT_LAUNCH", circuit = "GUIDE_HINT_JUMP", take = "GUIDE_HINT_GO", route = "GUIDE_HINT_SHOW" }
@@ -1610,11 +1612,11 @@ end, function()
     if tab == "dungeons" then return DgHintA() end
     return A_HINTS[tab]
 end)
-P.SetAction("guide", "PADLTRIGGER", function() CycleTab(-1) end)
-P.SetAction("guide", "PADRTRIGGER", function() CycleTab(1) end, "HINT_TABS")
-P.SetAction("guide", "PADLSHOULDER", function() ns.QuestPanel.SetGuide(false, true) end)
--- (RB : l'onglet du Guide, où l'on est déjà)
-P.SetAction("guide", "PADRSHOULDER", function() end)
+P.SetAction("guide", "PADLSHOULDER", function() CycleTab(-1) end)
+P.SetAction("guide", "PADRSHOULDER", function() CycleTab(1) end, "HINT_TABS")
+-- (LT : ⇄ Objectif, la fenêtre « Tes objectifs » ; RT : retour à la carte)
+P.SetAction("guide", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
+P.SetAction("guide", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("guide", "PAD4", ShowFocused, "GUIDE_HINT_SHOW")
 P.SetAction("guide", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 -- (View, dans l'onglet Circuit : passer l'étape en cours ; sur un donjon : qui a quoi dans le groupe)
@@ -1628,14 +1630,14 @@ end, function()
     if tab == "circuit" then return mod.Circuit.Active() and "GUIDE_HINT_SKIP" or nil end
     if tab == "dungeons" and dgPage == "dungeon" then return "GUIDE_DG_GROUP" end
 end)
--- (B : dans l'onglet Donjons, un cran plus haut ; tout en haut, les quêtes)
+-- (B : dans l'onglet Donjons, un cran plus haut ; tout en haut, la carte)
 P.SetAction("guide", "PAD2", function()
     if tab == "dungeons" and DgUp() then return end
-    ns.QuestPanel.SetGuide(false, true)
+    ns.QuestPanel.Blur()
 end, function()
     if tab == "dungeons" and dgPage == "quest" and dgSel then return dgSel.name end
     if tab == "dungeons" and dgPage == "dungeon" then return "GUIDE_TAB_DUNGEONS" end
-    return "HINT_QUESTS_LIST"
+    return "HINT_BACK_MAP"
 end)
 F.WINDOW_CONTEXTS.guide = true
 

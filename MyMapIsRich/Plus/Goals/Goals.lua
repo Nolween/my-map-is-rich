@@ -1,12 +1,18 @@
 -- Les objectifs (1.9.0, le moteur de la 2.0) : ce que le joueur veut faire en
 -- ce moment. Un personnage a au plus un objectif actif ; son chemin d'étapes
--- (Path/Path.lua) le suit. La 1.9.0 en a deux :
---   none    aucun objectif (pas d'étapes)
---   level   Niveau · montée guidée : le circuit du Guide, donné par le module
---           MyMapIsRich_Guide (son champ Goal, Module.lua) ; sans le module,
---           ou sans circuit lancé, il n'est pas là
--- La fenêtre pour en choisir un vient en 1.10.0 ; pour l'instant, lancer un
--- circuit du Guide met « level », l'arrêter ou le finir remet « none ».
+-- (Path/Path.lua), le panneau de droite de la carte (UI/QuestPanel.lua) et le
+-- suivi des quêtes (UI/Tracker.lua) le suivent. Il se choisit dans la fenêtre
+-- « Tes objectifs » (UI/GoalPicker.lua, 1.10.0). Il y en a trois :
+--   free    Niveau · quêtes libres : la liste de tes quêtes, sans ordre imposé
+--           (pas d'étapes)
+--   level   Niveau · montée guidée : le Guide, donné par le module
+--           MyMapIsRich_Guide (son champ Goal, Module.lua) ; ses étapes sont
+--           celles du circuit lancé ; sans circuit, le Guide propose quoi faire.
+--           Sans le module, il n'est pas là
+--   none    aucun objectif : après un circuit fini ou arrêté ; le panneau
+--           propose quoi faire (le Guide), sinon la liste des quêtes
+-- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter remet
+-- « none » (seulement si « level » était l'objectif).
 --
 -- Un fournisseur d'objectif est une table :
 --   label        la clé du nom dans les Locales (GOAL_…)
@@ -26,7 +32,12 @@ ns.Goals = Goals
 
 local providers = {
     none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 } },
+    free = { label = "GOAL_FREE", color = { 1, 0.82, 0 } },
 }
+
+-- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
+-- (Métiers, Donjon, Raid, Équipement viendront : FEUILLE_DE_ROUTE.md)
+Goals.ORDER = { "level", "free" }
 
 function Goals.Register(key, provider)
     if type(key) ~= "string" or type(provider) ~= "table" then return end
@@ -45,18 +56,37 @@ local function Available(key)
 end
 Goals.Available = Available
 
--- L'objectif actif (sa clé). Celui qui est gardé s'il est là ; sinon, un
--- circuit du Guide en cours (une sauvegarde d'avant la 1.9.0) donne « level »
+-- (1.10.0 : la première fois pour ce personnage, l'objectif d'après ce qu'il
+-- avait : un circuit en cours donne la montée guidée ; le Guide montré à la
+-- place des quêtes (l'ancien réglage questsGuide), aucun objectif (le
+-- panneau propose quoi faire) ; sinon, les quêtes libres, la liste d'avant)
+local function FirstGoal()
+    local c = ns.char.guideCircuit
+    if type(c) == "table" and type(c.stops) == "table" and #c.stops > 0 then return "level" end
+    if ns.db and ns.db.options and ns.db.options.questsGuide == true then return "none" end
+    return "free"
+end
+
+-- L'objectif actif (sa clé). Celui qui est gardé s'il est là (le module du
+-- Guide décoché : les quêtes libres)
 function Goals.Active()
-    local key = ns.char and ns.char.goal
-    if key and Available(key) then return key end
-    if Available("level") then return "level" end
-    return "none"
+    if not ns.char then return "free" end
+    if not ns.char.goalSet then
+        ns.char.goalSet = true
+        if ns.char.goal == nil then
+            local first = FirstGoal()
+            ns.char.goal = first ~= "none" and first or nil
+        end
+    end
+    local key = ns.char.goal or "none"
+    if Available(key) then return key end
+    return "free"
 end
 
 -- Changer d'objectif (« none » : aucun)
 function Goals.Set(key)
     if not ns.char then return end
+    Goals.Active()
     if key == "none" then key = nil end
     if key and not providers[key] then return end
     if ns.char.goal == key then return end
@@ -73,6 +103,13 @@ end
 function Goals.Name(key)
     local p = providers[key or Goals.Active()]
     return p and ns.L[p.label] or ""
+end
+
+-- Sa couleur : r, g, b
+function Goals.Color(key)
+    local p = providers[key or Goals.Active()]
+    local c = p and p.color or providers.none.color
+    return c[1], c[2], c[3]
 end
 
 -- Une fonction du fournisseur actif, sous pcall (un module ne doit pas

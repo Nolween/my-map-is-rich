@@ -14,6 +14,7 @@ _G.BINDING_NAME_MYMAPISRICH_PIN = L.BINDING_PIN
 _G.BINDING_NAME_MYMAPISRICH_PINS = L.BINDING_PINS
 _G.BINDING_NAME_MYMAPISRICH_QUILL = L.BINDING_QUILL
 _G.BINDING_NAME_MYMAPISRICH_MENU = L.BINDING_MENU
+_G.BINDING_NAME_MYMAPISRICH_GOAL = L.BINDING_GOAL
 
 local ACTIONS = {
     find = function() ns.Map.View.FindMe() end,
@@ -29,6 +30,11 @@ function _G.MyMapIsRich_Binding(id)
     if not (ns.db and ns.Ready()) or ns.Conflict() then return end
     if id == "menu" then
         ns.Map.Menu.Toggle()
+        return
+    end
+    -- (⇄ Objectif : la fenêtre Tes objectifs, sans ouvrir la carte)
+    if id == "goal" then
+        if ns.GoalPicker then ns.GoalPicker.Toggle() end
         return
     end
     local run = ACTIONS[id]
