@@ -306,7 +306,7 @@ Fill = function()
         row.pnj = nil
         row:SetHeight(HEAD_H)
         row:EnableMouse(false)
-        row.edge:Hide()
+        row.edge:SetShown(false)
         row.line:Hide()
         row.mark:SetText("")
         row.arrow:Hide()

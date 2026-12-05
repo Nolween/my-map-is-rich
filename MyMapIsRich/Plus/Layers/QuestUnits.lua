@@ -45,7 +45,8 @@ local function Plain(v)
 end
 
 local function Ready()
-    return QM() ~= nil and ns.Quests.Db.Has() and not (ns.Conflict and ns.Conflict())
+    -- (2.3.4 : ni info-bulle ni icône de quête en Métiers, Équipement et Raid)
+    return QM() ~= nil and ns.Quests.Db.Has() and not (ns.Conflict and ns.Conflict()) and not QM().Quiet()
 end
 
 ---------------------------------------------------------------------------

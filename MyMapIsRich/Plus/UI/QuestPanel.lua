@@ -51,6 +51,7 @@ local TOP = 64               -- px : sous les boutons du haut
 local BOTTOM = 76            -- px : au-dessus des coordonnées et de la barre d'aide
 local EDGE = 12
 local ROW_H = 26
+local OBJ_H = 16             -- px : la ligne d'un objectif, sous sa quête (2.3.3)
 local PAGE_W = WIDTH - 12 - 22 - 6   -- px : le texte de la fiche (la barre de défilement à droite)
 local ITEM_H = 40                    -- px : la case d'une récompense
 local OPEN_QUIET = 0.35      -- s : le journal du jeu rouvert avec la carte (son état gardé) n'ouvre pas le nôtre
@@ -58,7 +59,8 @@ local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "   -- (la coche
 
 local panel, list, page, search
 local entries = {}           -- les quêtes du journal : { index, questID, title, level, complete, zone, point, dist }
-local items = {}             -- ce que la liste montre : { head = zone, count } ou { quest = q }
+local items = {}             -- ce que la liste montre : { head = zone, count }, { quest = q }, ou
+                             -- { obj = texte, done, owner = q } un objectif sous sa quête (2.3.3)
 local sortBy = "zone"        -- "near" (proches), "watched" (suivies), "zone", "all" (tout, dans l'ordre du journal)
 local SORTS = { "near", "watched", "zone", "all" }
 local SORT_LABELS = { near = "TRACKER_FILTER_NEAR", watched = "TRACKER_FILTER_WATCHED", zone = "QUESTS_BY_ZONE",
@@ -495,6 +497,18 @@ end
 -- Les lignes (maquette « Carte-Journal ») : Proches, par distance ; Suivies,
 -- celles à rendre d'abord, puis par distance ; Tout, en rubriques À rendre et
 -- En cours, par niveau ; Par zone, une rubrique par zone
+
+-- Une quête, puis, si elle n'est pas finie, ses objectifs (les choses à tuer
+-- ou à ramasser, demandées par le joueur en 2.3.3) : une ligne chacun, sans
+-- « quest », pour que la croix de la manette passe de quête en quête
+local function AddQuest(q)
+    items[#items + 1] = { quest = q }
+    if q.complete then return end
+    for _, o in ipairs(Objectives(q)) do
+        items[#items + 1] = { obj = o[1], done = o[2], owner = q }
+    end
+end
+
 local function BuildItems()
     wipe(items)
     ReadPath()
@@ -510,11 +524,11 @@ local function BuildItems()
         table.sort(active, ByLevel)
         if #turnin > 0 then
             items[#items + 1] = { head = L.TRACKER_TURNIN_HEAD, count = #turnin }
-            for _, q in ipairs(turnin) do items[#items + 1] = { quest = q } end
+            for _, q in ipairs(turnin) do AddQuest(q) end
         end
         if #active > 0 then
             items[#items + 1] = { head = L.TRACKER_ACTIVE_HEAD, count = #active }
-            for _, q in ipairs(active) do items[#items + 1] = { quest = q } end
+            for _, q in ipairs(active) do AddQuest(q) end
         end
         return
     end
@@ -525,7 +539,7 @@ local function BuildItems()
             end
             return ByDist(a, b)
         end)
-        for _, q in ipairs(quests) do items[#items + 1] = { quest = q } end
+        for _, q in ipairs(quests) do AddQuest(q) end
         return
     end
     local zones, byZone = {}, {}
@@ -538,7 +552,7 @@ local function BuildItems()
     end
     for _, z in ipairs(zones) do
         items[#items + 1] = { head = z, count = #byZone[z] }
-        for _, q in ipairs(byZone[z]) do items[#items + 1] = { quest = q } end
+        for _, q in ipairs(byZone[z]) do AddQuest(q) end
     end
 end
 
@@ -575,7 +589,29 @@ end
 
 local function FillRow(row, it)
     row.item = it
-    if it.head then
+    row.obj:SetShown(it.obj ~= nil)
+    if it.obj then
+        -- (un objectif sous sa quête : vert quand il est fait, gris sinon ; le
+        -- fond doré de la quête choisie le prend aussi, la croix ne s'y arrête pas)
+        row:EnableMouse(false)
+        row.selected:SetShown(it.owner.questID == selected)
+        row.watch:Hide()
+        row.voice:Hide()
+        row.path:Hide()
+        row.level:SetText("")
+        row.title:SetText("")
+        row.elite:Hide()
+        row.prog:SetText("")
+        row.dist:SetText("")
+        row.band:Hide()
+        row.bar:Hide()
+        row.line:Hide()
+        row.head:Hide()
+        row.count:Hide()
+        row.obj:SetText(it.obj)
+        if it.done then row.obj:SetTextColor(UI.RGB("good")) else row.obj:SetTextColor(UI.RGB("textDim")) end
+        row:Show()
+    elseif it.head then
         -- (le nom d'une zone : en grand, sur son bandeau, avec son nombre de quêtes)
         row:EnableMouse(false)
         row.selected:Hide()
@@ -639,20 +675,50 @@ local function FillRow(row, it)
     end
 end
 
--- Les lignes réutilisées, remplies depuis le décalage
+-- La hauteur d'une ligne : une quête ou une zone, ROW_H ; un objectif, OBJ_H
+local function ItemH(it) return it.obj and OBJ_H or ROW_H end
+
+-- Le décalage qui met l'élément k tout en bas de la vue (les lignes n'ont pas
+-- toutes la même hauteur : on remonte depuis lui tant que ça tient)
+local function OffsetEnding(k)
+    local room = list and list:GetHeight() or 0
+    local y, first = 0, k
+    for j = k, 1, -1 do
+        local h = items[j] and ItemH(items[j]) or ROW_H
+        if y + h > room and j < k then break end
+        y = y + h
+        first = j
+    end
+    return first - 1
+end
+
+-- Les lignes réutilisées, remplies depuis le décalage et posées les unes sous
+-- les autres tant qu'elles tiennent (list.shown : combien sont posées)
 local function FillList()
     if not list then return end
     local rows = list.rows
-    list.offset = math.max(0, math.min(list.offset or 0, math.max(0, #items - #rows)))
+    local room = list:GetHeight() or 0
+    list.offset = math.max(0, math.min(list.offset or 0, OffsetEnding(#items)))
+    local y, shown = 0, 0
     for i, row in ipairs(rows) do
         local it = items[list.offset + i]
-        if it then
+        local h = it and ItemH(it)
+        if it and (y + h <= room or i == 1) then
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
+            row:SetPoint("RIGHT", list, "RIGHT", 0, 0)
+            row:SetHeight(h)
             FillRow(row, it)
+            y = y + h
+            shown = i
         else
+            -- (la suite ne tient plus : cachée, même si une ligne plus basse tiendrait)
+            room = -1
             row.item = nil
             row:Hide()
         end
     end
+    list.shown = shown
     list.empty:SetShown(#items == 0)
     list.empty:SetText(#entries == 0 and L.QUESTS_NONE
         or (sortBy == "watched" and L.QUESTS_NONE_WATCHED) or L.QUESTS_NONE_FOUND)
@@ -1212,8 +1278,9 @@ local function BackToList()
     ShowView("list")
     for k, it in ipairs(items) do
         if it.quest and it.quest.questID == selected then
-            if k <= list.offset or k > list.offset + #list.rows then
-                list.offset = math.max(0, k - math.floor(#list.rows / 2))
+            local shown = math.max(1, list.shown or #list.rows)
+            if k <= list.offset or k > list.offset + shown then
+                list.offset = math.max(0, k - math.floor(shown / 2))
             end
             break
         end
@@ -1749,11 +1816,13 @@ local function Tab(parent, text, key)
     return b
 end
 
-local function Row(i)
+-- (sa place et sa hauteur : FillList, qui pose les lignes les unes sous les autres)
+local function Row()
     local row = CreateFrame("Button", nil, list)
     row:SetHeight(ROW_H)
-    row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * ROW_H)
+    row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
     row:SetPoint("RIGHT", list, "RIGHT", 0, 0)
+    row:Hide()
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.selected = row:CreateTexture(nil, "BACKGROUND")
     row.selected:SetAllPoints()
@@ -1874,6 +1943,13 @@ local function Row(i)
     row.elite = UI.Text(row, "GameFontHighlightSmall")
     row.elite:SetWordWrap(false)
     row.elite:Hide()
+    -- (un objectif, 2.3.3 : sous le titre de sa quête, en retrait du niveau)
+    row.obj = UI.Text(row, "GameFontHighlightSmall")
+    row.obj:SetPoint("LEFT", 36, 0)
+    row.obj:SetPoint("RIGHT", -8, 0)
+    row.obj:SetJustifyH("LEFT")
+    row.obj:SetWordWrap(false)
+    row.obj:Hide()
     Grip(row)
     row:SetScript("OnClick", function(self, button)
         -- (la carte réduite qu'on vient de tirer par cette ligne : pas un clic)
@@ -2042,10 +2118,10 @@ local function Build(chrome)
     end
     list:SetScript("OnMouseWheel", function(self, delta) self:SetOffset(self.offset - delta * 3) end)
     list:SetScript("OnSizeChanged", function(self)
-        local n = math.max(1, math.floor((self:GetHeight() or 0) / ROW_H))
-        for i = #self.rows + 1, n do self.rows[i] = Row(i) end
-        for i = n + 1, #self.rows do self.rows[i]:Hide() end
-        for i = n + 1, #self.rows do self.rows[i] = nil end
+        -- (assez de lignes pour une vue pleine d'objectifs, les plus basses ;
+        -- gardées si la liste rapetisse : FillList cache ce qui ne tient pas)
+        local n = math.max(1, math.floor((self:GetHeight() or 0) / OBJ_H))
+        for i = #self.rows + 1, n do self.rows[i] = Row() end
         FillList()
     end)
     list.empty = UI.DimText(list, nil, "GameFontHighlightSmall")
@@ -2195,6 +2271,10 @@ local function Build(chrome)
             for _, row in ipairs(list.rows) do
                 if row:IsShown() and row.item and row.item.quest and row.item.quest.questID == selected then return row end
             end
+            -- (sinon la première quête affichée : la première ligne peut être un objectif)
+            for _, row in ipairs(list.rows) do
+                if row:IsShown() and row.item and row.item.quest then return row end
+            end
             return list.rows[1]
         end,
     })
@@ -2317,8 +2397,12 @@ local function ShowFromGame()
     if ns.PadUI() then QP.Focus() end
 end
 
+-- (la croix droite du jeu, curseur sur la carte, ouvre OU ferme son journal,
+-- caché sous notre panneau : un appui sur deux le ferme. Dans les deux cas, à
+-- la manette, elle mène dans notre panneau, quel que soit l'objectif)
 local function AfterSidePanel()
-    if ns.FullMap() and ns.MapShown() and SidePanelShown() then ShowFromGame() end
+    if not (ns.FullMap() and ns.MapShown()) then return end
+    if SidePanelShown() or ns.PadUI() then ShowFromGame() end
 end
 
 local function OnLogShow()
@@ -2454,8 +2538,15 @@ local function ListStep(dy)
         if dy > 0 then F.Move(0, dy) end
         return
     end
-    local i = k - list.offset
-    if i < 1 then list:SetOffset(k - 1) elseif i > #list.rows then list:SetOffset(k - #list.rows) end
+    -- (la quête arrive avec ses objectifs : vers le bas, la liste défile
+    -- jusqu'au dernier, sans que la quête sorte par le haut)
+    local last = k
+    while items[last + 1] and items[last + 1].obj do last = last + 1 end
+    if k - list.offset < 1 then
+        list:SetOffset(k - 1)
+    elseif last - list.offset > (list.shown or #list.rows) then
+        list:SetOffset(math.min(OffsetEnding(last), k - 1))
+    end
     local row = list.rows[k - list.offset]
     if not (row and row:IsShown()) then return end
     if row == cur then
@@ -2521,6 +2612,56 @@ P.SetAction("quests", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPic
 P.SetAction("quests", "PADRTRIGGER", function() QP.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("quests", "PAD2", function() QP.Blur() end, "HINT_BACK_MAP")
 F.WINDOW_CONTEXTS.quests = true
+
+-- La croix gauche au bord gauche du panneau, quel que soit l'objectif (le
+-- Guide, Ta route, Donjon, Équipement, Métiers, Raid) : rien à gauche sur la
+-- même ligne, elle est rendue au jeu, qui donne son curseur à la carte (comme
+-- dans la liste des quêtes, où elle n'est jamais prise) ; logWatch, plus bas,
+-- rend alors la manette. Sinon, elle va à l'élément de gauche, comme dans une
+-- fenêtre. (Gardé par élément choisi : relu au plus toutes les EDGE_EVERY s.)
+local EDGE_EVERY = 0.5       -- s
+local edgeFor, edgeAt, edgeWas = nil, 0, true
+local function InPanel(f)
+    for _ = 1, 15 do
+        if not f then return false end
+        if f == panel then return true end
+        f = f.GetParent and f:GetParent()
+    end
+    return false
+end
+local function AtLeftEdge()
+    local cur = F.Current and F.Current()
+    if not (cur and cur:IsVisible() and InPanel(cur)) then return true end
+    -- (un réglage à curseur : la croix gauche change sa valeur)
+    if cur:GetObjectType() == "Slider" then return false end
+    local x, y = cur:GetCenter()
+    if not x then return true end
+    local es = cur:GetEffectiveScale()
+    x, y = x * es, y * es
+    local half = math.max(4, (cur:GetHeight() or 0) * es / 2)
+    for _, f in ipairs(F.Elements()) do
+        if f ~= cur then
+            local fx, fy = f:GetCenter()
+            if fx then
+                local fes = f:GetEffectiveScale()
+                if fx * fes < x - 2 and math.abs(fy * fes - y) <= half then return false end
+            end
+        end
+    end
+    return true
+end
+function QP.LeftToMap()
+    if not (QP.Focused() and F.Top() == panel) or view == "list" or view == "quest" then return false end
+    local cur = F.Current and F.Current()
+    local now = GetTime()
+    if cur ~= edgeFor or now - edgeAt > EDGE_EVERY then
+        edgeFor, edgeAt, edgeWas = cur, now, AtLeftEdge()
+    end
+    return edgeWas
+end
+for _, name in ipairs({ "guide", "route", "dungeonpanel", "gearpanel", "craftpanel", "raidpanel" }) do
+    P.GiveBack(name, "PADDLEFT", QP.LeftToMap)
+end
 
 -- Le menu d'une quête ouvert : la croix et A, ceux des fenêtres ; B ou Y le
 -- ferment (la manette revient sur la quête, Pad/Focus.lua s'en souvient)
@@ -2734,6 +2875,7 @@ end
 -- bouton de la carte). La liste rend alors la manette aussi, sinon la croix
 -- droite, restée à la liste, ne ramènerait jamais ce focus.
 local FOCUS_SETTLE = 0.5     -- s après l'entrée dans la liste où le focus du jeu peut encore bouger seul
+local CANVAS_SETTLE = 0.3    -- s après l'entrée dans le panneau où la carte peut encore se dire focus
 local function Within(f, frame)
     for _ = 1, 15 do
         if not f then return false end
@@ -2749,8 +2891,10 @@ logWatch:SetScript("OnUpdate", function(_, elapsed)
     watchWait = watchWait - elapsed
     if watchWait > 0 then return end
     watchWait = 0.2
-    -- (le curseur donné à la carte, la croix gauche du jeu : la liste rend la manette)
-    if focused and view == "list" and CanvasHasPad() then
+    -- (le curseur donné à la carte, la croix gauche du jeu : le panneau rend la
+    -- manette, quel que soit l'objectif ; pas juste après y être entré, le
+    -- temps que nos raccourcis ôtent à la carte son focus)
+    if focused and view ~= "quest" and GetTime() - focusedAt > CANVAS_SETTLE and CanvasHasPad() then
         QP.Blur()
         return
     end
@@ -2763,18 +2907,22 @@ logWatch:SetScript("OnUpdate", function(_, elapsed)
     -- (le focus du jeu parti hors de la liste et de son journal, par sa croix
     -- gauche : la manette lui revient, toute la croix avec. Pas juste après
     -- l'entrée dans la liste : le jeu y range parfois son focus)
-    if focused and view == "list" and button and GetTime() - focusedAt > FOCUS_SETTLE
+    if focused and view ~= "quest" and button and GetTime() - focusedAt > FOCUS_SETTLE
         and not Within(button, panel) and not Within(button, _G.QuestMapFrame) then
         QP.Blur()
         return
     end
     if not button or focused or InCombatLockdown() or not ns.PadUI() then return end
-    if not (panel and QP.Shown() and view == "list" and Free()) then return end
+    if not (panel and QP.Shown() and view ~= "quest" and Free()) then return end
     local inPanel = Within(button, panel)
     if not (inPanel or Within(button, _G.QuestMapFrame)) then return end
     QP.Focus()
-    -- (sur l'une de nos lignes : la manette reste sur celle-là)
-    if inPanel and button.item and F.SetCurrent then F.SetCurrent(button) end
+    -- (sur l'une de nos lignes, ou un bouton du panneau d'un autre objectif :
+    -- la manette reste sur celui-là)
+    if inPanel and F.SetCurrent and (button.item
+        or (view ~= "list" and button.IsObjectType and button:IsObjectType("Button"))) then
+        F.SetCurrent(button)
+    end
 end)
 
 ns.On("MAP_SHOW", function()

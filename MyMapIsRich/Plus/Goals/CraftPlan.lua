@@ -3,10 +3,19 @@
 -- guide réel qui n'est pas basé que sur ce que j'ai ». Le plan prend toutes les
 -- recettes du métier, pas seulement celles que tu connais :
 --   les recettes       Data/Recipes.lua (tools/crafts/build_recipes.py) : les
---                      tables du jeu (leurs paliers orange, jaune, vert, gris ;
---                      leurs composants ; l'objet de recette qui les apprend) et
---                      les maîtres de cMaNGOS classic-db (le niveau où ils les
---                      enseignent, leur prix, les maîtres d'artisan)
+--                      tables du client de WoW Forever (2.3.3 ; leurs paliers
+--                      jaune, vert, gris ; leurs composants ; l'objet de recette
+--                      qui les apprend et le niveau qu'il demande)
+--   les maîtres        ce qu'un maître enseigne n'est dans aucun fichier du jeu :
+--   (2.3.3)            décision du joueur, seulement ce que le jeu montre. La
+--                      fenêtre d'un maître de métier (TRAINER_SHOW) donne, pour
+--                      chaque recette, le niveau requis, le prix et ce maître :
+--                      gardé pour le compte, ns.db.craftTrainers[sort] = { r, c,
+--                      n = { maîtres } } ; ns.db.craftTrainerSeen[métier] = { les
+--                      sorts vus }. Avant, une recette « chez le maître » est
+--                      orange dès son jaune ; un maître vu qui ne l'enseigne pas
+--                      l'écarte. La fenêtre du métier, si le jeu y donne aussi les
+--                      recettes pas apprises, dit lesquelles existent sur Forever
 --   point par point    de ton niveau à ton but, la recette qui coûte le moins
 --                      par point : ses composants (ce que tu as ne coûte rien ;
 --                      le prix relevé à l'hôtel des ventes, celui du marchand,
@@ -23,6 +32,8 @@
 -- point, que tes sacs ou les prix changent.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
+local GetItemCount = ns.Item.Count
 
 local CP = {}
 ns.CraftPlan = CP
@@ -38,6 +49,11 @@ local RANK_BOOK = { [129] = { [225] = 16084 }, [185] = { [225] = 16072 } }
 local GUESS = 4                          -- un composant sans prix : son prix de revente × 4
 local GUESS_NONE = 500                   -- sans rien : 5 pièces d'argent
 local KEEP = 1.15                        -- on garde la recette en cours tant qu'elle coûte moins de 15 % de plus
+-- (2.3.4) Les recettes à temps de recharge (une par jour, ou plus) ne montent
+-- pas un métier : les transmutations, l'étoffe lunaire. Le joueur a vu « Fer
+-- en Or × 47 »
+local COOLDOWN = { [11479] = true, [11480] = true, [17187] = true, [17559] = true, [17560] = true, [17561] = true,
+    [17562] = true, [17563] = true, [17564] = true, [17565] = true, [17566] = true, [25146] = true, [18560] = true }
 
 ---------------------------------------------------------------------------
 -- Les recettes d'un métier (lues une fois)
@@ -56,22 +72,26 @@ local function Parse(line)
     if not data then return end
     local list = {}
     for spell, s in pairs(data) do
-        local colors, made, reagents, how, tools = s:match("^([^;]*);([^;]*);([^;]*);([^;]*);([^;]*)$")
+        local colors, made, reagents, how, tools, flag = s:match("^([^;]*);([^;]*);([^;]*);([^;]*);([^;]*);?(.*)$")
         local c = Nums(colors)
         local m = Nums(made)
-        if c[4] then
+        if c[4] and not COOLDOWN[spell] then
             local r = { spell = spell, o = c[1], y = c[2], g = c[3], gr = c[4], made = m[1] or 0, q = m[2] or 1,
-                reagents = {}, tools = Nums(tools) }
+                reagents = {}, tools = Nums(tools), sod = flag == "s" }
             for it, n in (reagents or ""):gmatch("(%d+):(%d+)") do
                 r.reagents[#r.reagents + 1] = { tonumber(it), tonumber(n) }
             end
             if how == "a" then
                 r.how = "auto"
-            elseif how:sub(1, 1) == "t" then
+            elseif how == "t" then
+                -- (chez le maître : ce que le jeu a montré de lui, s'il l'a montré)
                 r.how = "trainer"
-                local cost, npcs = how:match("^t(%d+):?(.*)$")
-                r.cost = tonumber(cost) or 0
-                r.trainers = Nums(npcs)
+                local seen = ns.db and ns.db.craftTrainers and ns.db.craftTrainers[spell]
+                if seen then
+                    r.o = math.max(1, math.min(r.y, seen.r or r.o))
+                    r.cost, r.seen = seen.c or 0, true
+                    r.trainers = seen.n
+                end
             else
                 r.how = "item"
                 r.item = tonumber(how)
@@ -88,6 +108,21 @@ local function Parse(line)
 end
 CP.Parse = Parse
 
+-- (2.3.4) La recette de ce métier qui fait cet objet (la moins haute), ou nil :
+-- un composant que tu peux fabriquer toi-même (Goals/Crafts.lua, la tournée)
+local madeBy = {}
+function CP.MadeBy(line, item)
+    local idx = madeBy[line]
+    if not idx then
+        idx = {}
+        for _, r in ipairs(Parse(line) or {}) do
+            if r.made and r.made > 0 and not r.sod and not idx[r.made] then idx[r.made] = r end
+        end
+        madeBy[line] = idx
+    end
+    return idx[item]
+end
+
 -- La ligne de compétence d'un métier lu (le numéro que le jeu donne est d'ordinaire
 -- celui-là ; sinon, celle qui a le plus de tes recettes)
 local lineOf = {}
@@ -101,6 +136,9 @@ function CP.Line(id, p)
         for rid in pairs(p and p.recipes or {}) do if data[rid] then n = n + 1 end end
         if n > bestN then best, bestN = line, n end
     end
+    -- (2.3.4 : rien trouvé : on cherchera de nouveau, les recettes relues par
+    -- leur nom peuvent alors le dire)
+    if not best then return end
     lineOf[id] = best
     return best or nil
 end
@@ -150,6 +188,23 @@ end
 
 local function Have(item)
     return GetItemCount and GetItemCount(item, true) or 0
+end
+
+-- La recette existe-t-elle sur Forever, d'après ce que le jeu a montré : la fenêtre du
+-- métier (si elle donne aussi les recettes pas apprises, p.all), un maître vu
+local function Exists(r, p, line)
+    if p.all then
+        if not (p.recipes and p.recipes[r.spell]) then return false end
+    elseif r.sod then
+        -- (Season of Discovery, restée dans les fichiers : seulement si le jeu la liste)
+        return false
+    end
+    if r.how == "trainer" and not r.seen then
+        local seen = ns.db and ns.db.craftTrainerSeen and ns.db.craftTrainerSeen[line]
+        -- (un maître de ce métier vu, ses recettes trop hautes comprises, sans celle-ci)
+        if seen and seen.full and r.y <= (seen.top or 0) then return false end
+    end
+    return true
 end
 
 -- Peut-on l'apprendre, et que coûte-t-il de l'avoir : nil si on ne peut pas.
@@ -238,7 +293,7 @@ function CP.Build(id, p, target)
             local best, bestCost
             local function Score(r, loose)
                 local ch = Chance(r, s)
-                if ch <= 0 or r.o > s then return end
+                if ch <= 0 or r.o > s or not Exists(r, p, line) then return end
                 local acq = got[r.spell] and 0 or Acquire(r, known, loose)
                 if not acq then return end
                 local craft = CraftCost(r, stock, memo)
@@ -357,3 +412,116 @@ function CP.Trainer(line, r)
     end
     return ns.Gathering and ns.Gathering.Trainer(line)
 end
+
+---------------------------------------------------------------------------
+-- La fenêtre d'un maître (2.3.3) : ce qu'il enseigne, lu dans le jeu
+---------------------------------------------------------------------------
+-- { nom de la recette dans ta langue = { sort, métier } } (les recettes « chez le maître »)
+local byName
+local function Names()
+    if byName then return byName end
+    byName = {}
+    for line, data in pairs(ns.RecipeData or {}) do
+        for spell in pairs(data) do
+            local name = CP.Name({ spell = spell })
+            if name then byName[name] = { spell, line } end
+        end
+    end
+    return byName
+end
+
+-- (2.3.4) Le sort de la base pour une recette lue dans la fenêtre du métier :
+-- son numéro s'il est dans la base, sinon par son nom (Forever peut numéroter
+-- ses recettes autrement que ses sorts) ; rend sort, ligne, ou nil
+function CP.Spell(rid, name)
+    for line, data in pairs(ns.RecipeData or {}) do
+        if data[rid] then return rid, line end
+    end
+    local hit = type(name) == "string" and Names()[name]
+    if hit then return hit[1], hit[2] end
+end
+
+-- (2.3.4) Les composants d'une recette d'après la base : { { objet, n } }, ou nil
+function CP.Reagents(spell)
+    for line in pairs(ns.RecipeData or {}) do
+        for _, r in ipairs(Parse(line) or {}) do
+            if r.spell == spell then return r.reagents end
+        end
+    end
+end
+
+local function NpcId()
+    local guid = UnitGUID and UnitGUID("npc")
+    local id = guid and guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+    return tonumber(id)
+end
+
+function CP.ReadTrainer()
+    if not (ns.db and GetNumTrainerServices and GetTrainerServiceInfo) then return end
+    local ok, n = pcall(GetNumTrainerServices)
+    if not ok or type(n) ~= "number" or n == 0 then return end
+    local names = Names()
+    local npc = NpcId()
+    ns.db.craftTrainers = ns.db.craftTrainers or {}
+    ns.db.craftTrainerSeen = ns.db.craftTrainerSeen or {}
+    local lines, changed, learned = {}, false, {}
+    for i = 1, n do
+        local okI, name, _, kind = pcall(GetTrainerServiceInfo, i)
+        local hit = okI and name and kind ~= "header" and names[name]
+        if hit then
+            local spell, line = hit[1], hit[2]
+            local req, cost
+            if GetTrainerServiceSkillReq then
+                local okR, _, rank = pcall(GetTrainerServiceSkillReq, i)
+                if okR and type(rank) == "number" then req = rank end
+            end
+            if GetTrainerServiceCost then
+                local okC, c = pcall(GetTrainerServiceCost, i)
+                if okC and type(c) == "number" then cost = c end
+            end
+            local old = ns.db.craftTrainers[spell] or {}
+            local npcs = old.n or {}
+            local has = false
+            for _, x in ipairs(npcs) do if x == npc then has = true end end
+            if npc and not has then npcs[#npcs + 1] = npc end
+            ns.db.craftTrainers[spell] = { r = req or old.r, c = cost or old.c, n = npcs }
+            local seen = lines[line] or { top = 0 }
+            seen.top = math.max(seen.top, (ns.RecipeData[line] and tonumber((ns.RecipeData[line][spell] or ""):match("^%d+,(%d+)"))) or 0)
+            -- (des recettes trop hautes pour toi sont montrées : la liste est entière)
+            if kind == "unavailable" then seen.full = true end
+            -- (2.3.4 : déjà apprise, achetée à l'instant : comptée sans rouvrir le métier)
+            if kind == "used" then learned[#learned + 1] = spell end
+            lines[line] = seen
+            changed = true
+        end
+    end
+    for line, seen in pairs(lines) do
+        local old = ns.db.craftTrainerSeen[line] or {}
+        ns.db.craftTrainerSeen[line] = { top = math.max(seen.top, old.top or 0), full = seen.full or old.full }
+    end
+    if changed then
+        wipe(parsed)
+        wipe(madeBy)
+        local CG = ns.CraftGoal
+        for _, spell in ipairs(learned) do
+            local p = CG and ns.char and ns.char.crafts
+            for _, prof in pairs(p or {}) do
+                local rec = prof.recipes and prof.recipes[spell]
+                if rec then rec.l = true end
+            end
+        end
+        if CG then CG.Changed() end
+    end
+end
+
+local trainer = CreateFrame("Frame")
+for _, e in ipairs({ "TRAINER_SHOW", "TRAINER_UPDATE" }) do pcall(trainer.RegisterEvent, trainer, e) end
+local trainerSoon = false
+trainer:SetScript("OnEvent", function()
+    if not ns.db or ns.Conflict() or trainerSoon then return end
+    trainerSoon = true
+    C_Timer.After(0.3, function()
+        trainerSoon = false
+        pcall(CP.ReadTrainer)
+    end)
+end)

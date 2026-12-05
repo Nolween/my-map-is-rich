@@ -94,7 +94,11 @@ local dirty = true
 local spot                      -- la quête choisie dans la liste des quêtes (QUEST_SPOTLIGHT), ou nil
 local spotToken                 -- (le dernier choix de quête, pour ne refaire les icônes qu'une fois)
 
-local function On() return Db.Has() and Settings.Get("questIcons") ~= false end
+-- (2.3.4 : rien en Métiers, Équipement et Raid, Goals.HidesQuests ; la minimap
+-- et les PNJ suivent par QM.Want)
+local function Quiet() return ns.Goals ~= nil and ns.Goals.HidesQuests() end
+QM.Quiet = Quiet
+local function On() return Db.Has() and Settings.Get("questIcons") ~= false and not Quiet() end
 function QM.OffersOn() return On() and Settings.Get("questOffers") ~= false end
 
 ---------------------------------------------------------------------------
@@ -775,6 +779,16 @@ end)
 ns.On("QUESTS_CHANGED", function(sigChanged)
     if sigChanged == false then return end
     Changed()
+end)
+-- (2.3.4 : l'objectif passe à Métiers, Équipement ou Raid, ou en revient : les
+-- icônes s'effacent ou reviennent, sans relire les marqueurs)
+local wasQuiet
+ns.On("GOAL", function()
+    local q = Quiet()
+    if q == wasQuiet then return end
+    wasQuiet = q
+    if ns.Map.IsBuilt() and ns.MapShown() then QM.Refresh() else dirty = true end
+    ns.Fire("QUEST_MARKS")
 end)
 ns.On("QUESTS_HIDDEN", Changed)
 ns.On("QUESTS_LEARNED", Changed)

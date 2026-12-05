@@ -35,6 +35,7 @@
 -- cliqué (UI.ShowMenu), le même contenu que la roue de la manette (View).
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 local P = ns.Pad

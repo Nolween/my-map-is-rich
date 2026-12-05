@@ -1,5 +1,5 @@
 -- L'écran Métiers (2.2.0, maquette « Metiers ») : monter un métier. Une grande
--- fenêtre par-dessus l'écran assombri, comme les écrans Niveau, Donjon et
+-- fenêtre (le jeu reste visible autour, 2.3.3), comme les écrans Niveau, Donjon et
 -- Équipement (les onglets de l'en-tête, LB / RB : ns.ObjectiveScreens).
 --   1 · Ce que tu vises      tes métiers (ceux que l'addon a lus : ouvre leur
 --                            fenêtre une fois), leur niveau et sa barre ;
@@ -19,6 +19,7 @@
 -- (la police n'a pas la flèche).
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 local P = ns.Pad
@@ -375,17 +376,11 @@ local function Build()
     win:SetToplevel(true)
     win:EnableMouse(true)
     win:Hide()
-    local dim = CreateFrame("Frame", nil, win)
-    dim:SetAllPoints(UIParent)
-    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    dim:EnableMouse(true)
-    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
-    dim.tex:SetAllPoints()
-    dim.tex:SetColorTexture(0, 0, 0, 0.8)
     local head = CreateFrame("Frame", nil, win)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD_H)
+    OS().Frame(win, head)
     head.bg = head:CreateTexture(nil, "BACKGROUND")
     head.bg:SetAllPoints()
     UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
@@ -640,8 +635,7 @@ end
 function CS.Open()
     if not (ns.db and CG()) then return end
     Build()
-    local k = math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H)
-    win:SetScale(k)
+    OS().Place(win)
     matSel, srcSel = 1, 1
     win:Show()
     win:Raise()

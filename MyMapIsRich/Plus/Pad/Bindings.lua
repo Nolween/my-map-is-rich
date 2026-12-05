@@ -62,6 +62,7 @@ local sorted = {}
 -- personnage) : là, seuls des boutons dont elle ne se sert pas sont lus.
 function P.DefineContext(name, priority, detect, base, mode)
     local c = contexts[name] or { name = name, actions = {}, order = {}, passive = {} }
+    c.give = c.give or {}
     c.priority, c.detect, c.base, c.mode = priority, detect, base, mode or "bind"
     contexts[name] = c
     wipe(sorted)
@@ -85,6 +86,44 @@ function P.SetPassive(name, key, label)
     c.passive[#c.passive + 1] = { key = key, label = label }
 end
 
+-- Un bouton rendu au jeu tant que when() le dit, même si le contexte (ou sa
+-- base) le prend d'habitude : la croix gauche au bord gauche du panneau de
+-- droite (UI/QuestPanel.lua), pour que le jeu donne son curseur à la carte
+function P.GiveBack(name, key, when)
+    local c = contexts[name] or P.DefineContext(name, 0, function() return false end)
+    c.give[key] = when
+end
+
+-- Les boutons rendus au jeu par le contexte en cours, quand ses raccourcis
+-- ont été posés (key -> true)
+local given = {}
+
+-- Ceux que le contexte rendrait maintenant (key -> true / false)
+local function GivenNow(name)
+    local out = {}
+    local c = contexts[name]
+    while c do
+        for key, when in pairs(c.give) do
+            if out[key] == nil then
+                local ok, on = pcall(when)
+                out[key] = (ok and on) and true or false
+            end
+        end
+        c = c.base and contexts[c.base]
+    end
+    return out
+end
+
+local function SameGiven(a, b)
+    for key, on in pairs(a) do
+        if (b[key] or false) ~= on then return false end
+    end
+    for key, on in pairs(b) do
+        if (a[key] or false) ~= on then return false end
+    end
+    return true
+end
+
 -- Les actions d'un contexte, avec celles de son contexte de base
 local function ActionOf(name, key)
     local c = contexts[name]
@@ -100,7 +139,8 @@ local function KeysOf(name)
     local c = contexts[name]
     while c do
         for _, key in ipairs(c.order) do
-            if not seen[key] then
+            -- (un bouton rendu au jeu n'est ni posé, ni lu, ni dit)
+            if not seen[key] and not given[key] then
                 seen[key] = true
                 out[#out + 1] = key
             end
@@ -270,6 +310,7 @@ local function BindNow(name)
     RestoreEmulation()
     local was = P.current
     P.current = name
+    given = name and GivenNow(name) or {}
     if name then
         local keys = KeysOf(name)
         -- (l'imitation Maj / Ctrl est un réglage du jeu, pas un raccourci :
@@ -380,7 +421,10 @@ end
 
 function P.Refresh(now)
     local want = Resolve()
-    if want ~= P.current or force or pending then
+    -- (le même contexte, mais un bouton à rendre au jeu ou à reprendre : les
+    -- raccourcis sont reposés, une fois le bouton tenu relâché)
+    local regive = want ~= nil and want == P.current and not SameGiven(GivenNow(want), given)
+    if want ~= P.current or force or pending or regive then
         if want and P.current and Holding() then
             dirty = true
             return

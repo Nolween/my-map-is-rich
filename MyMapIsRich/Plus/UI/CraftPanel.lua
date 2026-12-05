@@ -7,15 +7,18 @@
 --   la récolte    « Autour de toi · 5 » : les filons ou plantes les plus proches
 --                 qui donnent encore des points, à ta couleur (orange, jaune,
 --                 vert), la distance ; « La boucle au chemin » les y met tous
---   la fabrication « Il te manque » (les composants, ce que tu as / ce qu'il
---                 faut), puis « Le plus près » (les étapes : la source la plus
---                 proche de chacun) ; sans recette qui donne des points, le maître
+--   la fabrication la phrase dit quoi faire maintenant (2.3.4, CG.NowText :
+--                 « Fais 13 × … », apprendre, réunir) ; puis « Ta tournée » :
+--                 apprendre, et les arrêts jusqu'au prochain maître (un
+--                 marchand, l'hôtel des ventes, à récolter), leurs composants
+--                 dessous ; sans recette qui donne des points, le maître
 --   les boutons   la boucle (récolte), sinon Passer l'étape ou Reprendre
 --                 (View) ; Itinéraire (Y) vers la ligne choisie ; A l'écran Métiers
 -- Écart : « vu il y a 4 min » d'un filon n'est pas connu (les nœuds récoltés
 -- par d'autres ne se voient pas de loin).
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 local F = ns.Focus
@@ -230,7 +233,7 @@ Fill = function()
         row.pick = nil
         row:SetHeight(HEAD_H)
         row:EnableMouse(false)
-        row.edge:Hide()
+        row.edge:SetShown(false)
         row.mark:SetText("")
         row.text:SetFontObject(UI.Font("GameFontNormalSmall"))
         row.text:SetText(UI.Upper(text))
@@ -294,26 +297,32 @@ Fill = function()
                 end
             end
         else
-            -- (la première ligne du plan : une tranche, ou le rang suivant chez le maître)
-            local first = CG().Plan()[1]
-            local sub = L.CRAFT_NO_RECIPE
-            if first and first.rec then sub = L.CRAFT_SUB_MAKE:format(first.crafts, first.rec.n or "?")
-            elseif first then sub = CG().RowText(first) end
-            f.sub:SetText(sub)
-            local needs = CG().Needs()
-            if #needs > 0 and Head(L.CRAFT_MISSING) then
-                for _, nd in ipairs(needs) do
-                    local name = GetItemInfo(nd.item) or "…"
-                    local ok = nd.have >= nd.need
-                    if not Item("·", ok and GREEN or { 1, 0.82, 0 }, name, ok and DIM or WHITE,
-                        ("%d / %d"):format(nd.have, nd.need), ok and GREEN or RED) then break end
-                end
-            end
+            -- (2.3.4 : ce qu'il faut faire maintenant, comme la Boussole ; puis la
+            -- tournée jusqu'au prochain maître, un arrêt par ligne, ses composants dessous)
+            local line = CG().NowText()
+            f.sub:SetText(line or L.CRAFT_NO_RECIPE)
             local steps = CG().Steps()
-            if #steps > 0 and Head(L.CRAFT_NEAREST) then
+            if #steps > 0 and Head(L.CRAFT_COURSES) then
                 for _, st in ipairs(steps) do
                     picks[#picks + 1] = { point = st.point, name = st.where or st.label, step = st }
-                    if not Item(tostring(st.index or #picks), { r, g, b }, st.label, WHITE, Far(st.point), DIM, #picks) then break end
+                    local label = st.stop and #st.stop.items > 1 and (st.where or st.label) or st.label
+                    if not Item(tostring(st.index or #picks), { r, g, b }, label, WHITE, Far(st.point), DIM, #picks) then break end
+                    local ok = true
+                    if st.stop and #st.stop.items > 1 then
+                        for _, x in ipairs(st.stop.items) do
+                            ok = Item("", DIM, "   " .. (GetItemInfo(x.item) or "…"), DIM, "× " .. x.missing, DIM)
+                            if not ok then break end
+                        end
+                    end
+                    if not ok then break end
+                end
+            end
+            -- (ce qui n'a pas de source connue : en gris, à la fin)
+            for _, s in ipairs(CG().Courses().stops) do
+                if s.kind == "none" then
+                    for _, x in ipairs(s.items) do
+                        if not Item("?", DIM, GetItemInfo(x.item) or "…", DIM, "× " .. x.missing, RED) then break end
+                    end
                 end
             end
         end

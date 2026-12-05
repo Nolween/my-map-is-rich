@@ -276,6 +276,7 @@ function ns.Map.RefreshQuests()
     -- (et comme les quêtes du jeu : pas avec ses objectifs de quête cachés, questPOI)
     local on = C_QuestLog.GetQuestsOnMap ~= nil and Settings.Get("questIcons") ~= false
         and not (GetCVarBool and not GetCVarBool("questPOI"))
+        and not (ns.Goals and ns.Goals.HidesQuests())   -- (2.3.4 : Métiers, Équipement, Raid)
     Pins.SetOn(set, on)
     if not on then
         Clear()
@@ -333,6 +334,7 @@ ns.On("MAP_HIDE", function()
     end
 end)
 ns.On("MAP_REFRESH", function() if ns.Map.IsBuilt() and ns.MapShown() then Soon() end end)
+ns.On("GOAL", function() if ns.Map.IsBuilt() and ns.MapShown() then Soon() end end)
 
 ns.On("MAP_ATTACHED", function()
     ns.Map.Migrate("quests", function(old, new)

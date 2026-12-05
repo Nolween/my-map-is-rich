@@ -1,5 +1,36 @@
 # Journal des versions — My Map Is Rich
 
+## 2.3.4
+
+**Une vraie aide pour monter un métier.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **Quoi faire maintenant** : en objectif Métiers, la Boussole (et sans elle, la carte « où aller » du suivi) dit à chaque instant ce que ferait quelqu'un qui monte son métier, dans l'ordre : **apprendre** (le rang suivant, la recette, chez le maître ou chez son marchand), **réunir** les composants, **fabriquer** : « Fais 13 × Rouleau d'étoffe runique » / « Tu peux en faire 13 · jusqu'à 260 », puis « Ensuite : … ». Une recette dans tes sacs : « Apprends-la ». Ton but atteint : la Boussole le dit.
+- **Ta tournée jusqu'au maître** : le suivi et le panneau de la carte donnent tout ce qu'il faut réunir jusqu'à ton prochain passage obligé chez le maître, **rangé par arrêt** : un marchand (tout ce qu'il vend en un seul arrêt), l'hôtel des ventes (un arrêt, avec le prix), un filon ou une plante, un monstre ; un clic sur un arrêt lance le chemin. Un composant que tu sais faire se fabrique (ses composants s'ajoutent), et ce qu'une tranche fabrique sert aux suivantes (les rouleaux d'étoffe, les barres). Les prix de l'hôtel des ventes se relèvent pour toute la tournée.
+- **L'Atelier**, contre la fenêtre de ton métier (celui que tu vises) : la recette à faire, combien tu peux en faire avec tes sacs, ce qui manque, la suite, et **Fabriquer**, qui fabrique la recette conseillée au nombre dit, sur ton clic ; à la manette, **Y**. Rien n'est choisi dans la fenêtre du jeu.
+- **Le plan suit le jeu en direct** : chaque point gagné compte tout de suite, une recette apprise chez le maître (ou par une recette lue) aussi, sans rouvrir le métier.
+- **Minage et Herboristerie** : au plafond de ton rang, ton chemin passe d'abord par le maître ; la Boussole dit quels nœuds viennent ensuite (« Puis : filon d'étain, dès 65 »).
+- **Les quêtes s'effacent** en objectif **Métiers, Équipement et Raid** : plus de repères de quête sur la carte, la minimap, ni au-dessus des PNJ ; le suivi reste affiché même sans quête. Revenir à Niveau ou à Donjon les rend. Le calque Quêtes le dit. Les icônes de Questie, s'il est installé, ne dépendent pas de My Map Is Rich.
+- **Le vrai plan sur Forever** : l'écran Métiers montrait encore l'ancien plan de secours (tes recettes, « × 10 », « × 14 », sans plage) et « Il te faut » restait vide. Les composants de tes recettes sont maintenant lus quelle que soit leur sorte, tes recettes sont reliées à la base par leur nom si le jeu les numérote autrement, et une erreur du plan n'est plus avalée : `/mmir sonde metiers` dit combien de tes recettes la base connaît et combien de lignes a le plan.
+- **Plus de transmutations ni d'étoffe lunaire dans le plan** : elles ont un temps de recharge et ne montent pas un métier (le plan proposait « Fer en Or × 47 »).
+- **Ton but par défaut est 300**, comme la maquette : au plafond de ton rang, le plan t'envoie au maître pour le rang suivant au lieu de s'arrêter.
+- Le suivi : chaque tranche du plan a sa plage « 245 › 260 » et sa couleur ; la barre va jusqu'à ton but.
+- L'Aide (sujet Les objectifs) en parle.
+- **Le jeu du 5 décembre** n'a plus les anciennes fonctions des objets : les noms, les icônes et le compte de tes sacs se lisent à la nouvelle manière. Le suivi, le panneau de la carte et les écrans Métiers, Équipement et Raid s'arrêtaient sur une erreur à chaque objet, et tes sacs comptaient pour rien.
+- Les panneaux Donjon, Équipement, Métiers et Raid de la carte ne s'arrêtent plus au premier titre de section.
+
+## 2.3.3
+
+**Les métiers de WoW Forever, et non plus ceux de Classic Era.** Un `/reload` suffit.
+
+- **Le plan de l'écran Métiers prend les recettes de Forever lui-même** : ses tables, dans ta version exacte (1.60.1). Forever a refait ses métiers : des centaines de recettes nouvelles (2 344 en tout), d'autres couleurs, et les potions de soins sont passées au Secourisme. La 2.3.2 se fondait sur Classic Era et sur cMaNGOS classic-db : ces données sont parties.
+- **Ce qu'enseigne un maître** (le niveau requis et le prix de chaque recette) n'est dans aucun fichier du jeu : l'addon le lit **quand tu ouvres la fenêtre d'un maître de métier**, et s'en souvient pour tous tes personnages. D'ici là, une recette de maître compte dès son palier jaune, marquée « à apprendre ». Un maître dont la liste montre aussi les recettes trop hautes pour toi, et qui n'enseigne pas une recette, l'écarte du plan.
+- **La recette à acheter** : 1 945 recettes s'apprennent par un objet ; le plan prend le niveau qu'il demande, et ton chemin mène à son marchand.
+- **La fenêtre de ton métier** : sur Forever, le jeu y donne toutes les recettes du métier, même celles que tu ne connais pas. Le plan s'en tient à celles-là : c'est ton jeu qui dit ce qui existe (les recettes de Season of Discovery restées dans ses fichiers ne comptent que s'il les liste).
+- **Les écrans d'objectif sont des fenêtres comme les autres** (Niveau, Donjon, Équipement, Métiers, Raid, et Tes objectifs) : plus d'écran assombri derrière eux, le jeu reste visible et se clique autour. Ils ont le fond et le liseré des autres fenêtres, **se déplacent en les tirant par leur en-tête**, et gardent leur place quand tu passes de l'un à l'autre par leurs onglets.
+- **Les objectifs de tes quêtes, partout** : ce qu'il faut tuer ou ramasser (« Voleurs défias tués : 4/15 ») s'affiche sous chaque quête en cours, dans les quatre tris du suivi (Proches, Suivies, Par zone, Tout) et dans la liste des quêtes de la carte. Un objectif fait passe au vert. À la manette, la croix va toujours de quête en quête.
+- **À la manette, du panneau de droite à la carte et retour, quel que soit l'objectif** : dans le panneau, la croix gauche donne le curseur à la carte dès qu'il n'y a plus rien à sa gauche (elle va encore d'un bouton à l'autre sur une même ligne) ; sur la carte, la croix droite ramène dans le panneau à chaque appui, et non plus un appui sur deux. Avant, seule la liste des quêtes le faisait, et le Guide, Ta route, Donjon, Équipement, Métiers et Raid gardaient la croix gauche.
+- **Tout le plan d'un métier dans le suivi** : l'objectif Métiers montre toutes les recettes qui te font monter jusqu'à ton but, chacune avec ses composants dessous (ce que tu as / ce qu'il faut ; tes sacs servent d'abord aux premières recettes). **Un clic sur un composant** lance le chemin vers le plus proche endroit où le ramasser (un filon, une plante, un coffre), ou sinon où l'avoir (un marchand, un monstre, l'hôtel des ventes). Le pied du suivi ouvre l'écran Métiers.
+
 ## 2.3.2
 
 **Un vrai guide pour monter un métier, et les Métiers qui ne rament plus.** Après la mise à jour, **relance le jeu** : deux fichiers s'ajoutent, un `/reload` ne les charge pas.

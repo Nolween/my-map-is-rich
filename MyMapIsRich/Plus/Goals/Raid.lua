@@ -17,6 +17,8 @@
 -- la plus loin. Le choix : ns.char.raidGoal = { raid, nights, lists }.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
+local GetItemCount = ns.Item.Count
 local L = ns.L
 
 local RG = {}

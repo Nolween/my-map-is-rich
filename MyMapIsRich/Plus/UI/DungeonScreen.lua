@@ -1,5 +1,5 @@
 -- L'écran Donjon (1.15.0, maquette « Donjon ») : préparer un donjon. Une grande
--- fenêtre par-dessus l'écran assombri, comme l'écran Niveau du Guide
+-- fenêtre (le jeu reste visible autour, 2.3.3), comme l'écran Niveau du Guide
 -- (MyMapIsRich_Guide/Level.lua) ; les deux s'ouvrent l'un l'autre par les
 -- onglets de l'en-tête (LB / RB : ns.ObjectiveScreens, plus bas).
 --   1 · Ce que tu vises      les donjons à ta portée (par niveau, leur zone, tes
@@ -60,6 +60,61 @@ function OS.Switch(fromKey, toKey)
     end
     for _, o in ipairs(OS.list) do
         if o.key == toKey then o.Open() end
+    end
+end
+
+-- Le cadre d'un écran d'objectif (2.3.3) : une fenêtre comme les autres, plus
+-- de voile sur le jeu ni de clic bloqué autour. Le fond et le double liseré
+-- des fenêtres (UI.WindowChrome) débordent de PAD px autour de l'en-tête et
+-- des colonnes ; on la tire par l'en-tête, ce bord ou l'écart entre les
+-- colonnes, elle reste dans l'écran, et les écrans gardent la même place
+-- d'un onglet à l'autre, le temps de la session.
+OS.PAD = 8
+local spot      -- { point, point de l'écran, x, y } en pixels de l'écran (échelle 1)
+
+function OS.Frame(win, head)
+    local pad = OS.PAD
+    local back = CreateFrame("Frame", nil, win)
+    back:SetPoint("TOPLEFT", -pad, pad)
+    back:SetPoint("BOTTOMRIGHT", pad, -pad)
+    back:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
+    local bg = back:CreateTexture(nil, "BACKGROUND", nil, -7)
+    bg:SetAllPoints()
+    UI.Fade(bg, "VERTICAL", "windowBottom", 1, "windowTop", 1)
+    UI.Border(back, "windowEdge", 1, 0, "BORDER")
+    UI.Border(back, "windowEdge", 1, 1, "BORDER")
+    UI.Border(back, "windowInner", 1, 2, "BORDER")
+    win:SetClampedToScreen(true)
+    win:SetClampRectInsets(-pad, pad, pad, -pad)
+    win:SetMovable(true)
+    local function Start() win:StartMoving() end
+    local function Stop()
+        win:StopMovingOrSizing()
+        if win.SetUserPlaced then win:SetUserPlaced(false) end   -- (pas dans la mise en page du jeu)
+        local point, _, rel, x, y = win:GetPoint(1)
+        local k = win:GetScale()
+        if point then spot = { point, rel, (x or 0) * k, (y or 0) * k } end
+    end
+    for _, f in ipairs({ win, back, head }) do   -- (l'en-tête, le bord, l'écart entre les colonnes)
+        f:EnableMouse(true)
+        f:RegisterForDrag("LeftButton")
+        f:SetScript("OnDragStart", Start)
+        f:SetScript("OnDragStop", Stop)
+    end
+end
+
+-- À l'ouverture : la taille selon l'écran (plus petit sur un petit écran),
+-- et la place commune (au milieu tant qu'on ne l'a pas tirée)
+function OS.Place(win)
+    local pad = OS.PAD
+    local w, h = win:GetSize()
+    local k = math.min(1, (UIParent:GetWidth() - 20) / (w + 2 * pad), (UIParent:GetHeight() - 20) / (h + 2 * pad))
+    win:SetScale(k)
+    win:ClearAllPoints()
+    if spot then
+        win:SetPoint(spot[1], UIParent, spot[2], spot[3] / k, spot[4] / k)
+    else
+        win:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
 end
 
@@ -620,18 +675,12 @@ local function Build()
     win:SetToplevel(true)
     win:EnableMouse(true)
     win:Hide()
-    local dim = CreateFrame("Frame", nil, win)
-    dim:SetAllPoints(UIParent)
-    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    dim:EnableMouse(true)
-    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
-    dim.tex:SetAllPoints()
-    dim.tex:SetColorTexture(0, 0, 0, 0.8)
     -- (l'en-tête)
     local head = CreateFrame("Frame", nil, win)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD_H)
+    OS.Frame(win, head)
     head.bg = head:CreateTexture(nil, "BACKGROUND")
     head.bg:SetAllPoints()
     UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
@@ -789,8 +838,7 @@ end
 function DS.Open(mapID)
     if not (ns.db and D()) then return end
     Build()
-    local k = math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H)
-    win:SetScale(k)
+    OS.Place(win)
     -- (ce donjon-là, sinon celui de ton objectif, sinon le plus proche de ton niveau)
     pinned = type(mapID) == "number" and D().Find(mapID) or nil
     Collect()

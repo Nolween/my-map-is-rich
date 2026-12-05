@@ -103,6 +103,23 @@ function GA.Skills()
     return out
 end
 
+-- (2.3.4 : un point gagné, tes niveaux relus tout de suite)
+function GA.Fresh() skillsCache = nil end
+
+-- Les nœuds suivants (2.3.4, la bande « maintenant ») : la sorte la moins haute
+-- qui te demande plus que ton niveau ; { name, req }, ou nil
+function GA.Next(prof)
+    local skill = GA.Skills()[prof]
+    local db = Db()
+    if not (skill and db) then return end
+    local best
+    for id, n in pairs(GA.Nodes()) do
+        if n.prof == prof and n.req > skill and (not best or n.req < best.req) then best = { id = id, req = n.req } end
+    end
+    if best then best.name = db.Name(-best.id) end
+    return best
+end
+
 -- Ta couleur sur un nœud : 0 orange, 1 jaune, 2 vert, 3 gris, -1 trop haut ; nil sans le métier
 function GA.Color(prof, req)
     local skill = GA.Skills()[prof]

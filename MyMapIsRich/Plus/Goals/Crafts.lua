@@ -27,11 +27,24 @@
 --                      est le maître de ton métier le plus proche ; depuis la
 --                      2.3.2, aussi le rang suivant et la recette à apprendre (le
 --                      maître qui l'enseigne, ou la recette à acheter)
+--   maintenant (2.3.4) le joueur : « une véritable aide pour monter ce métier ».
+--                      Ce que fait quelqu'un qui monte un métier, dans l'ordre :
+--                      apprendre (le rang, la recette), réunir (une tournée),
+--                      fabriquer ; CG.Now dit laquelle, et suit le jeu en direct
+--                      (un point gagné, une recette apprise)
+--   la tournée (2.3.4) ce qu'il faut réunir jusqu'au prochain passage obligé
+--                      chez le maître (décision du joueur), rangé par arrêt : un
+--                      marchand, l'hôtel des ventes, à récolter, sur un monstre ;
+--                      un composant que tu sais faire se fabrique (ses composants
+--                      s'ajoutent) ; ce qu'une tranche fait sert aux suivantes
 -- Les étapes de l'objectif : apprendre d'abord (le maître, la recette), puis les
--- sources des composants qui manquent, de la plus proche à la plus loin.
+-- arrêts de la tournée, du plus proche au plus loin.
 -- Le choix : ns.char.craftGoal = { prof, target }.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
+local GetItemCount = ns.Item.Count
+local GetItemIcon = ns.Item.Icon
 local L = ns.L
 
 local CG = {}
@@ -96,7 +109,15 @@ local function Read()
     if not (id and all) then return false end
     local ok, ids = pcall(T.GetAllRecipeIDs)
     if not ok or type(ids) ~= "table" or #ids == 0 then return false end
-    local basic = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic
+    -- (2.3.4 : on ne garde plus seulement la sorte « de base » : sur Forever, les
+    -- composants n'en étaient pas, et le joueur n'en voyait aucun ; on écarte
+    -- seulement les facultatifs, quand le jeu les nomme)
+    local RT = Enum and Enum.CraftingReagentType
+    local skip = {}
+    for _, k in ipairs({ "Optional", "Finishing", "Modifying", "Automatic" }) do
+        if RT and RT[k] ~= nil and RT[k] ~= RT.Basic then skip[RT[k]] = true end
+    end
+    local CP = ns.CraftPlan
     local p = all[id] or { recipes = {} }
     p.name = (type(name) == "string" and name ~= "") and name or p.name
     p.skill, p.max, p.t = skill or p.skill, max or p.max, time()
@@ -109,12 +130,16 @@ local function Read()
                 local reagents = {}
                 for _, slot in ipairs(s.reagentSlotSchematics or {}) do
                     local r = slot.reagents and slot.reagents[1]
-                    if r and r.itemID and (basic == nil or slot.reagentType == basic) then
+                    if r and r.itemID and not skip[slot.reagentType] then
                         reagents[#reagents + 1] = { r.itemID, slot.quantityRequired or 1 }
                     end
                 end
-                recipes[rid] = { n = info.name, i = info.icon, o = s.outputItemID, q = math.max(1, s.quantityMin or 1),
-                    r = reagents, d = Difficulty(info), tr = info.maxTrivialLevel, l = info.learned ~= false }
+                -- (2.3.4 : gardée sous le numéro du sort de la base, retrouvé par son nom
+                -- si Forever numérote ses recettes autrement ; rid sert à la fabriquer)
+                local spell = CP and CP.Spell and CP.Spell(rid, info.name) or rid
+                if #reagents == 0 and CP and CP.Reagents then reagents = CP.Reagents(spell) or reagents end
+                recipes[spell] = { n = info.name, i = info.icon, o = s.outputItemID, q = math.max(1, s.quantityMin or 1),
+                    r = reagents, d = Difficulty(info), tr = info.maxTrivialLevel, l = info.learned ~= false, rid = rid }
                 -- (/mmir sonde metiers : ce que le jeu donne d'une recette, la première fois)
                 if not p.sample then
                     local keys = {}
@@ -128,6 +153,11 @@ local function Read()
         end
     end
     if next(recipes) then p.recipes = recipes end
+    -- (2.3.3 : le jeu donne aussi les recettes pas apprises ? Alors il dit lesquelles
+    -- existent sur Forever, et le plan s'y tient : Goals/CraftPlan.lua)
+    local unlearned = 0
+    for _, rec in pairs(recipes) do if not rec.l then unlearned = unlearned + 1 end end
+    p.all = unlearned > 0
     all[id] = p
     -- (le premier métier lu devient celui que tu vises)
     local c = Choice()
@@ -136,6 +166,8 @@ local function Read()
     return true
 end
 CG.Read = Read
+-- (2.3.4 : le métier dont la fenêtre est ouverte, l'Atelier, UI/Workbench.lua)
+CG.OpenProfession = OpenOwn
 
 -- Un métier de récolte (il se monte en récoltant, pas en fabriquant)
 local function Gathering(id)
@@ -189,6 +221,12 @@ function CG.Professions()
 end
 
 local levelsAt = -10
+-- (2.3.4 : un point gagné, les niveaux relus tout de suite)
+function CG.Fresh()
+    levelsAt = -10
+    if ns.Gathering and ns.Gathering.Fresh then ns.Gathering.Fresh() end
+end
+
 function CG.Chosen()
     local now = GetTime and GetTime() or 0
     if now - levelsAt > 5 then
@@ -214,20 +252,33 @@ function CG.Choose(id)
     CG.Changed()
 end
 
--- Ton but : le niveau visé (par défaut, le plafond du métier)
+-- Ton but : le niveau visé (par défaut 300, maquette « Monter jusqu'à 300 » ;
+-- 2.3.4 : avant, le plafond de ton rang, et le plan s'arrêtait là sans
+-- proposer le rang suivant chez le maître)
+local CEILING = 300
 function CG.Target()
     local _, p = CG.Chosen()
     if not p then return end
     local t = Choice().target
-    local max = p.max or 300
-    if type(t) ~= "number" or t <= (p.skill or 0) or t > max then t = max end
+    if type(t) ~= "number" or t <= (p.skill or 0) or t > CEILING then t = CEILING end
     return t
+end
+
+-- (2.3.4) Ton but est-il atteint : le niveau que tu as choisi (Target repasse
+-- alors à 300, pour que le plan continue si tu le veux), sinon 300
+function CG.Reached()
+    local _, p = CG.Chosen()
+    if not p then return false end
+    local t = Choice().target
+    local skill = p.skill or 0
+    if type(t) == "number" and t <= CEILING then return skill >= t end
+    return skill >= CEILING
 end
 
 function CG.SetTarget(t)
     local _, p = CG.Chosen()
     if not p then return end
-    Choice().target = math.max((p.skill or 0) + 1, math.min(p.max or 300, t))
+    Choice().target = math.max((p.skill or 0) + 1, math.min(CEILING, t))
     CG.Changed()
 end
 
@@ -275,9 +326,15 @@ function CG.Plan()
     if CP and CP.Line(id, p) then
         local ok, rows = pcall(CP.Build, id, p, CG.Target())
         if ok and type(rows) == "table" then
+            CG.planWhy = nil
             plan = rows
             return plan
         end
+        -- (2.3.4 : l'erreur n'est plus avalée : montrée une fois, et /mmir sonde metiers la redit)
+        if CG.planWhy ~= tostring(rows) and geterrorhandler then geterrorhandler()(rows) end
+        CG.planWhy = tostring(rows)
+    else
+        CG.planWhy = "no line"
     end
     local target = CG.Target() or 0
     local left = math.max(0, target - (p.skill or 0))
@@ -334,9 +391,11 @@ function CG.Needs()
     return out
 end
 
--- Un composant du plan (les prix de l'hôtel des ventes se relèvent pour lui)
+-- Un composant du plan (les prix de l'hôtel des ventes se relèvent pour lui ;
+-- 2.3.4 : pour toute la tournée)
 function CG.Watched(item)
     for _, n in ipairs(CG.Needs()) do if n.item == item then return true end end
+    for _, n in ipairs(CG.Courses().items) do if n.item == item then return true end end
     return false
 end
 
@@ -419,11 +478,44 @@ function CG.Sources(item)
     return out
 end
 
+-- Le chemin vers le plus proche endroit où avoir un composant (un clic dans
+-- le suivi, 2.3.3, demandé par le joueur) : à ramasser (un filon, une plante,
+-- un coffre), le plus proche à ramasser ; sinon la source la plus proche (un
+-- marchand, un monstre, l'hôtel des ventes). Vrai si le trajet est lancé
+function CG.GoGet(item)
+    if not (item and ns.Travel) then return false end
+    local best
+    for _, s in ipairs(CG.Sources(item)) do
+        if s.point then
+            if s.kind == "object" then
+                best = s
+                break
+            end
+            best = best or s
+        end
+    end
+    if not best then
+        ns.Print(L.CRAFT_NO_SOURCE)
+        return false
+    end
+    local g = ns.Travel.Copy(best.point)
+    g.name = GetItemInfo(item) or best.where or g.name
+    return ns.Travel.Go(g)
+end
+
+-- (2.3.4) Le chemin vers un arrêt de la tournée (un clic dans le suivi)
+function CG.GoStop(s)
+    if not (s and s.point and ns.Travel) then return false end
+    local g = ns.Travel.Copy(s.point)
+    g.name = s.where or g.name
+    return ns.Travel.Go(g)
+end
+
 ---------------------------------------------------------------------------
 -- Les étapes et le fournisseur
 ---------------------------------------------------------------------------
-local cache
-local function Forget() cache, plan = nil, nil end
+local cache, courses
+local function Forget() cache, plan, courses = nil, nil, nil end
 
 function CG.Changed()
     Forget()
@@ -439,14 +531,182 @@ function CG.SkipKey(item)
     CG.Changed()
 end
 
--- Les étapes : la source la plus proche de chaque composant qui manque ; en
--- récolte, les nœuds les plus proches ; sans recette qui donne des points, le maître
+---------------------------------------------------------------------------
+-- La tournée (2.3.4) : jusqu'au prochain maître, rangée par arrêt
+---------------------------------------------------------------------------
+local GROUP = 120                        -- s : un marchand qui vend plusieurs composants de la tournée passe devant le plus proche, à 2 min près
+
+-- Ce que tu portes (la banque ne compte pas : on fabrique avec ses sacs)
+local function Bags(item) return GetItemCount and GetItemCount(item, false) or 0 end
+
+-- Combien de fois tu peux faire une recette avec ce que tu portes
+function CG.CanMake(rec)
+    local n
+    for _, r in ipairs(rec and rec.r or {}) do
+        local k = math.floor(Bags(r[1]) / math.max(1, r[2]))
+        n = n and math.min(n, k) or k
+    end
+    return n or 0
+end
+
+-- Les tranches jusqu'au prochain passage obligé chez le maître : depuis la
+-- tranche en cours, jusqu'au rang suivant ou à la prochaine recette qu'il
+-- enseigne (non comprise). Un passage qui est maintenant (le rang, la recette
+-- de la tranche en cours) ne coupe pas : c'est l'étape « apprendre »
+function CG.Segment()
+    local out = {}
+    for _, x in ipairs(CG.Plan()) do
+        if x.rec then
+            if #out > 0 and x.learn == "trainer" then break end
+            out[#out + 1] = x
+        elseif x.blocked or x.gap or #out > 0 then
+            break
+        end
+    end
+    return out
+end
+
+-- Le prix d'un composant à un arrêt : celui de l'hôtel des ventes relevé, celui du marchand
+local function StopPrice(s, item)
+    if not s then return end
+    if s.kind == "ah" then return s.price end
+    if s.kind == "vendor" then return ns.RecipeBuy and ns.RecipeBuy[item] end
+end
+
+-- { items = { { item, need, have, missing } } (toute la tournée),
+--   make = { { item, need, times, spell } } (à fabriquer toi-même),
+--   stops = { { key, kind, where, point, secs, source, items = { { item, missing } }, cost, unknown } } },
+-- les arrêts du plus proche au plus loin, ceux sans source connue à la fin
+function CG.Courses()
+    if courses then return courses end
+    local out = { items = {}, make = {}, stops = {} }
+    courses = out
+    local id, p = CG.Chosen()
+    if not p or Gathering(id) then return out end
+    local CP = ns.CraftPlan
+    local line = CP and CP.Line(id, p)
+    local need, order, made = {}, {}, {}
+    local function Add(item, n)
+        if not item or n <= 0 then return end
+        if not need[item] then
+            need[item] = 0
+            order[#order + 1] = item
+        end
+        need[item] = need[item] + n
+    end
+    for i, x in ipairs(CG.Segment()) do
+        for _, r in ipairs(x.rec.r or {}) do Add(r[1], r[2] * x.crafts) end
+        -- (ce qu'une tranche fait sert aux suivantes : des rouleaux d'étoffe, des barres)
+        if x.rec.o and x.rec.o > 0 then made[x.rec.o] = (made[x.rec.o] or 0) + x.crafts * (x.rec.q or 1) end
+        -- (une recette à avoir plus loin dans la tournée ; celle de la première tranche est l'étape « apprendre »)
+        if i > 1 and x.learn == "item" and x.recipe and x.recipe.item and Have(x.recipe.item) == 0 then
+            Add(x.recipe.item, 1)
+        end
+    end
+    -- (à fabriquer toi-même : un composant qui sort d'une recette de ce métier que
+    -- tu connais ; ses composants s'ajoutent à la tournée, sur un niveau)
+    local known = {}
+    for rid, rec in pairs(p.recipes or {}) do if rec.l then known[rid] = true end end
+    local direct = #order
+    for k = 1, direct do
+        local item = order[k]
+        local m = need[item] - Have(item) - (made[item] or 0)
+        local r = m > 0 and line and CP.MadeBy and CP.MadeBy(line, item)
+        if r and (known[r.spell] or r.how == "auto") then
+            local times = math.ceil(m / math.max(1, r.q or 1))
+            out.make[#out.make + 1] = { item = item, need = m, times = times, spell = r.spell }
+            made[item] = (made[item] or 0) + times * (r.q or 1)
+            for _, x in ipairs(r.reagents) do Add(x[1], x[2] * times) end
+        end
+    end
+    local missing = {}
+    for _, item in ipairs(order) do
+        local have = Have(item) + (made[item] or 0)
+        local m = math.max(0, need[item] - have)
+        out.items[#out.items + 1] = { item = item, need = need[item], have = math.min(have, need[item]), missing = m }
+        if m > 0 and not Skipped(item) then missing[#missing + 1] = { item = item, missing = m } end
+    end
+    -- (les arrêts : la source la plus proche ; un marchand qui vend aussi d'autres
+    -- composants de la tournée, s'il n'est pas beaucoup plus loin ; l'hôtel des
+    -- ventes est un seul arrêt)
+    local sources, serves = {}, {}
+    for _, x in ipairs(missing) do
+        local list = CG.Sources(x.item)
+        sources[x.item] = list
+        for _, s in ipairs(list) do
+            if s.kind == "vendor" and s.point then serves[s.ref] = (serves[s.ref] or 0) + 1 end
+        end
+    end
+    local byKey = {}
+    for _, x in ipairs(missing) do
+        local list = sources[x.item]
+        local best
+        for _, s in ipairs(list) do
+            if s.point then
+                best = s
+                break
+            end
+        end
+        for _, s in ipairs(list) do
+            if best and s.kind == "vendor" and s.point and (serves[s.ref] or 0) > 1
+                and (s.secs or math.huge) <= (best.secs or math.huge) + GROUP then
+                best = s
+                break
+            end
+        end
+        local key = not best and "none" or best.kind == "ah" and "ah" or best.kind == "vendor" and ("v" .. best.ref) or x.item
+        local stop = byKey[key]
+        if not stop then
+            stop = { key = key, kind = best and best.kind or "none", where = best and best.where, point = best and best.point,
+                secs = best and best.secs or math.huge, source = best, items = {}, cost = 0, unknown = 0 }
+            byKey[key] = stop
+            out.stops[#out.stops + 1] = stop
+        end
+        stop.items[#stop.items + 1] = x
+        local price = StopPrice(best, x.item)
+        if price then
+            stop.cost = stop.cost + price * x.missing
+        elseif best and (best.kind == "ah" or best.kind == "vendor") then
+            stop.unknown = stop.unknown + 1
+        end
+    end
+    table.sort(out.stops, function(a, b)
+        if (a.kind == "none") ~= (b.kind == "none") then return b.kind == "none" end
+        return (a.secs or math.huge) < (b.secs or math.huge)
+    end)
+    return out
+end
+
+-- Le libellé d'un arrêt : « Fil runique × 40 », « Chez Fournisseuse : 3 composants »,
+-- « Hôtel des ventes : 3 composants »
+function CG.StopText(s)
+    if #s.items == 1 then
+        local x = s.items[1]
+        return L.CRAFT_STEP:format(GetItemInfo(x.item) or ("#" .. x.item), x.missing)
+    end
+    if s.kind == "ah" then return L.CRAFT_STOP_AH:format(#s.items) end
+    if s.kind == "none" then return L.CRAFT_STOP_NONE:format(#s.items) end
+    return L.CRAFT_STOP_AT:format(s.where or "?", #s.items)
+end
+
+-- Les étapes : apprendre (le rang, la recette), puis les arrêts de la tournée ;
+-- en récolte, les nœuds les plus proches (et le rang suivant, au plafond du
+-- tien) ; sans recette qui donne des points, le maître
 function CG.Steps()
     if cache then return cache end
     local out = {}
     local id, p = CG.Chosen()
-    local left = p and (CG.Target() or 0) > (p.skill or 0)
+    local left = p and (CG.Target() or 0) > (p.skill or 0) and not CG.Reached()
     if p and left and Gathering(id) and ns.Gathering then
+        -- (2.3.4 : au plafond de ton rang, la récolte ne donne plus rien : le maître)
+        local max = p.max or 300
+        if (p.skill or 0) >= max and max < 300 and not Skipped("rank") then
+            local point, secs = ns.Gathering.Trainer(id)
+            if point then
+                out[#out + 1] = { kind = "go", label = L.CRAFT_STEP_RANK:format(p.name or "?"), point = point, key = "rank",
+                    trainer = true, where = point.name, secs = secs, learn = "rank" }
+            end
+        end
         for _, x in ipairs(ns.Gathering.Nearby(5)) do
             if x.prof == id and x.point and not Skipped(-x.id) then
                 out[#out + 1] = { kind = "go", label = L.CRAFT_STEP_GATHER:format(x.name or "?"), point = x.point, key = -x.id,
@@ -464,15 +724,11 @@ function CG.Steps()
         local learn = CG.LearnStep(id, p)
         if learn then out[#out + 1] = learn end
     end
-    for _, n in ipairs(CG.Needs()) do
-        local missing = n.need - n.have
-        if missing > 0 and not Skipped(n.item) then
-            local s = CG.Sources(n.item)[1]
-            if s and s.point then
-                local name = GetItemInfo(n.item) or ("#" .. n.item)
-                out[#out + 1] = { kind = "go", label = L.CRAFT_STEP:format(name, missing), point = s.point, key = n.item,
-                    item = n.item, where = s.where, secs = s.secs, source = s }
-            end
+    -- (2.3.4 : un arrêt par étape, et non plus un composant)
+    for _, s in ipairs(CG.Courses().stops) do
+        if s.point and not Skipped(s.key) then
+            out[#out + 1] = { kind = "go", label = CG.StopText(s), point = s.point, key = s.key,
+                item = #s.items == 1 and s.items[1].item or nil, where = s.where, secs = s.secs, source = s.source, stop = s }
         end
     end
     table.sort(out, function(a, b)
@@ -532,6 +788,124 @@ function CG.LearnStep(id, p)
     end
 end
 
+---------------------------------------------------------------------------
+-- Ce qu'il faut faire maintenant (2.3.4, maquette « Suivi » : la bande
+-- « maintenant » du mode Métiers)
+---------------------------------------------------------------------------
+-- { kind = "learn", step }        apprendre : le maître, la recette à avoir
+-- { kind = "use", item, x }       la recette est dans tes sacs : l'apprendre
+-- { kind = "make", x, n, can, to, after }
+--                                 fabriquer : la tranche en cours, n fois (ce que
+--                                 tu peux faire, au plus ce qu'il reste), jusqu'à
+--                                 « to » ; after, la tranche suivante
+-- { kind = "get", step, x }       réunir : le premier arrêt de la tournée
+-- { kind = "gather", step, next } la récolte : le nœud le plus proche ; next =
+--                                 { name, req }, les nœuds suivants
+-- { kind = "trainer", step }      plus rien ne donne de points : le maître
+-- { kind = "wait", x }            il manque des composants sans source connue
+-- { kind = "done", skill }        ton but est atteint
+-- nil                             aucun métier
+function CG.Now()
+    local id, p = CG.Chosen()
+    if not p then return end
+    if CG.Reached() then return { kind = "done", skill = p.skill or 0 } end
+    local steps = CG.Steps()
+    local first = steps[1]
+    if first and first.learn then return { kind = "learn", step = first } end
+    if Gathering(id) then
+        return { kind = "gather", step = first, next = ns.Gathering and ns.Gathering.Next and ns.Gathering.Next(id) }
+    end
+    local x, after
+    for _, row in ipairs(CG.Plan()) do
+        if row.rec then
+            if x then
+                after = row
+                break
+            end
+            x = row
+        elseif x or row.blocked or row.gap then
+            break
+        end
+    end
+    if x and x.learn == "item" and x.recipe and x.recipe.item and Bags(x.recipe.item) > 0 then
+        return { kind = "use", item = x.recipe.item, x = x }
+    end
+    if x and not x.learn then
+        local can = CG.CanMake(x.rec)
+        if can > 0 then
+            return { kind = "make", x = x, n = math.min(can, x.crafts), can = can, to = x.to, after = after }
+        end
+    end
+    if first and first.trainer then return { kind = "trainer", step = first } end
+    if first then return { kind = "get", step = first, x = x } end
+    if x then return { kind = "wait", x = x } end
+end
+
+-- Ses textes : la ligne, la sous-ligne, et « Ensuite : … » (ou nil)
+function CG.NowText(now)
+    now = now or CG.Now()
+    if not now then return end
+    local _, p = CG.Chosen()
+    local k = now.kind
+    if k == "make" then
+        local x = now.x
+        return L.CRAFT_NOW_MAKE:format(now.n, x.rec.n or "?"), L.CRAFT_NOW_CAN:format(now.can, now.to or 0),
+            now.after and L.CRAFT_NOW_THEN:format(now.after.rec.n or "?", now.after.to or 0) or nil
+    elseif k == "use" then
+        return L.CRAFT_NOW_USE:format(GetItemInfo(now.item) or now.x.rec.n or "?"), L.CRAFT_NOW_USE_SUB, nil
+    elseif k == "done" then
+        return L.CRAFT_NOW_DONE:format(p and p.name or "?", now.skill), L.CRAFT_NOW_DONE_SUB, nil
+    elseif k == "wait" then
+        return L.CRAFT_NOW_WAIT:format(now.x.rec.n or "?"), L.CRAFT_NOW_WAIT_SUB, nil
+    elseif k == "gather" then
+        local nx = now.next and L.CRAFT_NOW_GATHER_NEXT:format(now.next.name or "?", now.next.req or 0) or nil
+        return now.step and now.step.label or L.CRAFT_NOW_GATHER, now.step and now.step.where or "", nx
+    end
+    local st = now.step
+    local then_
+    if k == "get" and now.x and now.x.rec then
+        then_ = L.CRAFT_NOW_THEN_MAKE:format(now.x.crafts or 0, now.x.rec.n or "?")
+    end
+    return st and st.label or "", st and st.where or "", then_
+end
+
+-- Une recette apprise (chez le maître, par une recette lue) : comptée sans
+-- rouvrir la fenêtre du métier
+function CG.MarkLearned(spell)
+    local all = Char()
+    if not (all and spell) then return end
+    -- (le numéro de la recette du jeu : celui du sort de la base, 2.3.4)
+    local CP = ns.CraftPlan
+    local name = GetSpellInfo and GetSpellInfo(spell)
+    spell = CP and CP.Spell and CP.Spell(spell, name) or spell
+    local hit = false
+    for _, p in pairs(all) do
+        local rec = p.recipes and p.recipes[spell]
+        if rec and not rec.l then
+            rec.l = true
+            hit = true
+        end
+    end
+    if not hit then
+        -- (une recette que la fenêtre du métier ne t'a pas encore montrée : gardée
+        -- dans le métier qui la connaît, Data/Recipes.lua)
+        for line, data in pairs(ns.RecipeData or {}) do
+            if data[spell] then
+                for id, p in pairs(all) do
+                    local CP = ns.CraftPlan
+                    if (CP and CP.Line(id, p)) == line then
+                        p.recipes = p.recipes or {}
+                        p.recipes[spell] = p.recipes[spell] or { r = {} }
+                        p.recipes[spell].l = true
+                        hit = true
+                    end
+                end
+            end
+        end
+    end
+    if hit then CG.Changed() end
+end
+
 -- Ce métier devient ton objectif
 function CG.MakeGoal()
     if ns.char and ns.char.craftSkip then wipe(ns.char.craftSkip) end
@@ -566,6 +940,16 @@ local Provider = {
     OpenSettings = function()
         if ns.CraftScreen then ns.CraftScreen.Open() else error("no screen") end
     end,
+    -- (2.3.4 : la Boussole, UI/Compass.lua ; ce qui se fait sur place, sans aller
+    -- nulle part : { line, sub, after, icon }, ou nil quand il faut aller quelque part)
+    Here = function()
+        local now = CG.Now()
+        if not now or not (now.kind == "make" or now.kind == "use" or now.kind == "done" or now.kind == "wait") then return end
+        local line, sub, after = CG.NowText(now)
+        local icon = now.x and now.x.rec and now.x.rec.i
+        if now.kind == "use" then icon = GetItemIcon and GetItemIcon(now.item) or icon end
+        return { line = line, sub = sub, after = after, icon = icon, done = now.kind == "done" }
+    end,
 }
 ns.Goals.Register("craft", Provider)
 
@@ -584,7 +968,7 @@ end
 
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "SKILL_LINES_CHANGED",
-    "BAG_UPDATE_DELAYED" }) do
+    "BAG_UPDATE_DELAYED", "CHAT_MSG_SKILL", "NEW_RECIPE_LEARNED", "LEARNED_SPELL_IN_TAB" }) do
     pcall(events.RegisterEvent, events, e)
 end
 local readAt, reading, tries = -60, false, 0
@@ -598,8 +982,19 @@ local function TryRead()
         C_Timer.After(1, TryRead)
     end
 end
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, arg1)
     if not ns.db or ns.Conflict() then return end
+    -- (2.3.4 : un point gagné compte tout de suite ; une recette apprise aussi,
+    -- sans rouvrir le métier)
+    if event == "CHAT_MSG_SKILL" or event == "SKILL_LINES_CHANGED" then
+        CG.Fresh()
+        Soon()
+        return
+    end
+    if event == "NEW_RECIPE_LEARNED" or event == "LEARNED_SPELL_IN_TAB" then
+        if type(arg1) == "number" then CG.MarkLearned(arg1) end
+        return
+    end
     if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
         -- (une rafale d'avis : une seule lecture, à sa fin ; pendant que tu
         -- fabriques, le jeu en envoie à chaque objet : une lecture toutes les
@@ -633,6 +1028,15 @@ function CG.Probe()
         if CP then
             local all, line = CP.Count(id, p)
             ns.Print(L.CRAFT_PROBE_BASE:format(all, tostring(line or "-")))
+            -- (2.3.4 : le plan de ce métier, ou pourquoi il manque)
+            local mine = 0
+            for spell in pairs(p.recipes or {}) do
+                if line and ns.RecipeData[line] and ns.RecipeData[line][spell] then mine = mine + 1 end
+            end
+            local ok, rows = true, nil
+            if line then ok, rows = pcall(CP.Build, id, p, CG.Target()) end
+            ns.Print(L.CRAFT_PROBE_PLAN:format(mine, n,
+                not line and "-" or ok and tostring(#rows) or tostring(rows)))
         end
         if p.sample then ns.Print("  %s", p.sample) end
     end

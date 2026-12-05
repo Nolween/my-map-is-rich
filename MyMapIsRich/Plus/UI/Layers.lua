@@ -319,6 +319,9 @@ local function LayerTip(self)
     if Available(layer) then
         GameTooltip:AddLine(IsOn(layer) and L.LAYERS_TIP_ON or L.LAYERS_TIP_OFF, 1, 1, 1, true)
     end
+    if layer.id == "quests" and ns.Goals and ns.Goals.HidesQuests() then
+        GameTooltip:AddLine(L.LAYERS_QUESTS_QUIET, UI.RGB("textDim"))
+    end
     GameTooltip:AddLine(L.LAYERS_TIP_DETAILS, UI.RGB("textDim"))
     GameTooltip:Show()
 end
@@ -458,6 +461,8 @@ local function FillDetails()
 
     local why
     if Available(layer) and n == 0 then why = L.LAYERS_NO_DETAILS end
+    -- (2.3.4 : en Métiers, Équipement et Raid, les quêtes sont cachées par l'objectif)
+    if layer.id == "quests" and ns.Goals and ns.Goals.HidesQuests() then why = L.LAYERS_QUESTS_QUIET end
     detailEmpty:SetText(why or "")
     detailEmpty:SetShown(why ~= nil)
     if why then y = y - 20 end

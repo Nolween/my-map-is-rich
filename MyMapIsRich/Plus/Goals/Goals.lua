@@ -133,6 +133,14 @@ function Goals.Set(key)
     ns.Fire("GOAL", key or "none")
 end
 
+-- (2.3.4, demandé par le joueur) Métiers, Équipement et Raid n'ont rien à
+-- voir avec les quêtes : leurs repères s'effacent de la carte, de la minimap et
+-- des PNJ (les calques Quêtes le testent) ; le réglage questIcons n'est pas touché
+local QUIET = { craft = true, gear = true, raid = true }
+function Goals.HidesQuests()
+    return QUIET[Goals.Active()] == true
+end
+
 -- Un fournisseur prévient que ses étapes ont bougé
 function Goals.Changed()
     ns.Fire("GOAL_STEPS")

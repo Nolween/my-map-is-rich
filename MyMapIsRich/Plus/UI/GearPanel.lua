@@ -242,7 +242,7 @@ Fill = function()
         row.pick = nil
         row:SetHeight(HEAD_H)
         row:EnableMouse(false)
-        row.edge:Hide()
+        row.edge:SetShown(false)
         row.mark:SetText("")
         row.text:SetFontObject(UI.Font("GameFontNormalSmall"))
         row.text:SetText(UI.Upper(text))

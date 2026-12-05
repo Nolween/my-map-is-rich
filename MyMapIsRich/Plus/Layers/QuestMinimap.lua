@@ -46,7 +46,7 @@ local function QM() return ns.Quests and ns.Quests.Marks end
 
 local function On()
     return Settings.Get("questMinimap") ~= false and QM() ~= nil and ns.Quests.Db.Has()
-        and not (ns.Conflict and ns.Conflict())
+        and not (ns.Conflict and ns.Conflict()) and not QM().Quiet()
 end
 
 -- Un point du monde (u, v) vers les yards du continent : la projection est

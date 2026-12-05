@@ -17,6 +17,7 @@
 -- faux, seuls des compteurs d'objectifs ont bougé.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 
 ns.Quests = ns.Quests or {}
 local Log = {}

@@ -14,6 +14,7 @@
 -- rencontre ; pas de date de raid.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 local F = ns.Focus
@@ -236,7 +237,7 @@ Fill = function()
         row.pick = nil
         row:SetHeight(HEAD_H)
         row:EnableMouse(false)
-        row.edge:Hide()
+        row.edge:SetShown(false)
         row.mark:SetText("")
         row.text:SetFontObject(UI.Font("GameFontNormalSmall"))
         row.text:SetText(UI.Upper(text))

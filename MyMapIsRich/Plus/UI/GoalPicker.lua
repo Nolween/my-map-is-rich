@@ -2,7 +2,7 @@
 -- « Suivi » en 1.13.0). Un seul objectif à la fois : ton chemin
 -- (Path/Path.lua), le panneau de droite de la carte (UI/QuestPanel.lua) et le
 -- suivi en jeu (UI/Tracker.lua) prennent celui que tu choisis.
---   la fenêtre  sur la carte, 520 px, le reste assombri : une phrase, puis une
+--   la fenêtre  sur la carte, 520 px : une phrase, puis une
 --               ligne de 44 px par objectif de Goals.ORDER (Goals/Goals.lua) :
 --               son signe dans un rond à sa couleur, son nom, son état en
 --               direct (« Marche de l'Ouest · étape 3 / 7 », « 8 quêtes au
@@ -216,16 +216,9 @@ end
 
 local function Build()
     if win then return end
+    -- (une fenêtre comme les autres : ni voile sur le reste de l'écran, ni clic
+    -- dehors qui la ferme, 2.3.3)
     win = UI.MapWindow("MyMapIsRichGoalPicker", W, 300, L.GOAL_PICK_TITLE, nil, 8800)
-    -- (le reste de l'écran s'assombrit ; un clic dehors ferme)
-    local dim = CreateFrame("Button", nil, win)
-    dim:SetAllPoints(UIParent)
-    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
-    dim.tex:SetAllPoints()
-    dim.tex:SetColorTexture(0, 0, 0, 0.45)
-    dim.noGamepad = true
-    dim:SetScript("OnClick", function() win:Hide() end)
     win.intro = UI.DimText(win.content, L.GOAL_PICK_INTRO)
     win.intro:SetPoint("TOPLEFT", 12, -8)
     win.intro:SetPoint("RIGHT", win.content, "RIGHT", -12, 0)

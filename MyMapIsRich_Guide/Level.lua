@@ -1,6 +1,6 @@
 -- L'écran Niveau (1.14.0, maquette « Niveau ») : ce que tu vises pour monter,
 -- ta feuille de route zone par zone, et la zone choisie. Une grande fenêtre
--- par-dessus l'écran assombri, ouverte par « Régler › » (Tes objectifs, Ta
+-- (le jeu reste visible autour, 2.3.3), ouverte par « Régler › » (Tes objectifs, Ta
 -- route), « Pourquoi ? » et « Ta route de 1 à 60 › » (l'Accueil du Guide).
 --   l'en-tête   ton nom, ta race, ta classe et ton niveau ; l'objectif
 --               (Niveau ; Donjon, Métiers… viendront) ; ta zone ; ×
@@ -704,19 +704,13 @@ local function Build()
     win:SetToplevel(true)
     win:EnableMouse(true)
     win:Hide()
-    -- (l'écran assombri derrière)
-    local dim = CreateFrame("Frame", nil, win)
-    dim:SetAllPoints(UIParent)
-    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    dim:EnableMouse(true)
-    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
-    dim.tex:SetAllPoints()
-    dim.tex:SetColorTexture(0, 0, 0, 0.8)
-    -- (l'en-tête)
+    -- (l'en-tête ; le cadre de la fenêtre, qu'on tire par lui : le cœur,
+    -- Plus/UI/DungeonScreen.lua)
     local head = CreateFrame("Frame", nil, win)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD_H)
+    if ns.ObjectiveScreens and ns.ObjectiveScreens.Frame then ns.ObjectiveScreens.Frame(win, head) end
     head.bg = head:CreateTexture(nil, "BACKGROUND")
     head.bg:SetAllPoints()
     UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
@@ -869,9 +863,13 @@ end
 function LV.Open(focusHere)
     if not ns.db then return end
     Build()
-    -- (la fenêtre tient dans l'écran : plus petite sur un petit écran)
-    local k = math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H)
-    win:SetScale(k)
+    -- (la fenêtre tient dans l'écran : plus petite sur un petit écran ; à la
+    -- place commune des écrans d'objectif)
+    if ns.ObjectiveScreens and ns.ObjectiveScreens.Place then
+        ns.ObjectiveScreens.Place(win)
+    else
+        win:SetScale(math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H))
+    end
     route = nil
     sel = 1
     win:Show()

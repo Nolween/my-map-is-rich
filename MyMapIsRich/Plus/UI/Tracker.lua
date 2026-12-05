@@ -17,8 +17,9 @@
 --                est prêt, › pour l'étape en cours ; le pied « Dedans : 6 boss »
 --                déplie « DEDANS », les boss dans l'ordre du jeu
 --   quêtes libres : les tris Proches (les 7 plus proches) · Suivies (À rendre,
---                puis par zone, avec leurs objectifs) · Par zone · Tout (À
---                rendre, En cours par niveau) ; dans un donjon, Donjon s'ajoute
+--                puis par zone) · Par zone · Tout (À rendre, En cours par
+--                niveau), tous avec les objectifs des quêtes (2.3.3, demandé
+--                par le joueur) ; dans un donjon, Donjon s'ajoute
 --                et se choisit tout seul ; le ◆ : une quête de ton chemin ; le
 --                pied « Toutes tes quêtes, sur la carte »
 --   une quête    « [14] Le titre » dans la couleur de son niveau (vert : à
@@ -62,6 +63,7 @@
 -- s'efface, ne cache rien, et l'onglet Quêtes de /mmir le dit.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 
@@ -371,11 +373,11 @@ end
 
 -- Ce que la liste montre (maquette « Suivi », quêtes libres) :
 --   { head, count, zone, folded } une rubrique (« À RENDRE · 1 », une zone)
---   { quest = q, right = "dist"|"prog", objs, path } une quête
+--   { quest = q, right = "dist"|"prog", path } une quête (avec ses objectifs)
 --   { note = texte } une ligne grise (« + 1 autre, plus loin »)
--- Proches : les 7 plus proches, sans leurs objectifs. Suivies : À rendre, puis
--- par zone, avec leurs objectifs. Par zone : toutes, par zone, leur avancée.
--- Tout : À rendre, puis En cours par niveau. Rend aussi le nombre de quêtes
+-- Proches : les 7 plus proches. Suivies : À rendre, puis par zone. Par zone :
+-- toutes, par zone, leur avancée. Tout : À rendre, puis En cours par niveau.
+-- Dans tous, chaque quête a ses objectifs (2.3.3). Rend aussi le nombre de quêtes
 -- masquées, le tri, et le nombre de quêtes gardées.
 local function Rows(list, frozen)
     local filter = Filter()
@@ -408,8 +410,8 @@ local function Rows(list, frozen)
     local function Head(text, count, zone)
         rows[#rows + 1] = { head = text, count = count, zone = zone, folded = zone ~= nil and FoldedZones()[zone] or false }
     end
-    local function Quest(q, right, objs)
-        rows[#rows + 1] = { quest = q, right = right, objs = objs, path = onPath[q.id] or false }
+    local function Quest(q, right)
+        rows[#rows + 1] = { quest = q, right = right, path = onPath[q.id] or false }
     end
     local nKept = #turnin + #active
     if filter == "near" then
@@ -421,7 +423,7 @@ local function Rows(list, frozen)
         for _, q in ipairs(all) do
             if q.dist and n < NEAR_MAX then
                 n = n + 1
-                Quest(q, "dist", false)
+                Quest(q, "dist")
             end
         end
         local rest = #all - n
@@ -432,12 +434,12 @@ local function Rows(list, frozen)
         table.sort(turnin, Sorter(true, frozen))
         if #turnin > 0 then
             Head(L.TRACKER_TURNIN_HEAD, #turnin)
-            for _, q in ipairs(turnin) do Quest(q, "dist", true) end
+            for _, q in ipairs(turnin) do Quest(q, "dist") end
         end
         for _, g in ipairs(ByZone(active, zoneA, zoneB, frozen)) do
             Head(g.name ~= "" and g.name or L.TRACKER_OTHER, #g.quests)
             table.sort(g.quests, Sorter(true, frozen))
-            for _, q in ipairs(g.quests) do Quest(q, "dist", true) end
+            for _, q in ipairs(g.quests) do Quest(q, "dist") end
         end
     elseif filter == "zone" then
         local all = {}
@@ -448,7 +450,7 @@ local function Rows(list, frozen)
             Head(g.name ~= "" and g.name or L.TRACKER_OTHER, #g.quests, g.name)
             if not folded[g.name] then
                 table.sort(g.quests, Sorter(false, frozen))
-                for _, q in ipairs(g.quests) do Quest(q, "prog", false) end
+                for _, q in ipairs(g.quests) do Quest(q, "prog") end
             end
         end
     else
@@ -456,11 +458,11 @@ local function Rows(list, frozen)
         table.sort(active, ByLevel(frozen))
         if #turnin > 0 then
             Head(L.TRACKER_TURNIN_HEAD, #turnin)
-            for _, q in ipairs(turnin) do Quest(q, "prog", false) end
+            for _, q in ipairs(turnin) do Quest(q, "prog") end
         end
         if #active > 0 then
             Head(L.TRACKER_ACTIVE_HEAD, #active)
-            for _, q in ipairs(active) do Quest(q, "prog", false) end
+            for _, q in ipairs(active) do Quest(q, "prog") end
         end
     end
     return rows, nHidden, filter, nKept
@@ -703,7 +705,7 @@ end
 
 -- Une quête (maquette « Suivi ») : à gauche, le ◆ si elle est dans ton chemin ;
 -- « [14] Le titre » dans la couleur de son niveau (vert : à rendre) ; à droite,
--- sa distance ou son avancée ; dessous, ses objectifs (tri Suivies)
+-- sa distance ou son avancée ; dessous, ses objectifs (tous les tris)
 local function QuestBlock(i)
     local b = blocks[i]
     if b then return b end
@@ -795,37 +797,23 @@ local function FillQuest(b, q, now, row)
     local h = 2 + math.max(13, b.title:GetStringHeight() or 13)
     local k = 0
     b.timer = nil
-    if row.objs then
-        for _, line in ipairs(Lines(q, now)) do
-            k = k + 1
-            local fs = Line(b, k)
-            local text, indent = line, INDENT
-            if type(line) == "table" then
-                text = line.text
-                if line.party then indent = INDENT + 10 end
-                if line.timer then b.timer = fs end
-            end
-            fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", indent, -(h + LINE_GAP))
-            fs:SetWidth(cw - indent - 6)
-            fs:SetText(text)
-            fs:Show()
-            h = h + LINE_GAP + (fs:GetStringHeight() or 12)
+    -- (ses objectifs, dans tous les tris depuis la 2.3.3 : les choses à tuer
+    -- ou à ramasser, « À rendre à… », la minuterie, le groupe)
+    for _, line in ipairs(Lines(q, now)) do
+        k = k + 1
+        local fs = Line(b, k)
+        local text, indent = line, INDENT
+        if type(line) == "table" then
+            text = line.text
+            if line.party then indent = INDENT + 10 end
+            if line.timer then b.timer = fs end
         end
-    else
-        -- (sans ses objectifs, la minuterie reste)
-        local ends = timerEnd[q.id]
-        if ends then
-            k = 1
-            local fs = Line(b, 1)
-            fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", INDENT, -(h + LINE_GAP))
-            fs:SetWidth(cw - INDENT - 6)
-            fs:SetText("|cffffd100" .. L.TRACKER_TIME_LEFT:format(Duration(ends - now)) .. "|r")
-            fs:Show()
-            b.timer = fs
-            h = h + LINE_GAP + (fs:GetStringHeight() or 12)
-        end
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", indent, -(h + LINE_GAP))
+        fs:SetWidth(cw - indent - 6)
+        fs:SetText(text)
+        fs:Show()
+        h = h + LINE_GAP + (fs:GetStringHeight() or 12)
     end
     for j = k + 1, #b.lines do b.lines[j]:Hide() end
     h = h + 3
@@ -888,11 +876,41 @@ end
 
 -- Une étape de « La suite » (maquette : son numéro en or, l'étape, à droite
 -- « ~ 9 min » ou « niveau 16 ») ; ou une ligne grise (« + 1 autre, plus loin »)
+-- (un composant d'une recette, mode Métiers, 2.3.3 : un clic lance le chemin
+-- vers le plus proche endroit où l'avoir ; la souris dessus, l'objet du jeu)
+local function StepTip(self)
+    -- (2.3.4 : un arrêt de la tournée : ce qu'on y prend)
+    if self.stop then
+        GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.stop.where or self.text:GetText() or "", 1, 0.82, 0)
+        for _, x in ipairs(self.stop.items or {}) do
+            GameTooltip:AddDoubleLine(GetItemInfo(x.item) or ("#" .. x.item), "× " .. x.missing, 1, 1, 1, 1, 1, 1)
+        end
+        GameTooltip:AddLine(L.CRAFT_GO_TIP, 0.75, 0.75, 0.75, true)
+        GameTooltip:Show()
+        return
+    end
+    if not self.item then return end
+    GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.item) else GameTooltip:SetText(self.text:GetText() or "") end
+    GameTooltip:AddLine(L.CRAFT_GO_TIP, 0.75, 0.75, 0.75, true)
+    GameTooltip:Show()
+end
+
 local function StepRow(i)
     local r = steps[i]
     if r then return r end
-    r = CreateFrame("Frame", nil, child)
+    r = CreateFrame("Button", nil, child)
     r:SetHeight(16)
+    r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+    r.hl:SetAllPoints()
+    r.hl:SetColorTexture(1, 0.82, 0, 0.07)
+    r:SetScript("OnClick", function(self)
+        if not ns.CraftGoal then return end
+        if self.stop then ns.CraftGoal.GoStop(self.stop) elseif self.item then ns.CraftGoal.GoGet(self.item) end
+    end)
+    r:SetScript("OnEnter", StepTip)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     r.num = UI.Text(r, "GameFontNormalSmall")
     r.num:SetPoint("LEFT", 0, 0)
     r.num:SetWidth(MARK_W - 2)
@@ -909,11 +927,20 @@ end
 
 local function FillStep(r, row)
     r:SetWidth(ContentWidth())
-    r.num:SetText(row.ok and MARK_OK or row.num or "")
-    if row.dim then r.num:SetTextColor(UI.RGB("textDim")) else r.num:SetTextColor(1, 0.82, 0) end
+    r.item = row.item
+    r.stop = row.stop
+    r:EnableMouse(row.item ~= nil or row.stop ~= nil)
+    r.num:SetText((row.ok and not row.sub) and MARK_OK or row.num or "")
+    if row.dim then r.num:SetTextColor(UI.RGB("textDim"))
+    elseif row.numColor then r.num:SetTextColor(row.numColor[1], row.numColor[2], row.numColor[3])
+    else r.num:SetTextColor(1, 0.82, 0) end
     r.text:SetText(row.text or row.note or "")
     if row.note then
         r.text:SetTextColor(UI.RGB("textDim"))
+        r.text:SetPoint("LEFT", INDENT, 0)
+    elseif row.sub then
+        -- (un composant, sous sa recette : en retrait ; ce que tu as déjà, pâle)
+        if row.ok then r.text:SetTextColor(UI.RGB("textFaint")) else r.text:SetTextColor(1, 1, 1) end
         r.text:SetPoint("LEFT", INDENT, 0)
     else
         -- (ce qui est prêt : pâle, comme la maquette)
@@ -1028,10 +1055,19 @@ local function GearRows(open)
     return rows, nAlso
 end
 
--- Les Métiers : « IL TE MANQUE » (les composants, ce que tu as / ce qu'il
--- faut), ou en récolte « AUTOUR DE TOI » ; dépliée, « LE PLAN ». Rend les
--- lignes et le nombre de recettes du plan
-local function CraftRows(open)
+-- Les Métiers : « LE PLAN », toutes les recettes qui te font monter jusqu'à
+-- ton but (2.3.3, demandé par le joueur), chacune avec ses composants dessous
+-- (ce que tu as / ce qu'il faut ; tes sacs servent d'abord aux premières
+-- recettes) ; un clic sur un composant lance le chemin vers le plus proche
+-- endroit où le ramasser (Goals/Crafts.lua, CG.GoGet). En récolte, « AUTOUR DE
+-- TOI ». Rend les lignes et le nombre de recettes du plan.
+-- 2.3.4 (le joueur : « une véritable aide ») : d'abord « Ensuite : … » (la
+-- Boussole dit quoi faire maintenant), puis TA TOURNÉE jusqu'au prochain maître,
+-- un arrêt par ligne (un clic : le chemin vers lui), puis le plan, chaque
+-- tranche avec sa plage « 245 › 260 » et sa couleur
+local DIFF_COLORS = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 } }
+local STOP_SIGN = { vendor = "$", ah = "$", object = "◆", drop = "×", none = "?" }
+local function CraftRows()
     local CG = ns.CraftGoal
     local rows = {}
     local id, p = CG.Chosen()
@@ -1039,35 +1075,64 @@ local function CraftRows(open)
         rows[1] = { note = L.CRAFT_EMPTY_PROFS }
         return rows, 0
     end
+    local _, _, after = CG.NowText()
+    if after then rows[#rows + 1] = { note = after } end
     if CG.Gathering(id) then
         local mine = {}
         for _, x in ipairs(ns.Gathering and ns.Gathering.Nearby(6) or {}) do
             if x.prof == id then mine[#mine + 1] = x end
         end
         if #mine > 0 then
-            rows[1] = { head = L.CRAFT_AROUND:format(#mine) }
-            for i, x in ipairs(mine) do rows[#rows + 1] = { step = true, num = tostring(i), text = x.name or "?" } end
+            rows[#rows + 1] = { head = L.CRAFT_AROUND:format(#mine) }
+            for i, x in ipairs(mine) do
+                rows[#rows + 1] = { step = true, num = tostring(i), text = x.name or "?",
+                    stop = x.point and { point = x.point, where = x.name, items = {} } or nil }
+            end
         end
         return rows, 0
     end
-    local needs = CG.Needs()
-    if #needs > 0 then
-        rows[#rows + 1] = { head = L.CRAFT_MISSING }
-        for _, n in ipairs(needs) do
-            rows[#rows + 1] = { step = true, num = "·", text = GetItemInfo(n.item) or "…",
-                right = ("%d / %d"):format(n.have, n.need), ok = n.have >= n.need }
-        end
-    end
     local plan = CG.Plan()
-    if open and #plan > 0 then
-        rows[#rows + 1] = { head = L.CRAFT_PLAN }
-        for i, x in ipairs(plan) do
-            if i > 5 then break end
-            local text, right = CG.RowText(x)
-            rows[#rows + 1] = { step = true, num = tostring(i), text = text, right = right }
+    if #plan == 0 then return rows, 0 end
+    -- (la tournée : un arrêt par ligne, ses composants dessous)
+    local stops = CG.Courses().stops
+    if #stops > 0 then
+        rows[#rows + 1] = { head = L.CRAFT_COURSES }
+        for _, s in ipairs(stops) do
+            local right = ""
+            if s.cost > 0 then right = UI.Coins(s.cost) end
+            local where = s.kind == "ah" and L.GEAR_KIND_AH or s.kind == "none" and L.CRAFT_STOP_UNKNOWN or s.where or "?"
+            rows[#rows + 1] = { step = true, num = STOP_SIGN[s.kind] or "·", text = where, right = right,
+                stop = s.point and s or nil, dim = s.kind == "none" }
+            for _, x in ipairs(s.items) do
+                rows[#rows + 1] = { step = true, sub = true, item = x.item, text = GetItemInfo(x.item) or "…",
+                    right = "× " .. x.missing }
+            end
         end
     end
-    return rows, #plan
+    local head = { head = L.CRAFT_PLAN }
+    rows[#rows + 1] = head
+    local left = {}          -- (ce qui reste dans tes sacs, de recette en recette)
+    local nRec = 0
+    for i, x in ipairs(plan) do
+        local text, right = CG.RowText(x)
+        if x.rec and x.from and x.to then right = ("%d › %d · %s"):format(x.from, x.to, right) end
+        rows[#rows + 1] = { step = true, num = tostring(i), text = text, right = right, dim = x.rec == nil,
+            numColor = x.rec and DIFF_COLORS[x.color] or nil }
+        if x.rec then
+            nRec = nRec + 1
+            for _, r in ipairs(x.rec.r or {}) do
+                local item = r[1]
+                if left[item] == nil then left[item] = CG.Have(item) end
+                local need = r[2] * (x.crafts or 1)
+                local have = math.min(left[item], need)
+                left[item] = left[item] - have
+                rows[#rows + 1] = { step = true, sub = true, item = item, text = GetItemInfo(item) or "…",
+                    right = ("%d / %d"):format(have, need), ok = have >= need }
+            end
+        end
+    end
+    head.count = nRec
+    return rows, nRec
 end
 
 -- Le Raid : « IL TE MANQUE » (ce que tu as / ce qu'il faut) ; dépliée, « C'EST
@@ -1176,7 +1241,11 @@ end
 -- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
 -- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
 local function FootClick()
-    if Circuit() or GearMode() or CraftMode() or RaidMode() then
+    if CraftMode() then
+        if ns.Goals then ns.Goals.OpenSettings("craft") end
+        return
+    end
+    if Circuit() or GearMode() or RaidMode() then
         Opt().trackerNextOpen = not Opt().trackerNextOpen
         Dirty()
         return
@@ -1555,8 +1624,9 @@ local function Wanted()
     if not Active() then return false end
     if MapCovers() then return false end
     if Opt().trackerCombat and InCombatLockdown() then return false end
-    -- (le Guide et le circuit se montrent aussi sans quête dans le journal)
-    return next(Log.Quests()) ~= nil or GuideHere() or Circuit()
+    -- (le Guide et le circuit se montrent aussi sans quête dans le journal ; 2.3.4 :
+    -- Métiers, Équipement et Raid aussi, ils ne parlent pas de quêtes)
+    return next(Log.Quests()) ~= nil or GuideHere() or Circuit() or CraftMode() or GearMode() or RaidMode()
 end
 
 local EMPTY = {
@@ -1587,6 +1657,17 @@ local function DrawCard(here)
     local G = ns.Goals
     local step = G and G.Active() ~= "free" and G.Active() ~= "none" and G.Call("Current")
     local card = frame.card
+    -- (2.3.4 : ce qui se fait sur place, comme la Boussole : « Fais 13 × … »)
+    local hereNow = G and G.Active() ~= "free" and G.Active() ~= "none" and G.Call("Here")
+    if type(hereNow) == "table" then
+        card.title:SetText(hereNow.line or "")
+        card.where:SetText(hereNow.sub or "")
+        for i = 1, #card.lines do card.lines[i]:Hide() end
+        local h = card.label:GetStringHeight() + 4 + card.title:GetStringHeight() + 3 + card.where:GetStringHeight()
+        card:SetHeight(h)
+        card:Show()
+        return h
+    end
     if not (type(step) == "table" and step.point) then
         card:Hide()
         return nil
@@ -1788,7 +1869,7 @@ Draw = function()
         bar:SetWidth(BoxWidth() - 4)
         bar.fill:SetWidth(math.max(1, (BoxWidth() - 6) * pct))
         bar.fill:SetColorTexture(r, g, b, 1)
-        bar.text:SetText(L.CRAFT_BAR:format(p.skill or 0, p.max or target))
+        bar.text:SetText(L.CRAFT_BAR:format(p.skill or 0, target))   -- (2.3.4 : ton but, pas le plafond du rang)
         bar.text:ClearAllPoints()
         bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
         bar.text:SetWidth(BoxWidth() - 4)
@@ -1875,7 +1956,7 @@ Draw = function()
         rows, nReady = Modes.RaidRows(Opt().trackerNextOpen)
         nHidden, filter, nShown = 0, nil, #rows
     elseif mode == "craft" then
-        rows, nPlan = Modes.CraftRows(Opt().trackerNextOpen)
+        rows, nPlan = Modes.CraftRows()
         nHidden, filter, nShown = 0, nil, #rows
     elseif mode == "gear" then
         rows, nAlso = Modes.GearRows(Opt().trackerNextOpen)
@@ -1974,11 +2055,11 @@ Draw = function()
         if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
         foot.arrow:SetRotation(open and 0 or (math.pi / 2))
     elseif mode == "craft" then
-        local open = Opt().trackerNextOpen and true or false
-        foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.CRAFT_PLAN)
-        foot.side:SetText((not open and nPlan > 0) and L.CRAFT_PLAN_N:format(nPlan) or "")
-        if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
-        foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+        -- (le plan est toujours entier, 2.3.3 : le pied ouvre l'écran Métiers)
+        foot.text:SetText(L.CRAFT_OPEN_SCREEN)
+        foot.side:SetText("")
+        foot.arrow:SetTexCoord(0, 0.5625, 0, 1)
+        foot.arrow:SetRotation(math.pi / 2)
     elseif mode == "gear" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.GEAR_ALSO)

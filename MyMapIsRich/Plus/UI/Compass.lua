@@ -320,6 +320,15 @@ local function Compute()
     local T = ns.Travel
     local st = T and T.Status()
     local step = GoalStep()
+    -- (2.3.4 : ce que l'objectif fait faire sur place, sans aller nulle part :
+    -- fabriquer, maquette « Suivi », mode Métiers ; pas pendant un itinéraire à toi)
+    if not (st and st.goal and st.goal.path ~= "goal") then
+        local h = ns.Goals and ns.Goals.Call("Here")
+        if type(h) == "table" then
+            return { kind = "make", line = h.line or "", sub = h.sub or "", icon = h.icon or ICONS.here,
+                accent = h.done and GOOD or GoalColor(ns.Goals.Active()), dots = PathDots() }
+        end
+    end
     if st then
         local g = st.goal
         -- (un itinéraire lancé hors du chemin : en blanc, l'étape du trajet et l'arrivée)

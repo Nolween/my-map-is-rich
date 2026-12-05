@@ -1,5 +1,5 @@
 -- L'écran Raid (2.3.0, maquette « Raid ») : préparer un raid, ta liste de
--- courses. Une grande fenêtre par-dessus l'écran assombri, comme les autres
+-- courses. Une grande fenêtre (le jeu reste visible autour, 2.3.3), comme les autres
 -- écrans d'objectif (les onglets de l'en-tête, LB / RB : ns.ObjectiveScreens).
 --   1 · Ce que tu vises      les raids ; Soirées à couvrir ; ton rôle (ta
 --                            spécialisation) ; Préparer ce raid (Menu) en fait
@@ -17,6 +17,7 @@
 -- maquette dit X, qui retire ici, comme dans sa liste).
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 local P = ns.Pad
@@ -373,17 +374,11 @@ local function Build()
     win:SetToplevel(true)
     win:EnableMouse(true)
     win:Hide()
-    local dim = CreateFrame("Frame", nil, win)
-    dim:SetAllPoints(UIParent)
-    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    dim:EnableMouse(true)
-    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
-    dim.tex:SetAllPoints()
-    dim.tex:SetColorTexture(0, 0, 0, 0.8)
     local head = CreateFrame("Frame", nil, win)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD_H)
+    OS().Frame(win, head)
     head.bg = head:CreateTexture(nil, "BACKGROUND")
     head.bg:SetAllPoints()
     UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
@@ -649,8 +644,7 @@ end
 function RS.Open()
     if not (ns.db and RG()) then return end
     Build()
-    local k = math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H)
-    win:SetScale(k)
+    OS().Place(win)
     itemSel, srcSel = 1, 1
     win:Show()
     win:Raise()

@@ -22,6 +22,9 @@
 -- Forever) ; l'artisanat viendra avec les Métiers.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
+local GetItemCount = ns.Item.Count
+local GetItemStats = ns.Item.Stats
 local L = ns.L
 
 local GG = {}

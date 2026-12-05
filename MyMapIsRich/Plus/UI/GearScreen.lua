@@ -1,5 +1,5 @@
 -- L'écran Équipement (2.1.0, maquette « Equipement ») : ta meilleure
--- amélioration, et où l'avoir. Une grande fenêtre par-dessus l'écran assombri,
+-- amélioration, et où l'avoir. Une grande fenêtre (le jeu reste visible autour, 2.3.3),
 -- comme les écrans Niveau et Donjon (les onglets de l'en-tête, LB / RB :
 -- ns.ObjectiveScreens, UI/DungeonScreen.lua).
 --   1 · Ton équipement   ★ Ma liste, puis tes emplacements : ce que tu portes,
@@ -16,6 +16,7 @@
 -- 5 décembre 2026). Les chances de butin ne sont pas connues.
 local _, root = ...
 local ns = root.Plus
+local GetItemInfo = ns.Item.Info
 local L = ns.L
 local UI = ns.UI
 local P = ns.Pad
@@ -657,18 +658,12 @@ local function Build()
     win:SetToplevel(true)
     win:EnableMouse(true)
     win:Hide()
-    local dim = CreateFrame("Frame", nil, win)
-    dim:SetAllPoints(UIParent)
-    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    dim:EnableMouse(true)
-    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
-    dim.tex:SetAllPoints()
-    dim.tex:SetColorTexture(0, 0, 0, 0.8)
     -- (l'en-tête)
     local head = CreateFrame("Frame", nil, win)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD_H)
+    OS().Frame(win, head)
     head.bg = head:CreateTexture(nil, "BACKGROUND")
     head.bg:SetAllPoints()
     UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
@@ -943,8 +938,7 @@ end
 function GS.Open(key)
     if not (ns.db and G() and ns.GearData) then return end
     Build()
-    local k = math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H)
-    win:SetScale(k)
+    OS().Place(win)
     win:Show()
     win:Raise()
     if type(key) ~= "string" then key = #G().Wish() > 0 and "wish" or (slotKey ~= "wish" and slotKey or "head") end
