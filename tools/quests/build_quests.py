@@ -24,6 +24,12 @@ Ce qui est gardé :
   - les citadins (aubergistes, marchands, maîtres, banquiers, esprits soigneurs...,
     avec leur sous-titre traduit), les monstres rares et les boîtes aux lettres :
     le calque Citadins (Plus/Layers/Townsfolk.lua) et « Le plus proche ».
+Et, depuis la 2.1.0, l'équipement (MyMapIsRich/Plus/Data/Gear.lua, l'objectif
+Équipement : Plus/Goals/Gear.lua) : les armes et armures qui ont une source
+(lâchées par un PNJ, ramassées sur un objet du monde, vendues, données par une
+quête), avec leur niveau requis, leur niveau d'objet, leur classe et sous-classe ;
+leurs PNJ et objets du monde sont gardés dans la base des quêtes. L'emplacement
+et les caractéristiques viennent du jeu (GetItemInfoInstant, GetItemStats).
 S'y ajoute la liste des quêtes que Questie ne propose jamais sur Forever (sa liste
 noire et ses fêtes), et les étiquettes qu'il corrige (élite, donjon, raid : là où le
 jeu se trompe), lues comme des données : questie_hidden.py.
@@ -247,6 +253,48 @@ def signed(v):
     return [x for x in lua_list(v) if isinstance(x, int) and x != 0]
 
 
+GEAR_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Gear.lua")
+
+
+def write_gear(db, gear, npcs, objects, quests):
+    """Plus/Data/Gear.lua : une chaîne par objet, lue à la demande (Plus/Goals/Gear.lua)."""
+    def num(v):
+        return v if isinstance(v, int) else 0
+    out = [
+        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).",
+        "-- L'équipement : les armes et armures qui ont une source (Plus/Goals/Gear.lua, l'objectif Équipement).",
+        "-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]),
+        "-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.",
+        "--   [objet] = \"niveau requis,niveau d'objet,classe,sous-classe;lâché par;objets du monde;marchands;quêtes\"",
+        "--   lâché par : des PNJ (ns.QuestData.npcs), ou « * » : un butin du monde (plus de 12 PNJ) ;",
+        "--   objets du monde : où il se ramasse (ns.QuestData.objects) ; quêtes : celles qui le donnent en récompense.",
+        "--   L'emplacement, la qualité et les caractéristiques viennent du jeu (GetItemInfoInstant, GetItemStats).",
+        "local _, root = ...",
+        "local ns = root.Plus",
+        "",
+        "ns.GearData = {",
+    ]
+    n = 0
+    for it in sorted(gear):
+        req, ilvl, cls, sub, drops, objs, vendors, rewards, world = gear[it]
+        drops = [d for d in drops if d in npcs]
+        objs = [o for o in objs if o in objects]
+        vendors = [v for v in vendors if v in npcs]
+        rewards = [q for q in rewards if q in quests]
+        if not (drops or objs or vendors or rewards or world):
+            continue
+        n += 1
+        out.append("\t[%d] = \"%d,%d,%d,%d;%s;%s;%s;%s\"," % (
+            it, num(req), num(ilvl), num(cls), num(sub), "*" if world else ",".join(map(str, drops)),
+            ",".join(map(str, objs)), ",".join(map(str, vendors)), ",".join(map(str, rewards))))
+    out.append("}")
+    body = "\n".join(out) + "\n"
+    with open(GEAR_OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    print(GEAR_OUT)
+    print("  %d armes et armures, %.0f Ko" % (n, len(body.encode("utf-8")) / 1024))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     folder = args[0] if args else (fetch() if "--fetch" in sys.argv else newest())
@@ -383,6 +431,25 @@ def main():
             items[it] = [drops or None, vendors or None]
             need_npc.update(d for d in drops + vendors if d > 0)
             need_obj.update(-d for d in drops if d < 0)
+
+    # --- l'équipement (2.1.0) : les armes (classe 2) et armures (classe 4) qui ont une source.
+    # Lâchée par plus de GEAR_DROPS PNJ : un butin du monde, sans ses PNJ
+    GEAR_DROPS = 12
+    gear = {}
+    for it in db.ids("Item"):
+        r = db.row("Item", it)
+        if not r or r.get(12) not in (2, 4):
+            continue
+        drops, objs, vendors, rewards = ids(r.get(2)), ids(r.get(3)), ids(r.get(14)), ids(r.get(6))
+        if not (drops or objs or vendors or rewards):
+            continue
+        world = len(drops) > GEAR_DROPS
+        if world:
+            drops = []
+        gear[it] = [r.get(10) or 0, r.get(9) or 0, r.get(12), r.get(13) or 0, drops, objs, vendors, rewards, world]
+        need_npc.update(drops)
+        need_npc.update(vendors)
+        need_obj.update(objs)
 
     # --- les PNJ de service (« Le plus proche » dans les lieux de l'addon, le calque Citadins) :
     # leurs fonctions d'après les drapeaux de Questie (ceux de Vanilla), la classe d'un maître de
@@ -614,6 +681,7 @@ def main():
     print("  cartes : %d (Rives Claires, 2548 : %d PNJ)" % (len(maps), maps.get(2548, 0)))
     if 7 in quests:
         print("  contrôle : quête 7 %r, cibles %s" % (quests[7]["rec"][0], quests[7]["rec"][9]))
+    write_gear(db, gear, npcs, objects, quests)
     # (la date de la dernière synchronisation avec GitHub : le crochet de fin de tâche de Claude Code
     # la regarde, .claude/settings.local.json)
     if "--fetch" in sys.argv:

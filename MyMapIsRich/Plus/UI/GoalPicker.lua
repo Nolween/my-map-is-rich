@@ -30,7 +30,8 @@ local W = 520
 local ROW_H = 44
 local PAD = 10               -- px : les lignes, depuis les bords
 local ARROW = "Interface\\AddOns\\MyMapIsRich\\Media\\Arrow"
-local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", dungeon = "GOAL_DUNGEON_DESC", none = "GOAL_NONE_DESC" }
+local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", dungeon = "GOAL_DUNGEON_DESC", gear = "GOAL_GEAR_DESC",
+    none = "GOAL_NONE_DESC" }
 
 local win
 local rows = {}
@@ -66,11 +67,13 @@ function GP.Mark(parent, size, ring)
         local r, g, b = G.Color(key)
         local glyph = G.Glyph(key)
         if self.ring then self.ring:SetVertexColor(r, g, b, 1) end
-        self.arrow:SetShown(glyph == "arrow")
+        -- (« up » : la même flèche vers le haut, l'objectif Équipement, 2.1.0)
+        self.arrow:SetShown(glyph == "arrow" or glyph == "up")
+        self.arrow:SetRotation(glyph == "up" and 0 or -math.pi / 2)
         self.arrow:SetVertexColor(r, g, b, 1)
         self.diamond:SetShown(glyph == "diamond")
         self.diamond:SetVertexColor(r, g, b, 1)
-        local text = glyph ~= "arrow" and glyph ~= "diamond"
+        local text = glyph ~= "arrow" and glyph ~= "diamond" and glyph ~= "up"
         self.text:SetShown(text)
         self.text:SetText(text and glyph or "")
         self.text:SetTextColor(r, g, b)

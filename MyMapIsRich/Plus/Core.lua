@@ -711,6 +711,12 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif cmd == "sonde quetes" or cmd == "sonde quêtes" or cmd == "probe quests" then
         -- (tes quêtes du journal dans la base des quêtes : Layers/QuestMarks.lua)
         if ns.Quests and ns.Quests.Marks then ns.Quests.Marks.Probe() end
+    elseif cmd == "sonde equipement" or cmd == "sonde équipement" or cmd == "probe gear" then
+        -- (ce que le jeu dit de ton équipement, ta spécialisation : Goals/Gear.lua)
+        if ns.GearGoal then ns.GearGoal.Probe() end
+    elseif cmd == "equipement" or cmd == "équipement" or cmd == "gear" then
+        -- (l'écran Équipement : UI/GearScreen.lua)
+        if ns.GearScreen then ns.GearScreen.Open() end
     elseif cmd == "quetes export" or cmd == "quêtes export" or cmd == "quests export" then
         -- (ce que la base ne savait pas, appris en jouant : Quests/Learn.lua)
         if ns.Quests and ns.Quests.Learn then ns.Quests.Learn.ShowExport() end

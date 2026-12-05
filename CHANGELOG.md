@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.1.0
+
+**L'objectif Équipement, d'après la maquette de la 2.0 : ta meilleure amélioration, et où l'avoir.** Après la mise à jour, **relance le jeu** : quatre fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **L'écran Équipement** (`/mmir equipement`, Tes objectifs, ou LB / RB depuis les écrans Niveau et Donjon), en trois colonnes. **Ton équipement** : ce que tu portes, emplacement par emplacement, et combien d'objets font mieux. **L'emplacement choisi** : ce qui y va et que ta classe peut porter, autour de ton niveau (Menu : tous les niveaux), classé pour ta spécialisation (l'arbre où tu as mis le plus de talents) : deux flèches vertes pour un gros gain, une pour un petit, = pareil, rouge moins bien, et le gain en %. La recherche par nom. **Où l'avoir** : ce qui change (les caractéristiques en plus ou en moins), la meilleure source (une quête d'abord, elle est sûre ; puis un marchand, un donjon ou un raid, un monstre, un objet à ramasser, le butin du monde) et le trajet.
+- **Ma liste ★** : X, ou un clic sur l'étoile, y met un objet. **Toute ma liste au chemin** (Menu, dans Ma liste) fait de l'Équipement ton objectif : ton chemin passe par les sources des objets que tu n'as pas encore, du plus proche au plus loin. View met la source de l'objet choisi au chemin, Y la montre sur la carte.
+- Les objets viennent de la base des quêtes (QuestieDB) : 8 365 armes et armures qui ont une source connue. Leur emplacement et leurs caractéristiques viennent du jeu, qui doit d'abord les charger (« en chargement »). Les poids des caractéristiques sont une table à nous, simple, par spécialisation. Les chances de butin ne sont pas connues ; l'hôtel des ventes et l'artisanat viendront.
+- `/mmir sonde equipement` dit ce que le jeu donne de ton équipement : ta spécialisation, chaque objet porté, ses caractéristiques et son score.
+
 ## 2.0.0
 
 **My Map Is Rich 2.0 : un objectif, un chemin.** Tu choisis ce que tu fais, l'addon te trace le chemin. Cette version réunit ce qu'ont apporté les 1.8.0 à 1.16.4 (le détail est plus bas) et y met les finitions. Après la mise à jour, **relance le jeu** si tu viens d'une version d'avant la 1.16.2 : des fichiers s'ajoutent, un `/reload` ne les charge pas. Depuis la 1.16.2 ou après, un `/reload` suffit.

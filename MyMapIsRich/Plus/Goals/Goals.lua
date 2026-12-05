@@ -12,6 +12,8 @@
 --   none    Aucun · suivi du jeu (1.12.0, maquette « Suivi ») : notre suivi
 --           s'efface et celui du jeu revient (UI/Tracker.lua) ; sur la carte,
 --           le panneau propose quoi faire (le Guide), sinon la liste des quêtes
+--   dungeon Donjon (1.15.0, Goals/Dungeon.lua) : préparer un donjon
+--   gear    Équipement (2.1.0, Goals/Gear.lua) : ta liste ★, de source en source
 -- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter le garde
 -- (le Guide propose la suite).
 -- 1.12.0 : « none » voulait dire « le Guide propose quoi faire » ; ce sens est
@@ -63,8 +65,9 @@ local providers = {
 }
 
 -- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
--- (Métiers, Donjon, Raid, Équipement viendront : FEUILLE_DE_ROUTE.md)
-Goals.ORDER = { "level", "free", "dungeon", "none" }
+-- (Équipement depuis la 2.1.0, Goals/Gear.lua ; Métiers et Raid viendront :
+-- FEUILLE_DE_ROUTE.md)
+Goals.ORDER = { "level", "free", "dungeon", "gear", "none" }
 
 function Goals.Register(key, provider)
     if type(key) ~= "string" or type(provider) ~= "table" then return end
