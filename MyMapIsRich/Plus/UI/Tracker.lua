@@ -556,6 +556,13 @@ local function DungeonMode()
     return G ~= nil and G.Active() == "dungeon" and ns.DungeonGoal ~= nil and ns.DungeonGoal.Chosen() ~= nil
 end
 
+-- L'Équipement (2.1.1, maquette « Suivi », mode Équipement) : ta prochaine
+-- amélioration, ta liste, « Aussi pour toi »
+local function GearMode()
+    local G = ns.Goals
+    return G ~= nil and G.Active() == "gear" and ns.GearGoal ~= nil
+end
+
 local function Circuit()
     local G = ns.Goals
     local key = G and G.Active()
@@ -901,7 +908,7 @@ local function FillStep(r, row)
         r.text:SetPoint("LEFT", MARK_W, 0)
     end
     r.side:SetText(row.right or "")
-    if row.ok then r.side:SetTextColor(0.25, 1, 0.25) else r.side:SetTextColor(UI.RGB("textDim")) end
+    if row.ok or row.good then r.side:SetTextColor(0.25, 1, 0.25) else r.side:SetTextColor(UI.RGB("textDim")) end
     r.text:SetPoint("RIGHT", r, "RIGHT", -(math.ceil(r.side:GetStringWidth()) + 8), 0)
 end
 
@@ -975,6 +982,37 @@ local function DungeonRows(open)
         if e.status == "log" or e.status == "offer" or e.status == "lock" then nq = nq + 1 end
     end
     return rows, #bosses, nq
+end
+
+-- L'Équipement : « TA LISTE » (les objets d'après celui en cours, leur gain,
+-- dessous où les avoir), puis, dépliée, « AUSSI POUR TOI » (les meilleures
+-- améliorations hors de ta liste). Rend les lignes et le nombre d'« aussi »
+local function GearRows(open)
+    local GG = ns.GearGoal
+    local rows = {}
+    local steps = GG.Steps()
+    if #GG.Wish() == 0 then
+        rows[1] = { note = L.GEAR_TRACKER_EMPTY }
+    elseif #steps > 1 then
+        rows[1] = { head = L.GEAR_LIST_HEAD }
+        for i = 2, #steps do
+            local st = steps[i]
+            local slot = GG.SlotOf(st.item)
+            local gain = slot and GG.Gain(st.item, slot)
+            rows[#rows + 1] = { step = true, num = tostring(st.index or i), text = GG.Info(st.item) or "…",
+                right = gain and GG.Pct(gain) or "", good = gain ~= nil and gain > GG.SMALL }
+            rows[#rows + 1] = { note = st.where or "" }
+        end
+    end
+    local also, nAlso = GG.Upgrades(3)
+    if open and #also > 0 then
+        rows[#rows + 1] = { head = L.GEAR_ALSO }
+        for _, u in ipairs(also) do
+            rows[#rows + 1] = { step = true, num = "+", text = GG.Info(u.id) or "…", right = GG.Pct(u.gain), good = true }
+            rows[#rows + 1] = { note = u.source and u.source.where or "" }
+        end
+    end
+    return rows, nAlso
 end
 
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
@@ -1055,7 +1093,7 @@ end
 -- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
 -- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
 local function FootClick()
-    if Circuit() then
+    if Circuit() or GearMode() then
         Opt().trackerNextOpen = not Opt().trackerNextOpen
         Dirty()
         return
@@ -1554,7 +1592,8 @@ Draw = function()
     local ghost = fight and items
     local folded = (Opt().trackerFolded or (fight and not items)) and true or false
     local fade = ghost and 0 or 1
-    local mode = (Circuit() and (DungeonMode() and "dungeon" or "circuit")) or (GuideHere() and "guide") or "free"
+    local mode = (GearMode() and "gear") or (Circuit() and (DungeonMode() and "dungeon" or "circuit"))
+        or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
     local Gl = ns.Goals
@@ -1577,6 +1616,8 @@ Draw = function()
         nReady = #list
         side = L.DG_SIDE:format(ready, nReady)
         title = Gl.Call("Title") or ""
+    elseif mode == "gear" then
+        side, title = L.GEAR_SIDE:format(#ns.GearGoal.Wish()), L.GEAR_NEXT
     elseif mode == "circuit" then
         local at, total = Gl.Call("Place")
         side = (at and total) and L.TRACKER_STEP_OF:format(at, total) or ""
@@ -1665,7 +1706,7 @@ Draw = function()
     if bandH > 0 then y = y + bandH + GAP end
     -- (la Boussole coupée, en montée guidée : la carte « où aller »)
     f.card:Hide()
-    if (mode == "circuit" or mode == "dungeon") and bandH == 0 then
+    if (mode == "circuit" or mode == "dungeon" or mode == "gear") and bandH == 0 then
         f.card:ClearAllPoints()
         f.card:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 8, -(y + 6))
         f.card:SetWidth(BoxWidth() - 16)
@@ -1703,8 +1744,11 @@ Draw = function()
     pending = false
     ReadTimers()
     local rows, nHidden, filter, nShown, left
-    local nBosses, nDungeonQuests = 0, 0
-    if mode == "dungeon" then
+    local nBosses, nDungeonQuests, nAlso = 0, 0, 0
+    if mode == "gear" then
+        rows, nAlso = GearRows(Opt().trackerNextOpen)
+        nHidden, filter, nShown = 0, nil, #rows
+    elseif mode == "dungeon" then
         rows, nBosses, nDungeonQuests = DungeonRows(Opt().trackerNextOpen)
         nHidden, filter, nShown = 0, nil, #rows
     elseif mode == "circuit" then
@@ -1791,7 +1835,13 @@ Draw = function()
 
     -- (le pied)
     local foot = f.foot
-    if mode == "dungeon" then
+    if mode == "gear" then
+        local open = Opt().trackerNextOpen and true or false
+        foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.GEAR_ALSO)
+        foot.side:SetText((not open and nAlso > 0) and L.GEAR_ALSO_N:format(nAlso) or "")
+        if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
+        foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+    elseif mode == "dungeon" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.DG_INSIDE_N:format(nBosses))
         foot.side:SetText((not open and nDungeonQuests > 0) and L.DG_N_QUESTS:format(nDungeonQuests) or "")
@@ -2005,6 +2055,9 @@ ns.On("QUESTS_CHANGED", Dirty)
 ns.On("QUESTS_GUIDE", Dirty)
 ns.On("GOAL", Dirty)
 ns.On("GOAL_STEPS", Dirty)
+-- (l'Équipement : ta liste, tes objets, ceux que le serveur envoie)
+ns.On("GEAR", function() if GearMode() then Dirty() end end)
+ns.On("GEAR_ITEMS", function() if GearMode() then Dirty() end end)
 ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)

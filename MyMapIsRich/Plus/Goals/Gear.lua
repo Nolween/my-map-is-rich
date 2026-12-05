@@ -270,6 +270,15 @@ function GG.Gain(id, key)
     return (sc - base) / math.max(tot, 1) * 100, sc
 end
 
+-- « + 8,1 % » (la virgule de la langue : L.GEAR_DECIMAL)
+function GG.Pct(gain)
+    if not gain then return "" end
+    local s = ("%.1f"):format(math.abs(gain))
+    if L.GEAR_DECIMAL ~= "." then s = s:gsub("%.", L.GEAR_DECIMAL) end
+    if math.abs(gain) < 0.05 then return "= " .. s .. " %" end
+    return (gain > 0 and "+ " or "− ") .. s .. " %"
+end
+
 function GG.Arrow(gain)
     if not gain then return "" end
     if gain >= GG.BIG then return "up2" end
@@ -424,7 +433,8 @@ function GG.InWish(id)
 end
 
 local cache
-local function Forget() cache = nil end
+local upgrades                           -- « Aussi pour toi » (GG.Upgrades), gardé
+local function Forget() cache, upgrades = nil, nil end
 
 local function Changed()
     Forget()
@@ -470,7 +480,7 @@ function GG.Steps()
             if s and s.point then
                 local name = GG.Info(id) or ("#" .. id)
                 out[#out + 1] = { kind = "go", label = L.GEAR_STEP:format(name), point = s.point, key = id, item = id,
-                    where = s.where, secs = s.secs }
+                    where = s.where, secs = s.secs, source = s }
             end
         end
     end
@@ -480,6 +490,33 @@ function GG.Steps()
     end
     cache = out
     return out
+end
+
+-- « Aussi pour toi » (le suivi, 2.1.1) : les meilleures améliorations qui ne
+-- sont pas dans ta liste, parmi les objets déjà chargés, de tous les
+-- emplacements : { { id, slot, gain, source } }, la plus forte d'abord
+function GG.Upgrades(max)
+    if not upgrades then
+        upgrades = {}
+        for _, s in ipairs(GG.SLOTS) do
+            for _, id in ipairs(GG.Candidates(s.key)) do
+                if GetItemInfo(id) and not GG.InWish(id) then
+                    local gain = GG.Gain(id, s.key)
+                    if gain and gain > GG.SMALL then
+                        upgrades[#upgrades + 1] = { id = id, slot = s.key, gain = gain }
+                    end
+                end
+            end
+        end
+        table.sort(upgrades, function(a, b) return a.gain > b.gain end)
+    end
+    local out = {}
+    for i = 1, math.min(max or 3, #upgrades) do
+        local u = upgrades[i]
+        u.source = u.source or GG.Best(u.id)
+        out[i] = u
+    end
+    return out, #upgrades
 end
 
 -- Toute ta liste au chemin : l'Équipement devient ton objectif
@@ -508,6 +545,16 @@ local Provider = {
         if n > 0 then return 1, n end
     end,
     Title = function() return L.GOAL_GEAR end,
+    -- (la carte « maintenant » du suivi : la source et le gain, UI/Tracker.lua)
+    Progress = function()
+        local st = GG.Steps()[1]
+        if not st then return nil end
+        local slot = GG.SlotOf(st.item)
+        local gain = slot and GG.Gain(st.item, slot)
+        local text = st.where or ""
+        if gain then text = text .. (text ~= "" and " · " or "") .. GG.Pct(gain) end
+        return { { text = text } }
+    end,
     Status = function()
         local n = #Wish()
         if n == 0 then return L.GOAL_ST_GEAR_NONE end
@@ -534,7 +581,12 @@ local function Soon(full)
         refreshAt = nil
         local all = refreshFull
         refreshFull = nil
-        if all then Changed() else ns.Fire("GEAR_ITEMS") end
+        if all then
+            Changed()
+        else
+            upgrades = nil
+            ns.Fire("GEAR_ITEMS")
+        end
     end)
 end
 

@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 2.1.1
+
+**L'objectif Équipement sur la carte et en jeu, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **Le panneau de droite de la carte**, quand l'Équipement est ton objectif : « Ta liste · 4 objets » et Régler › (l'écran Équipement), puis tes objets rangés par endroit, du plus proche au plus loin (« Les Mortemines · 8 min »). Chaque objet a le numéro de son étape, celui du calque Ton chemin, son gain, et dessous sa source (« lâché par Trancheur »). Y : l'itinéraire vers l'objet choisi ; View : passer cet objet (ou reprendre le chemin en pause) ; A : l'écran Équipement.
+- **Le suivi des quêtes** : « Ta prochaine amélioration » (la Boussole, ou la carte « maintenant » avec la source et le gain), puis Ta liste (les objets suivants, leur gain, où les avoir) ; le pied « Aussi pour toi » déplie les meilleures améliorations qui ne sont pas dans ta liste.
+- **L'Aide**, sujet Les objectifs : un paragraphe sur l'Équipement.
+
 ## 2.1.0
 
 **L'objectif Équipement, d'après la maquette de la 2.0 : ta meilleure amélioration, et où l'avoir.** Après la mise à jour, **relance le jeu** : quatre fichiers s'ajoutent, un `/reload` ne les charge pas.

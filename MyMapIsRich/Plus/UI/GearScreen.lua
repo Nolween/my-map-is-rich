@@ -68,13 +68,7 @@ local function QColor(q)
 end
 
 -- « + 8,1 % » (la virgule ou le point de la langue : LARGE_NUMBER_SEPARATOR n'y est pour rien)
-local function Pct(gain)
-    if not gain then return "" end
-    local s = ("%.1f"):format(math.abs(gain))
-    if L.GEAR_DECIMAL ~= "." then s = s:gsub("%.", L.GEAR_DECIMAL) end
-    if math.abs(gain) < 0.05 then return "= " .. s .. " %" end
-    return (gain > 0 and "+ " or "− ") .. s .. " %"
-end
+local function Pct(gain) return G().Pct(gain) end
 
 ---------------------------------------------------------------------------
 -- Les petites pièces : la flèche (une ou deux, ou =), l'étoile
