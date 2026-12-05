@@ -306,7 +306,8 @@ function UI.BuildMapPage(page, width, onRefresh)
     })
     Check(more, "pinsShareGroup", L.OPT_MAP_PINS_SEND, L.OPT_MAP_PINS_SEND_TIP)
     Check(more, "pinsFollowNew", L.OPT_MAP_PINS_FOLLOW, L.OPT_MAP_PINS_FOLLOW_TIP)
-    Check(more, "ctrlClickPin", L.OPT_MAP_CTRL_PIN, L.OPT_MAP_CTRL_PIN_TIP, {
+    -- (1.9.0 : Ctrl+clic ajoute au chemin ; la clé garde son nom d'avant)
+    Check(more, "ctrlClickPin", L.OPT_MAP_CTRL_PATH, L.OPT_MAP_CTRL_PATH_TIP, {
         get = function() return Get("ctrlClickPin") ~= false end,
     })
     Section(more, L.SET_MAP_DUNGEONS)

@@ -7,7 +7,7 @@
 -- zone, à droite du rail des calques ; le point est cerclé d'or.
 -- Elle dit ce qu'est le point (le titre et les lignes de son info-bulle, sa
 -- zone et ses coordonnées), le temps pour y aller depuis toi et par où, et
--- propose : Itinéraire (Y : l'aperçu), Ajouter à la file (X), sur un marqueur
+-- propose : Itinéraire (Y : l'aperçu), Ajouter au chemin (View), sur un marqueur
 -- de quête Voir la quête (un bouton par quête s'il en porte plusieurs : une
 -- quête de ton journal, sa fiche dans le panneau des quêtes, UI/QuestPanel.lua ;
 -- celle d'un « ! », la fiche d'une quête à prendre, plus bas), l'action de l'icône (la carte d'un donjon, les trajets d'un maître de vol,
@@ -20,8 +20,8 @@
 -- T.Preview) : le temps, l'heure d'arrivée, une barre par étape, les trois
 -- styles de marche avec leur durée (Le plus rapide, Équilibré, Routes ; celui
 -- du réglage en tête et choisi ; deux styles qui donnent le même chemin n'en
--- font qu'une ligne), la liste des étapes ; Partir (A), Ajouter à la file
--- (X), Annuler (B : retour à la fiche). Les durées viennent d'abord de
+-- font qu'une ligne), la liste des étapes ; Partir (A), Ajouter au chemin
+-- (View), Annuler (B : retour à la fiche). Les durées viennent d'abord de
 -- l'estimation, puis de la grille de marche quand ses recherches finissent
 -- (T.Measure). Un style choisi ici reste celui de l'itinéraire lancé.
 -- R3 et Maj+clic, eux, partent tout de suite, au style du réglage.
@@ -968,8 +968,9 @@ local function OnPinPress(pin)
         if point and T() then T().Go(point) end
         return true
     elseif IsControlKeyDown() and ns.Map.Settings.Get("ctrlClickPin") ~= false then
-        local point = PointAt(pin.u, pin.v)
-        if point and point.map then ns.Map.MyPins.Add(point.map, point.mx, point.my) end
+        -- (1.9.0 : l'icône ajoutée au chemin ; la clé du réglage garde son nom d'avant)
+        local point = PointAt(pin.u, pin.v, ReadTooltip(pin))
+        if point and T() then T().Enqueue(point) end
         return true
     elseif IsAltKeyDown() then
         PC.Actions(pin.u, pin.v)

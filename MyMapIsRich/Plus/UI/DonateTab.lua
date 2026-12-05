@@ -6,7 +6,8 @@
 -- à gauche le QR code sur fond blanc, cadré d'or, à droite le titre, le
 -- texte, le lien.
 -- Ce fichier est le même dans chaque addon (My Gamepad Is Rich, My Guild Is
--- Rich, My Map Is Rich, My Minigame Is Rich, OpenMap On Gamepad) : le
+-- Rich, My Interface Is Rich, My Map Is Rich, My Minigame Is Rich, OpenMap On
+-- Gamepad) : le
 -- modifier dans tous. Les textes (TAB_DONATE, DONATE_*) sont ceux de chaque
 -- addon, son nom dedans.
 local addonName, root = ...
@@ -16,9 +17,9 @@ local UI = ns.UI
 
 local DONATE_URL = "https://www.paypal.com/qrcodes/managed/07f4d316-e214-42f2-b49a-3b5027aa5b0b?utm_source=consweb_more"
 local QR_TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Media\\PayPalQR"
--- (cinq projets au-dessus : un QR code et des écarts un peu plus petits
--- qu'à quatre, pour tenir dans la page)
-local QR_SIZE = 150
+-- (six projets au-dessus : un QR code et des écarts un peu plus petits
+-- qu'à cinq, pour tenir dans la page)
+local QR_SIZE = 130
 local CONTENT_W = 820
 local GAP = 16                  -- (entre les projets, le trait et le don)
 

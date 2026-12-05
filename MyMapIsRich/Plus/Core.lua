@@ -736,10 +736,11 @@ SlashCmdList.MYMAPISRICH = function(msg)
         if ns.MinimapButton then ns.MinimapButton.Toggle() end
     elseif cmd == "lieux" or cmd == "places" then
         if ns.Places then ns.Places.Toggle() end
-    elseif cmd == "file" or cmd == "queue" then
-        -- (la file du trajet en plusieurs étapes : l'onglet File, carte ouverte)
+    elseif cmd == "chemin" or cmd == "path" or cmd == "file" or cmd == "queue" then
+        -- (ton chemin : l'onglet Chemin d'Aller à…, carte ouverte ; « file » : son nom d'avant la 1.9.0)
         if ns.Places then ns.Places.Show("queue") end
-    elseif cmd == "file vider" or cmd == "queue clear" then
+    elseif cmd == "chemin vider" or cmd == "path clear" or cmd == "file vider" or cmd == "queue clear" then
+        -- (tes étapes retirées ; celles de ton objectif restent)
         if ns.Travel then
             ns.Travel.ClearQueue()
             ns.Print(L.TRAVEL_QUEUE_CLEARED)

@@ -468,8 +468,11 @@ function H.Refresh()
             elseif leg.wait then
                 foot = L.HUD_DEPARTS_ABOUT:format(H.Duration(leg.wait))
             end
-        elseif st.queued > 0 then
-            foot = st.queued == 1 and L.HUD_QUEUE_ONE or L.HUD_QUEUE:format(st.queued)
+        else
+            -- (les étapes du chemin après celle-ci : les tiennes, puis celles de
+            -- ton objectif ; Path/Path.lua)
+            local after = ns.Path and math.max(0, ns.Path.Count() - 1) or st.queued
+            if after > 0 then foot = after == 1 and L.HUD_QUEUE_ONE or L.HUD_QUEUE:format(after) end
         end
         -- (« plus rapide si tu avais le vol de… » : Planner.Best)
         local hint = st.plan and st.plan.hint
@@ -605,6 +608,7 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 ns.On("TRAVEL", H.Refresh)
+ns.On("PATH", H.Refresh)
 ns.On("OPTIONS", H.Refresh)
 ns.On("MAP_SHOW", function() Place() H.Refresh() end)
 ns.On("MAP_HIDE", function() Place() H.Refresh() end)

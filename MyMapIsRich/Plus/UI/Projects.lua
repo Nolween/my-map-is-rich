@@ -2,7 +2,8 @@
 -- lien de sa page CurseForge, à copier (WoW n'ouvre pas de navigateur).
 -- Affiché en haut de l'onglet Découvrir (UI/DonateTab.lua).
 -- Ce fichier est le même dans chaque addon (My Gamepad Is Rich, My Guild Is
--- Rich, My Map Is Rich, My Minigame Is Rich, OpenMap On Gamepad) : un projet
+-- Rich, My Interface Is Rich, My Map Is Rich, My Minigame Is Rich, OpenMap On
+-- Gamepad) : un projet
 -- de plus, ou un lien qui change, se reporte dans tous. N'utilise que des
 -- éléments présents partout (UI.Text, UI.Border).
 local addonName, root = ...
@@ -19,6 +20,10 @@ UI.PROJECTS = {
     { addon = "MyGuildIsRich", name = "My Guild Is Rich", desc = "PROJECT_MGUIR",
         icon = "Interface\\Icons\\INV_Misc_Coin_02",
         url = "https://www.curseforge.com/wow/addons/my-guild-is-rich" },
+    -- (pas encore sur CurseForge : la page de tous les projets en attendant)
+    { addon = "MyInterfaceIsRich", name = "My Interface Is Rich", desc = "PROJECT_MIIR",
+        icon = "Interface\\Icons\\INV_Misc_Gear_01",
+        url = "https://www.curseforge.com/members/cashandrick/projects" },
     { addon = "MyMapIsRich", name = "My Map Is Rich", desc = "PROJECT_MMIR",
         icon = "Interface\\Icons\\INV_Misc_Map_01",
         url = "https://www.curseforge.com/wow/addons/my-map-is-rich-forever" },
@@ -30,8 +35,8 @@ UI.PROJECTS = {
         url = "https://www.curseforge.com/wow/addons/openmap-on-gamepad-forever" },
 }
 
--- (cinq projets : un peu plus serrés qu'à quatre, pour que tout tienne)
-local ROW_H = 44
+-- (six projets : un peu plus serrés qu'à cinq, pour que tout tienne)
+local ROW_H = 40
 local LINK_W = 330
 
 local function Loaded(name)
@@ -98,7 +103,8 @@ function UI.BuildProjects(parent, width)
         row:SetPoint("TOPLEFT", 0, y)
         row:SetPoint("TOPRIGHT", 0, y)
         row:SetHeight(ROW_H - 6)
-        -- (l'icône : celle de l'addon s'il est installé, sinon une icône du jeu)
+        -- (l'icône : celle de l'addon s'il est installé, sinon une icône du jeu ;
+        -- celle de cet addon-ci : UI.ADDON_ICON s'il la donne)
         local iconFrame = CreateFrame("Frame", nil, row)
         iconFrame:SetSize(34, 34)
         iconFrame:SetPoint("LEFT", 0, 0)
@@ -107,7 +113,9 @@ function UI.BuildProjects(parent, width)
         icon:SetPoint("TOPLEFT", 1, -1)
         icon:SetPoint("BOTTOMRIGHT", -1, 1)
         local here = p.addon == addonName
-        if here or Loaded(p.addon) then
+        if here and UI.ADDON_ICON then
+            icon:SetTexture(UI.ADDON_ICON)
+        elseif here or Loaded(p.addon) then
             icon:SetTexture("Interface\\AddOns\\" .. p.addon .. "\\Media\\Icon")
         else
             icon:SetTexture(p.icon)

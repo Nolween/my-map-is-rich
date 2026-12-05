@@ -106,11 +106,14 @@ end
 ---------------------------------------------------------------------------
 -- La souris : Maj, Ctrl ou Alt + clic sur la carte
 ---------------------------------------------------------------------------
-local function PinHere()
-    if not ns.Map.MyPins.CanAdd() then return false end
-    local id, x, y = CursorZone()
-    if not id then return false end
-    ns.Map.MyPins.Add(id, x, y)
+-- (1.9.0 : Ctrl+clic ajoute le point au chemin, Path/Path.lua ; une épingle
+-- se pose par Alt+clic, ou la roue)
+local function PathHere()
+    if not (CursorLive() and ns.Travel and ns.TravelPlanner) then return false end
+    local u, v = ns.Map.Cursor.World()
+    local point = u and ns.TravelPlanner.PointAtUV(u, v)
+    if not point then return false end
+    ns.Travel.Enqueue(point)
     return true
 end
 
@@ -120,9 +123,10 @@ local function OnViewClick(button)
         if ns.Travel then ns.Travel.AtCursor() end
         return true
     elseif IsControlKeyDown() then
-        -- (le réglage éteint : le Ctrl+clic laissé à un autre addon, Map Pin Enhanced)
+        -- (le réglage éteint : le Ctrl+clic laissé à un autre addon, Map Pin
+        -- Enhanced ; sa clé garde son nom d'avant la 1.9.0, où il posait une épingle)
         if ns.Map.Settings.Get("ctrlClickPin") == false then return false end
-        return PinHere()
+        return PathHere()
     elseif IsAltKeyDown() then
         -- (le menu des actions là où l'on a cliqué : UI/PointCard.lua ; sinon la roue)
         if ns.PointCard then

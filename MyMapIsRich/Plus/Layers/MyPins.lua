@@ -48,7 +48,8 @@ Settings.Own("pinsHidden", false)       -- tes épingles cachées de la carte (l
 Settings.Own("pinsFollowNew", true)     -- une épingle posée est suivie
 Settings.Own("pinsShareGroup", false)   -- une épingle posée part au groupe quand sa fiche se ferme
 Settings.Own("pinsGroupAdd", false)     -- celles du groupe ajoutées sans demander
-Settings.Own("ctrlClickPin", true)      -- Ctrl+clic sur la carte pose une épingle (éteint : celui d'un autre addon, Map Pin Enhanced)
+Settings.Own("ctrlClickPin", true)      -- Ctrl+clic sur la carte : depuis la 1.9.0, ajoute au chemin (UI/MapChrome.lua ;
+                                        -- éteint : celui d'un autre addon, Map Pin Enhanced)
 
 local fresh = {}                -- les épingles tout juste posées : partagées au groupe quand leur fiche se ferme
 local set                       -- leur jeu d'icônes sur la carte

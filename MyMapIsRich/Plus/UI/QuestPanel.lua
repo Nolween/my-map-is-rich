@@ -1338,7 +1338,7 @@ function ShowQuestMenu(q, row)
         items[#items + 1] = { L.ACT_QUEUE, OnQuest(id, function(cur)
             Select(cur, false)
             Queue()
-        end), key = pad and "X" or nil }
+        end), key = pad and "View" or nil }
     end
     items[#items + 1] = { Watched(q) and L.QUESTS_UNTRACK or L.QUESTS_TRACK, OnQuest(id, function(cur)
         ToggleWatch(cur)
@@ -2098,8 +2098,9 @@ end)
 
 ---------------------------------------------------------------------------
 -- La manette dans la liste : la croix (la carte glisse jusqu'à la quête), A
--- sa fiche, Y le menu de la quête, R3 l'itinéraire tout de suite, X la
--- file, LT le tri ; B, RT ou la croix gauche reviennent à la carte
+-- sa fiche, Y le menu de la quête, R3 l'itinéraire tout de suite, View au
+-- chemin (X : la taille de la carte), LT le tri ; B, RT ou la croix gauche
+-- reviennent à la carte
 ---------------------------------------------------------------------------
 local function Current()
     local f = F.Current and F.Current()
@@ -2210,8 +2211,8 @@ F.WINDOW_CONTEXTS.questmenu = true
 ---------------------------------------------------------------------------
 -- La manette dans la fiche : la croix haut / bas fait défiler, gauche /
 -- droite va de récompense en récompense ; A suivre, Y l'itinéraire, X la
--- file, LT partager, View abandonner (deux fois), RT revient à la carte ; B
--- revient à la liste
+-- taille de la carte, LT partager, View abandonner (deux fois), RT revient à
+-- la carte ; B revient à la liste (Ajouter au chemin : le menu, Y dans la liste)
 ---------------------------------------------------------------------------
 local function Act(fn)
     return function()

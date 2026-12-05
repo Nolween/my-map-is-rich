@@ -1,5 +1,20 @@
 # Journal des versions — My Map Is Rich
 
+## 1.9.0
+
+**La file devient ton chemin : tes étapes, puis celles de ton objectif, que le trajet suit d'une étape à l'autre. C'est le moteur de la 2.0.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **Ton chemin** : d'abord les étapes que tu ajoutes, puis celles de ton objectif. Pour l'instant, ton objectif, c'est un circuit du Guide quand tu en lances un : « Niveau · montée guidée ». La fenêtre pour en choisir un autre arrive avec la 1.10.
+- **On ajoute une étape** comme avant, par View sur un lieu, une fiche ou une quête, « Ajouter au chemin » dans la roue ou le menu d'une quête, ou maintenant **Ctrl+clic** sur la carte ou sur une icône.
+- **Le trajet suit le chemin** : à l'arrivée, il part vers l'étape suivante, et quand une étape du Guide est faite, il va à la suivante. Un trajet que tu lances toi-même (Maj+clic, R3, Itinéraire) n'est jamais remplacé, et le chemin reprend à ton arrivée.
+- **Lancer un circuit du Guide n'efface plus tes étapes** : elles passent d'abord, puis le circuit.
+- **Une étape ajoutée va au bout** et l'ordre que tu as fait reste ; avant, chaque ajout retriait toute la file. « Ordre le plus rapide » (Y dans l'onglet Chemin) range tes étapes quand tu le demandes. « Tout mon journal au chemin » range les quêtes entre elles si tu n'avais pas d'étapes.
+- **Le calque Chemin**, allumé d'office, est le dernier du rail des calques. Il montre les étapes numérotées sur la carte, reliées par un trait : les tiennes en blanc, celles du Guide en or. Un clic sur son bouton le cache.
+- **L'onglet Chemin** des lieux (LB sur la carte), l'ancien onglet File, liste tout le chemin. A part vers une étape. View retire une de tes étapes, ou passe celle du Guide. LT / RT déplacent une de tes étapes.
+- **Les commandes** : `/mmir chemin` ouvre cet onglet et `/mmir chemin vider` retire tes étapes ; `/mmir file` marche toujours. `/mmir etat` dit ton objectif et la prochaine étape.
+- **Ctrl+clic ne pose plus d'épingle.** Pour en poser une : Alt+clic, ou la roue. La case de l'onglet Carte devient « Ctrl+clic ajoute au chemin ». Si tu l'avais décochée pour laisser le Ctrl+clic à un autre addon (Map Pin Enhanced), elle reste décochée.
+- **X garde la taille de la carte**, et « Ajouter au chemin » reste sur View : tes gestes à la manette ne changent pas.
+
 ## 1.8.0
 
 **L'allure Rich UI, commune aux addons « … Is Rich » : sa police et ses sept thèmes. C'est le premier pas vers la 2.0.** Après la mise à jour, **relance le jeu** : la police est un fichier nouveau, un `/reload` ne la trouve pas.

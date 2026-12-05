@@ -568,6 +568,13 @@ local function Save()
     if ns.char then ns.char.guideCircuit = active end
 end
 
+-- (le circuit a changé : son onglet, et le chemin du cœur, dont il est
+-- l'objectif « Niveau · montée guidée » : Plus/Goals/Goals.lua)
+local function Changed()
+    ns.Fire("GUIDE_CIRCUIT")
+    if ns.Goals then ns.Goals.Changed() end
+end
+
 function C.Active()
     if not restored and ns.char then
         restored = true
@@ -581,11 +588,14 @@ local function Done()
     ns.Print(L.GUIDE_CIRCUIT_DONE, active.title or "")
     active = nil
     Save()
-    ns.Fire("GUIDE_CIRCUIT")
+    Changed()
+    if ns.Goals then ns.Goals.Set("none") end
 end
 
--- L'étape en cours : passée si elle est faite ; sinon le trajet y va
-local function Advance(go)
+-- L'étape en cours : passée si elle est faite ; sinon le trajet y va, par le
+-- chemin du cœur (Plus/Path/Path.lua : tes étapes passent d'abord). force :
+-- le circuit vient d'être lancé, il remplace un trajet lancé à la main
+local function Advance(go, force)
     if not active then return end
     while active.stops[active.at] and StopDone(active.stops[active.at]) do active.at = active.at + 1 end
     local s = active.stops[active.at]
@@ -593,17 +603,22 @@ local function Advance(go)
         Done()
         return
     end
+    local point = s.point or (Pl() and Pl().PointAtUV(s.u, s.v))
+    if point then
+        point.name = s.label
+        if s.ref then point.spawn = true end
+        s.point = point
+    end
     Save()
-    ns.Fire("GUIDE_CIRCUIT")
+    Changed()
     if not go then return end
     if not (ns.db and ns.db.options.travel) then
         ns.Print(L.GUIDE_TRAVEL_OFF)
         return
     end
-    local point = s.point or (Pl() and Pl().PointAtUV(s.u, s.v))
-    if point then
-        point.name = s.label
-        if s.ref then point.spawn = true end
+    if ns.Path then
+        ns.Path.Drive(force)
+    elseif point then
         T().Go(T().Copy(point), true)
     end
 end
@@ -615,10 +630,11 @@ function C.Start(c)
     end
     active = c
     restored = true
-    -- (la file du trajet laisse la place au circuit, qui mène lui-même d'une étape à l'autre)
-    if T() and #T().Queue() > 0 then T().ClearQueue() end
+    -- (depuis la 1.9.0, tes étapes du chemin restent et passent d'abord ; le
+    -- circuit devient ton objectif)
     ns.Print(L.GUIDE_CIRCUIT_STARTED, c.title or "", #c.stops, Duration(C.Remaining()))
-    Advance(true)
+    Advance(true, true)
+    if active and ns.Goals then ns.Goals.Set("level") end
     return true
 end
 
@@ -648,7 +664,8 @@ function C.Stop()
     if s and goal and s.point and goal.x == s.point.x and goal.y == s.point.y then T().Cancel(false) end
     active = nil
     Save()
-    ns.Fire("GUIDE_CIRCUIT")
+    Changed()
+    if ns.Goals then ns.Goals.Set("none") end
 end
 
 -- (une étape faite : la suivante, un peu après, le temps que le jeu ait tout dit)
@@ -667,7 +684,7 @@ ns.On("QUESTS_CHANGED", function()
             local nxt = active and active.stops[active.at]
             if nxt and T() and T().Say then T().Say(L.GUIDE_CIRCUIT_STEP_DONE, nxt.label or "") end
         else
-            ns.Fire("GUIDE_CIRCUIT")
+            Changed()
         end
     end)
 end)
@@ -677,7 +694,7 @@ local RESUME = 5             -- s après que la carte est prête (le trajet repr
 ns.On("READY", function()
     C_Timer.After(RESUME, function()
         if not C.Active() then return end
-        if T() and not T().Active() then Advance(true) else ns.Fire("GUIDE_CIRCUIT") end
+        if T() and not T().Active() then Advance(true) else Changed() end
     end)
 end)
 -- (l'entrée d'un donjon atteinte)

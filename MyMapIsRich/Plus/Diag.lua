@@ -50,6 +50,12 @@ function Diag.Status()
     -- (les vibrations d'un itinéraire : le jeu les permet-il ? Pad/Rumble.lua)
     local RB = ns.Rumble
     ns.Print(L.STATUS_RUMBLE, YesNo(RB and RB.Available()), YesNo(ns.db.options.travelRumble ~= false))
+    -- (l'objectif et le chemin, 1.9.0 : Goals/Goals.lua, Path/Path.lua)
+    if ns.Goals and ns.Path then
+        ns.Print(L.STATUS_GOAL, ns.Goals.Name())
+        local first = ns.Path.Steps()[1]
+        ns.Print(L.STATUS_PATH, ns.Path.Count(), first and first.label or L.NONE)
+    end
 end
 
 -- (les noms longs raccourcis : « forever: », « addon: », « mgir: »)

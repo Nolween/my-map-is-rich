@@ -9,6 +9,8 @@
 --                        (Count : le nombre de ses propositions, la pastille de son onglet)
 --   Button               l'icône, le nom et l'info-bulle de l'onglet du Guide de ces deux listes
 --   Wheel                son action dans la roue des actions, View (UI/ActionBar.lua)
+--   Goal                 l'objectif « Niveau · montée guidée » (Plus/Goals/Goals.lua) :
+--                        le circuit en cours, en étapes du chemin (1.9.0)
 -- Décoché dans la liste des AddOns, rien de tout cela n'est là.
 local _, mod = ...
 local ns = MyMapIsRich and MyMapIsRich.Plus
@@ -42,6 +44,36 @@ local function Probe()
     end)
 end
 
+-- L'objectif « Niveau · montée guidée » du cœur (Plus/Goals/Goals.lua) : le
+-- circuit en cours, ses étapes à partir de celle en cours (1.9.0)
+local C = mod.Circuit
+
+local function Step(s, i, at)
+    return { kind = s.kind, label = s.label, point = s.point, index = i, current = i == at }
+end
+
+local Goal = {
+    label = "GOAL_LEVEL",
+    color = { 1, 0.82, 0 },
+    Available = function() return C.Active() ~= nil end,
+    Steps = function()
+        local c, out = C.Active(), {}
+        if not c then return out end
+        for i = c.at, #c.stops do
+            local s = c.stops[i]
+            if s.point then out[#out + 1] = Step(s, i, c.at) end
+        end
+        return out
+    end,
+    Current = function()
+        local c = C.Active()
+        local s = c and c.stops[c.at]
+        return s and Step(s, c.at, c.at) or nil
+    end,
+    Skip = function() C.Skip() end,
+    Go = function(i) C.Jump(i) end,
+}
+
 local function Command(sub)
     if sub == "pourquoi" or sub == "why" then
         S.Explain()
@@ -60,4 +92,5 @@ ns.Modules.Register("guide", {
     Body = { Attach = GP.Attach, Detach = GP.Detach, Shown = GP.Shown, First = GP.First, Count = GP.Count },
     Button = { texture = ICON, title = L.GUIDE_TITLE, short = L.GUIDE_TAB, tip = L.GUIDE_BUTTON_TIP },
     Wheel = { "ACT_GUIDE", "ACT_GUIDE_TIP", ICON, function() SetGuide(true, true) end },
+    Goal = Goal,
 })

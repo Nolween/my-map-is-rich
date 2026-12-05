@@ -1,7 +1,7 @@
 -- Le rail des calques de la carte plein écran (maquettes « L'habillage de la
 -- carte » et « Le rail des calques ouvert ») : à gauche, sous la zone, un
--- bouton par calque (donjons, maîtres de vol, bateaux, quêtes, citadins,
--- groupe, épingles, dessins), allumé quand la carte le montre ; un clic
+-- bouton par calque (donjons, maîtres de vol, bateaux, quêtes, à ton niveau,
+-- citadins, groupe, épingles, dessins, chemin), allumé quand la carte le montre ; un clic
 -- l'allume ou l'éteint, un clic droit ouvre ses détails. Sous les calques,
 -- deux boutons : les maîtres de vol découverts seulement, et la fenêtre de
 -- réglages de la carte. Le même rail en plein écran et sur la carte réduite
@@ -112,6 +112,11 @@ local LAYERS = {
         details = { { "LAYER_D_INSTANCE_PINS", "hideWorldPinsInInstances" } } },
     { id = "drawings", label = "LAYER_DRAWINGS", texture = Icon("INV_Feather_04"),
         keys = { "sketchShown" },
+        details = {} },
+    -- (1.9.0 : les étapes de ton chemin, Layers/Path.lua ; le dernier, LAYERS[2]
+    -- a une place fixe)
+    { id = "path", label = "LAYER_PATH", texture = Icon("Ability_Rogue_Sprint"),
+        keys = { "pathShown" },
         details = {} },
 }
 

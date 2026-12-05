@@ -98,7 +98,7 @@ local MOUSE_HINTS = {
     map = {
         { { "clickL" }, "HINT_M_PICK" },
         { { "SHIFT", "+", "clickL" }, "HINT_TRAVEL" },
-        { { "CTRL", "+", "clickL" }, "HINT_M_PIN" },
+        { { "CTRL", "+", "clickL" }, "HINT_M_PATH" },
         { { "ALT", "+", "clickL" }, "HINT_ACTIONS" },
         { { "CTRL", "+", "F" }, "HINT_GOTO" },
         { { "clickR" }, "HINT_ZOOM_OUT", true },

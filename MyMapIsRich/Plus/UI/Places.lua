@@ -15,14 +15,16 @@
 --   Où aller    les zones où tu as le plus de quêtes à prendre (les « ! » de
 --               la carte, Layers/QuestMarks.lua), avec leurs niveaux ;
 --               l'itinéraire mène au donneur qui en a le plus.
---   File        les destinations du trajet en plusieurs étapes
---               (Travel/Guide.lua) : la destination en cours, puis la file ;
---               en bas, « Tout mon journal dans la file » (chaque quête :
+--   Chemin      ton chemin (Path/Path.lua, 1.9.0 ; l'onglet File d'avant) : la
+--               destination en cours, tes étapes (la file du trajet,
+--               Travel/Guide.lua), puis celles de ton objectif (le circuit du
+--               Guide) ; en bas, « Tout mon journal au chemin » (chaque quête :
 --               son objectif, ou à qui la rendre si elle est finie).
--- Sur un lieu : Y l'itinéraire jusqu'à lui, X l'ajouter à la file. Dans la
--- recherche, A lance l'itinéraire, Y montre le lieu sur la carte. Dans la
--- file : A y aller maintenant, X retirer, LT / RT monter / descendre, Y la
--- remettre dans l'ordre le plus court.
+-- Sur un lieu : Y l'itinéraire jusqu'à lui, View l'ajouter au chemin (X : la
+-- taille de la carte). Dans la recherche, A lance l'itinéraire, Y montre le
+-- lieu sur la carte. Dans le chemin : A y aller maintenant, View retirer une
+-- de tes étapes (ou passer celle de l'objectif), LT / RT monter / descendre
+-- une de tes étapes, Y les remettre dans l'ordre le plus court.
 -- Les lieux sont ceux de la recherche d'OpenMap (Nav.lua, Places), lus dans
 -- ses tables : les cartes du jeu (C_Map) qu'il sait dessiner (ns.Map.Coords.Rect), ses
 -- entrées de donjon (MapPlaces.instances) et ses maîtres de vol
@@ -504,21 +506,34 @@ local function FillRecent()
     list:SetItems(items)
 end
 
+-- (la ligne du trajet en cours, en tête quand il n'est pas une étape de
+-- l'objectif : les lignes de tes étapes viennent après elle)
+local handOffset = 0
+
 local function FillQueue()
     local items = {}
-    local goal = T().Goal()
-    if goal then
-        items[1] = { label = "|cffffd1001.|r  " .. T().GoalName(goal), text = T().GoalName(goal), right = L.QUEUE_CURRENT,
-            current = true, selected = true }
-    end
-    for i, g in ipairs(T().Queue()) do
+    handOffset = 0
+    for _, s in ipairs(ns.Path.Steps()) do
         local n = #items + 1
-        local zone = T().ZoneOf(g)
-        items[n] = { label = ("%d.  %s"):format(n, T().GoalName(g)), text = T().GoalName(g), right = zone or "",
-            queued = i }
+        local name = s.label or ""
+        local item = { label = ("%d.  %s"):format(n, name), text = name }
+        if s.source == "hand" or s.source == "travel" then
+            if s.current then
+                item.label = ("|cffffd100%d.|r  %s"):format(n, name)
+                item.current, item.selected, item.right = true, true, L.QUEUE_CURRENT
+                handOffset = 1
+            else
+                item.queued, item.right = s.index, T().ZoneOf(s.point) or ""
+            end
+        else
+            -- (une étape de l'objectif : son nom à droite, « en cours » pour la sienne)
+            item.goalStep, item.goalCurrent = s.index, s.current
+            item.right = s.current and L.QUEUE_CURRENT or ns.Goals.Name()
+            if s.current then item.label = ("|cffffd100%d.|r  %s"):format(n, name) end
+        end
+        items[n] = item
     end
-    local count = #T().Queue()
-    crumb:SetText(count == 0 and L.QUEUE_EMPTY or L.QUEUE_INTRO)
+    crumb:SetText(#items == 0 and L.QUEUE_EMPTY or L.QUEUE_INTRO)
     -- (en bas : tout le journal de quêtes dans la file)
     items[#items + 1] = { label = "|cffffd100+|r  " .. L.QUEUE_ADD_LOG, text = L.QUEUE_ADD_LOG, right = "", addLog = true,
         tip = L.QUEUE_ADD_LOG_TIP }
@@ -674,7 +689,7 @@ local function NextRoute(item)
     Route(item)
 end
 
--- Tout le journal dans la file : chaque quête, son objectif (à qui la rendre si elle est finie)
+-- Tout le journal au chemin : chaque quête, son objectif (à qui la rendre si elle est finie)
 local function AddLog()
     local goals = {}
     for id in pairs(ns.Quests.Log.Quests()) do
@@ -756,10 +771,18 @@ local HANDLERS = {
                 T().GoQueued(item.queued)
                 FillQueue()
                 FocusRow(1)
+            elseif item.goalStep then
+                -- (une étape de l'objectif : elle devient celle en cours, le trajet y va)
+                ns.Goals.Call("Go", item.goalStep)
+                FillQueue()
+                FocusRow(1)
             end
         end,
         x = function(item)
-            if item.current then T().Skip() elseif item.queued then T().Unqueue(item.queued) end
+            if item.current then T().Skip()
+            elseif item.queued then T().Unqueue(item.queued)
+            elseif item.goalCurrent then ns.Goals.Call("Skip")
+            end
             FillQueue()
             FocusRow(1)
         end,
@@ -771,7 +794,7 @@ local HANDLERS = {
             if not item.queued then return end
             local j = T().MoveQueued(item.queued, dir)
             FillQueue()
-            FocusRow(j + (T().Goal() and 1 or 0))
+            FocusRow(j + handOffset)
         end,
         hints = { { "PAD1", "QUEUE_GO" }, { "PADBACK", "QUEUE_REMOVE" }, { "PADLTRIGGER", "QUEUE_MOVE" }, { "PAD4", "QUEUE_SORT" }, { "PAD2", "HINT_CLOSE" } },
     },
@@ -824,7 +847,7 @@ Refill = function()
         t.line:SetShown(key == tab)
         t:SetWidth(t.text:GetStringWidth() + 8)
     end
-    local count = #T().Queue() + (T().Goal() and 1 or 0)
+    local count = ns.Path.Count()
     tabs.queue.text:SetText(count > 0 and L.PLACES_TAB_QUEUE_N:format(count) or L.PLACES_TAB_QUEUE)
     tabs.queue:SetWidth(tabs.queue.text:GetStringWidth() + 8)
     box:SetShown(tab == "search")
@@ -1019,7 +1042,7 @@ end
 
 P.DefineContext("places", 52, function() return PL.Shown() and F.Top() == frame end, "window")
 P.SetAction("places", "PAD4", function() Handle("y") end, Label("PAD4"))
--- (View : dans la file, ou en retirer, onglet File ; X : la taille de la carte, rien d'autre)
+-- (View : au chemin, ou en retirer, onglet Chemin ; X : la taille de la carte, rien d'autre)
 P.SetAction("places", "PADBACK", function() Handle("x") end, Label("PADBACK"))
 P.SetAction("places", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("places", "PAD2", Back, function() return tab == "places" and #path > 0 and "HINT_BACK" or "HINT_CLOSE" end)
@@ -1027,8 +1050,8 @@ P.SetAction("places", "PADLTRIGGER", function() Handle("move", -1) end)
 P.SetAction("places", "PADRTRIGGER", function() Handle("move", 1) end, function() return tab == "queue" and "QUEUE_MOVE" or nil end)
 F.WINDOW_CONTEXTS.places = true
 
--- (la file change pendant que l'onglet File est ouvert : la liste suit)
-ns.On("TRAVEL", function()
+-- (le chemin change pendant que son onglet est ouvert : la liste suit)
+ns.On("PATH", function()
     if frame and frame:IsShown() and tab == "queue" then FillQueue() end
 end)
 ns.On("MAP_HIDE", PL.Hide)

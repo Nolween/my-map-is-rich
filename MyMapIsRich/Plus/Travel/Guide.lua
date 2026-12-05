@@ -152,11 +152,12 @@ end
 
 -- (une destination sans ses champs de calcul : ce qui se garde ; spawn : une
 -- apparition de monstre ou de PNJ, sans hauteur ; depth : dessus ou dessous,
--- choisi par le joueur)
+-- choisi par le joueur ; path : « hand », une de tes étapes du chemin, ou
+-- « goal », une étape de ton objectif (Path/Path.lua))
 local function Copy(goal)
     return { cont = goal.cont, x = goal.x, y = goal.y, map = goal.map, mx = goal.mx, my = goal.my,
         title = goal.title, questID = goal.questID, name = goal.name, rally = goal.rally, style = goal.style,
-        spawn = goal.spawn, depth = goal.depth }
+        spawn = goal.spawn, depth = goal.depth, path = goal.path }
 end
 T.Copy = Copy
 
@@ -954,26 +955,31 @@ function T.Optimize()
     ns.Fire("TRAVEL")
 end
 
--- Ajouter une destination : sans trajet en cours, elle est lancée tout de
--- suite ; sinon elle va dans la file (rangée)
+-- Ajouter une destination à tes étapes du chemin : sans trajet en cours,
+-- elle est lancée tout de suite ; sinon elle va au bout de la file (depuis la
+-- 1.9.0, sans retrier : l'ordre que tu as fait reste ; « Ranger » le fait)
 function T.Enqueue(goal)
     if not (ns.db and ns.db.options.travel and goal) then return false end
+    goal.path = "hand"
     if not state then return T.Go(goal) end
     if #queue >= QUEUE_MAX then
         ns.Print(L.TRAVEL_QUEUE_FULL, QUEUE_MAX)
         return false
     end
     queue[#queue + 1] = goal
-    T.Optimize()
+    SaveQueue()
+    ns.Fire("TRAVEL")
     T.Say(L.TRAVEL_QUEUED, T.GoalName(goal), #queue)
     return true
 end
 
 -- Plusieurs destinations d'un coup (tout le journal de quêtes : UI/Places.lua),
--- sans celles qui y sont déjà (la même quête) : la file rangée une seule fois ;
--- sans trajet en cours, la plus proche part. Rend le nombre ajouté
+-- sans celles qui y sont déjà (la même quête) : rangées entre elles si la file
+-- était vide (sinon au bout, l'ordre fait à la main reste) ; sans trajet en
+-- cours, la première part. Rend le nombre ajouté
 function T.EnqueueMany(goals)
     if not (ns.db and ns.db.options.travel) then return 0 end
+    local wasEmpty = #queue == 0
     local have = {}
     if state and state.goal.questID then have[state.goal.questID] = true end
     for _, g in ipairs(queue) do if g.questID then have[g.questID] = true end end
@@ -981,6 +987,7 @@ function T.EnqueueMany(goals)
     for _, goal in ipairs(goals) do
         if #queue >= QUEUE_MAX then break end
         if not (goal.questID and have[goal.questID]) then
+            goal.path = "hand"
             queue[#queue + 1] = goal
             added = added + 1
             if goal.questID then have[goal.questID] = true end
@@ -990,7 +997,7 @@ function T.EnqueueMany(goals)
         if #queue >= QUEUE_MAX then ns.Print(L.TRAVEL_QUEUE_FULL, QUEUE_MAX) else ns.Print(L.TRAVEL_QUEUED_NONE) end
         return 0
     end
-    T.Optimize()
+    if wasEmpty then T.Optimize() else SaveQueue() end
     if not state and queue[1] then
         -- (la plus proche part ; pas possible maintenant : elle reprend sa place, rien n'est perdu)
         local first = table.remove(queue, 1)
@@ -1035,7 +1042,8 @@ function T.GoQueued(i)
     local goal = queue[i]
     if not goal then return end
     table.remove(queue, i)
-    if state and not state.goal.corpse then table.insert(queue, 1, state.goal) end
+    -- (une étape de l'objectif ne passe pas dans tes étapes : le chemin y revient seul)
+    if state and not state.goal.corpse and state.goal.path ~= "goal" then table.insert(queue, 1, state.goal) end
     SaveQueue()
     if not Plan(goal, false) then
         -- (pas possible : elle reprend sa place)
@@ -1045,7 +1053,7 @@ function T.GoQueued(i)
     ns.Fire("TRAVEL")
 end
 
--- La destination suivante de la file (après une arrivée)
+-- La destination suivante de la file (après une arrivée : Path.Drive)
 local function NextInQueue()
     while #queue > 0 and not state do
         local goal = table.remove(queue, 1)
@@ -1055,6 +1063,7 @@ local function NextInQueue()
     end
     ns.Fire("TRAVEL")
 end
+T.Next = NextInQueue
 
 -- Passer la destination en cours : la suivante de la file, s'il y en a une
 function T.Skip()
@@ -1093,9 +1102,11 @@ local function Arrived()
     T.Say(L.TRAVEL_ARRIVED)
     ns.Fire("TRAVEL_ARRIVED", goal)
     T.Cancel(false)
-    if #queue > 0 then
-        C_Timer.After(NEXT_DELAY, function() if not state then NextInQueue() end end)
-    end
+    -- (la suite du chemin : tes étapes, puis celles de ton objectif ; Path/Path.lua)
+    C_Timer.After(NEXT_DELAY, function()
+        if state then return end
+        if ns.Path then ns.Path.Drive() elseif #queue > 0 then NextInQueue() end
+    end)
 end
 
 -- Le curseur est-il sur la destination du trajet en cours ?
