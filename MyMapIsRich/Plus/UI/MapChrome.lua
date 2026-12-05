@@ -4,8 +4,9 @@
 --                       son continent (le panneau de trajet est caché carte ouverte : UI/RouteHud.lua)
 --   en haut au milieu : « Aller à… » (pour l'instant le navigateur de lieux,
 --                       sur sa recherche) ; LB à la manette, Ctrl+F au clavier
---   en haut à droite  : Me localiser, Me suivre, le menu de la carte, la
---                       taille (plein écran ou réduite), Fermer
+--   en haut à droite  : Ton objectif (le panneau de droite, 1.13.4, maquette
+--                       « CarteHabillage »), Me localiser, Me suivre, le menu
+--                       de la carte, la taille (plein écran ou réduite), Fermer
 --   à droite          : les quêtes, toujours là (UI/QuestPanel.lua), ou le
 --                       Guide à leur place (MyMapIsRich_Guide, son bouton dans la liste)
 --   en bas à droite   : les coordonnées (toi ; le curseur et sa zone)
@@ -38,7 +39,7 @@ local YOU_X, YOU_Y = 90, 80  -- px : le repère « Toi », loin des bords (les b
 
 local chrome                 -- le cadre de l'habillage, sur la vue
 local zone, goTo, buttons, pills, you
-local locate, follow, menu, size, closeButton
+local objective, locate, follow, menu, size, closeButton
 local SIZE_ICONS = {         -- le bouton Taille : réduire (en plein écran), ou plein écran (réduite)
     small = { "Interface\\Buttons\\UI-Panel-SmallerButton-Up", "RedButton-Condense" },
     full = { "Interface\\Buttons\\UI-Panel-BiggerButton-Up", "RedButton-Expand" },
@@ -267,13 +268,18 @@ end
 C.PlaceClose = PlaceClose
 
 local function BuildButtons()
-    -- (cinq carrés : la croix sécurisée se pose à la place du cinquième. Pas
-    -- de bouton des quêtes : leur liste est toujours là, UI/QuestPanel.lua)
+    -- (six carrés : la croix sécurisée se pose à la place du sixième. En tête,
+    -- « Ton objectif » (1.13.4) : le panneau de droite, ouvert ou fermé ; L ou
+    -- la croix droite le rouvrent aussi, comme le journal du jeu)
     buttons = UI.Overlay(chrome)
-    buttons:SetSize(4 + 5 * SQUARE + 4 * 4 + 4, SQUARE + 8)
+    buttons:SetSize(4 + 6 * SQUARE + 5 * 4 + 4, SQUARE + 8)
     buttons:SetPoint("TOPRIGHT", chrome, "TOPRIGHT", -EDGE, -EDGE)
+    objective = Square("Interface\\Icons\\INV_Misc_Book_09", L.MAP_OBJECTIVE, L.MAP_OBJECTIVE_TIP, function()
+        if ns.QuestPanel then ns.QuestPanel.Toggle() end
+    end, true)
+    objective:SetPoint("LEFT", 4, 0)
     locate = Square("Interface\\Icons\\Ability_Hunter_SniperShot", L.MAP_LOCATE, L.MAP_LOCATE_TIP, C.Locate)
-    locate:SetPoint("LEFT", 4, 0)
+    locate:SetPoint("LEFT", objective, "RIGHT", 4, 0)
     follow = Square("Interface\\Icons\\Ability_Tracking", L.MAP_FOLLOW, L.MAP_FOLLOW_TIP, C.ToggleFollow, true)
     follow:SetPoint("LEFT", locate, "RIGHT", 4, 0)
     -- (à la manette : sous les carrés, une bande avec le bouton à presser sous
@@ -282,7 +288,7 @@ local function BuildButtons()
     legend:SetSize(buttons:GetWidth(), LEGEND_H)
     legend:SetPoint("TOPRIGHT", buttons, "BOTTOMRIGHT", 0, -2)
     legend:EnableMouse(false)
-    for slot, key in pairs({ [2] = "PADRSHOULDER", [4] = "PAD3", [5] = "PAD2" }) do
+    for slot, key in pairs({ [1] = "PADDRIGHT", [3] = "PADRSHOULDER", [5] = "PAD3", [6] = "PAD2" }) do
         local g = UI.CreateGlyph(legend, LEGEND_GLYPH)
         g:SetPoint("CENTER", legend, "LEFT", 4 + (slot - 1) * (SQUARE + 4) + SQUARE / 2, 0)
         g:SetKey(key)
@@ -430,6 +436,7 @@ end
 local function UpdateButtons()
     local M = ns.MapNav
     follow:SetOn(M and M.Following() and true or nil)
+    objective:SetOn(ns.QuestPanel and ns.QuestPanel.Shown() and true or nil)
     local pad = ns.PadUI()
     -- (la manette branchée ou débranchée, carte ouverte : la bande, et le panneau des quêtes dessous)
     if pad ~= legend:IsShown() and ns.QuestPanel then

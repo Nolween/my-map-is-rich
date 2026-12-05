@@ -2160,6 +2160,17 @@ function QP.UserHide()
     QP.Hide()
 end
 
+-- « Ton objectif », en haut à droite de la carte (UI/MapChrome.lua, 1.13.4) :
+-- le panneau fermé ou rouvert
+function QP.Toggle()
+    if QP.Shown() then
+        QP.UserHide()
+        return
+    end
+    userHidden = false
+    QP.Show()
+end
+
 function QP.Focus() if QP.Shown() then SetFocused(true) end end
 function QP.Blur() SetFocused(false) end
 function QP.Focused() return QP.Shown() and focused end

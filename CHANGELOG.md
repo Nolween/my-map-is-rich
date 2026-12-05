@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.13.4
+
+**Ton chemin sur la carte et sur la minimap, et « Ton objectif » en haut de la carte, d'après les maquettes de la 2.0.** Un `/reload` suffit.
+
+- **Le calque Ton chemin** (il s'appelait Chemin) :
+  - le tracé part **de toi**, puis va d'étape en étape : des **tirets d'or** sur un trait noir ;
+  - **l'étape en cours** : un rond d'or de 30 px, cerclé de noir, son numéro sombre, un halo d'or ;
+  - **les suivantes** : des ronds sombres cerclés d'or, leur numéro en or ;
+  - **les deux dernières étapes faites** de la montée guidée : un rond cerclé de vert et une coche ;
+  - carte ouverte, le tracé depuis toi suit tes pas.
+- **Le premier calque du rail**, avec trois détails (clic droit, ou Y à la manette) : **Étapes numérotées**, **Le tracé qui les relie**, **Le chemin sur la minimap**.
+- **Sur la minimap**, les étapes de ton chemin en vue, en petits ronds numérotés (l'étape en cours en or) ; hors de vue, l'étape en cours se pose au bord, dans sa direction.
+- **Ton objectif**, le premier des boutons en haut à droite de la carte : il ouvre ou ferme le panneau de droite (allumé quand le panneau est là). À la manette, la croix droite le fait aussi ; au clavier, L.
+
 ## 1.13.3
 
 **Tes quêtes et leur fiche, refaites d'après la maquette « Carte-Journal » de la 2.0.** Un `/reload` suffit.

@@ -1,7 +1,7 @@
 -- Le rail des calques de la carte plein écran (maquettes « L'habillage de la
 -- carte » et « Le rail des calques ouvert ») : à gauche, sous la zone, un
--- bouton par calque (donjons, maîtres de vol, bateaux, quêtes, à ton niveau,
--- citadins, groupe, épingles, dessins, chemin), allumé quand la carte le montre ; un clic
+-- bouton par calque (ton chemin, donjons, maîtres de vol, bateaux, quêtes, à
+-- ton niveau, citadins, groupe, épingles, dessins), allumé quand la carte le montre ; un clic
 -- l'allume ou l'éteint, un clic droit ouvre ses détails. Sous les calques,
 -- deux boutons : les maîtres de vol découverts seulement, et la fenêtre de
 -- réglages de la carte. Le même rail en plein écran et sur la carte réduite
@@ -113,12 +113,22 @@ local LAYERS = {
     { id = "drawings", label = "LAYER_DRAWINGS", texture = Icon("INV_Feather_04"),
         keys = { "sketchShown" },
         details = {} },
-    -- (1.9.0 : les étapes de ton chemin, Layers/Path.lua ; le dernier, LAYERS[2]
-    -- a une place fixe)
-    { id = "path", label = "LAYER_PATH", texture = Icon("Ability_Rogue_Sprint"),
-        keys = { "pathShown" },
-        details = {} },
 }
+
+-- (1.9.0 : les étapes de ton chemin, Layers/Path.lua ; en tête du rail depuis
+-- la 1.13.4, maquette « Carte-Calques », avec ses trois détails)
+table.insert(LAYERS, 1, { id = "path", label = "LAYER_PATH", texture = Icon("Ability_Rogue_Sprint"),
+    keys = { "pathShown" },
+    details = {
+        { "LAYER_D_PATH_NUMBERS", "pathNumbers" },
+        { "LAYER_D_PATH_LINE", "pathLine" },
+        { "LAYER_D_PATH_MINIMAP", "pathMinimap" },
+    } })
+
+-- (un calque par son nom)
+local function LayerById(id)
+    for _, layer in ipairs(LAYERS) do if layer.id == id then return layer end end
+end
 
 ---------------------------------------------------------------------------
 -- L'état des calques (les réglages de la carte)
@@ -279,9 +289,9 @@ end
 -- Le rail
 ---------------------------------------------------------------------------
 local rail, toggles, found, settings
-local FOUND = LAYERS[2].details[1]   -- (les maîtres de vol : seulement les lieux découverts)
+local FOUND = LayerById("flights").details[1]   -- (les maîtres de vol : seulement les lieux découverts)
 local panel, rows, detailBox, detailTitle, detailEmpty, detailChecks, allSettings
-local chosen = LAYERS[2]     -- (le calque dont le panneau montre les détails)
+local chosen = LayerById("flights")   -- (le calque dont le panneau montre les détails)
 
 local function Roots(f) ns.Map.Cursor.AddRoot(f) end
 
