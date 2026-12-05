@@ -179,7 +179,13 @@ function PV.Menu(anchor)
         items[#items + 1] = { L.PATH_MENU_SORT, function() T().Optimize() end }
         items[#items + 1] = { L.PATH_MENU_CLEAR, function() T().ClearQueue() end }
     end
-    items[#items + 1] = { L.PATH_MENU_STOP, function() if G() then G().Call("Stop") end end, sep = hand }
+    local QP = ns.QuestPanel
+    if QP and QP.PathOpen and QP.PathOpen() then
+        -- (ton chemin ouvert à la main : retour à tes quêtes)
+        items[#items + 1] = { L.PATH_HINT_BACK, function() QP.ClosePath(false) end, sep = hand }
+    else
+        items[#items + 1] = { L.PATH_MENU_STOP, function() if G() then G().Call("Stop") end end, sep = hand }
+    end
     local x, y = GetCursorPosition()
     local m = UI.ShowMenu(items, x, y, L.PANEL_TITLE_ROUTE)
     if m and anchor then
@@ -544,7 +550,14 @@ P.SetAction("route", "PADFORWARD", function() PV.Menu(root_) end, "PATH_HINT_MEN
 P.SetAction("route", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("route", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("route", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
-P.SetAction("route", "PAD2", function() ns.QuestPanel.Blur() end, "HINT_BACK_MAP")
+-- (B : ton chemin ouvert à la main revient à tes quêtes ; sinon, à la carte)
+P.SetAction("route", "PAD2", function()
+    local QP = ns.QuestPanel
+    if QP.PathOpen and QP.PathOpen() then QP.ClosePath(true) else QP.Blur() end
+end, function()
+    local QP = ns.QuestPanel
+    return (QP.PathOpen and QP.PathOpen()) and "PATH_HINT_BACK" or "HINT_BACK_MAP"
+end)
 F.WINDOW_CONTEXTS.route = true
 
 -- (ce qui change le contenu : le chemin, le journal, l'XP, la zone)

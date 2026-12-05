@@ -1,34 +1,29 @@
--- Le navigateur de lieux (LB sur la carte) : une seule liste, six
+-- Aller à… (LB sur la carte), d'après les maquettes de la 2.0 (1.16.1,
+-- « AllerA-Rechercher », « AllerA-Parcourir », « AllerA-Epingles ») : quatre
 -- onglets qu'on change à LB / RB.
---   Lieux       le monde, puis un continent, puis une zone (la zone entière,
---               ses donjons et raids, ses maîtres de vol) ; « Ma position »
---               en tête. A ouvre (une zone : la carte y va), B remonte.
---   Rechercher  le clavier virtuel s'ouvre à côté, les résultats se mettent
---               à jour à chaque lettre (accents et majuscules ignorés) : les
---               lieux ci-dessus, et les PNJ et objets de Questie s'il est là.
+--   Rechercher  le champ (le clavier virtuel s'ouvre à côté, à la manette),
+--               les filtres Tout, Lieux, PNJ, Objets, Quêtes, Épingles (LT /
+--               RT), les résultats en lignes de 40 px : un point à la couleur
+--               de leur genre, le nom, « genre · zone » en gris, la distance ;
+--               les plus proches d'abord parmi les meilleurs ; les lieux, les
+--               quêtes de ton journal, tes épingles, et les PNJ et objets de
+--               Questie s'il est là. A l'itinéraire, Y la carte y glisse.
+--   Parcourir   trois colonnes : Continent, Zone · niveaux (aux couleurs de
+--               ton niveau), Lieu (la zone entière, ses donjons, ses maîtres
+--               de vol) ; en haut, le chemin « Monde › … » et « Ma position ».
+--               A sur un lieu : la carte y va.
 --   Récents     les derniers lieux choisis.
---   Près de moi le plus proche de chaque service : aubergiste, réparateur,
---               maître de vol, maître de ta classe, banquier, maître des
---               écuries, commissaire-priseur (les PNJ de la base des quêtes,
---               Quests/Db.lua ; les maîtres de vol du réseau des trajets), avec
---               le temps pour y aller (calculé ligne par ligne).
---   Où aller    les zones où tu as le plus de quêtes à prendre (les « ! » de
---               la carte, Layers/QuestMarks.lua), avec leurs niveaux ;
---               l'itinéraire mène au donneur qui en a le plus.
---   Chemin      ton chemin (Path/Path.lua, 1.9.0 ; l'onglet File d'avant) : la
---               destination en cours, tes étapes (la file du trajet,
---               Travel/Guide.lua), puis celles de ton objectif (le circuit du
---               Guide) ; en bas, « Tout mon journal au chemin » (chaque quête :
---               son objectif, ou à qui la rendre si elle est finie).
--- Sur un lieu : Y l'itinéraire jusqu'à lui, View l'ajouter au chemin (X : la
--- taille de la carte). Dans la recherche, A lance l'itinéraire, Y montre le
--- lieu sur la carte. Dans le chemin : A y aller maintenant, View retirer une
--- de tes étapes (ou passer celle de l'objectif), LT / RT monter / descendre
--- une de tes étapes, Y les remettre dans l'ordre le plus court.
--- Les lieux sont ceux de la recherche d'OpenMap (Nav.lua, Places), lus dans
--- ses tables : les cartes du jeu (C_Map) qu'il sait dessiner (ns.Map.Coords.Rect), ses
--- entrées de donjon (MapPlaces.instances) et ses maîtres de vol
--- (MapFlights.nodes).
+--   Épingles    tes épingles (Layers/MyPins.lua) : leur note, leur zone et
+--               leurs coordonnées, « suivie », « dessin », « de Morwen », la
+--               distance ; A leur fiche (Layers/PinsWindow.lua) ; Importer un
+--               code…, Tout envoyer…
+-- Partout : Y l'itinéraire jusqu'au lieu, View l'ajouter au chemin (X : la
+-- taille de la carte). Ton chemin n'est plus ici : il est dans le panneau de
+-- la carte (UI/PathView.lua ; en quêtes libres, QP.ShowPath). « Près de moi »
+-- et « Où aller » s'en vont (le calque Citadins, l'objectif Aucun).
+-- Les lieux sont ceux de la recherche d'OpenMap, lus dans ses tables : les
+-- cartes du jeu (C_Map) qu'il sait dessiner (ns.Map.Coords.Rect), ses entrées
+-- de donjon (MapPlaces.instances) et ses maîtres de vol (MapFlights.nodes).
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -39,19 +34,31 @@ local F = ns.Focus
 local PL = {}
 ns.Places = PL
 
-local W = 640
-local ROWS, ROW_H = 13, 26
+local W, H = 640, 470            -- Rechercher, Récents, Épingles
+local WB, HB = 776, 520          -- Parcourir
+local ROW_H = 40                 -- une ligne de résultat (44 pour une épingle)
+local COL_ROW = 30               -- une ligne d'une colonne de Parcourir
 local RECENT_MAX = 10
 local RESULTS_MAX = 60
-local TAB_ORDER = { "places", "search", "recent", "near", "next", "queue" }
+local TAB_ORDER = { "search", "places", "recent", "pins" }
+-- (les filtres de la recherche, et leurs genres)
+local FILTERS = { "all", "place", "npc", "object", "quest", "pin" }
+local FILTER_CATS = { place = { place = true, flight = true }, npc = { npc = true }, object = { object = true },
+    quest = { quest = true }, pin = { pin = true } }
+-- (la couleur du point de chaque genre : maquette « AllerA-Rechercher »)
+local CAT_COLORS = { place = { 0.9, 0.82, 0.63 }, flight = { 0.28, 0.65, 0.17 }, pin = { 0.9, 0.72, 0 },
+    npc = { 0.35, 0.75, 1 }, object = { 0.75, 0.75, 0.75 }, quest = { 0.89, 0.7, 0.09 } }
 
-local frame, list, tabs, crumb, box, foot
-local tab = "places"
-local path = {}              -- Lieux : { continent, zone } choisis
-local Refill                 -- (remplit la liste de l'onglet en cours)
+local frame, tabs, box, chips, results, recentList, pinList, cols, crumb, findMe
+local searchFoot, pinsHead, pinsHelp, pinButtons
+local tab = "search"
+local filter = "all"
+local path = {}              -- Parcourir : { continent, zone } choisis
+local Refill                 -- (remplit l'onglet en cours)
 
 local function Pl() return ns.TravelPlanner end
 local function T() return ns.Travel end
+local function Pins() return ns.Map.MyPins end
 
 ---------------------------------------------------------------------------
 -- Les lieux
@@ -96,7 +103,8 @@ local function Index()
             for _, inst in ipairs(g[4]) do
                 local name = K.InstanceName(inst)
                 if name then
-                    Put(u, v, { text = name, kind = inst[3] and L.PLACE_RAID or L.PLACE_DUNGEON, u = u, v = v, order = inst[3] and 2 or 1 })
+                    Put(u, v, { text = name, kind = inst[3] and L.PLACE_RAID or L.PLACE_DUNGEON, u = u, v = v, order = inst[3] and 2 or 1,
+                        cat = "place" })
                 end
             end
         end
@@ -104,7 +112,7 @@ local function Index()
     for _, node in pairs((D.Flights() or {}).nodes or {}) do
         if type(node) == "table" and node[1] then
             local u, v = K.FromYards(node[2], node[3], node[4])
-            if u then Put(u, v, { text = node[1], kind = L.PLACE_FLIGHT, u = u, v = v, order = 3 }) end
+            if u then Put(u, v, { text = node[1], kind = L.PLACE_FLIGHT, u = u, v = v, order = 3, cat = "flight" }) end
         end
     end
     return byZone
@@ -132,7 +140,7 @@ local function Remember(item)
     end
     local p = item.point
     table.insert(recent, 1, { text = item.text, kind = item.kind, mapID = item.mapID, u = item.u, v = item.v, name = item.name,
-        cont = p and p.cont, x = p and p.x, y = p and p.y })
+        cont = p and p.cont, x = p and p.x, y = p and p.y, cat = item.cat })
     while #recent > RECENT_MAX do table.remove(recent) end
 end
 
@@ -237,7 +245,7 @@ local function PlacesEntries()
     local out = {}
     local function Add(item, order)
         out[#out + 1] = { text = item.text, norm = Norm(item.text), kind = item.kind, order = order,
-            u = item.u, v = item.v, mapID = item.mapID, name = item.text }
+            u = item.u, v = item.v, mapID = item.mapID, name = item.text, cat = item.cat or "place" }
     end
     for _, cont in ipairs(Children(ns.Map.Coords.World(), Enum.UIMapType.Continent)) do
         for _, zone in ipairs(Children(cont.mapID, Enum.UIMapType.Zone)) do
@@ -285,7 +293,8 @@ local function BuildQuestie(done)
                 local e = byName[key]
                 if not e then
                     e = { text = name, norm = Norm(name), kind = kind == "npc" and L.SEARCH_NPC or L.SEARCH_OBJECT,
-                        order = kind == "npc" and 2 or 3, ids = {}, db = kind, name = name }
+                        order = kind == "npc" and 2 or 3, ids = {}, db = kind, name = name,
+                        cat = kind == "npc" and "npc" or "object" }
                     byName[key] = e
                     entries[#entries + 1] = e
                 end
@@ -346,71 +355,191 @@ local function Resolve(e)
     return best
 end
 
-local function Search(text)
+-- Ce qui ne s'indexe pas (cela change en jouant) : les quêtes de ton journal,
+-- tes épingles
+local function LiveEntries()
+    local out = {}
+    for id, q in pairs(ns.Quests.Log.Quests()) do
+        if q.title then
+            out[#out + 1] = { text = q.title, norm = Norm(q.title), kind = L.SEARCH_QUEST, order = 1, cat = "quest",
+                questID = id, name = q.title }
+        end
+    end
+    local E = ns.Map.MyPins
+    local K = ns.Map.Coords
+    for _, p in ipairs(E and E.List() or {}) do
+        local text = p.note ~= "" and p.note or L.PINS_PIN
+        local u, v = K.ToWorld(p.map, p.x, p.y)
+        if u then
+            out[#out + 1] = { text = text, norm = Norm(text .. " " .. E.ZoneName(p.map)), kind = L.PINS_PIN, order = 1,
+                cat = "pin", u = u, v = v, name = text }
+        end
+    end
+    return out
+end
+
+-- filter : all, place (lieux et vols), npc, object, quest, pin
+local function Search(text, filter)
     local q = Norm(strtrim(text or ""))
     if q == "" then return {} end
+    local cats = FILTER_CATS[filter or "all"]
     local found = {}
     local plainQ = q:gsub("%p", "%%%0")
-    for _, e in ipairs(entries or {}) do
+    local function Try(e)
+        if cats and not cats[e.cat or "place"] then return end
         local at = e.norm:find(q, 1, true)
         if at then
             local score = at == 1 and 0 or (e.norm:find("[%s%-']" .. plainQ) and 1 or 2)
             found[#found + 1] = { e = e, score = score }
         end
     end
+    for _, e in ipairs(entries or {}) do Try(e) end
+    for _, e in ipairs(LiveEntries()) do Try(e) end
+    -- (la distance, quand elle ne coûte rien : un lieu, une épingle, une quête)
+    local here = Pl().PlayerPoint()
+    local function Dist(e)
+        if e.dist then return e.dist end
+        local p
+        if e.questID then
+            p = ns.Quests.Where.Point(e.questID)
+        elseif e.u then
+            p = Pl().PointAtUV(e.u, e.v)
+        end
+        e.dist = (p and here and p.cont == here.cont) and ns.TravelGraph.Dist(here, p) or 1e9
+        return e.dist
+    end
     table.sort(found, function(a, b)
         if a.score ~= b.score then return a.score < b.score end
+        local da, db = Dist(a.e), Dist(b.e)
+        if da ~= db then return da < db end
         if a.e.order ~= b.e.order then return a.e.order < b.e.order end
         if #a.e.text ~= #b.e.text then return #a.e.text < #b.e.text end
         return a.e.text < b.e.text
     end)
+    for _, e in ipairs(entries or {}) do e.dist = nil end
     local out = {}
-    for i = 1, math.min(#found, RESULTS_MAX) do
-        local e = found[i].e
-        local item = { text = e.text, name = e.name, kind = e.kind, u = e.u, v = e.v, mapID = e.mapID, search = true }
+    for n = 1, math.min(#found, RESULTS_MAX) do
+        local e = found[n].e
+        local item = { text = e.text, name = e.name, kind = e.kind, u = e.u, v = e.v, mapID = e.mapID, search = true,
+            cat = e.cat }
         if e.ids then item.resolve = function() return Resolve(e) end end
-        out[i] = item
+        if e.questID then
+            local id = e.questID
+            item.resolve = function() return ns.Quests.Where.Point(id) end
+        end
+        out[n] = item
     end
     return out
 end
 
 ---------------------------------------------------------------------------
--- La liste (le contrat de Focus : rows, offset, numRows, items, SetOffset)
+-- Les listes (le contrat de Focus : rows, offset, numRows, items, SetOffset)
 ---------------------------------------------------------------------------
--- Ce qui s'écrit à droite d'une ligne : son genre, et pour un résultat de
--- recherche sa zone et sa distance (calculées quand la ligne s'affiche)
-local function RightText(item)
-    if item.right then return item.right end
-    if not item.search then return item.kind or "" end
+-- Une ligne : « two » (le point de son genre, le nom, le détail gris dessous,
+-- à droite la distance), ou « col » (le nom, une note à droite : Parcourir)
+local function Row(l, rowH, kind)
+    local r = CreateFrame("Button", nil, l)
+    r:SetHeight(rowH - 2)
+    r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r.stripe = r:CreateTexture(nil, "BACKGROUND")
+    r.stripe:SetAllPoints()
+    r.stripe:SetColorTexture(1, 1, 1, 0.03)
+    r.sel = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+    r.sel:SetAllPoints()
+    r.sel:SetColorTexture(1, 0.82, 0, 0.12)
+    r.sel:Hide()
+    r.edge = UI.Border(r, 1, 0.82, 0, 0.8)
+    r.edge:SetShown(false)
+    local hl = r:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.08)
+    r.right = UI.Text(r, "GameFontHighlightSmall")
+    r.right:SetPoint("RIGHT", -10, 0)
+    r.right:SetJustifyH("RIGHT")
+    r.right:SetWordWrap(false)
+    if kind == "col" then
+        r.text = UI.Text(r, "GameFontHighlight")
+        r.text:SetPoint("LEFT", 10, 0)
+    else
+        r.dot = UI.Disc(r, 8, "ARTWORK")
+        r.dot:ClearAllPoints()
+        r.dot:SetPoint("LEFT", 10, 0)
+        r.dot:SetColorTexture(1, 1, 1, 1)
+        r.text = UI.Text(r, "GameFontHighlight")
+        r.text:SetPoint("TOPLEFT", 26, -(rowH - 30) / 2 - 1)
+        r.sub = UI.DimText(r, "")
+        r.sub:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
+        r.sub:SetPoint("RIGHT", r.right, "LEFT", -8, 0)
+        r.sub:SetJustifyH("LEFT")
+        r.sub:SetWordWrap(false)
+    end
+    r.text:SetPoint("RIGHT", r.right, "LEFT", -8, 0)
+    r.text:SetJustifyH("LEFT")
+    r.text:SetWordWrap(false)
+    function r:SetSelected(on)
+        self.sel:SetShown(on and true or false)
+        self.edge:SetShown(on and true or false)
+    end
+    return r
+end
+
+-- Le détail d'un lieu : son genre, sa zone (calculés quand la ligne s'affiche)
+local function Detail(item)
+    if item.sub then return item.sub end
     local parts = { item.kind }
-    -- (une zone entière : son nom suffit)
     local p = not item.mapID and PointOf(item) or nil
     if p then
         local zone = Pl().ZoneName(p)
         if zone and zone ~= item.text then parts[#parts + 1] = zone end
-        local here = Pl().PlayerPoint()
-        if here and here.cont == p.cont then
-            parts[#parts + 1] = ns.RouteHud.Yards(ns.TravelGraph.Dist(here, p))
-        end
     end
-    item.right = table.concat(parts, " · ")
-    return item.right
+    item.sub = table.concat(parts, " · ")
+    return item.sub
 end
 
-local function BuildList(parent)
+-- La distance jusqu'au lieu (« 480 yd »), ou rien sur un autre continent
+local function Distance(item)
+    local p = not item.mapID and PointOf(item) or nil
+    local here = Pl().PlayerPoint()
+    if p and here and here.cont == p.cont then return ns.RouteHud.Yards(ns.TravelGraph.Dist(here, p)) end
+    return ""
+end
+
+local function Paint(row, item, i, kind)
+    row.stripe:SetShown(i % 2 == 0)
+    row:SetSelected(item.selected)
+    row.text:SetText(item.label or item.text or "")
+    if item.note then
+        row.text:SetTextColor(UI.RGB("textDim"))
+    else
+        row.text:SetTextColor(1, 1, 1)
+    end
+    if kind == "col" then
+        row.right:SetText(item.right or "")
+        if item.rightColor then row.right:SetTextColor(unpack(item.rightColor)) else row.right:SetTextColor(UI.RGB("textDim")) end
+        return
+    end
+    local c = CAT_COLORS[item.cat or "place"] or CAT_COLORS.place
+    if item.color then c = item.color end
+    row.dot:SetVertexColor(c[1], c[2], c[3], 1)
+    row.dot:SetShown(not item.note)
+    row.sub:SetText(item.note and "" or Detail(item))
+    row.right:SetText(item.note and "" or (item.right or Distance(item)))
+    row.right:SetTextColor(UI.RGB("textDim"))
+end
+
+local function BuildList(parent, rowH, numRows, kind)
     local inset = UI.Inset(parent)
     local l = CreateFrame("Frame", nil, inset)
-    l:SetPoint("TOPLEFT", 4, -4)
-    l:SetPoint("BOTTOMRIGHT", -4, 4)
-    l.rows, l.items, l.offset, l.numRows = {}, {}, 0, ROWS
-    for i = 1, ROWS do
-        local row = UI.NavButton(l, ROW_H - 2)
-        row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+    l:SetPoint("TOPLEFT", 6, -6)
+    l:SetPoint("BOTTOMRIGHT", -6, 6)
+    l.rows, l.items, l.offset, l.numRows = {}, {}, 0, numRows
+    for i = 1, numRows do
+        local row = Row(l, rowH, kind)
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * rowH)
         row:SetPoint("RIGHT", l, "RIGHT", 0, 0)
-        row:SetLevel(2)
-        row.count:SetWidth(230)
-        row.count:SetWordWrap(false)
-        row:SetScript("OnClick", function(self) if self.item and l.onClick then l.onClick(self.item) end end)
+        row:SetScript("OnClick", function(self, button)
+            if self.item and l.onClick and not self.item.note then l.onClick(self.item, button) end
+        end)
         row:SetScript("OnEnter", function(self)
             if self.item and self.item.tip then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -430,9 +559,7 @@ local function BuildList(parent)
             local item = self.items[self.offset + i]
             row.item = item
             if item then
-                row.text:SetText(item.label or item.text or "")
-                row.count:SetText(RightText(item))
-                row:SetSelected(item.selected)
+                Paint(row, item, i, kind)
                 row:Show()
             else
                 row:Hide()
@@ -452,13 +579,13 @@ local function BuildList(parent)
     return l
 end
 
--- La croix passe sur la ligne `i` (la première par défaut)
-local function FocusRow(i)
+-- La croix passe sur la ligne `i` d'une liste (la première par défaut)
+local function FocusRow(l, i)
     C_Timer.After(0.05, function()
-        if not (frame and frame:IsShown()) then return end
+        if not (frame and frame:IsShown() and l and l:IsVisible()) then return end
         i = i or 1
-        if i <= list.offset or i > list.offset + list.numRows then list:SetOffset(i - 1) end
-        local row = list.rows[i - list.offset]
+        if i <= l.offset or i > l.offset + l.numRows then l:SetOffset(i - 1) end
+        local row = l.rows[i - l.offset]
         if row and row:IsVisible() then F.SetCurrent(row) end
     end)
 end
@@ -472,354 +599,198 @@ end
 ---------------------------------------------------------------------------
 -- Les onglets
 ---------------------------------------------------------------------------
-local function Crumb()
-    local parts = { L.PLACES_WORLD }
-    for _, it in ipairs(path) do parts[#parts + 1] = it.text end
-    return table.concat(parts, "  |cff8a7a55›|r  ")
+-- Parcourir : les trois colonnes
+local function ZoneOfPlayer()
+    if not (C_Map and C_Map.GetBestMapForUnit) then return end
+    local id = C_Map.GetBestMapForUnit("player")
+    local zone, cont
+    local guard = 0
+    while id and guard < 10 do
+        guard = guard + 1
+        local info = C_Map.GetMapInfo(id)
+        if not info then break end
+        if info.mapType == Enum.UIMapType.Zone and not zone then zone = { text = info.name, mapID = id } end
+        if info.mapType == Enum.UIMapType.Continent then cont = { text = info.name, mapID = id } break end
+        id = info.parentMapID
+    end
+    return cont, zone
 end
 
 local function FillPlaces()
-    crumb:SetText(Crumb())
-    local items
-    if #path == 0 then
-        items = { { text = L.PLACES_FIND_ME, findMe = true, tip = L.PLACES_FIND_ME_TIP, kind = "" } }
-        for _, c in ipairs(Children(ns.Map.Coords.World(), Enum.UIMapType.Continent)) do
-            c.kind, c.level = L.PLACE_CONTINENT, "continent"
-            items[#items + 1] = c
-        end
-    elseif #path == 1 then
-        items = Children(path[1].mapID, Enum.UIMapType.Zone)
-        for _, z in ipairs(items) do z.kind, z.level, z.name = L.PLACE_ZONE, "zone", z.text end
-    else
-        items = ZoneItems(path[2])
+    local parts = { L.PLACES_WORLD }
+    for i, it in ipairs(path) do
+        parts[#parts + 1] = i == #path and ("|cffffd100" .. it.text .. "|r") or it.text
     end
-    list:SetItems(items)
+    crumb:SetText(table.concat(parts, "  |cff8a7a55›|r  "))
+    local _, here = ZoneOfPlayer()
+    findMe:SetText(here and L.PLACES_MY_POS:format(here.text) or L.PLACES_FIND_ME)
+    findMe:SetWidth(math.min(300, findMe:GetFontString():GetStringWidth() + 24))
+    -- (les continents)
+    local items = {}
+    for _, c in ipairs(Children(ns.Map.Coords.World(), Enum.UIMapType.Continent)) do
+        c.col, c.level = 1, "continent"
+        c.selected = path[1] and path[1].mapID == c.mapID
+        items[#items + 1] = c
+    end
+    cols[1]:SetItems(items)
+    -- (les zones du continent, avec leurs niveaux aux couleurs de ton niveau)
+    items = {}
+    if path[1] then
+        local ZI = ns.ZoneInfo
+        for _, z in ipairs(Children(path[1].mapID, Enum.UIMapType.Zone)) do
+            z.col, z.level, z.kind, z.name = 2, "zone", L.PLACE_ZONE, z.text
+            z.selected = path[2] and path[2].mapID == z.mapID
+            local lo, hi
+            if ZI then lo, hi = ZI.Levels(z.mapID) end   -- (pas « ZI and … » : une seule valeur en sortirait)
+            if lo then
+                z.right = lo == hi and tostring(lo) or (lo .. "-" .. hi)
+                z.rightColor = { ZI.LevelRGB(lo, hi) }
+                z.lo = lo
+            end
+            items[#items + 1] = z
+        end
+        table.sort(items, function(a, b)
+            if (a.lo or 99) ~= (b.lo or 99) then return (a.lo or 99) < (b.lo or 99) end
+            return a.text < b.text
+        end)
+    else
+        items = { { text = L.PLACES_PICK_CONTINENT, note = true } }
+    end
+    cols[2]:SetItems(items)
+    -- (les lieux de la zone)
+    items = {}
+    if path[2] then
+        for _, it in ipairs(ZoneItems(path[2])) do
+            it.col = 3
+            it.right = it.kind ~= path[2].text and it.kind or ""
+            items[#items + 1] = it
+        end
+    else
+        items = { { text = L.PLACES_PICK_ZONE, note = true } }
+    end
+    cols[3]:SetItems(items)
 end
 
 local function FillRecent()
-    crumb:SetText(L.PLACES_RECENT_INTRO)
     local items = {}
     for _, r in ipairs(ns.db.recent) do
         items[#items + 1] = { text = r.text, kind = r.kind, mapID = r.mapID, u = r.u, v = r.v, name = r.name,
-            cont = r.cont, x = r.x, y = r.y }
+            cont = r.cont, x = r.x, y = r.y, cat = r.cat }
     end
-    list:SetItems(items)
+    if #items == 0 then items = { { text = L.PLACES_RECENT_NONE, note = true } } end
+    recentList:SetItems(items)
 end
 
--- (la ligne du trajet en cours, en tête quand il n'est pas une étape de
--- l'objectif : les lignes de tes étapes viennent après elle)
-local handOffset = 0
-
-local function FillQueue()
-    local items = {}
-    handOffset = 0
-    for _, s in ipairs(ns.Path.Steps()) do
-        local n = #items + 1
-        local name = s.label or ""
-        local item = { label = ("%d.  %s"):format(n, name), text = name }
-        if s.source == "hand" or s.source == "travel" then
-            if s.current then
-                item.label = ("|cffffd100%d.|r  %s"):format(n, name)
-                item.current, item.selected, item.right = true, true, L.QUEUE_CURRENT
-                handOffset = 1
-            else
-                item.queued, item.right = s.index, T().ZoneOf(s.point) or ""
-            end
-        else
-            -- (une étape de l'objectif : son nom à droite, « en cours » pour la sienne)
-            item.goalStep, item.goalCurrent = s.index, s.current
-            item.right = s.current and L.QUEUE_CURRENT or ns.Goals.Name()
-            if s.current then item.label = ("|cffffd100%d.|r  %s"):format(n, name) end
+-- Épingles : tes épingles, du plus proche au plus loin
+local function FillPins()
+    local E = Pins()
+    local items, shared = {}, 0
+    local K = ns.Map.Coords
+    for _, p in ipairs(E.List()) do
+        local u, v = K.ToWorld(p.map, p.x, p.y)
+        local c = E.COLORS[p.color] or E.COLORS[1]
+        local tags = {}
+        if E.Followed(p) then tags[#tags + 1] = "|cff80f070" .. L.PINS_FOLLOWED_TAG .. "|r" end
+        if ns.Map.Sketch.Count(p.id) > 0 then tags[#tags + 1] = "|cffe6c27a" .. L.PINS_DRAWING_TAG .. "|r" end
+        if p.from then
+            shared = shared + 1
+            tags[#tags + 1] = "|cff99ccff" .. L.PINS_FROM_TAG:format(p.from) .. "|r"
         end
-        items[n] = item
+        local item = { text = p.note ~= "" and p.note or L.PINS_PIN, sub = E.Place(p), u = u, v = v, cat = "pin",
+            kind = L.PINS_PIN, name = p.note ~= "" and p.note or nil, pin = p, color = { c[2] or 1, c[3] or 0.82, c[4] or 0 } }
+        local dist = u and Distance(item) or ""
+        local tagText = table.concat(tags, " · ")
+        item.right = tagText ~= "" and (tagText .. (dist ~= "" and ("   " .. dist) or "")) or dist
+        local here = Pl().PlayerPoint()
+        local pt = u and PointOf(item)
+        item.d = (pt and here and pt.cont == here.cont) and ns.TravelGraph.Dist(here, pt) or 1e9
+        items[#items + 1] = item
     end
-    crumb:SetText(#items == 0 and L.QUEUE_EMPTY or L.QUEUE_INTRO)
-    -- (en bas : tout le journal de quêtes dans la file)
-    items[#items + 1] = { label = "|cffffd100+|r  " .. L.QUEUE_ADD_LOG, text = L.QUEUE_ADD_LOG, right = "", addLog = true,
-        tip = L.QUEUE_ADD_LOG_TIP }
-    list:SetItems(items)
-end
-
----------------------------------------------------------------------------
--- Près de moi : le plus proche de chaque service, à vol d'oiseau, puis le
--- temps pour y aller (un calcul par ligne, l'un après l'autre)
----------------------------------------------------------------------------
-local function GameText(name, key)
-    local s = _G[name]
-    if type(s) == "string" and s ~= "" then return s end
-    return L[key]
-end
-
-local SERVICES = {
-    { bit = "INN", game = "MINIMAP_TRACKING_INNKEEPER", key = "PLACES_NEAR_INN" },
-    { bit = "REPAIR", game = "MINIMAP_TRACKING_REPAIR", key = "PLACES_NEAR_REPAIR" },
-    { flight = true, game = "MINIMAP_TRACKING_FLIGHTMASTER", key = "PLACES_NEAR_FLIGHT" },
-    { bit = "CLASS_TRAINER", class = true, game = "MINIMAP_TRACKING_TRAINER_CLASS", key = "PLACES_NEAR_TRAINER" },
-    { bit = "BANKER", game = "MINIMAP_TRACKING_BANKER", key = "PLACES_NEAR_BANKER" },
-    { bit = "STABLE", game = "MINIMAP_TRACKING_STABLEMASTER", key = "PLACES_NEAR_STABLE" },
-    { bit = "AUCTION", game = "MINIMAP_TRACKING_AUCTIONEER", key = "PLACES_NEAR_AUCTION" },
-}
-local NEAR_MAX = 8000        -- yd : plus loin, ce n'est plus « près de toi »
-
-local function NearestNpc(s, here)
-    local Db, K = ns.Quests.Db, ns.Map.Coords
-    if not Db.Has() then return end
-    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
-    local class = s.class and select(2, UnitClass("player")) or nil
-    -- (à vol d'oiseau dans les yards de ton continent : un point de l'autre
-    -- continent peut y tomber près de toi, d'où la vérification du plus proche)
-    local near = {}
-    for _, id in ipairs(Db.Services(Db[s.bit], class)) do
-        if bit.band(Db.React(id), side) ~= 0 then
-            for _, p in ipairs(Db.Places(id)) do
-                if not p.inside then
-                    local x, y = K.ToYards(here.cont, p[1], p[2])
-                    local d = x and (x - here.x) ^ 2 + (y - here.y) ^ 2
-                    if d and d <= NEAR_MAX * NEAR_MAX then near[#near + 1] = { d = d, id = id, u = p[1], v = p[2] } end
-                end
-            end
-        end
-    end
-    table.sort(near, function(a, b) return a.d < b.d end)
-    for _, c in ipairs(near) do
-        local point = Pl().PointAtUV(c.u, c.v)
-        if point and point.cont == here.cont then
-            point.name = Db.Name(c.id)
-            return point, math.sqrt(c.d)
-        end
-    end
-end
-
-
-local function NearestFlight(here)
-    local ok, g = pcall(ns.TravelGraph.Build)
-    local best, bestD
-    for _, n in pairs(ok and g and g.nodes or {}) do
-        if n.kind == "flight" and n.cont == here.cont then
-            local d = (n.x - here.x) ^ 2 + (n.y - here.y) ^ 2
-            if not bestD or d < bestD then best, bestD = n, d end
-        end
-    end
-    if best and bestD <= NEAR_MAX * NEAR_MAX then
-        return { cont = best.cont, x = best.x, y = best.y, name = best.name }, math.sqrt(bestD)
-    end
-end
-
-local nearToken = 0
-local function FillNear()
-    crumb:SetText(L.PLACES_NEAR_INTRO)
-    local here = Pl().PlayerPoint()
-    local items = {}
-    for _, s in ipairs(here and SERVICES or {}) do
-        local p, d
-        if s.flight then p, d = NearestFlight(here) else p, d = NearestNpc(s, here) end
-        if p then
-            local what = GameText(s.game, s.key)
-            items[#items + 1] = { text = p.name or what, label = ("%s  |cff999999%s|r"):format(what, p.name or ""),
-                kind = what, name = p.name, point = p, u = p.u, v = p.v, right = ns.RouteHud.Yards(d) }
-        end
-    end
-    if #items == 0 then items = { { text = here and L.PLACES_NEAR_NONE or L.TRAVEL_NO_HERE, note = true, right = "" } } end
-    list:SetItems(items)
-    -- (le temps pour y aller : un itinéraire calculé par ligne, une ligne à la fois)
-    nearToken = nearToken + 1
-    local token = nearToken
-    for i, item in ipairs(items) do
-        if item.point then
-            C_Timer.After(0.05 * i, function()
-                if token ~= nearToken or tab ~= "near" or not frame:IsShown() then return end
-                local plan = T().Preview(T().Copy(item.point))
-                if plan then
-                    local clock = ns.RouteHud.Duration or ns.TravelRoute.Clock
-                    item.right = clock(plan.secs)
-                    list:Refresh()
-                end
-            end)
-        end
-    end
-end
-
----------------------------------------------------------------------------
--- Où aller : les zones où tu as le plus de quêtes à prendre
----------------------------------------------------------------------------
-local NEXT_MAX = 15
-
-local function FillNext()
-    crumb:SetText(L.PLACES_NEXT_INTRO)
-    local QM, ZI = ns.Quests and ns.Quests.Marks, ns.ZoneInfo
-    local order = {}
-    if QM then
-        local _, list = QM.OffersByZone()
-        order = list
-    end
-    table.sort(order, function(a, b) return a.n > b.n end)
-    local items = {}
-    for i, z in ipairs(order) do
-        if i > NEXT_MAX then break end
-        local info = C_Map.GetMapInfo and C_Map.GetMapInfo(z.mapID)
-        local name = info and info.name or ("#" .. z.mapID)
-        local label = name
-        local lo, hi
-        if ZI and ZI.Levels then lo, hi = ZI.Levels(z.mapID) end
-        if lo then
-            local code, range = ZI.LevelColor(lo, hi)
-            label = ("%s  %s(%s)|r"):format(name, code, range)
-        end
-        items[#items + 1] = { text = name, label = label, kind = name, name = ns.Quests.Db.Name(z.ref) or name,
-            u = z.best[1], v = z.best[2], right = L.PLACES_NEXT_N:format(z.n) }
-    end
-    if #items == 0 then items = { { text = L.PLACES_NEXT_NONE, note = true, right = "" } } end
-    -- (le Guide là : en tête, l'ouvrir ; il dit quoi faire, et pourquoi : MyMapIsRich_Guide)
-    local G = ns.Modules.Get("guide")
-    if G and G.Show then
-        table.insert(items, 1, { text = L.PLACES_NEXT_GUIDE, label = "|cffffd100" .. L.PLACES_NEXT_GUIDE .. "|r",
-            openGuide = true, right = "" })
-    end
-    list:SetItems(items)
-end
-
--- (A sur une ligne d'« Où aller » : l'itinéraire, ou le Guide)
-local function NextRoute(item)
-    if item.openGuide then
-        PL.Hide()
-        local G = ns.Modules.Get("guide")
-        if G and G.Show then G.Show() end
-        return
-    end
-    Route(item)
-end
-
--- Tout le journal au chemin : chaque quête, son objectif (à qui la rendre si elle est finie)
-local function AddLog()
-    local goals = {}
-    for id in pairs(ns.Quests.Log.Quests()) do
-        local point = ns.TravelQuests and ns.TravelQuests.Point(id)
-        if point then goals[#goals + 1] = T().Copy(point) end
-    end
-    T().EnqueueMany(goals)
+    table.sort(items, function(a, b) return a.d < b.d end)
+    local n = #items
+    pinsHead.count:SetText(shared > 0 and L.PINS_COUNT_SHARED:format(n, shared) or L.PINS_COUNT:format(n))
+    if n == 0 then items = { { text = L.PINS_EMPTY, note = true } } end
+    pinList:SetItems(items)
 end
 
 local function FillSearch()
-    crumb:SetText("")
     local ready = EnsureIndex(function()
         if frame and frame:IsShown() and tab == "search" then Refill() end
     end)
-    local items = Search(box:GetText())
-    if #items == 0 then
+    local items = Search(box:GetText(), filter)
+    local n = #items
+    if n == 0 then
         local text = strtrim(box:GetText() or "")
         local note = text == "" and L.SEARCH_HINT or (ready and L.SEARCH_NONE or L.SEARCH_BUILDING)
-        items = { { text = note, note = true, right = "" } }
+        items = { { text = note, note = true } }
     elseif not ready then
-        items[#items + 1] = { text = L.SEARCH_BUILDING, note = true, right = "" }
+        items[#items + 1] = { text = L.SEARCH_BUILDING, note = true }
     end
-    list:SetItems(items)
+    results:SetItems(items)
+    for key, b in pairs(chips) do b.on:SetShown(key == filter) end
+    local foot = n > 0 and L.SEARCH_COUNT:format(n) or ""
+    if not Questie() then foot = foot .. (foot ~= "" and " " or "") .. L.SEARCH_QUESTIE_NOTE end
+    searchFoot:SetText(foot)
 end
 
--- Ce que font A, X, Y, LT / RT dans chaque onglet, et leur aide
+-- Ce que font A, View, Y dans chaque onglet, et leur aide
+local function ShowAndHide(item)
+    Remember(item)
+    ShowOnMap(item)
+    PL.Hide()
+end
+
 local HANDLERS = {
+    search = {
+        a = Route, x = Queue, y = ShowAndHide,
+        hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PADRTRIGGER", "SEARCH_HINT_FILTER" } },
+    },
     places = {
         a = function(item)
-            if item.findMe then
-                PL.Hide()
-                ns.Map.View.FindMe()
-            elseif item.level == "continent" then
+            if item.level == "continent" then
                 path = { item }
                 FillPlaces()
-                FocusRow(1)
+                FocusRow(cols[2], 1)
             elseif item.level == "zone" then
                 path[2] = item
                 FillPlaces()
                 ShowOnMap({ mapID = item.mapID })
-                FocusRow(1)
+                FocusRow(cols[3], 1)
             else
-                Remember(item)
-                ShowOnMap(item)
-                PL.Hide()
+                ShowAndHide(item)
             end
         end,
-        y = Route, x = Queue,
-        hints = { { "PAD1", "PLACES_OPEN" }, { "PAD4", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD2", "HINT_BACK" } },
-    },
-    search = {
-        a = Route, x = Queue,
-        y = function(item) ShowOnMap(item) PL.Hide() end,
-        hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PAD2", "HINT_CLOSE" } },
+        y = function(item) if item.level ~= "continent" then Route(item) end end,
+        x = function(item) if item.level ~= "continent" then Queue(item) end end,
+        hints = { { "PAD1", "PLACES_OPEN" }, { "PAD4", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" } },
     },
     recent = {
-        a = function(item) ShowOnMap(item) PL.Hide() end,
+        a = ShowAndHide, y = Route, x = Queue,
+        hints = { { "PAD1", "PLACES_SHOW" }, { "PAD4", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" } },
+    },
+    pins = {
+        a = function(item) if item.pin and ns.PinsWindow then ns.PinsWindow.Edit(item.pin) end end,
         y = Route, x = Queue,
-        hints = { { "PAD1", "PLACES_SHOW" }, { "PAD4", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD2", "HINT_CLOSE" } },
-    },
-    near = {
-        a = Route, x = Queue,
-        y = function(item) ShowOnMap(item) PL.Hide() end,
-        hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PAD2", "HINT_CLOSE" } },
-    },
-    next = {
-        a = NextRoute,
-        x = function(item) if not item.openGuide then Queue(item) end end,
-        y = function(item) if not item.openGuide then ShowOnMap(item) PL.Hide() end end,
-        hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PAD2", "HINT_CLOSE" } },
-    },
-    queue = {
-        a = function(item)
-            if item.addLog then
-                AddLog()
-                FillQueue()
-                FocusRow(1)
-            elseif item.queued then
-                T().GoQueued(item.queued)
-                FillQueue()
-                FocusRow(1)
-            elseif item.goalStep then
-                -- (une étape de l'objectif : elle devient celle en cours, le trajet y va)
-                ns.Goals.Call("Go", item.goalStep)
-                FillQueue()
-                FocusRow(1)
-            end
-        end,
-        x = function(item)
-            if item.current then T().Skip()
-            elseif item.queued then T().Unqueue(item.queued)
-            elseif item.goalCurrent then ns.Goals.Call("Skip")
-            end
-            FillQueue()
-            FocusRow(1)
-        end,
-        y = function()
-            T().Optimize()
-            FillQueue()
-        end,
-        move = function(item, dir)
-            if not item.queued then return end
-            local j = T().MoveQueued(item.queued, dir)
-            FillQueue()
-            FocusRow(j + handOffset)
-        end,
-        hints = { { "PAD1", "QUEUE_GO" }, { "PADBACK", "QUEUE_REMOVE" }, { "PADLTRIGGER", "QUEUE_MOVE" }, { "PAD4", "QUEUE_SORT" }, { "PAD2", "HINT_CLOSE" } },
+        hints = { { "PAD1", "PATH_SHEET" }, { "PAD4", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" } },
     },
 }
 
-local function Handle(key, ...)
-    local item = Selected()
+local function Handle(key, item)
+    item = item or Selected()
     local h = HANDLERS[tab]
     if not (item and h and h[key]) or item.note then return end
-    local ok, err = pcall(h[key], item, ...)
+    local ok, err = pcall(h[key], item)
     if not ok and geterrorhandler then geterrorhandler()(err) end
 end
 
-local function DrawFoot()
-    local h = HANDLERS[tab]
-    for i, g in ipairs(foot.items) do
-        local hint = h.hints[i]
-        if hint then
-            g.glyph:SetKey(hint[1])
-            g.text:SetText(L[hint[2]])
-            g:SetWidth(22 + g.text:GetStringWidth())
-            g:Show()
-        else
-            g:Hide()
-        end
+-- (un clic : A ; un clic droit : au chemin ; Maj+clic : l'itinéraire)
+local function Click(item, button)
+    if button == "RightButton" then
+        Handle("x", item)
+    elseif IsShiftKeyDown() then
+        Handle("y", item)
+    else
+        Handle("a", item)
     end
 end
 
@@ -832,7 +803,7 @@ end
 
 local function Place()
     frame:ClearAllPoints()
-    if tab == "search" then
+    if tab == "search" and ns.PadUI() then
         -- (le clavier à gauche, les résultats à droite)
         frame:SetPoint("TOPLEFT", Host(), "TOP", 4, -60)
     else
@@ -842,32 +813,34 @@ end
 
 Refill = function()
     if not frame then return end
+    local browse = tab == "places"
+    frame:SetSize(browse and WB or W, browse and HB or H)
     for key, t in pairs(tabs) do
         t.text:SetFontObject(UI.Font(key == tab and "GameFontNormalLarge" or "GameFontDisable"))
         t.line:SetShown(key == tab)
         t:SetWidth(t.text:GetStringWidth() + 8)
     end
-    local count = ns.Path.Count()
-    tabs.queue.text:SetText(count > 0 and L.PLACES_TAB_QUEUE_N:format(count) or L.PLACES_TAB_QUEUE)
-    tabs.queue:SetWidth(tabs.queue.text:GetStringWidth() + 8)
-    box:SetShown(tab == "search")
-    crumb:SetShown(tab ~= "search")
+    for key, page in pairs(frame.pages) do page:SetShown(key == tab) end
     if tab == "places" then FillPlaces()
     elseif tab == "search" then FillSearch()
     elseif tab == "recent" then FillRecent()
-    elseif tab == "near" then FillNear()
-    elseif tab == "next" then FillNext()
-    else FillQueue() end
-    DrawFoot()
+    else FillPins() end
 end
 
 local function OpenKeyboard()
-    -- (à la souris, sur la carte plein écran : le vrai clavier, le champ prend la main)
+    -- (à la souris : le vrai clavier, le champ prend la main)
     if not ns.PadUI() then
         box:SetFocus()
         return
     end
     if ns.Keyboard then ns.Keyboard.Open(box) end
+end
+
+local function FirstList()
+    if tab == "search" then return results end
+    if tab == "recent" then return recentList end
+    if tab == "pins" then return pinList end
+    return path[2] and cols[3] or (path[1] and cols[2] or cols[1])
 end
 
 local function SetTab(key)
@@ -878,7 +851,7 @@ local function SetTab(key)
     if key == "search" then
         C_Timer.After(0.05, OpenKeyboard)
     else
-        FocusRow(1)
+        FocusRow(FirstList(), 1)
     end
 end
 
@@ -888,12 +861,21 @@ local function CycleTab(dir)
     SetTab(TAB_ORDER[(at - 1 + dir) % #TAB_ORDER + 1])
 end
 
--- B : dans Lieux, remonter d'un niveau ; sinon fermer
+-- LT / RT : le filtre de la recherche
+local function CycleFilter(dir)
+    if tab ~= "search" then return end
+    local at = 1
+    for i, k in ipairs(FILTERS) do if k == filter then at = i end end
+    filter = FILTERS[(at - 1 + dir) % #FILTERS + 1]
+    FillSearch()
+end
+
+-- B : dans Parcourir, remonter d'un niveau ; sinon fermer
 local function Back()
     if tab == "places" and #path > 0 then
         table.remove(path)
         FillPlaces()
-        FocusRow(1)
+        FocusRow(FirstList(), 1)
         return
     end
     PL.Hide()
@@ -918,46 +900,42 @@ local function Tab(parent, key, label, prev)
     return b
 end
 
-local function Build()
-    if frame then return end
-    local h = 32 + 4 + 34 + ROWS * ROW_H + 8 + 40
-    frame = UI.MapWindow("MyMapIsRichPlusPlaces", W, h, L.PLACES_TITLE)
-    local c = frame.content
-    -- (les onglets, dans la barre de titre, entre les pastilles LB et RB)
-    local lb = UI.CreateGlyph(frame, 18)
-    lb:SetKey("PADLSHOULDER")
-    lb:SetPoint("LEFT", frame.title, "RIGHT", 16, 0)
-    tabs = {}
-    local labels = { places = L.PLACES_TAB_PLACES, search = L.PLACES_TAB_SEARCH, recent = L.PLACES_TAB_RECENT,
-        near = L.PLACES_TAB_NEAR, next = L.PLACES_TAB_NEXT, queue = L.PLACES_TAB_QUEUE }
+-- Un petit bouton gris, avec un liseré d'or quand il est choisi (les filtres)
+local function Chip(parent, text)
+    local b = UI.Button(parent, text, 10, 22, "grey")
+    b:SetWidth(math.ceil(b:GetFontString():GetStringWidth()) + 22)
+    b.on = UI.Border(b, 1, 0.82, 0, 1)
+    b.on:SetShown(false)
+    return b
+end
 
-    local prev
-    for _, key in ipairs(TAB_ORDER) do
-        local t = Tab(frame, key, labels[key], prev)
-        if not prev then t:SetPoint("LEFT", lb, "RIGHT", 10, 0) end
-        tabs[key] = t
-        prev = t
-    end
-    local rb = UI.CreateGlyph(frame, 18)
-    rb:SetKey("PADRSHOULDER")
-    rb:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+local function Page(c)
+    local p = CreateFrame("Frame", nil, c)
+    p:SetAllPoints(c)
+    p:Hide()
+    return p
+end
 
-    -- (le fil d'Ariane, ou le champ de recherche)
-    crumb = UI.DimText(c, "", "GameFontHighlight")
-    crumb:SetPoint("TOPLEFT", 6, -8)
-    crumb:SetPoint("RIGHT", c, "RIGHT", -6, 0)
-    crumb:SetJustifyH("LEFT")
-    crumb:SetWordWrap(false)
-    box = CreateFrame("EditBox", nil, c)
-    box:SetPoint("TOPLEFT", 8, -4)
-    box:SetPoint("RIGHT", c, "RIGHT", -4, 0)
-    box:SetHeight(24)
+local function BuildSearch(c)
+    local p = Page(c)
+    box = CreateFrame("EditBox", nil, p)
+    box:SetPoint("TOPLEFT", 4, -2)
+    box:SetPoint("RIGHT", p, "RIGHT", -4, 0)
+    box:SetHeight(28)
     box:SetFontObject("GameFontHighlight")
     box:SetAutoFocus(false)
     box:SetMaxLetters(40)
-    box:SetTextInsets(4, 4, 0, 0)
+    box:SetTextInsets(26, 6, 0, 0)
     box:SetScript("OnEscapePressed", box.ClearFocus)
     UI.SkinInput(box)
+    local glass = box:CreateTexture(nil, "OVERLAY")
+    glass:SetSize(14, 14)
+    glass:SetPoint("LEFT", 7, 0)
+    glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+    glass:SetVertexColor(1, 0.82, 0)
+    local hint = UI.DimText(box, L.SEARCH_PLACEHOLDER)
+    UI.OnTheme(hint, function() hint:SetTextColor(UI.RGB("textFaint")) end)
+    hint:SetPoint("RIGHT", -8, 0)
     -- (le clavier à gauche de la fenêtre)
     box.keyboardPlace = function(kb) kb:SetPoint("TOPRIGHT", Host(), "TOP", -4, -60) end
     local pending = false
@@ -971,50 +949,163 @@ local function Build()
     end)
     box:SetScript("OnEnterPressed", function(self)
         self:ClearFocus()
-        FocusRow(1)
+        FocusRow(results, 1)
     end)
-    box:Hide()
-
-    list = BuildList(c)
-    list.inset:SetPoint("TOPLEFT", 0, -34)
-    list.inset:SetPoint("RIGHT", c, "RIGHT", 0, 0)
-    list.inset:SetHeight(ROWS * ROW_H + 8)
-    list.onClick = function(item)
-        local hd = HANDLERS[tab]
-        if hd and hd.a and not item.note then hd.a(item) end
+    -- (les filtres)
+    chips = {}
+    local labels = { all = L.SEARCH_F_ALL, place = L.SEARCH_F_PLACES, npc = L.SEARCH_F_NPC, object = L.SEARCH_F_OBJECTS,
+        quest = L.SEARCH_F_QUESTS, pin = L.SEARCH_F_PINS }
+    local prev
+    for _, key in ipairs(FILTERS) do
+        local b = Chip(p, labels[key])
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", p, "TOPLEFT", 4, -38) end
+        b:SetScript("OnClick", function()
+            filter = key
+            FillSearch()
+        end)
+        chips[key] = b
+        prev = b
     end
-
-    -- (en bas : les boutons de l'onglet)
-    foot = CreateFrame("Frame", nil, c)
-    foot:SetPoint("BOTTOMLEFT", 4, 4)
-    foot:SetPoint("BOTTOMRIGHT", -4, 4)
-    foot:SetHeight(26)
-    foot.items = {}
-    local last
-    for i = 1, 5 do
-        local g = CreateFrame("Frame", nil, foot)
-        g:SetHeight(20)
-        g.glyph = UI.CreateGlyph(g, 18)
-        g.glyph:SetPoint("LEFT", 0, 0)
-        g.text = UI.Text(g, "GameFontHighlightSmall")
-        g.text:SetPoint("LEFT", g.glyph, "RIGHT", 4, 0)
-        if last then g:SetPoint("LEFT", last, "RIGHT", 16, 0) else g:SetPoint("LEFT", foot, "LEFT", 4, 0) end
-        foot.items[i] = g
-        last = g
-    end
-
-    F.RegisterWindow(frame, { onBack = Back, onTab = CycleTab, first = function() return list.rows[1] end })
+    -- (les résultats)
+    local n = math.floor((H - 42 - 70 - 24 - 12) / ROW_H)
+    results = BuildList(p, ROW_H, n, "two")
+    results.inset:SetPoint("TOPLEFT", 0, -68)
+    results.inset:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    results.inset:SetHeight(n * ROW_H + 12)
+    results.onClick = Click
+    searchFoot = UI.DimText(p, "")
+    UI.OnTheme(searchFoot, function() searchFoot:SetTextColor(UI.RGB("textFaint")) end)
+    searchFoot:SetPoint("TOPLEFT", results.inset, "BOTTOMLEFT", 4, -6)
+    searchFoot:SetPoint("RIGHT", p, "RIGHT", -4, 0)
+    searchFoot:SetJustifyH("LEFT")
+    return p
 end
 
+local function BuildBrowse(c)
+    local p = Page(c)
+    crumb = UI.Text(p, "GameFontHighlight")
+    crumb:SetPoint("TOPLEFT", 6, -8)
+    crumb:SetJustifyH("LEFT")
+    crumb:SetWordWrap(false)
+    findMe = UI.Button(p, "", 200, 22, "grey")
+    findMe:SetPoint("TOPRIGHT", -4, -3)
+    crumb:SetPoint("RIGHT", findMe, "LEFT", -8, 0)
+    findMe:SetScript("OnClick", function()
+        local cont, zone = ZoneOfPlayer()
+        if cont then
+            path = { cont, zone }
+            FillPlaces()
+        end
+        ns.Map.View.FindMe()
+    end)
+    cols = {}
+    local colW = math.floor((WB - 12 - 12) / 3)
+    local listH = HB - 42 - 32
+    local n = math.floor((listH - 24 - 12) / COL_ROW)
+    local titles = { L.PLACES_COL_CONTINENT, L.PLACES_COL_ZONE, L.PLACES_COL_PLACE }
+    for i = 1, 3 do
+        local l = BuildList(p, COL_ROW, n, "col")
+        l.inset:SetPoint("TOPLEFT", (i - 1) * (colW + 6), -30)
+        l.inset:SetSize(colW, listH)
+        l:ClearAllPoints()
+        l:SetPoint("TOPLEFT", 6, -26)
+        l:SetPoint("BOTTOMRIGHT", -6, 6)
+        local label = UI.DimText(l.inset, UI.Upper(titles[i]))
+        label:SetPoint("TOPLEFT", 10, -8)
+        l.onClick = Click
+        cols[i] = l
+    end
+    return p
+end
+
+local function BuildRecent(c)
+    local p = Page(c)
+    local intro = UI.DimText(p, L.PLACES_RECENT_INTRO)
+    intro:SetPoint("TOPLEFT", 6, -6)
+    intro:SetPoint("RIGHT", p, "RIGHT", -6, 0)
+    intro:SetJustifyH("LEFT")
+    local n = math.floor((H - 42 - 26 - 12) / ROW_H)
+    recentList = BuildList(p, ROW_H, n, "two")
+    recentList.inset:SetPoint("TOPLEFT", 0, -26)
+    recentList.inset:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    recentList.inset:SetHeight(n * ROW_H + 12)
+    recentList.onClick = Click
+    return p
+end
+
+local function BuildPins(c)
+    local p = Page(c)
+    local E = Pins()
+    pinsHead = UI.Text(p, "GameFontNormal", L.PINS_MINE)
+    pinsHead:SetPoint("TOPLEFT", 6, -6)
+    pinsHead.count = UI.DimText(p, "")
+    pinsHead.count:SetPoint("LEFT", pinsHead, "RIGHT", 8, 0)
+    local n = math.floor((H - 42 - 26 - 36 - 44 - 12) / 44)
+    pinList = BuildList(p, 44, n, "two")
+    pinList.inset:SetPoint("TOPLEFT", 0, -26)
+    pinList.inset:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    pinList.inset:SetHeight(n * 44 + 12)
+    pinList.onClick = Click
+    local import = UI.Button(p, L.PINS_IMPORT_CODE, 170, 24, "grey")
+    import:SetPoint("TOPLEFT", pinList.inset, "BOTTOMLEFT", 0, -6)
+    import:SetScript("OnClick", function() if ns.PinsWindow then ns.PinsWindow.Code(nil) end end)
+    local send = UI.Button(p, L.PINS_SEND_ALL, 170, 24, "grey")
+    send:SetPoint("LEFT", import, "RIGHT", 6, 0)
+    send:SetScript("OnClick", function()
+        local x, y = send:GetCenter()
+        local es = send:GetEffectiveScale()
+        UI.ShowMenu({
+            { L.PINS_ALL_CODE, function() if ns.PinsWindow then ns.PinsWindow.Code(E.CodeOf(E.List())) end end },
+            { L.PINS_ALL_GROUP, function() E.Share(E.List(), "group") end },
+            { L.PINS_ALL_GUILD, function() E.Share(E.List(), "guild") end },
+        }, x * es, y * es, L.PINS_SHARE_ALL)
+    end)
+    pinButtons = { import, send }
+    pinsHelp = UI.DimText(p, "")
+    pinsHelp:SetPoint("TOPLEFT", import, "BOTTOMLEFT", 2, -8)
+    pinsHelp:SetPoint("RIGHT", p, "RIGHT", -6, 0)
+    pinsHelp:SetJustifyH("LEFT")
+    p:SetScript("OnShow", function() pinsHelp:SetText(ns.PadUI() and L.PINS_HELP_PAD or L.PINS_HELP_MOUSE) end)
+    return p
+end
+
+local function Build()
+    if frame then return end
+    frame = UI.MapWindow("MyMapIsRichPlusPlaces", W, H, L.PLACES_TITLE)
+    local c = frame.content
+    -- (les onglets, dans la barre de titre, entre les pastilles LB et RB)
+    local lb = UI.CreateGlyph(frame, 18)
+    lb:SetKey("PADLSHOULDER")
+    lb:SetPoint("LEFT", frame.title, "RIGHT", 16, 0)
+    tabs = {}
+    local labels = { search = L.PLACES_TAB_SEARCH, places = L.PLACES_TAB_PLACES, recent = L.PLACES_TAB_RECENT,
+        pins = L.PLACES_TAB_PINS }
+    local prev
+    for _, key in ipairs(TAB_ORDER) do
+        local t = Tab(frame, key, labels[key], prev)
+        if not prev then t:SetPoint("LEFT", lb, "RIGHT", 10, 0) end
+        tabs[key] = t
+        prev = t
+    end
+    local rb = UI.CreateGlyph(frame, 18)
+    rb:SetKey("PADRSHOULDER")
+    rb:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+    frame.pages = { search = BuildSearch(c), places = BuildBrowse(c), recent = BuildRecent(c), pins = BuildPins(c) }
+    F.RegisterWindow(frame, { onBack = Back, onTab = CycleTab, first = function()
+        local l = FirstList()
+        return l and l.rows[1] or nil
+    end })
+end
+
+-- which : l'onglet (search, places, recent, pins ; les noms d'avant mènent à Rechercher)
 function PL.Show(which)
     if not ns.Ready() then return end
     Build()
-    -- (le navigateur s'ouvre sur Lieux, là où on en était)
-    tab = which or "places"
+    tab = (which and frame.pages[which]) and which or "search"
     Place()
     frame:Show()
     Refill()
-    if tab == "search" then C_Timer.After(0.05, OpenKeyboard) end
+    if tab == "search" then C_Timer.After(0.05, OpenKeyboard) else FocusRow(FirstList(), 1) end
     P.Dirty()
 end
 
@@ -1030,8 +1121,8 @@ function PL.Toggle()
     if PL.Shown() then PL.Hide() else PL.Show() end
 end
 
--- Le contexte du navigateur : celui des fenêtres (la croix, A sur une
--- ligne, LB / RB les onglets), plus Y, X, LT / RT selon l'onglet
+-- Le contexte d'Aller à… : celui des fenêtres (la croix, A sur une ligne,
+-- LB / RB les onglets), plus Y, View, LT / RT selon l'onglet
 local function Label(key)
     return function()
         for _, hint in ipairs(HANDLERS[tab].hints) do
@@ -1042,16 +1133,16 @@ end
 
 P.DefineContext("places", 52, function() return PL.Shown() and F.Top() == frame end, "window")
 P.SetAction("places", "PAD4", function() Handle("y") end, Label("PAD4"))
--- (View : au chemin, ou en retirer, onglet Chemin ; X : la taille de la carte, rien d'autre)
+-- (View : au chemin ; X : la taille de la carte, rien d'autre)
 P.SetAction("places", "PADBACK", function() Handle("x") end, Label("PADBACK"))
 P.SetAction("places", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("places", "PAD2", Back, function() return tab == "places" and #path > 0 and "HINT_BACK" or "HINT_CLOSE" end)
-P.SetAction("places", "PADLTRIGGER", function() Handle("move", -1) end)
-P.SetAction("places", "PADRTRIGGER", function() Handle("move", 1) end, function() return tab == "queue" and "QUEUE_MOVE" or nil end)
+P.SetAction("places", "PADLTRIGGER", function() CycleFilter(-1) end)
+P.SetAction("places", "PADRTRIGGER", function() CycleFilter(1) end, Label("PADRTRIGGER"))
 F.WINDOW_CONTEXTS.places = true
 
--- (le chemin change pendant que son onglet est ouvert : la liste suit)
-ns.On("PATH", function()
-    if frame and frame:IsShown() and tab == "queue" then FillQueue() end
+-- (tes épingles changent pendant que leur onglet est ouvert : la liste suit)
+ns.On("MAP_REFRESH", function()
+    if frame and frame:IsShown() and tab == "pins" then FillPins() end
 end)
 ns.On("MAP_HIDE", PL.Hide)

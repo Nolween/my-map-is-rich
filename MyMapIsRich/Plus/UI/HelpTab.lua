@@ -30,12 +30,25 @@ local function OpenMap()
     if not InCombatLockdown() and ToggleWorldMap and ns.Risky("OpenMap") then pcall(ToggleWorldMap) end
 end
 
--- Fermer la fenêtre de l'addon, puis ouvrir le navigateur de lieux (sur
--- l'onglet which : nil pour Lieux, "queue" pour la file). Il est sur la carte,
--- sous cette fenêtre : on la ferme d'abord.
+-- Fermer la fenêtre de l'addon, puis ouvrir Aller à… (sur l'onglet which).
+-- Il est sur la carte, sous cette fenêtre : on la ferme d'abord.
 local function OpenPlaces(which)
     UI.Hide()
     if ns.Places then ns.Places.Show(which) end
+end
+
+-- Fermer la fenêtre de l'addon, puis ouvrir ton chemin dans le panneau de la
+-- carte (1.16.1 : il a quitté Aller à…), la carte d'abord (hors combat)
+local function OpenPath()
+    UI.Hide()
+    local QP = ns.QuestPanel
+    if not QP then return end
+    if ns.MapShown() then
+        QP.ShowPath(false)
+    elseif not InCombatLockdown() and ToggleWorldMap and ns.Risky("OpenMap") then
+        pcall(ToggleWorldMap)
+        C_Timer.After(0.3, function() if ns.MapShown() then QP.ShowPath(false) end end)
+    end
 end
 
 -- key (textes L.HELP_<key>_T et L.HELP_<key>), icon ;
@@ -52,7 +65,7 @@ local STEPS = {
     { key = "PLACES", icon = ICONS .. "INV_Misc_Book_09",
         action = { label = "HELP_OPEN_PLACES", tip = "HELP_OPEN_PLACES_TIP", run = function() OpenPlaces() end } },
     { key = "QUEUE", icon = ICONS .. "INV_Misc_Note_01",
-        action = { label = "HELP_OPEN_QUEUE", tip = "HELP_OPEN_QUEUE_TIP", run = function() OpenPlaces("queue") end } },
+        action = { label = "HELP_OPEN_QUEUE", tip = "HELP_OPEN_QUEUE_TIP", run = OpenPath } },
     { key = "QUESTS", icon = ICONS .. "INV_Scroll_03", go = { "map" } },
     { key = "TRACKER", icon = ICONS .. "INV_Misc_Note_02", go = { "quests" } },
     { key = "GROUP", icon = ICONS .. "INV_Misc_GroupNeedMore", go = { "travel" } },

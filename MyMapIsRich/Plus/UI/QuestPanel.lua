@@ -738,6 +738,21 @@ local function FillHead()
     end
     panel.goalTitle:SetText(title)
     panel.goalCount:SetText((key == "free" and isList) and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
+    -- (ton chemin, s'il a des étapes : en quêtes libres et sans objectif, la liste
+    -- ne le montre pas ; Menu ou ce lien l'ouvrent)
+    local steps = ns.Path and ns.Path.Count() or 0   -- (PathSteps est déclaré plus bas)
+    local link = panel.pathLink
+    link:SetShown(isList and steps > 0 and ns.PathView ~= nil)
+    if link:IsShown() then
+        link:SetText(L.PATH_LINK:format(steps))
+        link.glyph:SetShown(pad)
+        local fs = link:GetFontString()
+        fs:ClearAllPoints()
+        fs:SetPoint("LEFT", pad and 26 or 8, 0)
+        link:SetWidth((pad and 26 or 8) + math.ceil(fs:GetStringWidth()) + 8)
+    end
+    -- (le nom de l'objectif s'arrête avant le lien, ou avant « Objectif »)
+    panel.goalName:SetPoint("RIGHT", link:IsShown() and link or panel.goalButton, "LEFT", -8, 0)
     -- (« Objectif » : la pastille LT à la manette, l'icône à la souris)
     local b = panel.goalButton
     b.icon:ClearAllPoints()
@@ -1141,10 +1156,17 @@ end
 -- Ce que le panneau montre sous l'objectif : le Donjon (1.15.1), « Ta route »
 -- (montée guidée avec un circuit, 1.13.1), le Guide (montée guidée sans
 -- circuit, aucun objectif ; son module là), sinon la liste des quêtes
+-- (1.16.1 : ton chemin, ouvert à la main dans le panneau, en quêtes libres ou
+-- sans objectif : Aller à… n'a plus d'onglet Chemin. QP.ShowPath, Menu, le
+-- lien « Ton chemin » de l'en-tête ; B revient à tes quêtes)
+local pathOpen = false
+local function PathSteps() return ns.Path and ns.Path.Count() or 0 end
+
 local function BodyView()
     local Gl = ns.Goals
     local key = Gl and Gl.Active()
     if ns.DungeonPanel and key == "dungeon" then return "dungeon" end
+    if pathOpen and ns.PathView and PathSteps() > 0 then return "route" end
     if ns.PathView and key and key ~= "free" and key ~= "none" and Gl.Call("Current") ~= nil then return "route" end
     if Guide() and Gl and Gl.Active() ~= "free" then return "guide" end
     return "list"
@@ -1214,7 +1236,32 @@ end
 
 -- L'objectif a changé : l'onglet du Guide qui va avec (son circuit s'il en a
 -- un, sinon « Que faire ? »), puis le panneau
+-- Ton chemin dans le panneau (focus : à la manette, la carte ouverte, elle y entre)
+function QP.ShowPath(focus)
+    if PathSteps() == 0 then
+        ns.Print(L.PATH_EMPTY)
+        return
+    end
+    pathOpen = true
+    if QP.Shown() then QP.ShowBody(focus) end
+end
+
+-- Ton chemin ouvert à la main (pas Ta route d'un objectif)
+function QP.PathOpen() return pathOpen and QP.Shown() and view == "route" end
+
+-- Le refermer : retour à tes quêtes
+function QP.ClosePath(focus)
+    pathOpen = false
+    if QP.Shown() then QP.ShowBody(focus) end
+end
+
+ns.On("PATH", function()
+    if pathOpen and PathSteps() == 0 then QP.ClosePath() end
+    if QP.Shown() and view == "list" then FillHead() end
+end)
+
 ns.On("GOAL", function()
+    pathOpen = false
     local G = Guide()
     if G and G.Body.SetTab and ns.Goals.Active() ~= "free" then
         G.Body.SetTab(ns.Goals.Call("Current") and "circuit" or "now")
@@ -1898,6 +1945,13 @@ local function Build(chrome)
     panel.goalCount = UI.DimText(panel.switch, nil, "GameFontHighlightSmall")
     panel.goalCount:SetPoint("BOTTOMLEFT", panel.goalTitle, "BOTTOMRIGHT", 8, 1)
     panel.goalTitle:SetPoint("RIGHT", panel.goalButton, "LEFT", -60, 0)
+    -- (sur la ligne du nom de l'objectif, à gauche de « Objectif »)
+    panel.pathLink = Button(panel.switch, "", 120, 18, "grey", "PADFORWARD")
+    panel.pathLink:SetPoint("TOPRIGHT", panel.goalButton, "TOPLEFT", -8, 4)
+    panel.goalName:SetPoint("RIGHT", panel.pathLink, "LEFT", -8, 0)
+    panel.pathLink.noGamepad = true
+    panel.pathLink:SetScript("OnClick", function() QP.ShowPath(false) end)
+    panel.pathLink:Hide()
     -- (les tris, sur leur ligne : LB, Proches, Suivies, Par zone, Tout, RB)
     panel.sortRow = CreateFrame("Frame", nil, panel)
     panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, SORT_Y)
@@ -2408,6 +2462,10 @@ P.SetAction("quests", "PADBACK", function()
     Queue()
 end, "ACT_QUEUE")
 P.SetAction("quests", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
+-- (Menu : ton chemin, dans le panneau)
+P.SetAction("quests", "PADFORWARD", function() QP.ShowPath(true) end, function()
+    return PathSteps() > 0 and "PATH_HINT_OPEN" or nil
+end)
 -- (LT : ⇄ Objectif, la fenêtre Tes objectifs ; RT : revenir à la carte, comme
 -- B ; la liste reste)
 P.SetAction("quests", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")

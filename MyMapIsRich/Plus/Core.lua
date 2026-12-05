@@ -749,8 +749,15 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif cmd == "lieux" or cmd == "places" then
         if ns.Places then ns.Places.Toggle() end
     elseif cmd == "chemin" or cmd == "path" or cmd == "file" or cmd == "queue" then
-        -- (ton chemin : l'onglet Chemin d'Aller à…, carte ouverte ; « file » : son nom d'avant la 1.9.0)
-        if ns.Places then ns.Places.Show("queue") end
+        -- (ton chemin : dans le panneau de la carte, depuis la 1.16.1 ; la carte
+        -- s'ouvre d'abord, hors combat ; « file » : son nom d'avant la 1.9.0)
+        local QP = ns.QuestPanel
+        if QP and ns.MapShown() then
+            QP.ShowPath(false)
+        elseif QP and not InCombatLockdown() and ToggleWorldMap and ns.Risky("OpenMap") then
+            pcall(ToggleWorldMap)
+            C_Timer.After(0.3, function() if ns.MapShown() then QP.ShowPath(false) end end)
+        end
     elseif cmd == "chemin vider" or cmd == "path clear" or cmd == "file vider" or cmd == "queue clear" then
         -- (tes étapes retirées ; celles de ton objectif restent)
         if ns.Travel then

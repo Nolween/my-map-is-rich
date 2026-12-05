@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 1.16.1
+
+**Aller à… en quatre onglets, d'après les maquettes de la 2.0.** Un `/reload` suffit.
+
+- **Rechercher** : tape un lieu, un PNJ, un objet, une quête de ton journal ou une épingle. Les filtres **Tout, Lieux, PNJ, Objets, Quêtes, Épingles** (un clic, ou LT / RT) ne gardent qu'un genre. Chaque résultat a un point à la couleur de son genre, son nom, son genre et sa zone, et sa distance ; parmi les meilleurs, les plus proches viennent d'abord. A part vers lui, Y montre l'endroit sur la carte, View l'ajoute au chemin.
+- **Parcourir**, en trois colonnes : le continent, la zone avec ses niveaux aux couleurs de ton niveau, le lieu (la zone entière, ses donjons, ses maîtres de vol). En haut, où tu en es (« Monde › Royaumes de l'Est › Forêt d'Elwynn ») et **Ma position**.
+- **Récents** : les derniers lieux choisis, de la même façon.
+- **Épingles** : tes épingles, de la plus proche à la plus loin, avec leur zone, leurs coordonnées, « suivie », « dessin », « de Morwen » et la distance. A (ou un clic) ouvre leur fiche, Y l'itinéraire, View le chemin ; **Importer un code…**, **Tout envoyer…**.
+- **Près de moi** et **Où aller** s'en vont (le calque Citadins et l'objectif Aucun font ce travail), et **l'onglet Chemin** aussi : ton chemin est dans le panneau de droite de la carte. En quêtes libres, **Menu** ou le lien **Ton chemin · 3 ›** en haut du panneau l'ouvre, et **B** revient à tes quêtes. `/mmir chemin` l'ouvre aussi.
+
 ## 1.16.0
 
 **La fenêtre /mmir en sept onglets, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
