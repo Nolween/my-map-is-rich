@@ -1063,7 +1063,8 @@ local function CraftRows(open)
         rows[#rows + 1] = { head = L.CRAFT_PLAN }
         for i, x in ipairs(plan) do
             if i > 5 then break end
-            rows[#rows + 1] = { step = true, num = tostring(i), text = x.rec.n or "?", right = L.CRAFT_TIMES:format(x.crafts) }
+            local text, right = CG.RowText(x)
+            rows[#rows + 1] = { step = true, num = tostring(i), text = text, right = right }
         end
     end
     return rows, #plan

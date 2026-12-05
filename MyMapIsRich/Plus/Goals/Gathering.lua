@@ -116,7 +116,22 @@ end
 
 -- Les nœuds les plus proches de toi, pour tes métiers de récolte, à ta portée
 -- (ceux qui donnent encore des points d'abord) : { { id, prof, req, color, point, dist, name } }
+local near, nearAt, nearMax = nil, -10, 0
 function GA.Nearby(max)
+    -- (gardé 2 secondes : le panneau et le suivi le demandent souvent)
+    local now = GetTime and GetTime() or 0
+    max = max or 5
+    if near and now - nearAt < 2 and nearMax >= max then
+        local cut = {}
+        for i = 1, math.min(max, #near) do cut[i] = near[i] end
+        return cut
+    end
+    local res = GA.NearbyNow(max)
+    near, nearAt, nearMax = res, now, max
+    return res
+end
+
+function GA.NearbyNow(max)
     local Pl = ns.TravelPlanner
     local here = Pl and Pl.PlayerPoint()
     local db = Db()

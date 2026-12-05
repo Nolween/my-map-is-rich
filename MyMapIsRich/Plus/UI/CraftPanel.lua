@@ -294,8 +294,12 @@ Fill = function()
                 end
             end
         else
+            -- (la première ligne du plan : une tranche, ou le rang suivant chez le maître)
             local first = CG().Plan()[1]
-            f.sub:SetText(first and L.CRAFT_SUB_MAKE:format(first.crafts, first.rec.n or "?") or L.CRAFT_NO_RECIPE)
+            local sub = L.CRAFT_NO_RECIPE
+            if first and first.rec then sub = L.CRAFT_SUB_MAKE:format(first.crafts, first.rec.n or "?")
+            elseif first then sub = CG().RowText(first) end
+            f.sub:SetText(sub)
             local needs = CG().Needs()
             if #needs > 0 and Head(L.CRAFT_MISSING) then
                 for _, nd in ipairs(needs) do

@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.3.2
+
+**Un vrai guide pour monter un métier, et les Métiers qui ne rament plus.** Après la mise à jour, **relance le jeu** : deux fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **Le plan de l'écran Métiers prend toutes les recettes de ton métier**, pas seulement celles que tu connais : leurs couleurs (orange, jaune, vert, gris) et leurs composants viennent des tables du jeu, et ce que chaque maître enseigne (à quel niveau, à quel prix) de cMaNGOS classic-db. Il va de ton niveau à ton but **en tranches**, comme la maquette : « 245 › 260 · Rouleau d'étoffe runique × 18 », la tranche à la couleur de son départ. Chaque point est fait avec la recette qui coûte le moins : ce que tu as déjà ne coûte rien, puis le prix relevé à l'hôtel des ventes, celui du marchand, ou une estimation.
+- **Les recettes à apprendre** sont marquées « à apprendre » : ton chemin passe d'abord par le maître qui l'enseigne (les maîtres d'artisan compris) ou par la recette à acheter. **Les rangs** (Compagnon, Expert, Artisan) ont leur ligne, avec le niveau de personnage qu'il faut ; en Secourisme et en Cuisine, le rang Expert est un livre, et ton chemin mène à son marchand. Une recette qu'on ne trouve que sur un monstre n'est proposée que si rien d'autre ne donne de points.
+- **Choisir Métiers ne fait plus ramer le jeu** : le calque Récolte montre les 150 filons et plantes les plus proches de toi, et non plus des milliers. **Tes métiers sont lus** dès que leur fenêtre est prête (le jeu met parfois une seconde à les donner).
+- `/mmir sonde metiers` : ce que le jeu dit de tes métiers, et combien de recettes la base connaît pour chacun.
+
 ## 2.3.1
 
 **Le raid sur la carte et en jeu, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

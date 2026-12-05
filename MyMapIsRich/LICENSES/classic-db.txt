@@ -1,0 +1,40 @@
+The profession trainers' data in Plus/Data/Recipes.lua (the skill each recipe needs at the
+trainer, its price, and which trainers teach it) is derived from cMaNGOS classic-db
+(https://github.com/cmangos/classic-db, the npc_trainer, npc_trainer_template and
+creature_template tables of Full_DB/ClassicDB_1_12_1_z2815.sql.gz), made by the CMaNGOS
+project and its contributors (see its AUTHORS file). It is licensed under the GNU General
+Public License version 3, the same text as the LICENSE file next to the toc.
+My Map Is Rich takes only spell ids, skill values, prices and trainer ids from it.
+The recipes themselves (their colours, reagents, tools, the recipe items that teach them) come
+from the game client's own tables (DB2 files of Classic Era, exported by https://wago.tools).
+The game content belongs to Blizzard Entertainment. classic-db's copyright notice follows, as it is.
+
+----------------------------------------------------------------------------------------------
+
+Copyright
+=========
+
+Definition of copyrighted materials
+-----------------------------------
+
+World of Warcraft content and materials are trademarks and copyrights of Blizzard or its licensors. All rights reserved.
+
+All content and materials protected by copyright are here after called Copyrighted Material.
+
+Intended use of copyrighted materials
+-------------------------------------
+
+CMaNGOS project intends to make a Fair Use of the Copyrighted Material as:
+- a non-commercial demo content for its source code
+- a testimony of the Copyrighted Material as it previously was and that is no longer available to public in its current state
+
+All Copyrighted Material contained within the source code cannot be modified, altered, sold, used for commercial purpose or in any way that would infringe copy rights without the authorisation of Blizzard Inc.
+
+Limitations and exceptions to copyright laws and the fair use doctrine can vary depending on national laws.
+
+About CMaNGOS
+-------------
+
+CMaNGOS is an educational, non-commercial and nonprofit project. 
+
+CMaNGOS project is not affiliated with Blizzard or its licensors.

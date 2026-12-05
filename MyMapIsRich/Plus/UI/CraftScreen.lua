@@ -5,18 +5,18 @@
 --                            fenêtre une fois), leur niveau et sa barre ;
 --                            « Monter jusqu'à » (LT / RT) ; Monter ce métier
 --                            (Menu) en fait ton objectif
---   2 · Ce qu'il faut réunir le plan (Goals/Crafts.lua, pas à pas : les
---                            recettes qui donnent encore des points, la
---                            meilleure d'abord, leur couleur) ; ce qu'il te
---                            faut pour la première (sacs et banque) ; le coût
---                            à l'hôtel des ventes, aux prix relevés
+--   2 · Ce qu'il faut réunir le plan (Goals/CraftPlan.lua, 2.3.2 : en tranches
+--                            « 245 › 260 », leur couleur au départ, la recette,
+--                            combien de fois ; celles à apprendre, les rangs du
+--                            maître) ; ce qu'il te faut pour la première (sacs
+--                            et banque) ; le coût, aux prix relevés
 --   3 · Où l'avoir           le composant choisi : ses sources (ramasser,
 --                            acheter, tuer), la plus proche d'abord ; le trajet
 --                            de la choisie ; View au chemin, Y la carte
--- Écarts à la maquette : pas de tranches « 245 → 260 » (décision du joueur : le
--- plan se refait à chaque point) ; pas de « ≈ 2 h 40 de jeu » ni de taux par
--- heure (inconnus) ; pas de « Lié à ton équipement » ; View ajoute au chemin
--- (la maquette dit X) ; « Monter ce métier » (Menu) en plus.
+-- Écarts à la maquette : pas de « ≈ 2 h 40 de jeu » ni de taux par heure
+-- (inconnus) ; pas de « Lié à ton équipement » ; View ajoute au chemin (la
+-- maquette dit X) ; « Monter ce métier » (Menu) en plus ; « › » au lieu de « → »
+-- (la police n'a pas la flèche).
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -34,7 +34,9 @@ local GAP = 12
 local TOP = HEAD_H + GAP
 local SEC_H = H - TOP
 local MAX_PROFS, MAX_PLAN, MAX_MATS, MAX_SRC = 6, 5, 5, 3
+local ROW_STEP = 30
 local DIFF_COLORS = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 } }
+local RANK_ICON = "Interface\\Icons\\INV_Misc_Book_11"
 local KIND = {
     object = { "GEAR_KIND_OBJECT", { 0.36, 0.83, 0.36 } }, vendor = { "GEAR_KIND_VENDOR", { 0.78, 0.75, 0.69 } },
     ah = { "GEAR_KIND_AH", { 0.78, 0.75, 0.69 } }, drop = { "GEAR_KIND_DROP", { 1, 0.38, 0.38 } },
@@ -159,14 +161,36 @@ local function FillPlan(s)
     for i, x in ipairs(plan) do
         if i > MAX_PLAN then break end
         local r = planRows[i]
-        local c = DIFF_COLORS[x.color] or DIFF_COLORS[2]
-        r.dot:SetVertexColor(c[1], c[2], c[3], 1)
-        r.icon:SetTexture(x.rec.i)
-        r.text:SetText(x.rec.n or "?")
-        r.times:SetText(L.CRAFT_TIMES:format(x.crafts))
-        r.text:SetTextColor(i == 1 and 1 or 0.78, i == 1 and 1 or 0.75, i == 1 and 1 or 0.69)
+        local dim = i == 1 and 1 or 0.78
+        if x.rec then
+            -- (une tranche : de, à, la recette, combien de fois ; à apprendre)
+            local c = DIFF_COLORS[x.color] or DIFF_COLORS[2]
+            r.range:SetText(x.from and ("%d › %d"):format(x.from, x.to) or "")
+            r.range:SetTextColor(c[1], c[2], c[3])
+            r.icon:SetTexture(x.rec.i or "Interface\\Icons\\INV_Misc_QuestionMark")
+            r.text:SetText(x.rec.n or "?")
+            r.times:SetText(x.learn and L.CRAFT_TIMES_LEARN:format(x.crafts) or L.CRAFT_TIMES:format(x.crafts))
+            r.text:SetTextColor(dim, i == 1 and 1 or 0.75, i == 1 and 1 or 0.69)
+        else
+            -- (le rang suivant chez le maître ; un niveau qui manque ; plus rien à faire)
+            r.range:SetText(tostring(x.from or ""))
+            r.range:SetTextColor(1, 0.82, 0)
+            r.icon:SetTexture(RANK_ICON)
+            r.times:SetText("")
+            if x.rank and x.blocked then
+                r.text:SetText(L.CRAFT_RANK_LEVEL:format(x.level or 0))
+                r.text:SetTextColor(RED[1], RED[2], RED[3])
+            elseif x.rank then
+                r.text:SetText(L.CRAFT_RANK:format(x.rank))
+                r.text:SetTextColor(dim, i == 1 and 1 or 0.75, i == 1 and 1 or 0.69)
+            else
+                r.text:SetText(L.CRAFT_GAP)
+                r.text:SetTextColor(UI.RGB("textDim"))
+            end
+        end
         r:Show()
     end
+    s.more:SetText(#plan > MAX_PLAN and L.CRAFT_MORE:format(#plan - MAX_PLAN) or "")
     local empty
     if not p then empty = L.CRAFT_EMPTY_PROFS
     elseif (p.skill or 0) >= (CG().Target() or 0) then empty = L.CRAFT_DONE:format(p.skill or 0)
@@ -176,7 +200,9 @@ local function FillPlan(s)
     end
     s.planEmpty:SetText(empty or "")
     s.planEmpty:SetShown(empty ~= nil)
-    local y = 64 + math.max(1, math.min(#plan, MAX_PLAN)) * 30 + 4
+    local y = 64 + math.max(1, math.min(#plan, MAX_PLAN)) * ROW_STEP + 4
+    s.more:ClearAllPoints()
+    s.more:SetPoint("TOPRIGHT", s, "TOPRIGHT", -16, -y)
     s.legend:ClearAllPoints()
     s.legend:SetPoint("TOPLEFT", s, "TOPLEFT", 14, -y)
     s.legend:SetShown(#plan > 0)
@@ -439,15 +465,16 @@ local function Build()
     c2.planLabel:SetPoint("TOPLEFT", 14, -44)
     for i = 1, MAX_PLAN do
         local r = CreateFrame("Frame", nil, c2)
-        r:SetHeight(28)
-        r:SetPoint("TOPLEFT", c2, "TOPLEFT", 10, -(64 + (i - 1) * 30))
+        r:SetHeight(ROW_STEP - 2)
+        r:SetPoint("TOPLEFT", c2, "TOPLEFT", 10, -(64 + (i - 1) * ROW_STEP))
         r:SetPoint("RIGHT", c2, "RIGHT", -10, 0)
-        r.dot = UI.Disc(r, 10, "ARTWORK", 0)
-        r.dot:ClearAllPoints()
-        r.dot:SetPoint("LEFT", 4, 0)
-        r.dot:SetColorTexture(1, 1, 1, 1)
+        -- (maquette : la tranche à la couleur de son départ, sur 62 px)
+        r.range = UI.Text(r, "GameFontHighlightSmall")
+        r.range:SetPoint("LEFT", 4, 0)
+        r.range:SetWidth(62)
+        r.range:SetJustifyH("LEFT")
         r.icon = Icon(r, 22)
-        r.icon:SetPoint("LEFT", r.dot, "RIGHT", 10, 0)
+        r.icon:SetPoint("LEFT", r.range, "RIGHT", 6, 0)
         r.times = UI.DimText(r, "")
         r.times:SetPoint("RIGHT", -6, 0)
         r.text = UI.Text(r, "GameFontHighlight")
@@ -458,6 +485,7 @@ local function Build()
         r:Hide()
         planRows[i] = r
     end
+    c2.more = UI.DimText(c2, "")
     c2.planEmpty = UI.DimText(c2, "")
     c2.planEmpty:SetPoint("TOPLEFT", 14, -66)
     c2.planEmpty:SetPoint("RIGHT", c2, "RIGHT", -14, 0)

@@ -714,6 +714,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif cmd == "sonde equipement" or cmd == "sonde équipement" or cmd == "probe gear" then
         -- (ce que le jeu dit de ton équipement, ta spécialisation : Goals/Gear.lua)
         if ns.GearGoal then ns.GearGoal.Probe() end
+    elseif cmd == "sonde metiers" or cmd == "sonde métiers" or cmd == "probe crafts" then
+        -- (ce que le jeu donne de tes métiers et de leurs recettes : Goals/Crafts.lua)
+        if ns.CraftGoal then ns.CraftGoal.Probe() end
     elseif cmd == "raid" then
         -- (l'écran Raid : UI/RaidScreen.lua)
         if ns.RaidScreen then ns.RaidScreen.Open() end

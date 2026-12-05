@@ -6,3 +6,4 @@ __pycache__/
 .venv/
 tools/quests/source/
 .claude/settings.local.json
+tools/crafts/source/

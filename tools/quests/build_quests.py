@@ -491,11 +491,21 @@ def main():
 
     # --- les composants des métiers (2.2.0) : les articles de commerce (classe 7) et les
     # réactifs (classe 5) qui ont une source ; leurs PNJ, marchands et objets du monde (filons,
-    # plantes) sont gardés. Lâché par plus de GEAR_DROPS PNJ : un butin du monde, avec leur nombre
+    # plantes) sont gardés. Lâché par plus de GEAR_DROPS PNJ : un butin du monde, avec leur nombre.
+    # Depuis la 2.3.2, aussi les objets cités par les recettes (tools/crafts/items.json, écrit
+    # par tools/crafts/build_recipes.py : les composants d'autres classes, les outils, les
+    # objets de recette et les livres de rang) et leurs maîtres
     crafts = {}
+    cited, trainers = set(), set()
+    items_json = os.path.join(ROOT, "tools", "crafts", "items.json")
+    if os.path.exists(items_json):
+        with open(items_json, encoding="utf-8") as f:
+            listed = json.load(f)
+        cited, trainers = set(listed.get("items", [])), set(listed.get("npcs", []))
+        need_npc.update(t for t in trainers if db.row("Npc", t))
     for it in db.ids("Item"):
         r = db.row("Item", it)
-        if not r or r.get(12) not in (5, 7):
+        if not r or (r.get(12) not in (5, 7) and it not in cited):
             continue
         drops, objs, vendors = ids(r.get(2)), ids(r.get(3)), ids(r.get(14))
         if not (drops or objs or vendors):
