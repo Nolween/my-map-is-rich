@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.2.0
+
+**L'objectif Métiers, d'après la maquette de la 2.0 : monter un métier, pas à pas.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **Ouvre une fois la fenêtre d'un de tes métiers** (Couture, Minage…) : My Map Is Rich lit ses recettes, leurs composants et leur couleur, et les relit à chaque ouverture. Ton niveau se suit ensuite tout seul.
+- **L'écran Métiers** (`/mmir metiers`, Tes objectifs, ou LB / RB depuis les autres écrans d'objectif), en trois colonnes. **Ce que tu vises** : tes métiers et leur niveau, « Monter jusqu'à » (LT / RT, de 5 en 5), et **Monter ce métier** (Menu), qui en fait ton objectif. **Ce qu'il faut réunir** : le plan, pas à pas, les recettes qui donnent encore des points (orange, un point sûr ; jaune, souvent ; vert, parfois), la moins chère d'abord, avec le nombre de fabrications ; ce qu'il te faut pour la première (ce que tu as dans tes sacs et ta banque, ce qui manque) ; le coût à l'hôtel des ventes, aux prix relevés. **Où l'avoir** : pour le composant choisi, le filon, la plante ou le coffre le plus proche, un marchand, l'hôtel des ventes, un monstre, et le trajet ; View le met au chemin, Y le montre sur la carte.
+- L'objectif Métiers fait passer ton chemin par les sources de ce qui te manque. Les prix de l'hôtel des ventes se relèvent aussi pour ces composants.
+- Les sources viennent de la base des quêtes (QuestieDB) : 428 composants, avec les filons et les plantes qui les donnent.
+
 ## 2.1.2
 
 **Les prix de l'hôtel des ventes, relevés par l'addon.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

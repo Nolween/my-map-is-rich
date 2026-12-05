@@ -31,7 +31,7 @@ local ROW_H = 44
 local PAD = 10               -- px : les lignes, depuis les bords
 local ARROW = "Interface\\AddOns\\MyMapIsRich\\Media\\Arrow"
 local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", dungeon = "GOAL_DUNGEON_DESC", gear = "GOAL_GEAR_DESC",
-    none = "GOAL_NONE_DESC" }
+    craft = "GOAL_CRAFT_DESC", none = "GOAL_NONE_DESC" }
 
 local win
 local rows = {}

@@ -30,10 +30,11 @@ local function Book()
     return ns.db.prices[key]
 end
 
--- Un objet de tes listes ?
+-- Un objet de tes listes ? Ta liste ★ (Équipement), les composants du plan
+-- de ton métier (Métiers, 2.2.0)
 function PR.Watched(id)
-    local GG = ns.GearGoal
-    return GG ~= nil and GG.InWish(id)
+    local GG, CG = ns.GearGoal, ns.CraftGoal
+    return (GG ~= nil and GG.InWish(id)) or (CG ~= nil and CG.Watched(id)) or false
 end
 
 local function Record(id, price)

@@ -295,6 +295,44 @@ def write_gear(db, gear, npcs, objects, quests):
     print("  %d armes et armures, %.0f Ko" % (n, len(body.encode("utf-8")) / 1024))
 
 
+CRAFTS_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Crafts.lua")
+
+
+def write_crafts(db, crafts, npcs, objects):
+    """Plus/Data/Crafts.lua : où trouver chaque composant des métiers (Plus/Goals/Crafts.lua)."""
+    out = [
+        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).",
+        "-- Les composants des métiers : où les trouver (Plus/Goals/Crafts.lua, l'objectif Métiers).",
+        "-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]),
+        "-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.",
+        "--   [objet] = \"lâché par;objets du monde;marchands\"",
+        "--   lâché par : des PNJ (ns.QuestData.npcs), ou « *n » : un butin du monde (n PNJ le lâchent) ;",
+        "--   objets du monde : où il se ramasse, filons et plantes compris (ns.QuestData.objects, leurs points).",
+        "--   Les recettes elles-mêmes viennent du jeu, à l'ouverture d'un métier (C_TradeSkillUI).",
+        "local _, root = ...",
+        "local ns = root.Plus",
+        "",
+        "ns.CraftData = {",
+    ]
+    n = 0
+    for it in sorted(crafts):
+        drops, objs, vendors, world = crafts[it]
+        drops = [d for d in drops if d in npcs]
+        objs = [o for o in objs if o in objects]
+        vendors = [v for v in vendors if v in npcs]
+        if not (drops or objs or vendors or world):
+            continue
+        n += 1
+        out.append("\t[%d] = \"%s;%s;%s\"," % (it, ("*%d" % world) if world else ",".join(map(str, drops)),
+                                              ",".join(map(str, objs)), ",".join(map(str, vendors))))
+    out.append("}")
+    body = "\n".join(out) + "\n"
+    with open(CRAFTS_OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    print(CRAFTS_OUT)
+    print("  %d composants, %.0f Ko" % (n, len(body.encode("utf-8")) / 1024))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     folder = args[0] if args else (fetch() if "--fetch" in sys.argv else newest())
@@ -447,6 +485,25 @@ def main():
         if world:
             drops = []
         gear[it] = [r.get(10) or 0, r.get(9) or 0, r.get(12), r.get(13) or 0, drops, objs, vendors, rewards, world]
+        need_npc.update(drops)
+        need_npc.update(vendors)
+        need_obj.update(objs)
+
+    # --- les composants des métiers (2.2.0) : les articles de commerce (classe 7) et les
+    # réactifs (classe 5) qui ont une source ; leurs PNJ, marchands et objets du monde (filons,
+    # plantes) sont gardés. Lâché par plus de GEAR_DROPS PNJ : un butin du monde, avec leur nombre
+    crafts = {}
+    for it in db.ids("Item"):
+        r = db.row("Item", it)
+        if not r or r.get(12) not in (5, 7):
+            continue
+        drops, objs, vendors = ids(r.get(2)), ids(r.get(3)), ids(r.get(14))
+        if not (drops or objs or vendors):
+            continue
+        world = len(drops) if len(drops) > GEAR_DROPS else 0
+        if world:
+            drops = []
+        crafts[it] = [drops, objs, vendors, world]
         need_npc.update(drops)
         need_npc.update(vendors)
         need_obj.update(objs)
@@ -682,6 +739,7 @@ def main():
     if 7 in quests:
         print("  contrôle : quête 7 %r, cibles %s" % (quests[7]["rec"][0], quests[7]["rec"][9]))
     write_gear(db, gear, npcs, objects, quests)
+    write_crafts(db, crafts, npcs, objects)
     # (la date de la dernière synchronisation avec GitHub : le crochet de fin de tâche de Claude Code
     # la regarde, .claude/settings.local.json)
     if "--fetch" in sys.argv:
