@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.15.1
+
+**L'objectif Donjon sur la carte et dans le suivi des quêtes, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **Sur la carte, le panneau de droite** montre le Donjon quand c'est ton objectif :
+  - en haut, « Préparer Les Mortemines » à la couleur de l'objectif, « Régler › » (l'écran Donjon), « 2 sur 6 prêts · ≈ 40 min encore » et la barre des prêts ;
+  - **Avant d'entrer** : la coche verte pour ce qui est prêt, › pour l'étape en cours, et l'état à droite (« tu es 15 », « à monter », « 8 min ») ;
+  - **Les PNJ à voir** : les donneurs de tes étapes et leur distance, puis l'entrée et le temps pour y aller ; la croix ou la souris en choisit un ;
+  - **Voir le butin du donjon** (Menu) ouvre la carte du donjon à son onglet Butin ;
+  - **Itinéraire** (Y) vers le PNJ choisi ; **Passer l'étape** (View), ou **Reprendre le chemin** quand il est en pause ; l'écran Donjon (A).
+  - Aucun donjon choisi : le panneau le dit, et **Choisir un donjon** ouvre l'écran Donjon.
+- **Dans le suivi des quêtes** : « 2 / 6 prêts », le titre, la barre des prêts à la couleur de l'objectif (« Avant d'entrer · ≈ 40 min encore »), la Boussole, puis **Avant d'entrer**. Le pied « Dedans : 6 boss » déplie les boss du donjon dans l'ordre du jeu.
+- **L'entrée compte maintenant parmi ce qui est prêt** (« tu y es » quand tu l'atteins, ou dedans) : c'est aussi l'état de Tes objectifs.
+
 ## 1.15.0
 
 **L'objectif Donjon, d'après les maquettes de la 2.0 : préparer un donjon, ses quêtes et sa chaîne, jusqu'à l'entrée.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.

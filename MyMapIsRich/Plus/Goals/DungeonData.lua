@@ -114,16 +114,19 @@ function D.Entrance(d)
     return u, v, p
 end
 
+-- Le temps d'un point à un autre (s), à vol d'oiseau avec le détour ; un
+-- autre continent : FAR_SECS
+function D.Secs(a, b)
+    if not (a and b) then return FAR_SECS end
+    if a.cont ~= b.cont then return FAR_SECS end
+    return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * DETOUR / (Pl().Speed() or 7)
+end
+
 -- Le temps jusqu'à son entrée (s), à vol d'oiseau, et la zone de l'entrée
 function D.Away(d)
     local _, _, p = D.Entrance(d)
     if not p then return end
-    local here = Pl().PlayerPoint()
-    local secs = FAR_SECS
-    if here and here.cont == p.cont then
-        secs = math.sqrt((here.x - p.x) ^ 2 + (here.y - p.y) ^ 2) * DETOUR / (Pl().Speed() or 7)
-    end
-    return secs, Pl().ZoneName and Pl().ZoneName(p) or nil
+    return D.Secs(Pl().PlayerPoint(), p), Pl().ZoneName and Pl().ZoneName(p) or nil
 end
 
 ---------------------------------------------------------------------------

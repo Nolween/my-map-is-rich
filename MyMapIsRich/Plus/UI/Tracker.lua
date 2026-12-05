@@ -10,6 +10,12 @@
 --                niveau 16 à l'étape 5 »), la Boussole, puis le pied « La suite :
 --                4 étapes » qui déplie les étapes d'après et « Ensuite »
 --   montée guidée sans circuit : le Guide propose quoi faire (400 px)
+--   Donjon (1.15.1, maquette « Suivi », mode Donjon) : « 2 / 6 prêts », le
+--                titre « Préparer Les Mortemines », la barre des prêts à la
+--                couleur de l'objectif (« Avant d'entrer · ≈ 40 min encore »),
+--                la Boussole ; « AVANT D'ENTRER » : la coche verte pour ce qui
+--                est prêt, › pour l'étape en cours ; le pied « Dedans : 6 boss »
+--                déplie « DEDANS », les boss dans l'ordre du jeu
 --   quêtes libres : les tris Proches (les 7 plus proches) · Suivies (À rendre,
 --                puis par zone, avec leurs objectifs) · Par zone · Tout (À
 --                rendre, En cours par niveau) ; dans un donjon, Donjon s'ajoute
@@ -92,6 +98,8 @@ local MAX_SHARE = 0.6        -- la hauteur au plus, en part de l'écran
 local DEFAULT_POS = { "TOPRIGHT", -14, -210 }   -- (sous la minimap, maquette « Jeu-Ecran »)
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "   -- (la coche : la police du jeu n'a pas « ✓ »)
 local FILTERS = { "near", "watched", "zone", "all" }
+local MARK_OK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:11:11|t"   -- (la coche, dans la colonne des numéros)
+local MAX_BOSSES = 8         -- « Dedans » : les boss au plus
 local FILTER_KEYS = {
     all = "TRACKER_FILTER_ALL", watched = "TRACKER_FILTER_WATCHED", zone = "TRACKER_FILTER_ZONE",
     near = "TRACKER_FILTER_NEAR", dungeon = "TRACKER_FILTER_DUNGEON",
@@ -543,10 +551,15 @@ end
 
 -- La montée guidée avec un circuit lancé : la maquette « Suivi » (en-tête,
 -- barre d'XP, la Boussole, « La suite »)
+local function DungeonMode()
+    local G = ns.Goals
+    return G ~= nil and G.Active() == "dungeon" and ns.DungeonGoal ~= nil and ns.DungeonGoal.Chosen() ~= nil
+end
+
 local function Circuit()
     local G = ns.Goals
     local key = G and G.Active()
-    return key ~= nil and key ~= "free" and key ~= "none" and G.Call("Current") ~= nil
+    return key ~= nil and key ~= "free" and key ~= "none" and (G.Call("Current") ~= nil or DungeonMode())
 end
 
 -- Le Guide à la place des quêtes, ici : la montée guidée sans circuit (il
@@ -876,17 +889,19 @@ end
 
 local function FillStep(r, row)
     r:SetWidth(ContentWidth())
-    r.num:SetText(row.num or "")
+    r.num:SetText(row.ok and MARK_OK or row.num or "")
     if row.dim then r.num:SetTextColor(UI.RGB("textDim")) else r.num:SetTextColor(1, 0.82, 0) end
     r.text:SetText(row.text or row.note or "")
     if row.note then
         r.text:SetTextColor(UI.RGB("textDim"))
         r.text:SetPoint("LEFT", INDENT, 0)
     else
-        r.text:SetTextColor(1, 1, 1)
+        -- (ce qui est prêt : pâle, comme la maquette)
+        if row.ok then r.text:SetTextColor(UI.RGB("textFaint")) else r.text:SetTextColor(1, 1, 1) end
         r.text:SetPoint("LEFT", MARK_W, 0)
     end
     r.side:SetText(row.right or "")
+    if row.ok then r.side:SetTextColor(0.25, 1, 0.25) else r.side:SetTextColor(UI.RGB("textDim")) end
     r.text:SetPoint("RIGHT", r, "RIGHT", -(math.ceil(r.side:GetStringWidth()) + 8), 0)
 end
 
@@ -924,6 +939,42 @@ local function NextRows()
         rows[#rows + 1] = { step = true, num = "·", dim = true, text = zone }
     end
     return rows, left
+end
+
+-- Le Donjon (maquette « Suivi », mode Donjon) : « AVANT D'ENTRER » (ce qui est
+-- prêt coché, › pour l'étape en cours, · le reste), puis, dépliée, « DEDANS »
+-- (les boss dans l'ordre du jeu). Rend les lignes, le nombre de boss et de
+-- quêtes du donjon pour toi
+local function DungeonRows(open)
+    local DG = ns.DungeonGoal
+    local d = DG.Chosen()
+    local rows = { { head = L.DG_BEFORE } }
+    local list = DG.Ready(d, true)
+    local cur = ns.Goals.Call("Current")
+    local marked = false
+    for _, p in ipairs(list) do
+        local num = "·"
+        -- (l'étape en cours : sa ligne, ou celle de sa chaîne)
+        if not p.ok and not marked and cur and ((p.kind == "entrance" and cur.entrance)
+            or (p.id and cur.quests and cur.quests[1] == p.id) or (p.kind == "chain" and cur.chain ~= nil)) then
+            num, marked = "›", true
+        end
+        rows[#rows + 1] = { step = true, ok = p.ok, num = num, text = p.text, right = p.state }
+    end
+    local DN = ns.Dungeons
+    local bosses = DN and DN.Places and d.inst and ((DN.Places().bosses or {})[d.inst[1]]) or {}
+    if open and #bosses > 0 then
+        rows[#rows + 1] = { head = L.DG_INSIDE }
+        for i, name in ipairs(bosses) do
+            if i > MAX_BOSSES then break end
+            rows[#rows + 1] = { step = true, num = tostring(i), text = name }
+        end
+    end
+    local nq = 0
+    for _, e in ipairs(ns.DungeonPlan.Quests(d).list) do
+        if e.status == "log" or e.status == "offer" or e.status == "lock" then nq = nq + 1 end
+    end
+    return rows, #bosses, nq
 end
 
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
@@ -1503,7 +1554,7 @@ Draw = function()
     local ghost = fight and items
     local folded = (Opt().trackerFolded or (fight and not items)) and true or false
     local fade = ghost and 0 or 1
-    local mode = (Circuit() and "circuit") or (GuideHere() and "guide") or "free"
+    local mode = (Circuit() and (DungeonMode() and "dungeon" or "circuit")) or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
     local Gl = ns.Goals
@@ -1519,7 +1570,14 @@ Draw = function()
     f.chip.edge:SetColor(r, g, b, 1)
     f.chip:SetWidth(math.ceil(f.chip.text:GetStringWidth()) + 12)
     local side, title
-    if mode == "circuit" then
+    local ready, nReady
+    if mode == "dungeon" then
+        local list
+        list, ready = ns.DungeonGoal.Ready(nil, true)
+        nReady = #list
+        side = L.DG_SIDE:format(ready, nReady)
+        title = Gl.Call("Title") or ""
+    elseif mode == "circuit" then
         local at, total = Gl.Call("Place")
         side = (at and total) and L.TRACKER_STEP_OF:format(at, total) or ""
         title = Gl.Call("Title") or ""
@@ -1553,9 +1611,26 @@ Draw = function()
         for _, btn in pairs(filterButtons) do btn:Hide() end
     end
 
-    -- (la barre d'XP : montée guidée)
+    -- (la barre d'XP : montée guidée ; les prêts : Donjon)
     local bar = f.bar
-    if mode == "circuit" and not folded and UnitXP and UnitXPMax then
+    if mode == "dungeon" and not folded then
+        local pct = (nReady and nReady > 0) and ready / nReady or 0
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 2, -y)
+        bar:SetWidth(BoxWidth() - 4)
+        bar.fill:SetWidth(math.max(1, (BoxWidth() - 6) * pct))
+        bar.fill:SetColorTexture(r, g, b, 1)
+        local secs = Gl.Call("Remaining")
+        bar.text:SetText((secs and secs > 0) and L.DG_BAR_TIME:format(Duration(secs)) or L.DG_BEFORE)
+        bar.text:ClearAllPoints()
+        bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
+        bar.text:SetWidth(BoxWidth() - 4)
+        bar:SetAlpha(fade)
+        bar.text:SetAlpha(fade)
+        bar:Show()
+        bar.text:Show()
+        y = y + 6 + 3 + math.ceil(bar.text:GetStringHeight()) + GAP
+    elseif mode == "circuit" and not folded and UnitXP and UnitXPMax then
         local xp, max = UnitXP("player") or 0, UnitXPMax("player") or 0
         local pct = max > 0 and xp / max or 0
         bar:ClearAllPoints()
@@ -1590,7 +1665,7 @@ Draw = function()
     if bandH > 0 then y = y + bandH + GAP end
     -- (la Boussole coupée, en montée guidée : la carte « où aller »)
     f.card:Hide()
-    if mode == "circuit" and bandH == 0 then
+    if (mode == "circuit" or mode == "dungeon") and bandH == 0 then
         f.card:ClearAllPoints()
         f.card:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 8, -(y + 6))
         f.card:SetWidth(BoxWidth() - 16)
@@ -1628,7 +1703,11 @@ Draw = function()
     pending = false
     ReadTimers()
     local rows, nHidden, filter, nShown, left
-    if mode == "circuit" then
+    local nBosses, nDungeonQuests = 0, 0
+    if mode == "dungeon" then
+        rows, nBosses, nDungeonQuests = DungeonRows(Opt().trackerNextOpen)
+        nHidden, filter, nShown = 0, nil, #rows
+    elseif mode == "circuit" then
         left = 0
         local all
         all, left = NextRows()
@@ -1712,7 +1791,13 @@ Draw = function()
 
     -- (le pied)
     local foot = f.foot
-    if mode == "circuit" then
+    if mode == "dungeon" then
+        local open = Opt().trackerNextOpen and true or false
+        foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.DG_INSIDE_N:format(nBosses))
+        foot.side:SetText((not open and nDungeonQuests > 0) and L.DG_N_QUESTS:format(nDungeonQuests) or "")
+        if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
+        foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+    elseif mode == "circuit" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.TRACKER_NEXT_N:format(left))
         local secs = Gl.Call("Remaining")

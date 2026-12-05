@@ -9,8 +9,11 @@
 --                      quêtes à prendre, puis l'entrée. Le chemin (Path/Path.lua)
 --                      les suit après tes étapes ; elles se refont quand le
 --                      journal change
---   avant d'entrer     DG.Ready(d) : le niveau conseillé, la chaîne, les
---                      quêtes à prendre, le groupe de 5 ; « 2 sur 6 prêts »
+--   avant d'entrer     DG.Ready(d, entrance) : le niveau conseillé, la chaîne,
+--                      les quêtes à prendre, le groupe de 5, et l'entrée pour
+--                      le panneau et le suivi (1.15.1) ; « 2 sur 6 prêts »
+--   le temps           DG.Remaining() : de toi d'étape en étape jusqu'à l'entrée,
+--                      à vol d'oiseau avec le détour (DungeonData.lua, D.Secs)
 -- Rien n'est pris ni rendu à ta place ; l'addon ne monte pas ton groupe.
 local _, root = ...
 local ns = root.Plus
@@ -21,6 +24,7 @@ ns.DungeonGoal = DG
 
 local COLOR = { 0.75, 0.54, 1 }          -- #c08aff, la couleur de l'objectif Donjon (maquette « Carte-Objectifs »)
 local MAX_STEPS = 25
+local AT_ENTRANCE = 120                  -- yd : « tu y es »
 local cache                              -- (les étapes, gardées jusqu'à ce qui les change)
 
 local function D() return ns.DungeonPlan end
@@ -53,9 +57,15 @@ end
 
 local function Skipped(key) return ns.char and ns.char.dungeonSkip and ns.char.dungeonSkip[key] end
 
--- Une étape : { kind, label, point, index, quests, key }
+-- Une étape : { kind, label, point, index, quests, key, giver (le nom du PNJ),
+-- quest (le titre de sa quête) }
 local function Step(kind, label, point, quests, key)
     return { kind = kind, label = label, point = point, quests = quests, key = key }
+end
+
+local function GiverName(id)
+    local Db = ns.Quests.Db
+    return id and Db.Name and Db.Name(id) or nil
 end
 
 local function Forget() cache = nil end
@@ -81,7 +91,9 @@ function DG.Steps()
                             local giver = q and q.starts and q.starts[1]
                             local point = giver and GiverPoint({ giver = giver })
                             if point then
-                                out[#out + 1] = Step("take", L.GUIDE_STEP_TAKE .. " · " .. Db.Title(x.id), point, { x.id }, x.id)
+                                local st = Step("take", L.GUIDE_STEP_TAKE .. " · " .. Db.Title(x.id), point, { x.id }, x.id)
+                                st.giver, st.quest, st.chain = GiverName(giver), Db.Title(x.id), e.name
+                                out[#out + 1] = st
                             end
                         end
                     end
@@ -93,13 +105,19 @@ function DG.Steps()
             if e.status == "offer" and not seen[e.id] and not Skipped(e.id) then
                 seen[e.id] = true
                 local point = GiverPoint(e)
-                if point then out[#out + 1] = Step("take", L.GUIDE_STEP_TAKE .. " · " .. e.name, point, { e.id }, e.id) end
+                if point then
+                    local st = Step("take", L.GUIDE_STEP_TAKE .. " · " .. e.name, point, { e.id }, e.id)
+                    st.giver, st.quest = GiverName(e.giver), e.name
+                    out[#out + 1] = st
+                end
             end
         end
         -- (puis l'entrée)
         local _, _, entrance = D().Entrance(d)
         if entrance and not Skipped("entrance") then
-            out[#out + 1] = Step("go", L.GUIDE_STEP_GO .. " · " .. d.name, entrance, nil, "entrance")
+            local st = Step("go", L.GUIDE_STEP_GO .. " · " .. d.name, entrance, nil, "entrance")
+            st.entrance = true
+            out[#out + 1] = st
         end
     end
     for i, st in ipairs(out) do
@@ -109,33 +127,77 @@ function DG.Steps()
     return out
 end
 
--- Avant d'entrer : { { ok, text, state }, ... }, le nombre de prêts
-function DG.Ready(d)
+-- Tu es à l'entrée du donjon, ou dedans
+function DG.AtEntrance(d)
+    if not d then return false end
+    local DN = ns.Dungeons
+    if DN and DN.Inside and DN.Inside(d.inst) then return true end
+    local _, _, p = D().Entrance(d)
+    local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    return p ~= nil and here ~= nil and here.cont == p.cont
+        and math.sqrt((here.x - p.x) ^ 2 + (here.y - p.y) ^ 2) <= AT_ENTRANCE
+end
+
+-- Avant d'entrer : { { ok, text, state, kind }, ... }, le nombre de prêts ;
+-- entrance : l'entrée en dernier (le panneau, le suivi, l'état)
+function DG.Ready(d, entrance)
     d = d or DG.Chosen()
     local out = {}
     if not (d and D()) then return out, 0 end
     local level = UnitLevel("player") or 1
     local lo = d.lo or level
-    out[#out + 1] = { ok = level >= lo, text = L.DG_PRE_LEVEL:format(lo),
+    out[#out + 1] = { kind = "level", ok = level >= lo, text = L.DG_PRE_LEVEL:format(lo),
         state = level >= lo and L.DG_STATE_OK or L.DG_STATE_LEVEL:format(level) }
     local list = D().Quests(d).list
     for _, e in ipairs(list) do
         if e.status == "lock" then
             local road = D().Road(e.id)
             if road.status == "lock" and #road.quests > 0 then
-                out[#out + 1] = { ok = false, text = L.DG_PRE_CHAIN:format(e.name), state = L.DG_STATE_STEPS:format(#road.quests) }
+                out[#out + 1] = { kind = "chain", id = e.id, ok = false, text = L.DG_PRE_CHAIN:format(e.name),
+                    state = L.DG_STATE_STEPS:format(#road.quests) }
             end
         elseif e.status == "offer" then
-            out[#out + 1] = { ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO }
+            out[#out + 1] = { kind = "take", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO }
         elseif e.status == "log" then
-            out[#out + 1] = { ok = true, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TAKEN }
+            out[#out + 1] = { kind = "take", id = e.id, ok = true, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TAKEN }
         end
     end
     local n = (IsInGroup and IsInGroup() and GetNumGroupMembers and GetNumGroupMembers()) or 1
-    out[#out + 1] = { ok = n >= 5, text = L.DG_PRE_GROUP, state = n >= 5 and L.DG_STATE_FULL or L.DG_STATE_GROUP:format(n) }
+    out[#out + 1] = { kind = "group", ok = n >= 5, text = L.DG_PRE_GROUP, state = n >= 5 and L.DG_STATE_FULL or L.DG_STATE_GROUP:format(n) }
+    if entrance then
+        local secs, zone = D().Away(d)
+        local here = DG.AtEntrance(d)
+        local text = zone and L.DG_PRE_ENTRANCE:format(zone) or L.DG_PRE_ENTRANCE_ANY
+        local state = here and L.DG_STATE_HERE or (secs and ns.RouteHud and ns.RouteHud.Duration(secs)) or ""
+        out[#out + 1] = { kind = "entrance", ok = here, text = text, state = state }
+    end
     local ready = 0
     for _, p in ipairs(out) do if p.ok then ready = ready + 1 end end
     return out, ready
+end
+
+-- Le temps qui reste : de toi d'étape en étape jusqu'à l'entrée (s), ou nil
+function DG.Remaining()
+    local steps = DG.Steps()
+    if #steps == 0 or not D().Secs then return nil end
+    local at = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    local secs = 0
+    for _, st in ipairs(steps) do
+        if st.point then
+            if at then secs = secs + D().Secs(at, st.point) end
+            at = st.point
+        end
+    end
+    return secs
+end
+
+-- Passer une étape (View dans le panneau) : mise de côté pour ce donjon
+function DG.SkipKey(key)
+    if not (key and ns.char) then return end
+    ns.char.dungeonSkip = ns.char.dungeonSkip or {}
+    ns.char.dungeonSkip[key] = true
+    Forget()
+    if ns.Goals then ns.Goals.Changed() end
 end
 
 -- Le fournisseur (Goals/Goals.lua)
@@ -149,12 +211,9 @@ local Provider = {
     -- (passer l'étape en cours : elle est mise de côté pour ce donjon)
     Skip = function()
         local st = DG.Steps()[1]
-        if not (st and ns.char) then return end
-        ns.char.dungeonSkip = ns.char.dungeonSkip or {}
-        ns.char.dungeonSkip[st.key] = true
-        Forget()
-        ns.Goals.Changed()
+        if st then DG.SkipKey(st.key) end
     end,
+    Remaining = function() return DG.Remaining() end,
     Place = function()
         local n = #DG.Steps()
         if n > 0 then return 1, n end
@@ -166,10 +225,9 @@ local Provider = {
     Status = function()
         local d = DG.Chosen()
         if not d then return L.DG_ST_NONE end
-        local list, ready = DG.Ready(d)
+        local list, ready = DG.Ready(d, true)
         return L.DG_ST:format(d.name, ready, #list)
     end,
-    Remaining = function() return nil end,
     OpenSettings = function()
         if ns.DungeonScreen then ns.DungeonScreen.Open() else error("no screen") end
     end,

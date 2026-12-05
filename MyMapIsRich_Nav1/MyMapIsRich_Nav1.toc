@@ -22,7 +22,7 @@
 ## Notes-zhCN: My Map Is Rich 的卡利姆多行走网格：那里的步行路线会绕开悬崖、水域和障碍。只在路线需要时加载，以节省内存。没有它，步行沿道路和直线前进。
 ## Notes-zhTW: My Map Is Rich 的卡林多行走網格：那裡的步行路線會繞開懸崖、水域和障礙。只在路線需要時載入，以節省記憶體。沒有它，步行沿道路和直線前進。
 ## Author: nolwe
-## Version: 1.15.0
+## Version: 1.15.1
 ## Dependencies: MyMapIsRich
 ## LoadOnDemand: 1
 ## Group: MyMapIsRich
