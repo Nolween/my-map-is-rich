@@ -15,6 +15,7 @@
 --   dungeon Donjon (1.15.0, Goals/Dungeon.lua) : préparer un donjon
 --   gear    Équipement (2.1.0, Goals/Gear.lua) : ta liste ★, de source en source
 --   craft   Métiers (2.2.0, Goals/Crafts.lua) : monter un métier, pas à pas
+--   raid    Raid (2.3.0, Goals/Raid.lua) : ta liste de courses pour un raid
 -- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter le garde
 -- (le Guide propose la suite).
 -- 1.12.0 : « none » voulait dire « le Guide propose quoi faire » ; ce sens est
@@ -66,9 +67,9 @@ local providers = {
 }
 
 -- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
--- (dans l'ordre des maquettes : Métiers depuis la 2.2.0, Équipement depuis la
--- 2.1.0 ; Raid viendra : FEUILLE_DE_ROUTE.md)
-Goals.ORDER = { "level", "free", "craft", "dungeon", "gear", "none" }
+-- (dans l'ordre des maquettes : Métiers depuis la 2.2.0, Raid depuis la 2.3.0,
+-- Équipement depuis la 2.1.0)
+Goals.ORDER = { "level", "free", "craft", "dungeon", "raid", "gear", "none" }
 
 function Goals.Register(key, provider)
     if type(key) ~= "string" or type(provider) ~= "table" then return end

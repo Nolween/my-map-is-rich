@@ -68,7 +68,8 @@ local view = "list"          -- "list", "quest" (la fiche de la quête choisie),
                              -- ou "route" (« Ta route », UI/PathView.lua, 1.13.1),
                              -- ou "dungeon" (l'objectif Donjon, UI/DungeonPanel.lua, 1.15.1),
                              -- ou "gear" (l'objectif Équipement, UI/GearPanel.lua, 2.1.1),
-                             -- ou "craft" (l'objectif Métiers, UI/CraftPanel.lua, 2.2.1)
+                             -- ou "craft" (l'objectif Métiers, UI/CraftPanel.lua, 2.2.1),
+                             -- ou "raid" (l'objectif Raid, UI/RaidPanel.lua, 2.3.1)
 local readCache = {}         -- questID → ce que le journal dit de la quête (Details)
 local openedAt, userAt = -10, -10
 local focused = false        -- la manette dans le panneau (QP.Focus)
@@ -737,6 +738,8 @@ local function FillHead()
         title = L.GEAR_WISH
     elseif key == "craft" then
         title = L.GOAL_CRAFT
+    elseif key == "raid" then
+        title = L.GOAL_RAID
     elseif key ~= "none" and G.Call("Current") ~= nil then
         title = L.PANEL_TITLE_ROUTE
     else
@@ -1116,6 +1119,7 @@ function ShowView(v)
     if v == "dungeon" and not ns.DungeonPanel then v = "list" end
     if v == "gear" and not ns.GearPanel then v = "list" end
     if v == "craft" and not ns.CraftPanel then v = "list" end
+    if v == "raid" and not ns.RaidPanel then v = "list" end
     view = v
     CloseQuestMenu()
     local isList, isGuide = v == "list", v == "guide"
@@ -1146,6 +1150,10 @@ function ShowView(v)
     -- (l'objectif Métiers : UI/CraftPanel.lua)
     if ns.CraftPanel then
         if v == "craft" then ns.CraftPanel.Attach(panel.gearHost) else ns.CraftPanel.Detach(panel.gearHost) end
+    end
+    -- (l'objectif Raid : UI/RaidPanel.lua)
+    if ns.RaidPanel then
+        if v == "raid" then ns.RaidPanel.Attach(panel.gearHost) else ns.RaidPanel.Detach(panel.gearHost) end
     end
     if isList then
         GameTooltip:Hide()
@@ -1184,6 +1192,7 @@ local function BodyView()
     if ns.DungeonPanel and key == "dungeon" then return "dungeon" end
     if ns.GearPanel and key == "gear" then return "gear" end
     if ns.CraftPanel and key == "craft" then return "craft" end
+    if ns.RaidPanel and key == "raid" then return "raid" end
     if pathOpen and ns.PathView and PathSteps() > 0 then return "route" end
     if ns.PathView and key and key ~= "free" and key ~= "none" and Gl.Call("Current") ~= nil then return "route" end
     if Guide() and Gl and Gl.Active() ~= "free" then return "guide" end
@@ -1196,7 +1205,7 @@ local function BackToList()
     local cur = F.Current and F.Current()
     if cur and cur.isReward then F.SetCurrent(nil) end
     local body = BodyView()
-    if body == "guide" or body == "route" or body == "dungeon" or body == "gear" or body == "craft" then
+    if body == "guide" or body == "route" or body == "dungeon" or body == "gear" or body == "craft" or body == "raid" then
         ShowView(body)
         return
     end
@@ -1315,6 +1324,11 @@ end
 -- La manette dans les Métiers (son contexte : UI/CraftPanel.lua)
 function QP.CraftFocused()
     return QP.Focused() and view == "craft" and F.Top() == panel
+end
+
+-- La manette dans le Raid (son contexte : UI/RaidPanel.lua)
+function QP.RaidFocused()
+    return QP.Focused() and view == "raid" and F.Top() == panel
 end
 
 -- (un circuit lancé ou fini : « Ta route » ou le Guide, et le titre)
@@ -2175,6 +2189,7 @@ local function Build(chrome)
             if view == "dungeon" then return ns.DungeonPanel and ns.DungeonPanel.First() or nil end
             if view == "gear" then return ns.GearPanel and ns.GearPanel.First() or nil end
             if view == "craft" then return ns.CraftPanel and ns.CraftPanel.First() or nil end
+            if view == "raid" then return ns.RaidPanel and ns.RaidPanel.First() or nil end
             -- (dans la fiche, rien n'est choisi d'avance : la croix fait défiler)
             if view ~= "list" then return nil end
             for _, row in ipairs(list.rows) do
@@ -2212,7 +2227,7 @@ function QP.Show()
     QP.Refresh()
     FillHead()
     local body = BodyView()
-    if body == "route" or body == "dungeon" or body == "gear" or body == "craft" then
+    if body == "route" or body == "dungeon" or body == "gear" or body == "craft" or body == "raid" then
         ShowView(body)
     elseif QP.GuideOn() then
         -- (le Guide, selon l'objectif : il quitte le suivi pour le panneau de
@@ -2659,7 +2674,7 @@ local function StickStep(dir)
         if F.Top() ~= panel then return end
         if view == "list" then
             ListStep(dir)
-        elseif view == "guide" or view == "route" or view == "dungeon" or view == "gear" or view == "craft" then
+        elseif view == "guide" or view == "route" or view == "dungeon" or view == "gear" or view == "craft" or view == "raid" then
             F.Move(0, dir)
         else
             PageScroll(-dir)

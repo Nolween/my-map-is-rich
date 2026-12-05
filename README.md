@@ -14,6 +14,8 @@ Depuis la 2.1.0, l'objectif **Équipement** (`/mmir equipement`) : `Plus/Goals/G
 
 Depuis la 2.2.0, l'objectif **Métiers** (`/mmir metiers`) : `Plus/Goals/Crafts.lua` (tes métiers lus à l'ouverture de leur fenêtre, `C_TradeSkillUI`, dans `ns.char.crafts` ; le plan pas à pas ; ce qu'il faut réunir ; les sources) et `Plus/UI/CraftScreen.lua` (l'écran). Ses données, `Plus/Data/Crafts.lua` (où trouver chaque composant : qui le lâche, les filons et plantes qui le donnent, qui le vend), sont générées par `tools/quests/build_quests.py`, qui garde aussi ces filons et plantes, avec leurs points, dans la base des quêtes. Depuis la 2.2.1 : `Plus/Goals/Gathering.lua` (les nœuds de récolte reconnus par leur nom anglais, le niveau qu'ils demandent, ta couleur, les plus proches, le maître d'un métier), le calque Récolte (`Plus/Layers/Gathering.lua`), le panneau de la carte (`Plus/UI/CraftPanel.lua`, la vue « craft » de `UI/QuestPanel.lua`) et le mode Métiers du suivi (`UI/Tracker.lua`).
 
+Depuis la 2.3.0, l'objectif **Raid** (`/mmir raid`) : `Plus/Goals/Raid.lua` (les raids de la carte ; ta liste par raid, `ns.char.raidGoal`, qui part des préréglages de ta classe et de ta spécialisation et des protections du raid ; les soirées ; ce que tu as ; les sources : toi-même par tes métiers lus, puis celles des composants de `Goals/Crafts.lua`) et `Plus/UI/RaidScreen.lua` (l'écran). Depuis la 2.3.1, son panneau sur la carte (`Plus/UI/RaidPanel.lua`, la vue « raid » de `UI/QuestPanel.lua` : tes courses par arrêt) et son mode dans le suivi (`UI/Tracker.lua`).
+
 ## La carte plein écran
 
 Depuis la 0.2.0, M (ou le bouton carte de la manette) ouvre la carte **en plein écran**, à la souris comme à la manette (ou **réduite** : le bouton en haut à droite, ou X à la manette, passe de l'un à l'autre ; réduite, le jeu reste visible, le personnage peut bouger, et la carte se joue de la même façon, seule la liste des quêtes passe dehors, collée à son bord droit) :
@@ -141,6 +143,7 @@ Depuis la 1.16.3, **l'onglet Aide** (`UI/HelpTab.lua`, maquette « Aide ») a qu
 - `/mmir pourquoi <quête>` (son numéro ou son nom) : pourquoi une quête n'a pas de « ! » sur la carte ; `/mmir quetes export` : les quêtes apprises en jouant, à copier dans `tools/quests/forever_fixes.json`
 - `/mmir etat` : où en est l'addon ; `/mmir trajet` (`trajet stop`, `trajet passer`) : l'itinéraire en cours
 - `/mmir suivi` : le suivi des quêtes montré ou coupé (`suivi replacer` : remis en place ; `suivi replier`)
+- `/mmir raid` : l'écran Raid (2.3.0)
 - `/mmir metiers` (ou `crafts`) : l'écran Métiers (2.2.0)
 - `/mmir equipement` (ou `gear`) : l'écran Équipement (2.1.0) ; `/mmir sonde equipement` : ta spécialisation et ce que le jeu dit de chaque objet porté (ses caractéristiques, son score)
 - `/mmir tuto` : le tutoriel (1.16.4, maquette « Tuto ») : sept étapes (bienvenue ; manette ou clavier et souris ; ton objectif ; ta carte et ton chemin ; le suivi en jeu ; la touche Objectif, choisie au clavier ; le récapitulatif, le suivi des quêtes et les addons qui font la même chose, à couper d'un bouton), montré au premier lancement et une fois à tous pour la 2.0 (`T.VERSION`), aussi par « Revoir le tutoriel » dans l'onglet Aide ; il répond même en veille

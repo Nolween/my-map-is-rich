@@ -570,6 +570,12 @@ local function CraftMode()
     return G ~= nil and G.Active() == "craft" and ns.CraftGoal ~= nil
 end
 
+-- Le Raid (2.3.1, maquette « Suivi », mode Raid) : ce qui manque, ce qui est prêt
+local function RaidMode()
+    local G = ns.Goals
+    return G ~= nil and G.Active() == "raid" and ns.RaidGoal ~= nil
+end
+
 local function Circuit()
     local G = ns.Goals
     local key = G and G.Active()
@@ -1063,9 +1069,33 @@ local function CraftRows(open)
     return rows, #plan
 end
 
--- (les modes Équipement et Métiers d'un seul tenant : la fonction qui dessine
--- le suivi touche déjà près de 60 valeurs du dehors, la limite de Lua 5.1)
-local Modes = { Gear = GearMode, Craft = CraftMode, GearRows = GearRows, CraftRows = CraftRows }
+-- Le Raid : « IL TE MANQUE » (ce que tu as / ce qu'il faut) ; dépliée, « C'EST
+-- PRÊT ». Rend les lignes et le nombre d'objets prêts
+local function RaidRows(open)
+    local RG = ns.RaidGoal
+    local rows, ready = {}, {}
+    for _, n in ipairs(RG.Needs()) do
+        if n.have >= n.need then
+            ready[#ready + 1] = n
+        else
+            if #rows == 0 then rows[1] = { head = L.CRAFT_MISSING } end
+            rows[#rows + 1] = { step = true, num = "·", text = GetItemInfo(n.item) or "…", right = ("%d / %d"):format(n.have, n.need) }
+        end
+    end
+    if #rows == 0 and #ready == 0 then rows[1] = { note = L.RAID_EMPTY } end
+    if open and #ready > 0 then
+        rows[#rows + 1] = { head = L.RAID_READY_HEAD }
+        for _, n in ipairs(ready) do
+            rows[#rows + 1] = { step = true, ok = true, text = GetItemInfo(n.item) or "…", right = ("%d / %d"):format(n.have, n.need) }
+        end
+    end
+    return rows, #ready
+end
+
+-- (les modes Équipement, Métiers et Raid d'un seul tenant : la fonction qui
+-- dessine le suivi touche déjà près de 60 valeurs du dehors, la limite de Lua 5.1)
+local Modes = { Gear = GearMode, Craft = CraftMode, Raid = RaidMode, GearRows = GearRows, CraftRows = CraftRows,
+    RaidRows = RaidRows }
 
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
 -- en or, les autres sombres au texte d'or ; Donjon s'ajoute dans un donjon)
@@ -1145,7 +1175,7 @@ end
 -- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
 -- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
 local function FootClick()
-    if Circuit() or GearMode() or CraftMode() then
+    if Circuit() or GearMode() or CraftMode() or RaidMode() then
         Opt().trackerNextOpen = not Opt().trackerNextOpen
         Dirty()
         return
@@ -1644,7 +1674,8 @@ Draw = function()
     local ghost = fight and items
     local folded = (Opt().trackerFolded or (fight and not items)) and true or false
     local fade = ghost and 0 or 1
-    local mode = (Modes.Gear() and "gear") or (Modes.Craft() and "craft") or (Circuit() and (DungeonMode() and "dungeon" or "circuit"))
+    local mode = (Modes.Gear() and "gear") or (Modes.Craft() and "craft") or (Modes.Raid() and "raid")
+        or (Circuit() and (DungeonMode() and "dungeon" or "circuit"))
         or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
@@ -1670,6 +1701,9 @@ Draw = function()
         title = Gl.Call("Title") or ""
     elseif mode == "gear" then
         side, title = L.GEAR_SIDE:format(#ns.GearGoal.Wish()), L.GEAR_NEXT
+    elseif mode == "raid" then
+        local d = ns.RaidGoal.Chosen()
+        side, title = "", d and d.name or L.GOAL_RAID
     elseif mode == "craft" then
         local _, p = ns.CraftGoal.Chosen()
         side = p and p.name or ""
@@ -1719,6 +1753,23 @@ Draw = function()
         bar.fill:SetColorTexture(r, g, b, 1)
         local secs = Gl.Call("Remaining")
         bar.text:SetText((secs and secs > 0) and L.DG_BAR_TIME:format(Duration(secs)) or L.DG_BEFORE)
+        bar.text:ClearAllPoints()
+        bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
+        bar.text:SetWidth(BoxWidth() - 4)
+        bar:SetAlpha(fade)
+        bar.text:SetAlpha(fade)
+        bar:Show()
+        bar.text:Show()
+        y = y + 6 + 3 + math.ceil(bar.text:GetStringHeight()) + GAP
+    elseif mode == "raid" and not folded and ns.RaidGoal.Chosen() then
+        local ok, total = ns.RaidGoal.Ready()
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 2, -y)
+        bar:SetWidth(BoxWidth() - 4)
+        bar.fill:SetWidth(math.max(1, (BoxWidth() - 6) * (total > 0 and ok / total or 0)))
+        bar.fill:SetColorTexture(r, g, b, 1)
+        local copper = ns.RaidGoal.Shopping()
+        bar.text:SetText(L.RAID_BAR:format(ok, total) .. ((copper > 0 and ns.Prices) and (" · " .. ns.Prices.Money(copper)) or ""))
         bar.text:ClearAllPoints()
         bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
         bar.text:SetWidth(BoxWidth() - 4)
@@ -1780,7 +1831,7 @@ Draw = function()
     if bandH > 0 then y = y + bandH + GAP end
     -- (la Boussole coupée, en montée guidée : la carte « où aller »)
     f.card:Hide()
-    if (mode == "circuit" or mode == "dungeon" or mode == "gear" or mode == "craft") and bandH == 0 then
+    if (mode == "circuit" or mode == "dungeon" or mode == "gear" or mode == "craft" or mode == "raid") and bandH == 0 then
         f.card:ClearAllPoints()
         f.card:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 8, -(y + 6))
         f.card:SetWidth(BoxWidth() - 16)
@@ -1818,8 +1869,11 @@ Draw = function()
     pending = false
     ReadTimers()
     local rows, nHidden, filter, nShown, left
-    local nBosses, nDungeonQuests, nAlso, nPlan = 0, 0, 0, 0
-    if mode == "craft" then
+    local nBosses, nDungeonQuests, nAlso, nPlan, nReady = 0, 0, 0, 0, 0
+    if mode == "raid" then
+        rows, nReady = Modes.RaidRows(Opt().trackerNextOpen)
+        nHidden, filter, nShown = 0, nil, #rows
+    elseif mode == "craft" then
         rows, nPlan = Modes.CraftRows(Opt().trackerNextOpen)
         nHidden, filter, nShown = 0, nil, #rows
     elseif mode == "gear" then
@@ -1912,7 +1966,13 @@ Draw = function()
 
     -- (le pied)
     local foot = f.foot
-    if mode == "craft" then
+    if mode == "raid" then
+        local open = Opt().trackerNextOpen and true or false
+        foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.RAID_READY_N:format(nReady))
+        foot.side:SetText("")
+        if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
+        foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+    elseif mode == "craft" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.CRAFT_PLAN)
         foot.side:SetText((not open and nPlan > 0) and L.CRAFT_PLAN_N:format(nPlan) or "")
@@ -2142,6 +2202,7 @@ ns.On("GOAL_STEPS", Dirty)
 ns.On("GEAR", function() if GearMode() then Dirty() end end)
 ns.On("GEAR_ITEMS", function() if GearMode() then Dirty() end end)
 ns.On("CRAFTS", function() if CraftMode() then Dirty() end end)
+ns.On("RAID", function() if RaidMode() then Dirty() end end)
 ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)

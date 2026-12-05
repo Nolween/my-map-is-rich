@@ -1,5 +1,20 @@
 # Journal des versions — My Map Is Rich
 
+## 2.3.1
+
+**Le raid sur la carte et en jeu, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **Le panneau de droite de la carte**, quand Raid est ton objectif : le raid et « 3 sur 7 prêts · 2 arrêts · 96 po », Régler › (l'écran Raid), puis tes courses **par arrêt** (l'hôtel des ventes, un marchand…), chaque objet avec ce qui manque et son prix ; ce qui n'a pas de source connue, en gris à la fin. Y : l'itinéraire vers l'objet choisi ; View : passer l'étape ; A : l'écran Raid.
+- **Le suivi des quêtes** : le raid, la barre des objets prêts et ce qui reste à dépenser, **Il te manque**, et, déplié, **C'est prêt**.
+- **L'Aide**, sujet Les objectifs : un paragraphe sur le raid.
+
+## 2.3.0
+
+**L'objectif Raid, d'après la maquette de la 2.0 : ta liste de courses pour un raid.** Après la mise à jour, **relance le jeu** : deux fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **L'écran Raid** (`/mmir raid`, Tes objectifs, ou LB / RB depuis les autres écrans d'objectif), en trois colonnes. **Ce que tu vises** : les raids, les soirées à couvrir, ton rôle, et **Préparer ce raid** (Menu), qui en fait ton objectif. **Ce qu'il faut réunir** : ta liste, qui part des préréglages de ta classe et de ta spécialisation (flacons, élixirs, potions, nourriture) et des protections que demande le raid (le feu au Cœur du Magma…) ; tu ajoutes un objet par son nom, tu règles la quantité par soirée (LT / RT, ou − / +), X le retire ; ce que tu as (sacs et banque), ce qui manque, le coût aux prix relevés. La liste est gardée pour chaque raid ; « Remettre les préréglages » repart de zéro. **Où l'avoir** : toi-même si un de tes métiers sait le faire, un marchand, un monstre, l'hôtel des ventes, et le trajet.
+- L'objectif Raid fait passer ton chemin par les sources de ce qui manque. Les prix de l'hôtel des ventes se relèvent aussi pour ta liste.
+
 ## 2.2.1
 
 **Les Métiers sur la carte et en jeu, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : trois fichiers s'ajoutent, un `/reload` ne les charge pas.

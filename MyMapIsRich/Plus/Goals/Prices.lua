@@ -33,8 +33,8 @@ end
 -- Un objet de tes listes ? Ta liste ★ (Équipement), les composants du plan
 -- de ton métier (Métiers, 2.2.0)
 function PR.Watched(id)
-    local GG, CG = ns.GearGoal, ns.CraftGoal
-    return (GG ~= nil and GG.InWish(id)) or (CG ~= nil and CG.Watched(id)) or false
+    local GG, CG, RG = ns.GearGoal, ns.CraftGoal, ns.RaidGoal
+    return (GG ~= nil and GG.InWish(id)) or (CG ~= nil and CG.Watched(id)) or (RG ~= nil and RG.Watched(id)) or false
 end
 
 local function Record(id, price)
