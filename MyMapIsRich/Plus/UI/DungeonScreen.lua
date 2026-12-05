@@ -116,6 +116,7 @@ local dSel = 1               -- le donjon choisi dans la liste
 local quests = {}            -- les quêtes montrées (colonne 2)
 local qSel = 1               -- la quête choisie
 local showAll = false        -- LT / RT : à faire, ou toutes
+local pinned                 -- le donjon demandé à l'ouverture (la carte d'un donjon), gardé en tête
 local dRows, qRows, preRows, chainRows = {}, {}, {}, {}
 
 local function D() return ns.DungeonPlan end
@@ -204,8 +205,9 @@ local function Collect()
     wipe(dungeons)
     if not D() then return end
     local level = Level()
+    if pinned then dungeons[1] = pinned end
     for _, d in ipairs(D().List()) do
-        if not d.raid and d.lo and (d.hi or d.lo) >= level - 3 and d.lo <= level + 10 then
+        if d ~= pinned and not d.raid and d.lo and (d.hi or d.lo) >= level - 3 and d.lo <= level + 10 then
             dungeons[#dungeons + 1] = d
             if #dungeons >= MAX_DUNGEONS then break end
         end
@@ -782,15 +784,18 @@ function DS.Refresh()
     end
 end
 
-function DS.Open()
+-- mapID : ce donjon choisi d'office (« Préparer ce donjon » de la carte d'un
+-- donjon, 1.15.2), en tête s'il n'est pas à ta portée
+function DS.Open(mapID)
     if not (ns.db and D()) then return end
     Build()
     local k = math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H)
     win:SetScale(k)
-    -- (le donjon de ton objectif choisi d'office, sinon le plus proche de ton niveau)
+    -- (ce donjon-là, sinon celui de ton objectif, sinon le plus proche de ton niveau)
+    pinned = type(mapID) == "number" and D().Find(mapID) or nil
     Collect()
     dSel, qSel = 1, 1
-    local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
+    local chosen = pinned or (ns.DungeonGoal and ns.DungeonGoal.Chosen())
     local level, best = Level(), nil
     for i, d in ipairs(dungeons) do
         if chosen and d.mapID == chosen.mapID then dSel = i break end

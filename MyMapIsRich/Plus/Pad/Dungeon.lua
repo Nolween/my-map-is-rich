@@ -1,10 +1,13 @@
 -- La carte d'un donjon (Layers/DungeonView.lua) à la manette :
 --   curseur au bord : déplacer la carte
 --   stick droit     : zoomer autour du curseur de la manette
---   LB / RB         : étage précédent / suivant
---   LT / RT         : onglet précédent / suivant du panneau (étages, boss,
---                     quêtes, butin)
+--   LT / RT         : étage précédent / suivant
+--   LB / RB         : onglet précédent / suivant du panneau (Pour toi, Boss,
+--                     Quêtes, Butin) ; LT / RT et LB / RB échangés en 1.15.2,
+--                     comme la barre d'aide de la maquette « Carte-Donjon »
 --   View            : passer dans le panneau (la croix y choisit, B en ressort)
+-- « Préparer ce donjon » (l'onglet Pour toi) : View, la croix, A. Pas Menu :
+-- la carte est lue sans raccourcis, et Menu reste au jeu (la carte non plus ne le prend pas)
 -- A (les boss, les boutons sous le curseur) et X (revenir au monde) restent
 -- à la vue de la carte ; la croix, Y et B à l'interface manette.
 -- Tout passe par ns.Map.Dungeons : rien de la fenêtre n'est touché d'ici.
@@ -37,12 +40,12 @@ end
 -- siens ; X, la taille de la carte ; le retour au monde, le bouton « < … »
 -- du haut, au curseur et A)
 P.DefineContext("dungeon", 40, Shown, nil, "read")
-P.SetAction("dungeon", "PADLSHOULDER", function() DG.Floor(-1) end)
-P.SetAction("dungeon", "PADRSHOULDER", function() DG.Floor(1) end, function()
+P.SetAction("dungeon", "PADLTRIGGER", function() DG.Floor(-1) end)
+P.SetAction("dungeon", "PADRTRIGGER", function() DG.Floor(1) end, function()
     return DG.HasFloors() and "HINT_FLOORS" or nil
 end)
-P.SetAction("dungeon", "PADLTRIGGER", function() DG.SideTab(-1) end)
-P.SetAction("dungeon", "PADRTRIGGER", function() DG.SideTab(1) end, function()
+P.SetAction("dungeon", "PADLSHOULDER", function() DG.SideTab(-1) end)
+P.SetAction("dungeon", "PADRSHOULDER", function() DG.SideTab(1) end, function()
     return DG.Side() and "HINT_TABS" or nil
 end)
 P.SetAction("dungeon", "PADBACK", Side, function()

@@ -34,7 +34,7 @@ local KEYS = {
     dungeonInside = true,     -- la carte ouverte dans un donjon montre la sienne
     questSource = "auto",     -- "base", "questie", "journal", "needroll" ; "auto" : la base de l'addon, sinon le premier installé
     entranceClick = "map",    -- "map", ou "journal" : sa page de Dungeon Journal
-    dungeonTab = "floors",    -- l'onglet du panneau : floors, bosses, quests, loot
+    dungeonTab = "pour",      -- l'onglet du panneau : pour (Pour toi, 1.15.2), bosses, quests, loot
     dungeonHints = 0,         -- les cartes de donjon ouvertes avec l'aide (les premières)
     dungeonMapNoted = false,  -- le message « tu peux l'éteindre », déjà dit
 }

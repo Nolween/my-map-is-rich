@@ -5,8 +5,14 @@
 --                flèches (un clic sur son nom : la liste des étages), la croix ;
 --   à gauche     la carte de l'étage (les 12 images de Blizzard, ou celles de
 --                la minicarte), ses boss numérotés, les traits de la plume ;
---   à droite     le panneau du donjon : ses niveaux, et les onglets Étages,
---                Boss, Quêtes, Butin.
+--   à droite     le panneau du donjon : ses niveaux, et les onglets Pour toi,
+--                Boss, Quêtes, Butin (1.15.2, maquette « Carte-Donjon » : les
+--                étages se choisissent en haut, plus d'onglet Étages).
+--   Pour toi     « Ce qui t'intéresse ici » : tes quêtes du donjon (celles de
+--                ton journal, à finir dedans ; celles à prendre avant d'entrer,
+--                et après une chaîne), le groupe et les niveaux ; « Préparer ce
+--                donjon » ouvre l'écran Donjon (UI/DungeonScreen.lua).
+--                Ton équipement et tes métiers viendront avec leurs objectifs (2.1).
 -- Sans carte de ce donjon dans le jeu, une page grise le dit ; le panneau reste.
 -- Souris : la molette zoome autour du curseur, tirer déplace, un clic droit
 -- revient au monde. Manette : Pad/Dungeon.lua, par ns.Map.Dungeons.
@@ -42,7 +48,7 @@ local MARK_MAX = 300             -- points dans un trait
 local MARK_INK = { 0.92, 0.18, 0.14 }
 
 local TABS = {
-    { key = "floors", label = "DUNGEON_TAB_FLOORS" },
+    { key = "pour", label = "DUNGEON_TAB_FOR_YOU" },
     { key = "bosses", label = "DUNGEON_TAB_BOSSES" },
     { key = "quests", label = "DUNGEON_TAB_QUESTS" },
     { key = "loot", label = "DUNGEON_TAB_LOOT" },
@@ -142,14 +148,6 @@ local function UpdateFloorBar()
     view.next:SetShown(n > 1)
 end
 
-local function LightThumbs()
-    for _, w in ipairs(view.side.pool.thumb) do
-        local on = w:IsShown() and w.item and w.item.floor == view.floor
-        if on then w.edge:SetColor(1, 0.82, 0, 1) else w.edge:SetColor("edgeDim", 1) end
-        w.name:SetFontObject(UI.Font(on and "GameFontNormalSmall" or "GameFontHighlightSmall"))
-    end
-end
-
 ShowFloor = function(i, quiet)
     local floors = view.floors
     i = ((i - 1) % #floors) + 1
@@ -163,7 +161,6 @@ ShowFloor = function(i, quiet)
     view.blank:SetShown(f.blank and true or false)
     view.blankText:SetShown(f.blank and true or false)
     UpdateFloorBar()
-    LightThumbs()
     view.zoom, view.ox, view.oy = 1, 0, 0
     Layout()
 end
@@ -431,7 +428,7 @@ end
 ---------------------------------------------------------------------------
 local function TabsShown()
     return {
-        floors = view.floors and #view.floors > 1,
+        pour = true,
         bosses = Get("dungeonBosses") ~= false,
         quests = Get("dungeonQuests") ~= false,
         loot = true,
@@ -441,7 +438,7 @@ end
 local function CurrentTab(shown)
     local tab = Get("dungeonTab")
     if not shown[tab] then
-        tab = shown.floors and "floors" or shown.bosses and "bosses" or shown.quests and "quests" or "loot"
+        tab = shown.pour and "pour" or shown.bosses and "bosses" or shown.quests and "quests" or "loot"
     end
     return tab
 end
@@ -479,20 +476,21 @@ local function NewItem(kind)
     elseif kind == "button" then
         w = UI.Button(side.child, "", 190, 24)
         w:SetScript("OnClick", function(self) if self.item.click then self.item.click() end end)
-    elseif kind == "thumb" then
-        -- (l'image d'un étage, en petit (ses 12 images), son nom dessous ; un clic : cet étage)
-        w = CreateFrame("Button", nil, side.child)
-        UI.PaintWell(w)
-        w.tiles = {}
-        for k = 1, 12 do w.tiles[k] = w:CreateTexture(nil, "ARTWORK") end
-        local hl = w:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetPoint("TOPLEFT", 1, -1)
-        hl:SetPoint("BOTTOMRIGHT", -1, 1)
-        hl:SetColorTexture(1, 0.82, 0, 0.12)
-        w.name = UI.Text(w, "GameFontHighlightSmall")
-        w.name:SetPoint("TOP", w, "BOTTOM", 0, -3)
-        w.name:SetWordWrap(false)
-        w:SetScript("OnClick", function(self) ShowFloor(self.item.floor) end)
+        -- (la pastille de sa touche, à la manette, si le bouton en a une : it.key)
+        w.glyph = UI.CreateGlyph(w, 16)
+        w.glyph:SetPoint("LEFT", 6, 0)
+    elseif kind == "well" then
+        -- (une case en retrait : un titre, une phrase grise dessous ; maquette « Carte-Donjon »)
+        w = UI.Well(side.child)
+        w.title = UI.Text(w, "GameFontNormal")
+        w.title:SetPoint("TOPLEFT", 10, -8)
+        w.title:SetPoint("RIGHT", w, "RIGHT", -10, 0)
+        w.title:SetJustifyH("LEFT")
+        w.text = UI.DimText(w, "")
+        w.text:SetPoint("TOPLEFT", w.title, "BOTTOMLEFT", 0, -4)
+        w.text:SetPoint("RIGHT", w, "RIGHT", -10, 0)
+        w.text:SetJustifyH("LEFT")
+        w.text:SetSpacing(2)
     else
         -- (un lien à copier : un champ qui garde son texte, tout choisi)
         w = CreateFrame("EditBox", nil, side.child, "InputBoxTemplate")
@@ -514,12 +512,49 @@ end
 
 local function Dim(text) return UI.Hex("textDim") .. text .. "|r" end
 
--- Ce que montre chaque onglet : { kind = "row" | "text" | "button" | "link" | "thumb", ... }
+-- « Pour toi » : ce qui t'intéresse dans ce donjon ; d : le donjon de
+-- l'objectif (Goals/DungeonData.lua), s'il le connaît
+local function DungeonOf(inst)
+    local D = ns.DungeonPlan
+    return D and inst and inst[1] and D.Find(inst[1]) or nil
+end
+
+-- Ce que montre chaque onglet : { kind = "row" | "text" | "button" | "link" | "well", ... }
 local function Items(tab, inst)
     local items = {}
     local function Text(t) items[#items + 1] = { kind = "text", t } end
-    local function Button(label, click) items[#items + 1] = { kind = "button", label, click = click } end
-    if tab == "bosses" then
+    local function Button(label, click, key) items[#items + 1] = { kind = "button", label, click = click, key = key } end
+    if tab == "pour" then
+        items[#items + 1] = { kind = "text", "|cffffd100" .. UI.Upper(L.DUNGEON_FOR_LABEL) .. "|r", small = true }
+        local d = DungeonOf(inst)
+        local log, offer, lock = 0, 0, 0
+        if d then
+            for _, e in ipairs(ns.DungeonPlan.Quests(d).list) do
+                if e.status == "log" then log = log + 1
+                elseif e.status == "offer" then offer = offer + 1
+                elseif e.status == "lock" and ns.DungeonPlan.Road(e.id).status ~= "closed" then lock = lock + 1 end
+            end
+        end
+        local take = offer + lock
+        if log + take == 0 then
+            items[#items + 1] = { kind = "well", L.DUNGEON_FOR_NONE, text = L.DUNGEON_FOR_NONE_TEXT }
+        else
+            local title = log == 0 and L.DUNGEON_FOR_NO_LOG or (log == 1 and L.DUNGEON_FOR_LOG_ONE or L.DUNGEON_FOR_LOG:format(log))
+            local parts = {}
+            if log > 0 then parts[#parts + 1] = log == 1 and L.DUNGEON_FOR_ENDS_ONE or L.DUNGEON_FOR_ENDS end
+            if take > 0 then
+                parts[#parts + 1] = lock > 0 and L.DUNGEON_FOR_TAKE_CHAIN:format(take, lock) or L.DUNGEON_FOR_TAKE:format(take)
+            end
+            items[#items + 1] = { kind = "well", title, text = table.concat(parts, " ") }
+        end
+        local range = DN.Range(inst)
+        if range then Text(Dim((inst[3] and L.DUNGEON_FOR_RAID or L.DUNGEON_FOR_GROUP):format(range))) end
+        -- (préparer ce donjon : l'écran Donjon ; pas pour un raid, son objectif viendra en 2.1)
+        if d and not d.raid and ns.DungeonScreen then
+            Button(L.DG_PREPARE, function() DG.Prepare() end)
+            Text(UI.Hex("textFaint") .. L.DUNGEON_FOR_PREP_TEXT .. "|r")
+        end
+    elseif tab == "bosses" then
         local bosses = (DN.Places().bosses or {})[inst[1]] or {}
         local nr = DN.NeedRoll()
         for i, name in ipairs(bosses) do
@@ -611,8 +646,6 @@ local function Items(tab, inst)
                 end
             end
         end
-    elseif tab == "floors" then
-        for i = 1, #view.floors do items[#items + 1] = { kind = "thumb", floor = i } end
     else
         if DN.NeedRoll() then
             Text(L.DUNGEON_NR_LOOT_TEXT)
@@ -655,7 +688,8 @@ Fill = function()
     for _, pool in pairs(side.pool) do
         for _, w in ipairs(pool) do w:Hide() end
     end
-    local used = { row = 0, text = 0, button = 0, link = 0, thumb = 0 }
+    local used = { row = 0, text = 0, button = 0, link = 0, well = 0 }
+    local pad = ns.PadUI and ns.PadUI()
     local width = math.max(100, (side.scroll:GetWidth() or 0) - 2)
     if width <= 100 then width = SIDE_W - 40 end
     side.child:SetWidth(width)
@@ -681,34 +715,26 @@ Fill = function()
             w:SetPoint("TOPLEFT", 4, -y - 4)
             w:SetWidth(width - 8)
             w:SetText(it[1])
-            y = y + (w:GetStringHeight() or 14) + 12
+            y = y + (w:GetStringHeight() or 14) + (it.small and 6 or 12)
         elseif it.kind == "button" then
             w:SetPoint("TOPLEFT", 4, -y - 2)
             w:SetText(it[1])
-            w:SetWidth(math.min(width - 8, math.max(170, TextWidth(w:GetFontString()) + 24)))
+            local key = it.key and pad
+            w.glyph:SetShown(key and true or false)
+            if key then w.glyph:SetKey(it.key) end
+            local fs = w:GetFontString()
+            fs:ClearAllPoints()
+            if key then fs:SetPoint("LEFT", 28, 0) else fs:SetPoint("CENTER") end
+            w:SetWidth(math.min(width - 8, math.max(170, TextWidth(fs) + 24 + (key and 24 or 0))))
             y = y + 34
-        elseif it.kind == "thumb" then
-            -- (deux de front, puis à la ligne)
-            local tw2 = math.floor((width - 10) / 2)
-            local th = math.floor(tw2 * PIC_H / PIC_W)
-            local col = (used.thumb - 1) % 2
-            w:SetSize(tw2, th)
-            w:SetPoint("TOPLEFT", 2 + col * (tw2 + 6), -y - 2)
-            local s = (tw2 - 2) / PIC_W
-            local f = view.floors[it.floor]
-            for k, t in ipairs(w.tiles) do
-                local c, r = (k - 1) % 4, math.floor((k - 1) / 4)
-                local cw, ch = math.min(256, PIC_W - c * 256), math.min(256, PIC_H - r * 256)
-                t:SetTexture(f.tiles and f.tiles[k], nil, nil, "TRILINEAR")
-                t:SetShown(f.tiles and true or false)
-                t:SetSize(cw * s, ch * s)
-                t:ClearAllPoints()
-                t:SetPoint("TOPLEFT", 1 + c * 256 * s, -1 - r * 256 * s)
-                t:SetTexCoord(0, cw / 256, 0, ch / 256)
-            end
-            w.name:SetWidth(tw2)
-            w.name:SetText(FloorName(it.floor))
-            if col == 1 or it.floor == #view.floors then y = y + th + 22 end
+        elseif it.kind == "well" then
+            w:SetPoint("TOPLEFT", 0, -y)
+            w:SetWidth(width)
+            w.title:SetText(it[1])
+            w.text:SetText(it.text or "")
+            local h = 8 + math.ceil(w.title:GetStringHeight() or 14) + 4 + math.ceil(w.text:GetStringHeight() or 12) + 8
+            w:SetHeight(h)
+            y = y + h + 6
         else
             w:SetPoint("TOPLEFT", 10, -y - 2)
             w:SetWidth(width - 16)
@@ -720,7 +746,6 @@ Fill = function()
     end
     side.child:SetHeight(math.max(1, y))
     side.scroll:ToTop()
-    LightThumbs()
 end
 
 ---------------------------------------------------------------------------
@@ -842,7 +867,7 @@ local function BuildSide()
     side.child:SetSize(SIDE_W - 40, 1)
     side.scroll:SetPoint("TOPLEFT", 12, -(56 + TAB_H + 16))
     side.scroll:SetPoint("BOTTOMRIGHT", -22, 12)
-    side.pool = { row = {}, text = {}, button = {}, link = {}, thumb = {} }
+    side.pool = { row = {}, text = {}, button = {}, link = {}, well = {} }
     view.side = side
 end
 
@@ -1022,6 +1047,19 @@ function DG.Floor(dir)
     ShowFloor(view.floor + (dir < 0 and -1 or 1))
     return true
 end
+-- Préparer ce donjon (l'écran Donjon, sur lui) ; pas pour un raid
+function DG.CanPrepare()
+    if not (Shown() and ns.DungeonScreen) then return false end
+    local d = DungeonOf(view.inst)
+    return d ~= nil and not d.raid
+end
+
+function DG.Prepare()
+    if not DG.CanPrepare() then return false end
+    ns.DungeonScreen.Open(DungeonOf(view.inst).mapID)
+    return true
+end
+
 -- L'onglet précédent ou suivant du panneau
 function DG.SideTab(dir)
     if not Shown() then return false end

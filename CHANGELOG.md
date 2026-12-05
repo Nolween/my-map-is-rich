@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 1.15.2
+
+**« Pour toi » dans la carte d'un donjon, d'après la maquette de la 2.0.** Un `/reload` suffit.
+
+- **Pour toi** est le premier onglet du panneau de la carte d'un donjon : **ce qui t'intéresse ici**.
+  - Tes quêtes du donjon : celles de ton journal, qui se finissent dedans, et combien sont à prendre avant d'entrer, dont combien après une chaîne. Les quêtes faites, ou pour une autre classe, ne comptent pas.
+  - Le groupe conseillé et les niveaux, aux couleurs du jeu.
+  - **Préparer ce donjon** ouvre l'écran Donjon sur ce donjon, même s'il n'est pas encore à ta portée : toutes ses quêtes, la chaîne à faire avant, et tout ajouter au chemin d'un coup. Pas pour un raid : son objectif viendra plus tard.
+- **L'onglet Étages s'en va** : les étages se choisissent en haut, entre les deux flèches (un clic sur le nom en donne la liste).
+- **À la manette, LT / RT changent maintenant l'étage, et LB / RB l'onglet**, comme la barre d'aide des maquettes. L'aide (Donjons) le dit.
+
 ## 1.15.1
 
 **L'objectif Donjon sur la carte et dans le suivi des quêtes, d'après les maquettes de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
