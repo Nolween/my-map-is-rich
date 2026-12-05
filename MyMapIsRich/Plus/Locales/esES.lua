@@ -164,7 +164,7 @@ ns.AddLocale("esES", {
     TRAVEL_PAGE_DESC = "R3 en el mapa calcula la ruta más rápida. Aquí: cómo se calcula, cómo te guía y qué ve el grupo.",
     HUD_TITLE = "Ruta", HUD_FLIGHT = "En vuelo", HUD_CORPSE = "Volver al cadáver", HUD_RALLY = "Reunión", HUD_TO = "a %s",
     HUD_STEP = "Etapa %d / %d · %s", HUD_LEFT = "restantes", HUD_FLIGHT_LEFT = "de vuelo", HUD_ARRIVAL = "Llegada %s",
-    HUD_LANDING = "Aterrizaje en %d s", HUD_THEN = "Después: %s", HUD_QUEUE_ONE = "+1 etapa en tu camino", HUD_QUEUE = "+%d etapas en tu camino",
+    HUD_LANDING = "Aterrizaje en %d s", HUD_THEN = "Después: %s", HUD_QUEUE_ONE = "+1 etapa en tu camino", HUD_QUEUE = "+%d etapas en tu camino", COMPASS_HERE = "Ya estás ahí", COMPASS_DONE = "Etapa hecha", COMPASS_NEW_GOAL = "Nuevo objetivo: %s", COMPASS_GROUP = "Propuesto por %s · abre el mapa para responder", COMPASS_NO_ROUTE = "sin ruta", COMPASS_WATCHED = "misión seguida más cercana", COMPASS_RESET = "La Brújula vuelve a su sitio.",
     HUD_DEPARTS = "Sale en %s", HUD_DEPARTS_ABOUT = "Horario aún no aprendido: unos %s de espera",
     HUD_RALLY_HERE = "llegó",
     TIME_H_MIN = "%d h %02d", TIME_MIN_SEC = "%d min %02d", TIME_SEC = "%d s", HUD_YARDS = "%s yd", HUD_METERS = "%s m", HUD_KM = "%d,%d km", HUD_GHOST = "a pie · fantasma",
@@ -215,7 +215,7 @@ ns.AddLocale("esES", {
     SHARE_REPORT = "Reunión: %s",
     SHARE_FROM = "%s propone ir a:",
     SHARE_TIME = "%s desde aquí",
-    OPT_TRAVEL_CORPSE = "Ruta a mi cadáver", OPT_TRAVEL_HUD = "Panel de ruta", OPT_TRAVEL_ARROW = "Flecha GPS", OPT_TRAVEL_RUMBLE = "Vibraciones", OPT_TRAVEL_SOUND = "Sonidos",
+    OPT_TRAVEL_CORPSE = "Ruta a mi cadáver", OPT_TRAVEL_HUD = "Panel de ruta", OPT_TRAVEL_ARROW = "Brújula", OPT_TRAVEL_RUMBLE = "Vibraciones", OPT_TRAVEL_SOUND = "Sonidos",
     OPT_TRAVEL_SHARE = "Destinos del grupo",
 })
 
@@ -355,7 +355,7 @@ ns.AddLocale("esES", {
     HUD_FOLDED = "panel de ruta plegado.",
     HUD_UNFOLDED = "panel de ruta desplegado.",
     HUD_RESET = "panel de ruta devuelto a su sitio.",
-    OPT_TRAVEL_ARROW_TIP = "Bajo el panel de ruta, una flecha hacia la etapa actual, según hacia dónde miras (verde cuando vas en la buena dirección).",
+    OPT_TRAVEL_ARROW_TIP = "En el juego, una flecha hacia lo que sigues (tu camino, tu ruta, la misión seguida más cercana), según hacia dónde miras (verde en la buena dirección). Arrástrala con el ratón; /mmir boussole la devuelve a su sitio.",
     OPT_TRAVEL_RUMBLE_TIP = "El mando vibra en cada etapa, al llegar, fuera de la ruta y antes de aterrizar (/mmir etat: ¿lo permite el juego?).",
     OPT_TRAVEL_SOUND_TIP = "Un sonido en cada etapa y al llegar.",
     OPT_TRAVEL_SHARE_TIP = "Un miembro del grupo con el addon propone un destino: una ventana te pregunta si vas.",
@@ -514,7 +514,7 @@ ns.AddLocale("esES", {
     HELP_ICONS_T = "Los iconos y su ficha",
     HELP_ICONS = "A la izquierda, la barra de capas: {=LAYER_DUNGEONS}, {=LAYER_FLIGHTS}, {=LAYER_BOATS}, {=LAYER_QUESTS}, {=LAYER_LEVELS}, {=LAYER_TOWNSFOLK}, {=LAYER_GROUP}, {=LAYER_PINS}, {=LAYER_DRAWINGS}, {=LAYER_PATH}.\nUn clic muestra u oculta una capa; un clic derecho (o {Y}) abre el panel de capas y sus detalles.\nUn icono elegido ({A} o un clic) abre {su ficha}: qué es el punto, cuánto se tarda en llegar y por dónde.\nLa ficha también dice qué hacer: ruta, al camino, la acción del icono, poner una chincheta, enviar al grupo.\nCon el mando, {LT / RT} saltan al icono anterior / siguiente alrededor del cursor.",
     HELP_ROUTE_T = "La ruta",
-    HELP_ROUTE = "{R3} o {Mayús+clic}: la ruta más rápida hasta el punto bajo el cursor. R3 sobre su destino la cancela.\nUsa caminos a pie, los vuelos aprendidos, barcos, zepelines, el portal de Darnassus y el Tranvía Subterráneo.\n{=FICHE_ROUTE} en una ficha ({Y}) muestra primero {la vista previa}: el tiempo, la llegada, cada etapa. {=PREVIEW_GO} ({A}), al camino ({View}), cancelar ({B}).\nEn el juego, {el panel de ruta} dice la etapa, el tiempo restante y la hora de llegada; {una flecha} debajo indica el camino.\nEl mando {vibra} en cada etapa. Como fantasma, la ruta lleva a tu cuerpo.\nEn la pestaña {=TAB_TRAVEL}: el estilo de marcha, el panel, la flecha, el sonido y la vibración.",
+    HELP_ROUTE = "{R3} o {Mayús+clic}: la ruta más rápida hasta el punto bajo el cursor. R3 sobre su destino la cancela.\nUsa caminos a pie, los vuelos aprendidos, barcos, zepelines, el portal de Darnassus y el Tranvía Subterráneo.\n{=FICHE_ROUTE} en una ficha ({Y}) muestra primero {la vista previa}: el tiempo, la llegada, cada etapa. {=PREVIEW_GO} ({A}), al camino ({View}), cancelar ({B}).\nEn el juego, {el panel de ruta} dice la etapa, el tiempo restante y la hora de llegada; {la Brújula} indica el camino.\nEl mando {vibra} en cada etapa. Como fantasma, la ruta lleva a tu cuerpo.\nEn la pestaña {=TAB_TRAVEL}: el estilo de marcha, el panel, la flecha, el sonido y la vibración.",
     HELP_PLACES_T = "Lugares e Ir a…",
     HELP_PLACES = "{LB} (o {Ctrl+F}) abre {=HINT_GOTO} en el mapa a pantalla completa, y {los lugares} en otros casos.\n{=PLACES_TAB_SEARCH} con el teclado: lugares, PNJ y objetos.\n{=PLACES_TAB_NEAR}: el tabernero, el reparador, el maestro de vuelo, el instructor de tu clase… más cercanos, con el tiempo para llegar.\n{=PLACES_TAB_NEXT}: las zonas donde tienes más misiones por aceptar.\n{=PLACES_TAB_RECENT}: los últimos lugares elegidos.\nEn un lugar: {Y} la ruta, {View} añadirlo al camino.",
     HELP_QUEUE_T = "Tu camino",
@@ -1248,4 +1248,5 @@ ns.AddLocale("esES", {
     WHATSNEW_MMIR_1_8_0 = "• |cffffd100El aspecto Rich UI|r, común a los addons \"... Is Rich\": las ventanas del addon usan su fuente, Marcellus (pestaña Ajustes: desmarca \"Fuente Rich UI\" para mantener la del juego), y sus siete temas: Marrón, Gris claro, Gris oscuro, Azul oscuro, Verde oscuro, Morado oscuro y Rosa. Si usabas Gris, ahora tienes Gris oscuro, con casi los mismos colores.\n• |cffffd100La barra de ayuda abajo del mapa|r sigue lo último que usaste: clics y teclas cuando tomas el ratón, los botones del mando cuando lo vuelves a tomar.\n• La base de misiones sigue QuestieDB 1.1.10.",
     WHATSNEW_MMIR_1_9_0 = "• |cffffd100Tu camino|r: la cola se convierte en tu camino. Tus propias etapas (View, |cffffd100Ctrl+clic|r en el mapa, «Añadir al camino») van primero, luego las de tu objetivo: un circuito de la Guía ya no las borra. La ruta sigue el camino etapa a etapa: al llegar, o en cuanto se completa una etapa de la Guía.\n• Una etapa añadida va al final: tu orden se queda. «Orden más rápido» (Y en la pestaña Camino) ordena tus etapas.\n• |cffffd100La capa Camino|r, activada de entrada, la última de la barra: las etapas numeradas en el mapa, unidas por una línea.\n• En |cffffd100los lugares (LB), la pestaña Camino|r lista todo el camino; /mmir chemin la abre, /mmir chemin vider quita tus etapas; /mmir etat dice el objetivo y la siguiente etapa.\n• Ctrl+clic ya no pone chinchetas: Alt+clic o la rueda.",
     WHATSNEW_MMIR_1_10_0 = "• |cffffd100El panel derecho del mapa sigue tu objetivo|r: arriba, su color y su nombre, y |cffffd100Cambiar|r (LT) abre |cffffd100Tus objetivos|r. Misiones libres: tu lista de misiones; subida guiada: la Guía (su circuito, o ¿Qué hago?). Las dos pestañas Misiones / Guía desaparecen, aquí y en el seguimiento de misiones (un clic en el nombre del objetivo lo cambia).\n• |cffffd100Cuatro órdenes|r para tus misiones, con LB / RB: cerca, seguidas, por zona, todas. En la Guía, LB / RB ahora cambian sus pestañas.\n• En la ficha de una misión, |cffffd100View la añade a tu camino|r, como en todas partes; Abandonar pasa a RB (dos pulsaciones).\n• Un atajo abre Tus objetivos desde cualquier lugar: Asignación de teclas > My Map Is Rich (sin tecla por defecto).",
+    WHATSNEW_MMIR_1_11_0 = "• |cffffd100La Brújula|r: en el juego, una pequeña banda con una flecha hacia lo que sigues, según hacia dónde miras (verde en el buen rumbo): la etapa de tu camino y el tiempo restante; en azul, una ruta lanzada fuera de tu camino; la misión seguida más cercana en misiones libres; un destino propuesto por el grupo. Al llegar, una marca; un nuevo objetivo muestra su color. En combate, solo la flecha.\n• Sustituye a la flecha GPS bajo el panel de ruta (la misma casilla, ahora «Brújula», pestaña Rutas). Arrástrala con el ratón; /mmir boussole la devuelve a su sitio.",
 })

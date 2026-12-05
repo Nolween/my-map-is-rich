@@ -203,6 +203,12 @@ end
 ---------------------------------------------------------------------------
 local frame
 
+-- La destination reçue qui attend une réponse (la Boussole la montre, UI/Compass.lua) :
+-- { from, colored, name, goal }, ou nil
+function SH.Pending()
+    if invite and GetTime() - invite.t <= INVITE_MAX then return invite end
+end
+
 local function CloseInvite()
     invite = nil
     if frame then frame:Hide() end

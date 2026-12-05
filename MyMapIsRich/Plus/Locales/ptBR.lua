@@ -164,7 +164,7 @@ ns.AddLocale("ptBR", {
     TRAVEL_PAGE_DESC = "R3 no mapa calcula a rota mais rápida. Aqui: como ela é calculada, como ela te guia e o que o grupo vê.",
     HUD_TITLE = "Rota", HUD_FLIGHT = "Em voo", HUD_CORPSE = "Voltar ao corpo", HUD_RALLY = "Reunião", HUD_TO = "para %s",
     HUD_STEP = "Etapa %d / %d · %s", HUD_LEFT = "restantes", HUD_FLIGHT_LEFT = "de voo", HUD_ARRIVAL = "Chegada %s",
-    HUD_LANDING = "Pouso em %d s", HUD_THEN = "Depois: %s", HUD_QUEUE_ONE = "+1 etapa no seu caminho", HUD_QUEUE = "+%d etapas no seu caminho",
+    HUD_LANDING = "Pouso em %d s", HUD_THEN = "Depois: %s", HUD_QUEUE_ONE = "+1 etapa no seu caminho", HUD_QUEUE = "+%d etapas no seu caminho", COMPASS_HERE = "Você chegou", COMPASS_DONE = "Etapa feita", COMPASS_NEW_GOAL = "Novo objetivo: %s", COMPASS_GROUP = "Proposto por %s · abra o mapa para responder", COMPASS_NO_ROUTE = "sem rota", COMPASS_WATCHED = "missão rastreada mais próxima", COMPASS_RESET = "A Bússola voltou ao lugar.",
     HUD_DEPARTS = "Parte em %s", HUD_DEPARTS_ABOUT = "Horário ainda não aprendido: cerca de %s de espera",
     HUD_RALLY_HERE = "chegou",
     TIME_H_MIN = "%d h %02d", TIME_MIN_SEC = "%d min %02d", TIME_SEC = "%d s", HUD_YARDS = "%s yd", HUD_METERS = "%s m", HUD_KM = "%d,%d km", HUD_GHOST = "a pé · fantasma",
@@ -215,7 +215,7 @@ ns.AddLocale("ptBR", {
     SHARE_REPORT = "Reunião: %s",
     SHARE_FROM = "%s sugere ir para:",
     SHARE_TIME = "%s daqui",
-    OPT_TRAVEL_CORPSE = "Rota até meu corpo", OPT_TRAVEL_HUD = "Painel da rota", OPT_TRAVEL_ARROW = "Seta GPS", OPT_TRAVEL_RUMBLE = "Vibrações", OPT_TRAVEL_SOUND = "Sons",
+    OPT_TRAVEL_CORPSE = "Rota até meu corpo", OPT_TRAVEL_HUD = "Painel da rota", OPT_TRAVEL_ARROW = "Bússola", OPT_TRAVEL_RUMBLE = "Vibrações", OPT_TRAVEL_SOUND = "Sons",
     OPT_TRAVEL_SHARE = "Destinos do grupo",
 })
 
@@ -355,7 +355,7 @@ ns.AddLocale("ptBR", {
     HUD_FOLDED = "painel de rota recolhido.",
     HUD_UNFOLDED = "painel de rota expandido.",
     HUD_RESET = "painel de rota recolocado no lugar.",
-    OPT_TRAVEL_ARROW_TIP = "Sob o painel da rota, uma seta para a etapa atual, conforme para onde você olha (verde quando vai na direção certa).",
+    OPT_TRAVEL_ARROW_TIP = "No jogo, uma seta para o que você segue (seu caminho, sua rota, a missão rastreada mais próxima), conforme para onde você olha (verde na direção certa). Arraste com o mouse; /mmir boussole a devolve ao lugar.",
     OPT_TRAVEL_RUMBLE_TIP = "O controle vibra a cada etapa, na chegada, fora da rota e antes do pouso (/mmir etat: o jogo permite?).",
     OPT_TRAVEL_SOUND_TIP = "Um som a cada etapa e na chegada.",
     OPT_TRAVEL_SHARE_TIP = "Um membro do grupo com o addon sugere um destino: uma janela pergunta se você vai.",
@@ -514,7 +514,7 @@ ns.AddLocale("ptBR", {
     HELP_ICONS_T = "Os ícones e sua ficha",
     HELP_ICONS = "À esquerda, a barra de camadas: {=LAYER_DUNGEONS}, {=LAYER_FLIGHTS}, {=LAYER_BOATS}, {=LAYER_QUESTS}, {=LAYER_LEVELS}, {=LAYER_TOWNSFOLK}, {=LAYER_GROUP}, {=LAYER_PINS}, {=LAYER_DRAWINGS}, {=LAYER_PATH}.\nUm clique mostra ou esconde uma camada; um clique direito (ou {Y}) abre o painel de camadas e seus detalhes.\nUm ícone escolhido ({A} ou um clique) abre {sua ficha}: o que é o ponto, quanto tempo leva para chegar e por onde.\nA ficha também diz o que fazer: rota, ao caminho, a ação do ícone, colocar um alfinete, enviar ao grupo.\nNo controle, {LT / RT} pulam para o ícone anterior / seguinte em volta do cursor.",
     HELP_ROUTE_T = "A rota",
-    HELP_ROUTE = "{R3} ou {Shift+clique}: a rota mais rápida até o ponto sob o cursor. R3 no destino a cancela.\nEla usa caminhos a pé, voos aprendidos, navios, zepelins, o portal de Darnassus e o Metrô Correfundo.\n{=FICHE_ROUTE} numa ficha ({Y}) mostra primeiro {a prévia}: o tempo, a chegada, cada etapa. {=PREVIEW_GO} ({A}), ao caminho ({View}), cancelar ({B}).\nNo jogo, {o painel de rota} diz a etapa, o tempo restante e a hora de chegada; {uma seta} embaixo mostra o caminho.\nO controle {vibra} a cada etapa. Como fantasma, a rota leva ao seu corpo.\nNa aba {=TAB_TRAVEL}: o estilo de caminhada, o painel, a seta, o som e a vibração.",
+    HELP_ROUTE = "{R3} ou {Shift+clique}: a rota mais rápida até o ponto sob o cursor. R3 no destino a cancela.\nEla usa caminhos a pé, voos aprendidos, navios, zepelins, o portal de Darnassus e o Metrô Correfundo.\n{=FICHE_ROUTE} numa ficha ({Y}) mostra primeiro {a prévia}: o tempo, a chegada, cada etapa. {=PREVIEW_GO} ({A}), ao caminho ({View}), cancelar ({B}).\nNo jogo, {o painel de rota} diz a etapa, o tempo restante e a hora de chegada; {a Bússola} mostra o caminho.\nO controle {vibra} a cada etapa. Como fantasma, a rota leva ao seu corpo.\nNa aba {=TAB_TRAVEL}: o estilo de caminhada, o painel, a seta, o som e a vibração.",
     HELP_PLACES_T = "Lugares e Ir para…",
     HELP_PLACES = "{LB} (ou {Ctrl+F}) abre {=HINT_GOTO} no mapa em tela cheia, e {os lugares} nos outros casos.\n{=PLACES_TAB_SEARCH} pelo teclado: lugares, PNJs e objetos.\n{=PLACES_TAB_NEAR}: o estalajadeiro, o reparador, o mestre de voo, o instrutor da sua classe… mais próximos, com o tempo para chegar.\n{=PLACES_TAB_NEXT}: as zonas onde você tem mais missões para pegar.\n{=PLACES_TAB_RECENT}: os últimos lugares escolhidos.\nNum lugar: {Y} a rota, {View} adicionar ao caminho.",
     HELP_QUEUE_T = "Seu caminho",
@@ -1248,4 +1248,5 @@ ns.AddLocale("ptBR", {
     WHATSNEW_MMIR_1_8_0 = "• |cffffd100O visual Rich UI|r, comum aos addons \"... Is Rich\": as janelas do addon usam a sua fonte, Marcellus (aba Configurações: desmarque \"Fonte Rich UI\" para manter a do jogo), e os seus sete temas: Marrom, Cinza-claro, Cinza-escuro, Azul-escuro, Verde-escuro, Roxo-escuro e Rosa. Se você usava Cinza, agora está em Cinza-escuro, com quase as mesmas cores.\n• |cffffd100A barra de ajuda embaixo do mapa|r segue o que você usou por último: cliques e teclas quando pega o mouse, os botões do controle quando o pega de novo.\n• O banco de missões segue o QuestieDB 1.1.10.",
     WHATSNEW_MMIR_1_9_0 = "• |cffffd100Seu caminho|r: a fila vira seu caminho. Suas próprias etapas (View, |cffffd100Ctrl+clique|r no mapa, \"Adicionar ao caminho\") vêm primeiro, depois as do seu objetivo: um circuito do Guia não as apaga mais. A rota segue o caminho etapa por etapa: ao chegar, ou assim que uma etapa do Guia é feita.\n• Uma etapa adicionada vai para o fim: sua ordem fica. \"Ordem mais rápida\" (Y na aba Caminho) ordena suas etapas.\n• |cffffd100A camada Caminho|r, ligada de início, a última da barra: as etapas numeradas no mapa, ligadas por uma linha.\n• Nos |cffffd100lugares (LB), a aba Caminho|r lista todo o caminho; /mmir chemin a abre, /mmir chemin vider remove suas etapas; /mmir etat diz o objetivo e a próxima etapa.\n• Ctrl+clique não coloca mais alfinetes: Alt+clique ou a roda.",
     WHATSNEW_MMIR_1_10_0 = "• |cffffd100O painel direito do mapa segue o seu objetivo|r: no topo, a cor e o nome dele, e |cffffd100Trocar|r (LT) abre |cffffd100Seus objetivos|r. Missões livres: sua lista de missões; subida guiada: o Guia (o circuito dele, ou O que fazer?). As duas abas Missões / Guia somem, aqui e no rastreador de missões (um clique no nome do objetivo o troca).\n• |cffffd100Quatro ordens|r para suas missões, com LB / RB: perto, rastreadas, por zona, todas. No Guia, LB / RB agora trocam as abas dele.\n• Na ficha de uma missão, |cffffd100View a adiciona ao seu caminho|r, como em todo lugar; Abandonar passa para RB (dois toques).\n• Um atalho abre Seus objetivos de qualquer lugar: Teclas de atalho > My Map Is Rich (sem tecla padrão).",
+    WHATSNEW_MMIR_1_11_0 = "• |cffffd100A Bússola|r: no jogo, uma pequena faixa com uma seta para o que você segue, conforme para onde você olha (verde no rumo certo): a etapa do seu caminho e o tempo restante; em azul, uma rota iniciada fora do seu caminho; a missão rastreada mais próxima em missões livres; um destino proposto pelo grupo. Ao chegar, um visto; um novo objetivo mostra sua cor. Em combate, só a seta.\n• Ela substitui a seta GPS sob o painel de rota (a mesma caixa, agora \"Bússola\", aba Rotas). Arraste com o mouse; /mmir boussole a devolve ao lugar.",
 })

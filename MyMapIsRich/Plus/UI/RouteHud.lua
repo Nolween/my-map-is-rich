@@ -7,10 +7,8 @@
 --   le temps    le temps qu'il reste, et l'heure d'arrivée
 --   la barre    découpée par étape, aux couleurs du tracé (Travel/Route.lua) :
 --               les étapes faites pleines, celle en cours à moitié
---   le bas      « +2 destinations dans la file », ou l'étape d'après un vol
---   la flèche   sous le panneau, une flèche GPS vers le point de l'étape, par
---               rapport à là où tu regardes ; verte dans l'axe (réglage
---               « Flèche GPS »)
+--   le bas      « +2 étapes sur ton chemin », ou l'étape d'après un vol
+-- (Depuis la 1.11.0, la flèche GPS est dans la Boussole, UI/Compass.lua.)
 -- En vol, la barre est celle du vol (le temps mesuré par OpenMap quand il le
 -- connaît), et une alerte s'affiche avant l'atterrissage. En fantôme, le
 -- panneau mène au corps. Pendant un ralliement (Travel/Share.lua), le temps
@@ -21,7 +19,7 @@
 -- combat ; réglage « Panneau de trajet » (onglet Trajets).
 -- Repliable : la flèche de son coin (ou le bouton de l'onglet Trajets, à la
 -- manette, ou /mmir panneau replier) ne laisse que l'en-tête et le temps qu'il
--- reste (ns.db.options.hudFolded) ; la flèche GPS reste.
+-- reste (ns.db.options.hudFolded).
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -34,7 +32,6 @@ local WIDTH = 300
 local PAD = 12
 local BAR_H, BAR_GAP = 8, 3
 local WELL_H = 66
-local ARROW = 72             -- la flèche GPS, sous le panneau
 local DEFAULT_POS = { "TOPLEFT", 20, -170 }
 
 local frame
@@ -230,78 +227,8 @@ local function Build()
     -- (le ralliement)
     f.rallyHead = UI.Text(f, "GameFontNormal")
 
-    -- (la flèche GPS, sous le panneau : un disque sombre au liseré du panneau,
-    -- un cran doré en haut pour « devant toi », et la flèche de l'addon
-    -- (Media/Arrow.tga, tools/media/Arrow.ps1) qui tourne dedans ; dorée,
-    -- verte quand on va dans la bonne direction)
-    local a = CreateFrame("Frame", nil, f)
-    a:SetSize(ARROW, ARROW)
-    a:SetPoint("TOP", f, "BOTTOM", 0, -UI.PAGE_GAP)
-    UI.Fill(UI.Disc(a, ARROW, "BACKGROUND", 0), "panelEdge", 1)
-    UI.Fade(UI.Disc(a, ARROW - 2, "BACKGROUND", 1), "VERTICAL", "panelBottom", 0.95, "panelTop", 0.95)
-    a.notch = a:CreateTexture(nil, "BORDER")
-    a.notch:SetSize(2, 6)
-    a.notch:SetPoint("TOP", 0, -3)
-    UI.Fill(a.notch, "goldDim", 1)
-    a.tex = a:CreateTexture(nil, "ARTWORK")
-    a.tex:SetSize(ARROW - 14, ARROW - 14)
-    a.tex:SetPoint("CENTER")
-    a.tex:SetTexture("Interface\\AddOns\\MyMapIsRich\\Media\\Arrow")
-    a:Hide()
-    a:SetScript("OnUpdate", function(self, elapsed) H.UpdateArrow(self, elapsed) end)
-    f.arrow = a
     f:Hide()
     Place()
-end
-
----------------------------------------------------------------------------
--- La flèche GPS : la direction du point que vise l'étape (Travel/Guide.lua,
--- T.Target), par rapport à là où regarde le personnage. Les points du monde
--- (Pl.WorldOf) : x vers le nord, y vers l'ouest ; l'angle depuis le nord,
--- dans le sens inverse des aiguilles d'une montre, comme GetPlayerFacing
--- (et comme HereBeDragons)
----------------------------------------------------------------------------
-local ARROW_EVERY = 0.05         -- s (1.6.1 : 20 fois par seconde, au lieu de 33)
-local ON_COURSE = math.rad(15)   -- d'aussi près dans l'axe : verte
-local arrowWait = 0
-local aimed = {}                 -- (ta place, ton cap et la cible de la dernière fois : rien à tourner sinon)
-
-local function Facing()
-    if not GetPlayerFacing then return end
-    local ok, f = pcall(GetPlayerFacing)
-    if not ok or type(f) ~= "number" or (issecretvalue and issecretvalue(f)) then return end
-    return f
-end
-
-function H.UpdateArrow(a, elapsed)
-    arrowWait = arrowWait - (elapsed or 0)
-    if arrowWait > 0 then return end
-    arrowWait = ARROW_EVERY
-    local target = T() and T().Target()
-    local here = target and ns.TravelPlanner.PlayerPoint()
-    local facing = here and Facing()
-    -- (une téléportation : rien à suivre, le bouton de voyage la lance)
-    local plan, index
-    if T() then plan, index = T().Live() end
-    local leg = plan and plan.legs[index]
-    if not (facing and here.cont == target.cont) or (leg and leg.kind == "teleport") then
-        a.tex:SetAlpha(0.25)
-        return
-    end
-    local north, west = target.x - here.x, target.y - here.y
-    if north * north + west * west < 1 then return end
-    -- (pas bougé d'un demi-yard, pas tourné, la même cible : la flèche ne bouge pas)
-    if aimed.target == target and aimed.facing == facing and aimed.cont == here.cont
-        and (aimed.x - here.x) ^ 2 + (aimed.y - here.y) ^ 2 < 0.25 and a.tex:GetAlpha() > 0.99 then
-        return
-    end
-    aimed.target, aimed.facing, aimed.cont, aimed.x, aimed.y = target, facing, here.cont, here.x, here.y
-    local turn = math.atan2(west, north) - facing
-    a.tex:SetRotation(turn)
-    -- (dans l'axe : verte ; sinon dorée)
-    local off = math.abs((turn + math.pi) % (2 * math.pi) - math.pi)
-    if off <= ON_COURSE then a.tex:SetVertexColor(0.35, 1, 0.35) else a.tex:SetVertexColor(1, 0.82, 0) end
-    a.tex:SetAlpha(1)
 end
 
 -- Un morceau de la barre
@@ -442,8 +369,6 @@ function H.Refresh()
             DrawBar(parts)
         end
         f.arrival:SetText(Arrival(st.remaining))
-        -- (la flèche GPS : pas en vol, le trajet se fait tout seul)
-        f.arrow:SetShown(ns.db.options.travelArrow ~= false and not flying)
         y = y - 10 - (f.time:GetStringHeight() or 24) - 10 - BAR_H
         -- (l'alerte d'atterrissage)
         if flying and st.flight.left <= 10 then
@@ -522,7 +447,6 @@ function H.Refresh()
         f.alert:Hide()
         f.rule:Hide()
         f.foot:Hide()
-        f.arrow:Hide()
         y = -34
     end
 

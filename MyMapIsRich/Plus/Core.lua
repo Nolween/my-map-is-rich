@@ -81,7 +81,7 @@ local DEFAULTS = {
     travelMinimap = true,  -- l'itinéraire aussi sur la minimap
     travelHud = true,      -- le panneau de trajet (UI/RouteHud.lua)
     hudFolded = false,     -- ... replié : l'en-tête et le temps qu'il reste seulement
-    travelArrow = true,    -- la flèche GPS sous le panneau de trajet
+    travelArrow = true,    -- la Boussole (UI/Compass.lua, 1.11.0 ; avant, la flèche GPS du panneau de trajet)
     travelRumble = true,   -- la manette vibre à chaque étape (Pad/Rumble.lua)
     travelSound = true,    -- un son à chaque étape et à l'arrivée
     travelCorpse = true,   -- en fantôme : l'itinéraire jusqu'au corps
@@ -751,6 +751,12 @@ SlashCmdList.MYMAPISRICH = function(msg)
         -- (le panneau de trajet replié ou déplié : UI/RouteHud.lua)
         if ns.RouteHud then
             ns.Print(ns.RouteHud.ToggleFold() and L.HUD_FOLDED or L.HUD_UNFOLDED)
+        end
+    elseif cmd == "boussole" or cmd == "compass" then
+        -- (la Boussole remise à sa place : UI/Compass.lua)
+        if ns.Compass then
+            ns.Compass.ResetPosition()
+            ns.Print(L.COMPASS_RESET)
         end
     elseif cmd == "panneau" or cmd == "hud" then
         -- (le panneau de trajet remis à sa place : UI/RouteHud.lua)

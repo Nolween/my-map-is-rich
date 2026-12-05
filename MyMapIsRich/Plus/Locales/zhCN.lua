@@ -164,7 +164,7 @@ ns.AddLocale("zhCN", {
     TRAVEL_PAGE_DESC = "在地图上按 R3 计算最快路线。这里设置：如何计算、如何引导你，以及队伍能看到什么。",
     HUD_TITLE = "路线", HUD_FLIGHT = "飞行中", HUD_CORPSE = "返回尸体", HUD_RALLY = "集合", HUD_TO = "前往%s",
     HUD_STEP = "第 %d / %d 步 · %s", HUD_LEFT = "剩余", HUD_FLIGHT_LEFT = "飞行", HUD_ARRIVAL = "到达 %s",
-    HUD_LANDING = "%d 秒后降落", HUD_THEN = "然后：%s", HUD_QUEUE_ONE = "路径中还有 1 步", HUD_QUEUE = "路径中还有 %d 步",
+    HUD_LANDING = "%d 秒后降落", HUD_THEN = "然后：%s", HUD_QUEUE_ONE = "路径中还有 1 步", HUD_QUEUE = "路径中还有 %d 步", COMPASS_HERE = "你已到达", COMPASS_DONE = "步骤完成", COMPASS_NEW_GOAL = "新目标：%s", COMPASS_GROUP = "由 %s 提议 · 打开地图回复", COMPASS_NO_ROUTE = "无路线", COMPASS_WATCHED = "最近的已追踪任务", COMPASS_RESET = "指南针已复位。",
     HUD_DEPARTS = "%s后出发", HUD_DEPARTS_ABOUT = "尚未掌握时刻表：约等待 %s",
     HUD_RALLY_HERE = "已到达",
     TIME_H_MIN = "%d小时%02d分", TIME_MIN_SEC = "%d分%02d秒", TIME_SEC = "%d秒", HUD_YARDS = "%s码", HUD_METERS = "%s米", HUD_KM = "%d.%d公里", HUD_GHOST = "步行 · 灵魂",
@@ -215,7 +215,7 @@ ns.AddLocale("zhCN", {
     SHARE_REPORT = "集合：%s",
     SHARE_FROM = "%s 建议前往：",
     SHARE_TIME = "从这里 %s",
-    OPT_TRAVEL_CORPSE = "前往我的尸体的路线", OPT_TRAVEL_HUD = "路线面板", OPT_TRAVEL_ARROW = "GPS 箭头", OPT_TRAVEL_RUMBLE = "振动", OPT_TRAVEL_SOUND = "声音",
+    OPT_TRAVEL_CORPSE = "前往我的尸体的路线", OPT_TRAVEL_HUD = "路线面板", OPT_TRAVEL_ARROW = "指南针", OPT_TRAVEL_RUMBLE = "振动", OPT_TRAVEL_SOUND = "声音",
     OPT_TRAVEL_SHARE = "队伍的目的地",
 })
 
@@ -355,7 +355,7 @@ ns.AddLocale("zhCN", {
     HUD_FOLDED = "路线面板已折叠。",
     HUD_UNFOLDED = "路线面板已展开。",
     HUD_RESET = "路线面板已复位。",
-    OPT_TRAVEL_ARROW_TIP = "在路线面板下方，一个按你朝向指向当前步骤的箭头（方向正确时为绿色）。",
+    OPT_TRAVEL_ARROW_TIP = "游戏中，一个箭头指向你正在追随的目标（你的路径、路线、最近的已追踪任务），以你面朝的方向为准（方向正确时变绿）。可用鼠标拖动；/mmir boussole 复位。",
     OPT_TRAVEL_RUMBLE_TIP = "每个步骤、到达、偏离路线和降落前手柄会震动（/mmir etat：游戏是否允许？）。",
     OPT_TRAVEL_SOUND_TIP = "每个步骤和到达时播放声音。",
     OPT_TRAVEL_SHARE_TIP = "装有插件的队友推荐目的地时，会弹窗询问你是否前往。",
@@ -514,7 +514,7 @@ ns.AddLocale("zhCN", {
     HELP_ICONS_T = "图标与信息卡",
     HELP_ICONS = "左侧是图层栏：{=LAYER_DUNGEONS}、{=LAYER_FLIGHTS}、{=LAYER_BOATS}、{=LAYER_QUESTS}、{=LAYER_LEVELS}、{=LAYER_TOWNSFOLK}、{=LAYER_GROUP}、{=LAYER_PINS}、{=LAYER_DRAWINGS}、{=LAYER_PATH}。\n单击显示或隐藏图层；右键（或 {Y}）打开图层面板及其详情。\n选中图标（{A} 或单击）打开{信息卡}：这是什么地点、到那里要多久、走哪条路。\n信息卡也告诉你能做什么：路线、加入路径、图标自己的动作、放置图钉、发送给队伍。\n用手柄时，{LT / RT} 跳到光标周围的上一个 / 下一个图标。",
     HELP_ROUTE_T = "路线",
-    HELP_ROUTE = "{R3} 或 {Shift+单击}：到光标下地点的最快路线。在目的地上按 R3 取消。\n路线会用到步行、已学会的飞行、船只、飞艇、达纳苏斯传送门和矿道地铁。\n信息卡中的{=FICHE_ROUTE}（{Y}）先显示{预览}：时间、到达、每一段。{=PREVIEW_GO}（{A}）、加入路径（{View}）、取消（{B}）。\n游戏中，{路线面板}显示当前一段、剩余时间和到达时间；下方的{箭头}指路。\n每到一段手柄都会{振动}。灵魂状态下，路线带你回到尸体。\n{=TAB_TRAVEL}标签页：步行方式、面板、箭头、声音和振动。",
+    HELP_ROUTE = "{R3} 或 {Shift+单击}：到光标下地点的最快路线。在目的地上按 R3 取消。\n路线会用到步行、已学会的飞行、船只、飞艇、达纳苏斯传送门和矿道地铁。\n信息卡中的{=FICHE_ROUTE}（{Y}）先显示{预览}：时间、到达、每一段。{=PREVIEW_GO}（{A}）、加入路径（{View}）、取消（{B}）。\n游戏中，{路线面板}显示当前一段、剩余时间和到达时间；{指南针}指路。\n每到一段手柄都会{振动}。灵魂状态下，路线带你回到尸体。\n{=TAB_TRAVEL}标签页：步行方式、面板、箭头、声音和振动。",
     HELP_PLACES_T = "地点与前往…",
     HELP_PLACES = "{LB}（或 {Ctrl+F}）在全屏地图上打开{=HINT_GOTO}，其他时候打开{地点}。\n{=PLACES_TAB_SEARCH}：用键盘查找地点、NPC 和物品。\n{=PLACES_TAB_NEAR}：最近的旅店老板、修理商、飞行管理员、职业训练师……附带路程时间。\n{=PLACES_TAB_NEXT}：你可接任务最多的区域。\n{=PLACES_TAB_RECENT}：最近选过的地点。\n在地点上：{Y} 路线，{View} 加入路径。",
     HELP_QUEUE_T = "你的路径",
@@ -1248,4 +1248,5 @@ ns.AddLocale("zhCN", {
     WHATSNEW_MMIR_1_8_0 = "• |cffffd100Rich UI 外观|r，“... Is Rich”系列插件通用：七个主题——棕色、浅灰色、深灰色、深蓝色、深绿色、深紫色和粉色。若你之前用灰色，现在是深灰色，颜色几乎不变。Rich UI 字体只写拉丁字母：中文界面的窗口保留游戏字体。\n• |cffffd100地图底部的提示栏|r跟随你最后使用的设备：拿起鼠标时显示点击和按键，重新拿起手柄时显示手柄按钮。\n• 任务数据库更新到 QuestieDB 1.1.10。",
     WHATSNEW_MMIR_1_9_0 = "• |cffffd100你的路径|r：队列变成你的路径。你自己的步骤（View、在地图上 |cffffd100Ctrl+单击|r、“加入路径”）优先，然后是你目标的步骤：指南的任务流程不再清除它们。路线逐步跟随路径：到达时，或一完成指南步骤就出发。\n• 新加的步骤排在末尾：你的顺序保持不变。“最快顺序”（路径标签页中按 Y）整理你的步骤。\n• |cffffd100路径图层|r默认开启，位于图层栏最后：在地图上用线连起编号的步骤。\n• 在|cffffd100地点（LB）的路径标签页|r列出整条路径；/mmir chemin 打开它，/mmir chemin vider 移除你的步骤；/mmir etat 显示目标和下一步。\n• Ctrl+单击不再放置图钉：请用 Alt+单击或轮盘。",
     WHATSNEW_MMIR_1_10_0 = "• |cffffd100地图右侧面板跟随你的目标|r：顶部是目标的颜色和名称，|cffffd100更换|r（LT）打开|cffffd100你的目标|r。自由任务：你的任务列表；引导升级：指南（它的任务流程，或现在做什么）。任务 / 指南两个标签页已移除，这里和任务追踪都是（点击目标名称即可更换）。\n• 任务有|cffffd100四种排序|r，用 LB / RB：附近、已追踪、按区域、全部。在指南中，LB / RB 现在切换它的标签。\n• 在任务信息卡中，|cffffd100View 把它加入你的路径|r，与各处一致；放弃改到 RB（按两次）。\n• 一个快捷键可在任何地方打开你的目标：按键设置 > My Map Is Rich（默认无按键）。",
+    WHATSNEW_MMIR_1_11_0 = "• |cffffd100指南针|r：游戏中一条小横栏，箭头指向你正在追随的目标，以你面朝的方向为准（方向正确时变绿）：你路径的当前步骤和剩余时间；蓝色表示在路径之外发起的路线；自由任务时指向最近的已追踪任务；队伍提议的目的地。到达时显示对勾；新目标显示它的颜色。战斗中只显示箭头。\n• 它取代路线面板下方的 GPS 箭头（同一选项，现在叫“指南针”，路线标签页）。可用鼠标拖动；/mmir boussole 复位。",
 })

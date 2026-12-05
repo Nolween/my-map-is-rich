@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 1.11.0
+
+**La Boussole : en jeu, une flèche vers ce que tu suis, avec son nom et la distance.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **La Boussole** est une petite bande, en haut de l'écran par défaut. Sa flèche montre la direction de ce que tu suis, par rapport à là où tu regardes, et passe au vert quand tu vas dans la bonne direction. À côté : le nom et la distance ou le temps qu'il reste.
+- **Ce qu'elle suit**, du plus pressant au moins :
+  - une destination proposée par le groupe (ouvre la carte pour répondre) ;
+  - ton trajet en cours, à la couleur de ton objectif, en blanc pour tes propres étapes, en **bleu** pour un trajet lancé hors de ton chemin ;
+  - sinon, la prochaine étape de ton chemin, droit vers elle, avec « sans itinéraire » ; une coche quand tu y es ;
+  - en quêtes libres, sans chemin, la quête suivie la plus proche.
+- **Quelques secondes** : une coche « Étape faite » à chaque arrivée ; « Nouvel objectif : … » à sa couleur quand tu en changes.
+- **En combat**, la flèche seule, sans texte. La carte plein écran la cache.
+- **Elle remplace la flèche GPS** qui était sous le panneau de trajet. La case des réglages est la même (onglet Trajets), elle s'appelle maintenant « Boussole ». Glisse la Boussole à la souris ; `/mmir boussole` la remet à sa place.
+
 ## 1.10.0
 
 **Le panneau de droite de la carte suit ton objectif, et la fenêtre « Tes objectifs » le change.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

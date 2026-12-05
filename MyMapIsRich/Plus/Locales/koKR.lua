@@ -164,7 +164,7 @@ ns.AddLocale("koKR", {
     TRAVEL_PAGE_DESC = "지도에서 R3로 가장 빠른 경로를 계산합니다. 여기서는 계산 방식, 안내 방식, 파티에 보이는 것을 정합니다.",
     HUD_TITLE = "경로", HUD_FLIGHT = "비행 중", HUD_CORPSE = "시체로 돌아가기", HUD_RALLY = "집결", HUD_TO = "%s(으)로",
     HUD_STEP = "단계 %d / %d · %s", HUD_LEFT = "남음", HUD_FLIGHT_LEFT = "비행", HUD_ARRIVAL = "도착 %s",
-    HUD_LANDING = "%d초 후 착륙", HUD_THEN = "다음: %s", HUD_QUEUE_ONE = "길에 단계 +1", HUD_QUEUE = "길에 단계 +%d",
+    HUD_LANDING = "%d초 후 착륙", HUD_THEN = "다음: %s", HUD_QUEUE_ONE = "길에 단계 +1", HUD_QUEUE = "길에 단계 +%d", COMPASS_HERE = "도착했습니다", COMPASS_DONE = "단계 완료", COMPASS_NEW_GOAL = "새 목표: %s", COMPASS_GROUP = "%s 님의 제안 · 지도를 열어 답하세요", COMPASS_NO_ROUTE = "경로 없음", COMPASS_WATCHED = "가장 가까운 추적 퀘스트", COMPASS_RESET = "나침반을 제자리로 돌렸습니다.",
     HUD_DEPARTS = "%s 후 출발", HUD_DEPARTS_ABOUT = "아직 시간표를 모름: 약 %s 대기",
     HUD_RALLY_HERE = "도착",
     TIME_H_MIN = "%d시간 %02d분", TIME_MIN_SEC = "%d분 %02d초", TIME_SEC = "%d초", HUD_YARDS = "%s yd", HUD_METERS = "%s m", HUD_KM = "%d.%d km", HUD_GHOST = "도보 · 유령",
@@ -215,7 +215,7 @@ ns.AddLocale("koKR", {
     SHARE_REPORT = "집결: %s",
     SHARE_FROM = "%s 님이 여기로 가자고 제안합니다:",
     SHARE_TIME = "여기서 %s",
-    OPT_TRAVEL_CORPSE = "내 시체까지 경로", OPT_TRAVEL_HUD = "경로 패널", OPT_TRAVEL_ARROW = "GPS 화살표", OPT_TRAVEL_RUMBLE = "진동", OPT_TRAVEL_SOUND = "소리",
+    OPT_TRAVEL_CORPSE = "내 시체까지 경로", OPT_TRAVEL_HUD = "경로 패널", OPT_TRAVEL_ARROW = "나침반", OPT_TRAVEL_RUMBLE = "진동", OPT_TRAVEL_SOUND = "소리",
     OPT_TRAVEL_SHARE = "파티의 목적지",
 })
 
@@ -355,7 +355,7 @@ ns.AddLocale("koKR", {
     HUD_FOLDED = "경로 패널을 접었습니다.",
     HUD_UNFOLDED = "경로 패널을 펼쳤습니다.",
     HUD_RESET = "경로 패널을 제자리로 돌렸습니다.",
-    OPT_TRAVEL_ARROW_TIP = "경로 패널 아래, 바라보는 방향 기준으로 현재 단계를 가리키는 화살표 (바른 방향이면 초록색).",
+    OPT_TRAVEL_ARROW_TIP = "게임 중, 따라가는 대상(나의 길, 경로, 가장 가까운 추적 퀘스트)을 바라보는 방향 기준으로 가리키는 화살표(올바른 방향이면 초록). 마우스로 끌어 옮기고, /mmir boussole로 제자리에.",
     OPT_TRAVEL_RUMBLE_TIP = "단계마다, 도착 시, 경로를 벗어날 때, 착륙 전에 컨트롤러가 진동합니다 (/mmir etat: 게임이 허용하나요?).",
     OPT_TRAVEL_SOUND_TIP = "단계마다 그리고 도착 시 소리.",
     OPT_TRAVEL_SHARE_TIP = "애드온이 있는 파티원이 목적지를 제안하면 갈지 묻는 창이 뜹니다.",
@@ -514,7 +514,7 @@ ns.AddLocale("koKR", {
     HELP_ICONS_T = "아이콘과 정보 카드",
     HELP_ICONS = "왼쪽은 레이어 막대: {=LAYER_DUNGEONS}, {=LAYER_FLIGHTS}, {=LAYER_BOATS}, {=LAYER_QUESTS}, {=LAYER_LEVELS}, {=LAYER_TOWNSFOLK}, {=LAYER_GROUP}, {=LAYER_PINS}, {=LAYER_DRAWINGS}, {=LAYER_PATH}.\n클릭하면 레이어를 켜고 끄며, 오른쪽 클릭 (또는 {Y})은 레이어 패널과 세부 설정을 엽니다.\n아이콘을 고르면 ({A} 또는 클릭) {정보 카드}가 열립니다: 무엇인지, 가는 데 걸리는 시간과 경로.\n카드는 할 일도 알려 줍니다: 경로, 길에 추가, 아이콘의 동작, 핀 꽂기, 파티에 보내기.\n게임패드에서 {LT / RT}는 커서 주변의 이전 / 다음 아이콘으로 이동합니다.",
     HELP_ROUTE_T = "경로",
-    HELP_ROUTE = "{R3} 또는 {Shift+클릭}: 커서 아래 지점까지 가장 빠른 경로. 목적지에서 R3를 누르면 취소합니다.\n걷기, 배운 비행 경로, 배, 비행선, 다르나서스 차원문, 깊은굴 지하철을 이용합니다.\n카드의 {=FICHE_ROUTE} ({Y})는 먼저 {미리보기}를 보여 줍니다: 시간, 도착, 각 단계. {=PREVIEW_GO} ({A}), 길에 추가 ({View}), 취소 ({B}).\n게임 중 {경로 패널}이 단계, 남은 시간, 도착 시각을 알려 주고, 아래의 {화살표}가 길을 가리킵니다.\n단계마다 게임패드가 {진동}합니다. 유령일 때는 시체로 안내합니다.\n{=TAB_TRAVEL} 탭: 걷기 방식, 패널, 화살표, 소리, 진동.",
+    HELP_ROUTE = "{R3} 또는 {Shift+클릭}: 커서 아래 지점까지 가장 빠른 경로. 목적지에서 R3를 누르면 취소합니다.\n걷기, 배운 비행 경로, 배, 비행선, 다르나서스 차원문, 깊은굴 지하철을 이용합니다.\n카드의 {=FICHE_ROUTE} ({Y})는 먼저 {미리보기}를 보여 줍니다: 시간, 도착, 각 단계. {=PREVIEW_GO} ({A}), 길에 추가 ({View}), 취소 ({B}).\n게임 중 {경로 패널}이 단계, 남은 시간, 도착 시각을 알려 주고, {나침반}이 길을 가리킵니다.\n단계마다 게임패드가 {진동}합니다. 유령일 때는 시체로 안내합니다.\n{=TAB_TRAVEL} 탭: 걷기 방식, 패널, 화살표, 소리, 진동.",
     HELP_PLACES_T = "장소와 이동…",
     HELP_PLACES = "{LB} (또는 {Ctrl+F})는 전체 화면 지도에서 {=HINT_GOTO}을, 그 밖에서는 {장소}를 엽니다.\n{=PLACES_TAB_SEARCH}: 키보드로 장소, NPC, 아이템을 찾습니다.\n{=PLACES_TAB_NEAR}: 가장 가까운 여관주인, 수리공, 비행 조련사, 직업 전문가… 가는 시간과 함께.\n{=PLACES_TAB_NEXT}: 받을 수 있는 퀘스트가 가장 많은 지역.\n{=PLACES_TAB_RECENT}: 최근에 고른 장소.\n장소에서: {Y} 경로, {View} 길에 추가.",
     HELP_QUEUE_T = "나의 길",
@@ -1248,4 +1248,5 @@ ns.AddLocale("koKR", {
     WHATSNEW_MMIR_1_8_0 = "• |cffffd100Rich UI 모양|r(\"... Is Rich\" 애드온 공통): 일곱 가지 테마 - 갈색, 밝은 회색, 어두운 회색, 어두운 파랑, 어두운 초록, 어두운 보라, 분홍. 회색을 쓰고 있었다면 이제 어두운 회색이며, 색은 거의 같습니다. Rich UI 글꼴은 라틴 문자만 쓰므로 한국어에서는 창이 게임 글꼴을 유지합니다.\n• |cffffd100지도 아래의 도움말 막대|r는 마지막으로 쓴 장치를 따릅니다: 마우스를 잡으면 클릭과 키, 컨트롤러를 다시 잡으면 그 버튼.\n• 퀘스트 데이터베이스가 QuestieDB 1.1.10을 따릅니다.",
     WHATSNEW_MMIR_1_9_0 = "• |cffffd100나의 길|r: 대기열이 나의 길이 됩니다. 직접 추가한 단계(View, 지도에서 |cffffd100Ctrl+클릭|r, \"길에 추가\")가 먼저이고, 그다음 목표의 단계입니다: 가이드 동선이 더는 이를 지우지 않습니다. 경로는 단계마다 길을 따라갑니다: 도착하거나 가이드 단계를 마치면 바로.\n• 추가한 단계는 맨 끝에 붙어 내 순서가 유지됩니다. \"가장 빠른 순서\"(길 탭에서 Y)가 내 단계를 정렬합니다.\n• |cffffd100길 레이어|r: 처음부터 켜져 있고 막대의 마지막에 있습니다. 번호 붙은 단계를 선으로 이어 지도에 보여 줍니다.\n• |cffffd100장소(LB)의 길 탭|r에 길 전체가 나옵니다. /mmir chemin으로 열고, /mmir chemin vider로 내 단계를 빼며, /mmir etat가 목표와 다음 단계를 알려 줍니다.\n• Ctrl+클릭은 더 이상 핀을 꽂지 않습니다: Alt+클릭 또는 휠.",
     WHATSNEW_MMIR_1_10_0 = "• |cffffd100지도 오른쪽 패널이 목표를 따릅니다|r: 맨 위에 목표의 색과 이름, |cffffd100바꾸기|r(LT)로 |cffffd100나의 목표|r를 엽니다. 자유 퀘스트: 내 퀘스트 목록; 가이드 레벨업: 가이드(동선 또는 지금 할 일). 퀘스트 / 가이드 두 탭은 여기와 퀘스트 추적기에서 사라졌습니다(목표 이름을 클릭하면 바꿉니다).\n• 퀘스트 |cffffd100정렬 네 가지|r, LB / RB로: 근처, 추적 중, 지역별, 전체. 가이드에서는 이제 LB / RB가 탭을 바꿉니다.\n• 퀘스트 카드에서 |cffffd100View는 나의 길에 추가합니다|r(어디서나 같음); 포기는 RB로 옮겼습니다(두 번 누르기).\n• 단축키로 어디서나 나의 목표를 엽니다: 단축키 설정 > My Map Is Rich(기본 키 없음).",
+    WHATSNEW_MMIR_1_11_0 = "• |cffffd100나침반|r: 게임 중 작은 띠에 따라가는 대상을 바라보는 방향 기준으로 가리키는 화살표(방향이 맞으면 초록): 나의 길의 단계와 남은 시간; 파랑은 길 밖에서 시작한 경로; 자유 퀘스트에서는 가장 가까운 추적 퀘스트; 파티가 제안한 목적지. 도착하면 체크 표시; 새 목표는 그 색을 보여 줍니다. 전투 중에는 화살표만.\n• 경로 패널 아래의 GPS 화살표를 대신합니다(같은 상자, 이제 \"나침반\", 경로 탭). 마우스로 끌어 옮기고, /mmir boussole로 제자리에.",
 })
