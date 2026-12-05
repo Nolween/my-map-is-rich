@@ -164,6 +164,8 @@ local function Piece(parent, what)
     local chip = Chip(parent, KeyText(what))
     return chip, chip:GetWidth()
 end
+-- (le tutoriel montre le clic, Ctrl et Maj de la même façon)
+H.Piece = Piece
 
 local mouseSets = {}
 

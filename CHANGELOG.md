@@ -1,5 +1,17 @@
 # Journal des versions — My Map Is Rich
 
+## 1.16.4
+
+**Le tutoriel, d'après la maquette de la 2.0.** Un `/reload` suffit. Il se montre **une fois à tous**, même à qui l'avait déjà vu : la 2.0 change trop de choses.
+
+- **Sept étapes**, l'image à gauche, dessinée par l'addon, et le texte à droite ; en bas, sept points pour savoir où tu en es, Précédent et Suivant.
+- **Bienvenue**, puis **tu joues avec** la manette ou le clavier et la souris : ton choix allume ou coupe la manette sur la carte.
+- **Ton objectif** : monter guidé, quêtes libres ou un donjon ; il devient ton objectif tout de suite.
+- **Ta carte et ton chemin**, puis **le suivi en jeu** : ce que montre chacun, selon ton objectif.
+- **Ta touche Objectif** : appuie sur une touche du clavier, ou prends une idée (O, J, F5, Maj-O). Si le jeu s'en sert déjà, il te le dit et demande « Remplacer ». Hors combat seulement.
+- **C'est parti** : un récapitulatif (ton objectif, ta touche, ta prochaine étape), la case du suivi des quêtes, et les addons qui font la même chose (Questie, une autre carte, un autre suivi…), cochés pour être coupés ; Terminer les coupe et recharge l'interface.
+- À la manette, carte fermée : la croix va d'un élément à l'autre, A appuie, B revient d'une étape (à la première, il ferme). Il se revoit dans Réglages › Aide, ou par `/mmir tuto`.
+
 ## 1.16.3
 
 **L'onglet Aide, d'après la maquette de la 2.0.** Un `/reload` suffit.
