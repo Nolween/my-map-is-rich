@@ -413,10 +413,33 @@ function UI.DimText(parent, text, font)
     return fs
 end
 
+-- Un texte en capitales, accents compris : string.upper ne connaît que
+-- l'ASCII (« Forêt » devenait « FORêT »). Les lettres accentuées du latin
+-- (à-þ, en UTF-8 : C3 A0-BE) et le cyrillique (а-я, ё) passent aussi en
+-- capitales ; le coréen et le chinois n'en ont pas
+local function UpperCyrillic(a, b)
+    a, b = a:byte(), b:byte()
+    if a == 0xD0 and b >= 0xB0 and b <= 0xBF then return string.char(0xD0, b - 0x20) end
+    if a == 0xD1 and b >= 0x80 and b <= 0x8F then return string.char(0xD0, b + 0x20) end
+    if a == 0xD1 and b == 0x91 then return string.char(0xD0, 0x81) end
+end
+function UI.Upper(text)
+    if type(text) ~= "string" then return text end
+    -- (les lettres ASCII une à une : string.upper dépend de la langue du
+    -- système, et peut toucher aux octets d'un caractère UTF-8)
+    text = text:gsub("[a-z]", string.upper)
+    text = text:gsub("\195([\160-\190])", function(c)
+        local b = c:byte()
+        if b == 0xB7 then return nil end          -- (÷ n'est pas une lettre)
+        return string.char(0xC3, b - 0x20)
+    end)
+    return (text:gsub("([\208\209])([\128-\191])", UpperCyrillic))
+end
+
 -- Une petite étiquette au-dessus d'un nom ou d'une liste (« ENCHÈRE ») :
 -- grise, en capitales
 function UI.Label(parent, text)
-    local fs = UI.Text(parent, "GameFontDisableSmall", text and text:upper())
+    local fs = UI.Text(parent, "GameFontDisableSmall", text and UI.Upper(text))
     fs:SetJustifyH("LEFT")
     return fs
 end

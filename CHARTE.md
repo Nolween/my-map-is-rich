@@ -80,6 +80,7 @@ Les états, sur n'importe quel élément :
 | Phrase d'accueil, explication | `UI.DimText` (gris chaud du thème) |
 | Aide, rien à montrer | `GameFontDisable` / `GameFontDisableSmall` (gris) |
 | Petite étiquette au-dessus d'une liste (« BARRE MANETTE ») | `UI.Label` : `GameFontDisableSmall`, en capitales |
+| Un texte en capitales (une rubrique, le nom d'un objectif) | `UI.Upper(texte)`, jamais `string.upper` : les accents du latin et le cyrillique passent aussi en capitales (« FORÊT », « ЁЛКА »), et rien ne dépend de la langue du système |
 
 Tout texte passe par `L` et existe dans les **10 langues**.
 

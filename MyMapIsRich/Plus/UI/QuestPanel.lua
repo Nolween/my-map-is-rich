@@ -659,16 +659,37 @@ local function FillHead()
     local isList = view == "list"
     panel.lb:SetShown(pad and isList)
     panel.rb:SetShown(pad and isList)
-    panel.rt:SetShown(pad and view ~= "guide")
     panel.goalButton.glyph:SetShown(pad)
     for _, b in ipairs(page.actions) do if b.glyph then b.glyph:SetShown(pad) end end
     page.back.glyph:SetShown(pad)
-    -- (l'objectif : sa pastille de couleur, son nom ; dans la liste, le nombre de quêtes)
+    -- (l'objectif : son nom à sa couleur, en capitales ; aucun : « Aucun objectif
+    -- choisi », en gris ; puis le titre)
     local G = ns.Goals
     local key = G and G.Active() or "free"
-    if G then panel.goalDot:SetVertexColor(G.Color(key)) end
-    panel.goalName:SetText(G and G.Name(key) or L.QUESTS_TITLE)
-    panel.goalCount:SetText(isList and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
+    if key == "none" or not G then
+        panel.goalName:SetText(UI.Upper(L.PANEL_NO_GOAL))
+        panel.goalName:SetTextColor(UI.RGB("textDim"))
+    else
+        panel.goalName:SetText(UI.Upper(G.Name(key)))
+        panel.goalName:SetTextColor(G.Color(key))
+    end
+    local title
+    if key == "free" then
+        title = L.PANEL_TITLE_QUESTS
+    elseif key == "level" and G.Call("Current") ~= nil then
+        title = L.PANEL_TITLE_ROUTE
+    else
+        title = L.TRACKER_WHAT_NOW
+    end
+    panel.goalTitle:SetText(title)
+    panel.goalCount:SetText((key == "free" and isList) and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
+    -- (« Objectif » : la pastille LT à la manette, l'icône à la souris)
+    local b = panel.goalButton
+    b.icon:ClearAllPoints()
+    b.icon:SetPoint("LEFT", pad and 28 or 8, 0)
+    b:GetFontString():ClearAllPoints()
+    b:GetFontString():SetPoint("LEFT", b.icon, "RIGHT", 5, 0)
+    b:SetWidth((pad and 28 or 8) + 12 + 5 + math.ceil(b:GetFontString():GetStringWidth()) + 10)
 end
 
 local ShowView               -- (plus bas)
@@ -1744,30 +1765,35 @@ local function Build(chrome)
     under:SetPoint("BOTTOMLEFT", 0, -1)
     under:SetPoint("BOTTOMRIGHT", 0, -1)
     UI.Fill(under, "panelEdge")
-    -- (la pastille de l'objectif, à sa couleur ; son nom en or ; le nombre en gris)
-    panel.goalDot = panel.switch:CreateTexture(nil, "ARTWORK")
-    panel.goalDot:SetSize(12, 12)
-    panel.goalDot:SetPoint("LEFT", 14, 0)
-    if UI.HasAtlas("WhiteCircle-RaidBlips") then panel.goalDot:SetAtlas("WhiteCircle-RaidBlips")
-    else panel.goalDot:SetTexture("Interface\\Buttons\\WHITE8X8") end
-    panel.goalName = UI.Text(panel.switch, "GameFontNormalLarge")
-    panel.goalName:SetPoint("LEFT", panel.goalDot, "RIGHT", 8, 0)
-    panel.goalCount = UI.DimText(panel.switch, nil, "GameFontHighlightSmall")
-    -- (RT : la manette entre dans le panneau, ou en ressort)
-    panel.rt = UI.CreateGlyph(panel.switch, 16)
-    panel.rt:SetPoint("RIGHT", -10, 0)
-    panel.rt:SetKey("PADRTRIGGER")
-    -- (« Changer » : la fenêtre Tes objectifs, LT à la manette)
-    panel.goalButton = Button(panel.switch, L.GOAL_CHANGE, 112, 24, "grey", "PADLTRIGGER")
-    panel.goalButton:SetPoint("RIGHT", panel.rt, "LEFT", -6, 0)
+    -- (1.13.0, maquettes « Carte-Objectifs » et « Accueil » : à gauche, sur
+    -- deux lignes, le nom de l'objectif en petites capitales à sa couleur, puis
+    -- le titre en or (« Ta route », « Tes quêtes », « Que faire maintenant ? ») ;
+    -- à droite, « Objectif » en rouge (LT : la fenêtre Tes objectifs) et × qui
+    -- ferme le panneau jusqu'à la prochaine ouverture de la carte)
+    panel.close = UI.CloseButton(panel.switch, 22, function() QP.UserHide() end)
+    panel.close:SetPoint("TOPRIGHT", -10, -9)
+    panel.close.noGamepad = true
+    panel.goalButton = Button(panel.switch, L.TRACKER_GOAL_BUTTON, 110, 26, "red", "PADLTRIGGER")
+    panel.goalButton:SetPoint("RIGHT", panel.close, "LEFT", -8, 0)
     panel.goalButton.noGamepad = true
+    panel.goalButton.icon = panel.goalButton:CreateTexture(nil, "ARTWORK")
+    panel.goalButton.icon:SetSize(12, 12)
+    panel.goalButton.icon:SetTexture("Interface\\Buttons\\UI-RefreshButton")
     panel.goalButton:SetScript("OnClick", function() if ns.GoalPicker then ns.GoalPicker.Open() end end)
     UI.Tip(panel.goalButton, L.GOAL_CHANGE, L.GOAL_CHANGE_TIP)
-    -- (le nombre contre « Changer », le nom coupé avant lui)
-    panel.goalCount:SetPoint("RIGHT", panel.goalButton, "LEFT", -8, 0)
-    panel.goalName:SetPoint("RIGHT", panel.goalCount, "LEFT", -8, 0)
-    panel.goalName:SetWordWrap(false)
+    panel.goalName = UI.Text(panel.switch, "GameFontNormalSmall")
+    panel.goalName:SetPoint("TOPLEFT", 12, -8)
+    panel.goalName:SetPoint("RIGHT", panel.goalButton, "LEFT", -8, 0)
     panel.goalName:SetJustifyH("LEFT")
+    panel.goalName:SetWordWrap(false)
+    panel.goalTitle = UI.Text(panel.switch, "GameFontNormalLarge")
+    panel.goalTitle:SetPoint("TOPLEFT", panel.goalName, "BOTTOMLEFT", 0, -1)
+    panel.goalTitle:SetJustifyH("LEFT")
+    panel.goalTitle:SetWordWrap(false)
+    -- (le nombre de quêtes, en attendant le résumé de « Tes quêtes » : 1.13.3)
+    panel.goalCount = UI.DimText(panel.switch, nil, "GameFontHighlightSmall")
+    panel.goalCount:SetPoint("BOTTOMLEFT", panel.goalTitle, "BOTTOMRIGHT", 8, 1)
+    panel.goalTitle:SetPoint("RIGHT", panel.goalButton, "LEFT", -60, 0)
     -- (les tris, sur leur ligne : LB, Proches, Suivies, Par zone, Tout, RB)
     panel.sortRow = CreateFrame("Frame", nil, panel)
     panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, SORT_Y)
@@ -2026,6 +2052,14 @@ function SetFocused(on)
     Spot()
 end
 
+-- × : le panneau se ferme jusqu'à la prochaine ouverture de la carte ; RT
+-- (QP.PadMenu) ou le journal du jeu (L) le rouvrent
+local userHidden = false
+function QP.UserHide()
+    userHidden = true
+    QP.Hide()
+end
+
 function QP.Focus() if QP.Shown() then SetFocused(true) end end
 function QP.Blur() SetFocused(false) end
 function QP.Focused() return QP.Shown() and focused end
@@ -2034,6 +2068,7 @@ function QP.Focused() return QP.Shown() and focused end
 -- curseur : la croix va de quête en quête) ; dedans, elle revient à la carte.
 -- La liste reste affichée.
 function QP.PadMenu()
+    userHidden = false
     QP.Show()
     if focused then QP.Blur() else QP.Focus() end
 end
@@ -2042,6 +2077,7 @@ end
 -- bouton, L) : la manette va dans notre liste, comme le jeu la donne à son
 -- journal
 local function ShowFromGame()
+    userHidden = false
     QP.Show()
     if ns.PadUI() then QP.Focus() end
 end
@@ -2119,11 +2155,15 @@ ns.On("MAP_HIDE", function()
     QP.Hide()
     C_Timer.After(0, KeepGameLogClosed)
 end)
-ns.On("MAP_SHOW", function() C_Timer.After(0.1, QP.Show) end)
+ns.On("MAP_SHOW", function()
+    userHidden = false
+    C_Timer.After(0.1, QP.Show)
+end)
 -- (plein écran ou réduite : la liste change de place)
 ns.On("MAP_SIZE", function()
     if not (panel and ns.MapShown()) then return end
     QP.Place()
+    if userHidden then return end
     QP.Show()
 end)
 

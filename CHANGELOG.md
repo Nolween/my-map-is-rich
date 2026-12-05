@@ -1,5 +1,20 @@
 # Journal des versions — My Map Is Rich
 
+## 1.13.0
+
+**Tes objectifs et l'en-tête du panneau de la carte, refaits d'après les maquettes de la 2.0.** Un `/reload` suffit.
+
+- **La fenêtre Tes objectifs** (sur la carte : le bouton rouge **Objectif** en haut du panneau, ou LT) passe à 520 px, le reste de l'écran assombri. Une phrase, puis une ligne par objectif :
+  - son signe dans un rond à sa couleur (la flèche pour la montée guidée, « ! » pour les quêtes libres, « · » pour Aucun) ;
+  - son nom, et dessous **son état en direct** : « Marche de l'Ouest · étape 3 / 7 » (ou « le Guide propose la suite »), « 8 quêtes au journal », « suivi du jeu » ;
+  - celui que tu suis a un trait à sa couleur, son nom en or et « suivi maintenant » ;
+  - **Régler ›** à droite : l'onglet de `/mmir` qui le règle (Guide pour la montée guidée, Quêtes pour les quêtes libres).
+  - À la manette : la croix choisit, **A** suit l'objectif, **Y** le règle, **B** ferme ; ces boutons sont rappelés en bas de la fenêtre. Un clic hors de la fenêtre la ferme.
+- **Dans le suivi des quêtes**, en jeu, le bouton rouge **Objectif** ouvre la même liste **en menu, dans le suivi** : une ligne par objectif, son état, « Régler › », et une note qui dit ta touche. À la manette, tant que le menu est ouvert (hors combat) : la croix choisit, A suit, Y règle, B ferme ; un combat le ferme. Le raccourci « tes objectifs » (raccourcis du jeu, sans touche d'office) ouvre ce menu carte fermée, la fenêtre carte ouverte.
+- **Aucun** s'appelle maintenant « Aucun », avec « suivi du jeu » pour état.
+- **Le panneau de droite de la carte** prend l'en-tête des maquettes, sur deux lignes : ton objectif en petites capitales à sa couleur (« Aucun objectif choisi » en gris), puis le titre en or : **Ta route** (montée guidée avec un circuit), **Tes quêtes**, ou **Que faire maintenant ?**. À droite, le bouton rouge **Objectif** (avec LT à la manette) et **×**, qui ferme le panneau jusqu'à la prochaine ouverture de la carte (RT ou L le rouvrent). Le nombre de quêtes reste à côté de « Tes quêtes » en attendant le résumé de la 1.13.3.
+- **Les capitales gardent leurs accents** : les rubriques et les zones du suivi s'écrivent maintenant en capitales, comme la maquette (« FORÊT D'ELWYNN · 2 »), le cyrillique aussi.
+
 ## 1.12.1
 
 **Le panneau de trajet, refait d'après sa maquette de la 2.0, et la grande flèche revenue dessous.** Un `/reload` suffit.

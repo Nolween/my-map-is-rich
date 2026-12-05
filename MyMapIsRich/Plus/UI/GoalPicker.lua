@@ -1,13 +1,20 @@
--- La fenêtre « Tes objectifs » (1.10.0, la touche ⇄ Objectif de la 2.0) : un
--- seul objectif à la fois, que le panneau de droite de la carte
--- (UI/QuestPanel.lua), le suivi des quêtes (UI/Tracker.lua) et ton chemin
--- (Path/Path.lua) suivent. Une carte par objectif de Goals.ORDER
--- (Goals/Goals.lua) : sa pastille de couleur, son nom, ce qu'il fait ; celui
--- en cours est choisi (doré), « en cours » à droite. A ou un clic l'active
--- tout de suite et ferme la fenêtre ; B ou la croix la ferment.
--- Elle s'ouvre par « Changer » en haut du panneau (LT à la manette), un clic
--- sur le nom de l'objectif dans le suivi, ou le raccourci du jeu
--- MYMAPISRICH_GOAL (Bindings.xml, sans touche d'office), carte ouverte ou non.
+-- La fenêtre « Tes objectifs » (1.10.0 ; aux maquettes « Carte-Objectifs » et
+-- « Suivi » en 1.13.0). Un seul objectif à la fois : ton chemin
+-- (Path/Path.lua), le panneau de droite de la carte (UI/QuestPanel.lua) et le
+-- suivi en jeu (UI/Tracker.lua) prennent celui que tu choisis.
+--   la fenêtre  sur la carte, 520 px, le reste assombri : une phrase, puis une
+--               ligne de 44 px par objectif de Goals.ORDER (Goals/Goals.lua) :
+--               son signe dans un rond à sa couleur, son nom, son état en
+--               direct (« Marche de l'Ouest · étape 3 / 7 », « 8 quêtes au
+--               journal », « suivi du jeu ») ; celui en cours a un trait à
+--               gauche, son nom en or et « suivi maintenant » ; à droite
+--               « Régler › » (l'onglet de /mmir qui le règle). En bas, à la
+--               manette : croix choisir, A suivre cet objectif, Y régler, B fermer.
+--               Elle s'ouvre par « Objectif » en haut du panneau (LT), ou le
+--               raccourci MYMAPISRICH_GOAL carte ouverte.
+--   le menu     dans le suivi (UI/Tracker.lua : son bouton « Objectif », ou le
+--               raccourci carte fermée) : les mêmes lignes en 28 px. GP.Mark
+--               dessine le signe pour les deux.
 -- Sans le module Guide, la montée guidée n'y est pas : une ligne grise le dit.
 -- (Métiers, Donjon, Raid, Équipement viendront : FEUILLE_DE_ROUTE.md.)
 local _, root = ...
@@ -19,94 +26,230 @@ local F = ns.Focus
 local GP = {}
 ns.GoalPicker = GP
 
-local W = 440
-local CARD_H = 60
-local GAP = 6
+local W = 520
+local ROW_H = 44
+local PAD = 10               -- px : les lignes, depuis les bords
+local ARROW = "Interface\\AddOns\\MyMapIsRich\\Media\\Arrow"
 local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", none = "GOAL_NONE_DESC" }
 
 local win
-local cards = {}
+local rows = {}
+
+---------------------------------------------------------------------------
+-- Le signe d'un objectif : « ! », « · », ou la flèche de l'addon vers la
+-- droite (les polices n'ont pas « ➜ ») ; dans un rond à sa couleur (ring)
+---------------------------------------------------------------------------
+function GP.Mark(parent, size, ring)
+    local m = CreateFrame("Frame", nil, parent)
+    m:SetSize(size, size)
+    if ring then
+        m.ring = UI.Disc(m, size, "ARTWORK", 0)
+        m.ring:SetColorTexture(1, 1, 1, 1)
+        m.hole = UI.Disc(m, size - 2, "ARTWORK", 1)
+        m.hole:SetColorTexture(0.05, 0.04, 0.03, 1)
+    end
+    m.text = UI.Text(m, "GameFontNormal")
+    m.text:SetPoint("CENTER", 0, 0)
+    m.arrow = m:CreateTexture(nil, "OVERLAY")
+    m.arrow:SetSize(math.floor(size * 0.6), math.floor(size * 0.6))
+    m.arrow:SetPoint("CENTER")
+    m.arrow:SetTexture(ARROW)
+    m.arrow:SetRotation(-math.pi / 2)
+    function m:Set(key)
+        local G = ns.Goals
+        local r, g, b = G.Color(key)
+        local glyph = G.Glyph(key)
+        if self.ring then self.ring:SetVertexColor(r, g, b, 1) end
+        self.arrow:SetShown(glyph == "arrow")
+        self.arrow:SetVertexColor(r, g, b, 1)
+        self.text:SetShown(glyph ~= "arrow")
+        self.text:SetText(glyph ~= "arrow" and glyph or "")
+        self.text:SetTextColor(r, g, b)
+    end
+    return m
+end
+
+-- Les objectifs proposés, dans l'ordre (ceux qui sont là)
+function GP.Keys()
+    local G = ns.Goals
+    local out = {}
+    if not G then return out end
+    for _, key in ipairs(G.ORDER) do
+        if G.Get(key) and G.Available(key) then out[#out + 1] = key end
+    end
+    return out
+end
 
 local function Pick(key)
     if ns.Goals then ns.Goals.Set(key) end
     win:Hide()
 end
 
-local function Card(i)
-    local b = cards[i]
-    if b then return b end
-    b = UI.NavButton(win.content, CARD_H)
-    b:SetPoint("TOPLEFT", win.content, "TOPLEFT", 10, -(44 + (i - 1) * (CARD_H + GAP)))
-    b:SetPoint("RIGHT", win.content, "RIGHT", -10, 0)
-    b.dot = b:CreateTexture(nil, "ARTWORK")
-    b.dot:SetSize(12, 12)
-    b.dot:SetPoint("TOPLEFT", 12, -13)
-    if UI.HasAtlas("WhiteCircle-RaidBlips") then b.dot:SetAtlas("WhiteCircle-RaidBlips")
-    else b.dot:SetTexture("Interface\\Buttons\\WHITE8X8") end
-    b.text:ClearAllPoints()
-    b.text:SetPoint("TOPLEFT", 32, -10)
-    b.text:SetPoint("RIGHT", b.count, "LEFT", -6, 0)
-    b.count:ClearAllPoints()
-    b.count:SetPoint("TOPRIGHT", -10, -11)
-    b.desc = UI.DimText(b, nil, "GameFontHighlightSmall")
-    b.desc:SetPoint("TOPLEFT", 32, -30)
-    b.desc:SetPoint("RIGHT", -10, 0)
-    b.desc:SetJustifyH("LEFT")
-    b:SetScript("OnClick", function(self) if self.key then Pick(self.key) end end)
-    cards[i] = b
-    return b
+local function Settings(key)
+    if not (key and ns.Goals and ns.Goals.Settings(key)) then return end
+    win:Hide()
+    ns.Goals.OpenSettings(key)
 end
+
+---------------------------------------------------------------------------
+-- La fenêtre
+---------------------------------------------------------------------------
+local function Row(i)
+    local r = rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, win.content)
+    r:SetHeight(ROW_H)
+    r.bg = r:CreateTexture(nil, "BACKGROUND")
+    r.bg:SetAllPoints()
+    r.edge = r:CreateTexture(nil, "BORDER")
+    r.edge:SetPoint("TOPLEFT")
+    r.edge:SetPoint("BOTTOMLEFT")
+    r.edge:SetWidth(3)
+    local hl = r:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.07)
+    r.mark = GP.Mark(r, 22, true)
+    r.mark:SetPoint("LEFT", 13, 0)
+    r.now = UI.Text(r, "GameFontHighlightSmall")
+    r.now:SetPoint("RIGHT", -10, 0)
+    r.name = UI.Text(r, "GameFontHighlight")
+    r.name:SetPoint("BOTTOMLEFT", r.mark, "RIGHT", 10, 1)
+    r.name:SetPoint("RIGHT", r.now, "LEFT", -8, 0)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    r.status = UI.DimText(r, "")
+    r.status:SetPoint("TOPLEFT", r.mark, "RIGHT", 10, -2)
+    r.status:SetPoint("RIGHT", r.now, "LEFT", -8, 0)
+    r.status:SetJustifyH("LEFT")
+    r.status:SetWordWrap(false)
+    r:SetScript("OnClick", function(self) if self.key then Pick(self.key) end end)
+    r:SetScript("OnEnter", function(self)
+        if not self.key then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(ns.Goals.Name(self.key), 1, 0.82, 0)
+        local desc = L[DESC[self.key] or ""]
+        if desc then GameTooltip:AddLine(desc, 1, 1, 1, true) end
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- (« Régler › », à droite de la ligne)
+    r.set = CreateFrame("Button", nil, win.content)
+    r.set:SetHeight(ROW_H)
+    r.set.text = UI.Text(r.set, "GameFontNormalSmall", L.GOAL_SETTINGS)
+    r.set.text:SetPoint("CENTER")
+    r.set:SetWidth(math.ceil(r.set.text:GetStringWidth()) + 24)
+    local shl = r.set:CreateTexture(nil, "HIGHLIGHT")
+    shl:SetAllPoints()
+    shl:SetColorTexture(1, 0.82, 0, 0.07)
+    r.set:SetScript("OnClick", function(self) Settings(self.key) end)
+    rows[i] = r
+    return r
+end
+
+-- (en bas, à la manette : ce que font les boutons)
+local HINTS = {
+    { "PADDDOWN", "GOAL_HINT_PICK" }, { "PAD1", "GOAL_HINT_FOLLOW" }, { "PAD4", "GOAL_HINT_SET" }, { "PAD2", "GOAL_HINT_CLOSE" },
+}
 
 local function Fill()
     local G = ns.Goals
     if not G then return end
-    local active, n = G.Active(), 0
-    for _, key in ipairs(G.ORDER) do
-        if G.Get(key) and G.Available(key) then
-            n = n + 1
-            local b = Card(n)
-            b.key = key
-            b.dot:SetVertexColor(G.Color(key))
-            b.text:SetText(G.Name(key))
-            b.count:SetText(key == active and L.QUEUE_CURRENT or "")
-            b.desc:SetText(L[DESC[key]] or "")
-            b:SetSelected(key == active)
-            b:Show()
-        end
+    local active = G.Active()
+    local keys = GP.Keys()
+    local y = win.intro:GetStringHeight() + 18
+    for i, key in ipairs(keys) do
+        local r = Row(i)
+        local cr, cg, cb = G.Color(key)
+        local on = key == active
+        r.key, r.set.key = key, key
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", win.content, "TOPLEFT", PAD - 6, -y)
+        r.mark:Set(key)
+        r.name:SetText(G.Name(key))
+        if on then r.name:SetTextColor(1, 0.82, 0) else r.name:SetTextColor(1, 1, 1) end
+        r.status:SetText(G.Status(key))
+        r.now:SetText(on and L.GOAL_NOW or "")
+        r.now:SetTextColor(cr, cg, cb)
+        r.edge:SetColorTexture(cr, cg, cb, on and 1 or 0)
+        r.bg:SetColorTexture(1, 0.82, 0, on and 0.08 or 0)
+        local hasSet = G.Settings(key) ~= nil
+        r.set:ClearAllPoints()
+        r.set:SetPoint("TOPRIGHT", win.content, "TOPRIGHT", -(PAD - 6), -y)
+        r.set:SetShown(hasSet)
+        r:SetPoint("RIGHT", hasSet and r.set or win.content, hasSet and "LEFT" or "RIGHT", hasSet and 0 or -(PAD - 6), 0)
+        r:Show()
+        y = y + ROW_H
     end
-    for i = n + 1, #cards do cards[i]:Hide() end
+    for i = #keys + 1, #rows do
+        rows[i]:Hide()
+        rows[i].set:Hide()
+    end
     -- (le module Guide décoché : pas de montée guidée, on le dit)
     local noGuide = not G.Get("level")
+    win.note:ClearAllPoints()
+    win.note:SetPoint("TOPLEFT", win.content, "TOPLEFT", 12, -(y + 8))
+    win.note:SetPoint("RIGHT", win.content, "RIGHT", -12, 0)
     win.note:SetShown(noGuide)
-    local h = 44 + n * (CARD_H + GAP) + (noGuide and 30 or 0) + 14
-    win:SetHeight(h + 40)
+    if noGuide then y = y + 8 + win.note:GetStringHeight() end
+    -- (les boutons, à la manette)
+    local pad = ns.PadUI()
+    win.hints:SetShown(pad)
+    if pad then
+        win.hints:ClearAllPoints()
+        win.hints:SetPoint("TOPLEFT", win.content, "TOPLEFT", 12, -(y + 10))
+        y = y + 10 + 16
+    end
+    win:SetHeight(32 + 4 + y + 14)
 end
 
 local function Build()
     if win then return end
-    win = UI.MapWindow("MyMapIsRichGoalPicker", W, 260, L.GOAL_PICK_TITLE, nil, 8800)
+    win = UI.MapWindow("MyMapIsRichGoalPicker", W, 300, L.GOAL_PICK_TITLE, nil, 8800)
+    -- (le reste de l'écran s'assombrit ; un clic dehors ferme)
+    local dim = CreateFrame("Button", nil, win)
+    dim:SetAllPoints(UIParent)
+    dim:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
+    dim.tex = dim:CreateTexture(nil, "BACKGROUND")
+    dim.tex:SetAllPoints()
+    dim.tex:SetColorTexture(0, 0, 0, 0.45)
+    dim.noGamepad = true
+    dim:SetScript("OnClick", function() win:Hide() end)
     win.intro = UI.DimText(win.content, L.GOAL_PICK_INTRO)
     win.intro:SetPoint("TOPLEFT", 12, -8)
     win.intro:SetPoint("RIGHT", win.content, "RIGHT", -12, 0)
     win.intro:SetJustifyH("LEFT")
     win.note = UI.DimText(win.content, L.GOAL_NO_GUIDE, "GameFontDisableSmall")
-    win.note:SetPoint("BOTTOMLEFT", 12, 12)
-    win.note:SetPoint("RIGHT", win.content, "RIGHT", -12, 0)
     win.note:SetJustifyH("LEFT")
+    win.hints = CreateFrame("Frame", nil, win.content)
+    win.hints:SetSize(W - 40, 16)
+    local x = 0
+    for _, h in ipairs(HINTS) do
+        local g = UI.CreateGlyph(win.hints, 16)
+        g:SetPoint("LEFT", x, 0)
+        g:SetKey(h[1])
+        local t = UI.Text(win.hints, "GameFontDisableSmall", L[h[2]])
+        t:SetPoint("LEFT", g, "RIGHT", 4, 0)
+        x = x + 16 + 4 + math.ceil(t:GetStringWidth()) + 14
+    end
     win.close:SetScript("OnClick", function() win:Hide() end)
     F.RegisterWindow(win, {
         onBack = function() win:Hide() end,
+        -- (Y : régler l'objectif choisi)
+        onY = function(cur) Settings(cur and cur.key) end,
+        yHint = "GOAL_HINT_SET",
         first = function()
-            for _, b in ipairs(cards) do
-                if b:IsShown() and b.isSelected then return b end
+            for _, r in ipairs(rows) do
+                if r:IsShown() and r.key == ns.Goals.Active() then return r end
             end
-            return cards[1]
+            return rows[1]
         end,
     })
 end
 
 function GP.Open()
     if not (ns.db and ns.Goals) then return end
+    -- (carte fermée : le menu du suivi, s'il est là ; UI/Tracker.lua)
+    if not ns.MapShown() and ns.Tracker and ns.Tracker.OpenGoalMenu and ns.Tracker.OpenGoalMenu() then return end
     Build()
     Fill()
     win:ClearAllPoints()
@@ -118,9 +261,16 @@ end
 function GP.Shown() return win and win:IsShown() or false end
 
 function GP.Toggle()
-    if GP.Shown() then win:Hide() else GP.Open() end
+    if GP.Shown() then win:Hide() return end
+    if ns.Tracker and ns.Tracker.GoalMenuShown and ns.Tracker.GoalMenuShown() then
+        ns.Tracker.CloseGoalMenu()
+        return
+    end
+    GP.Open()
 end
 
--- (l'objectif changé ailleurs pendant qu'elle est ouverte : elle suit)
-ns.On("GOAL", function() if GP.Shown() then Fill() end end)
-ns.On("MODULES", function() if GP.Shown() then Fill() end end)
+-- (l'objectif changé ailleurs pendant qu'elle est ouverte : elle suit ; son
+-- état en direct aussi, le chemin ou le journal changés)
+for _, e in ipairs({ "GOAL", "GOAL_STEPS", "MODULES", "QUESTS_CHANGED" }) do
+    ns.On(e, function() if GP.Shown() then Fill() end end)
+end

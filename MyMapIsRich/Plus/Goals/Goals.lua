@@ -26,6 +26,10 @@
 --   Current()    l'étape en cours, ou nil
 --   Skip()       passer l'étape en cours
 --   Go(index)    faire de l'étape index l'étape en cours
+--   glyph        (1.13.0) son signe dans Tes objectifs : un texte (« ! », « · »),
+--                ou « arrow » (la flèche de l'addon, vers la droite)
+--   Status()     (1.13.0) son état en direct (« Marche de l'Ouest · étape 3 / 7 »)
+--   settings     (1.13.0) l'onglet de /mmir qui le règle (« Régler › »), ou nil
 -- L'objectif actif est gardé par personnage (ns.char.goal). Évènements :
 -- « GOAL » (clé) quand il change, « GOAL_STEPS » quand ses étapes bougent.
 local _, root = ...
@@ -34,9 +38,22 @@ local ns = root.Plus
 local Goals = {}
 ns.Goals = Goals
 
+-- (le nombre de quêtes du journal : l'état des quêtes libres)
+local function LogCount()
+    local Log = ns.Quests and ns.Quests.Log
+    local n = 0
+    if Log then for _ in pairs(Log.Quests()) do n = n + 1 end end
+    return n
+end
+
 local providers = {
-    none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 } },
-    free = { label = "GOAL_FREE", color = { 1, 0.82, 0 } },
+    none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 }, glyph = "·",
+        Status = function() return ns.L.GOAL_ST_NONE end },
+    free = { label = "GOAL_FREE", color = { 1, 0.82, 0 }, glyph = "!", settings = "quests",
+        Status = function()
+            local n = LogCount()
+            return n == 1 and ns.L.GOAL_ST_FREE_ONE or ns.L.GOAL_ST_FREE:format(n)
+        end },
 }
 
 -- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
@@ -114,6 +131,30 @@ end
 function Goals.Name(key)
     local p = providers[key or Goals.Active()]
     return p and ns.L[p.label] or ""
+end
+
+-- Son signe, son état en direct, l'onglet de ses réglages (Tes objectifs)
+function Goals.Glyph(key)
+    local p = providers[key or Goals.Active()]
+    return p and p.glyph or "·"
+end
+
+function Goals.Status(key)
+    local p = providers[key or Goals.Active()]
+    if not (p and p.Status) then return "" end
+    local ok, text = pcall(p.Status)
+    return ok and text or ""
+end
+
+function Goals.Settings(key)
+    local p = providers[key or Goals.Active()]
+    return p and p.settings or nil
+end
+
+-- « Régler › » : l'onglet de /mmir qui règle cet objectif
+function Goals.OpenSettings(key)
+    local tab = Goals.Settings(key)
+    if tab and ns.UI and ns.UI.Show then ns.UI.Show(tab) end
 end
 
 -- Sa couleur : r, g, b

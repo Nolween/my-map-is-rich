@@ -66,6 +66,19 @@ end
 local Goal = {
     label = "GOAL_LEVEL",
     color = { 1, 0.82, 0 },
+    -- (1.13.0 : Tes objectifs ; la flèche, ses réglages dans l'onglet Guide de /mmir)
+    glyph = "arrow",
+    settings = "guide",
+    -- (son état : la zone de l'étape en cours et sa place, ou le Guide qui propose)
+    Status = function()
+        local c = C.Active()
+        local s = c and c.stops[c.at]
+        if not s then return L.GOAL_ST_LEVEL_IDLE end
+        local Pl = ns.TravelPlanner
+        local zone = s.point and Pl and Pl.ZoneName(s.point)
+        if zone then return L.GOAL_ST_LEVEL:format(zone, c.at, #c.stops) end
+        return L.GOAL_ST_LEVEL_STEP:format(c.at, #c.stops)
+    end,
     Available = function() return true end,
     Steps = function()
         local c, out = C.Active(), {}

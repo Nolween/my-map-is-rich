@@ -477,7 +477,21 @@ P.SetAction("window", "PADRSHOULDER", function() F.Tab(1) end, function()
     local top = F.Top()
     if top and own[top] and own[top].onTab then return "HINT_TABS" end
 end)
-P.SetAction("window", "PAD4", F.ToggleMenu, function()
+-- (Y : une fenêtre peut le prendre pour elle, opts.onY(élément choisi) et son
+-- libellé opts.yHint ; Tes objectifs, 1.13.0 : « régler ». Sinon les réglages
+-- de la carte)
+P.SetAction("window", "PAD4", function()
+    local top = F.Top()
+    local opts = top and own[top]
+    if opts and opts.onY then
+        opts.onY(current)
+        return
+    end
+    F.ToggleMenu()
+end, function()
+    local top = F.Top()
+    local opts = top and own[top]
+    if opts and opts.onY then return opts.yHint end
     return ns.Map.Menu.Shown() and "HINT_MENU_CLOSE" or nil
 end)
 P.SetPassive("window", "RSTICK", "HINT_SCROLL")
