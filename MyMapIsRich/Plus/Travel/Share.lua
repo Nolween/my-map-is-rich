@@ -111,13 +111,15 @@ local function MyRoute()
     return rally and goal and goal.rally == rally.id
 end
 
-local function StartRally(id, goal, name)
-    rally = { id = id, goal = goal, name = name, started = GetTime(), members = {}, mine = {} }
+-- (by : qui l'a proposé, son nom en couleur ; nil : toi)
+local function StartRally(id, goal, name, by)
+    rally = { id = id, goal = goal, name = name, by = by, started = GetTime(), members = {}, mine = {} }
     ns.Fire("TRAVEL")
 end
 
--- Pour le panneau de trajet : { name, members = { { name, colored, r, g, b,
--- secs, done, arrived }, ... } } (soi d'abord), ou nil
+-- Pour le panneau de trajet : { name, by (qui l'a proposé ; nil : toi),
+-- members = { { name, colored, r, g, b, secs, done, arrived }, ... } }
+-- (soi d'abord), ou nil
 function SH.Rally()
     if not rally then return end
     local list = {}
@@ -149,7 +151,7 @@ function SH.Rally()
         end
         list[#list + 1] = e
     end
-    return { name = rally.name, members = list }
+    return { name = rally.name, by = rally.by, members = list }
 end
 
 ---------------------------------------------------------------------------
@@ -220,7 +222,7 @@ local function Accept()
     local inv = invite
     CloseInvite()
     if not inv then return end
-    StartRally(inv.id, inv.goal, inv.name)
+    StartRally(inv.id, inv.goal, inv.name, inv.colored or inv.from)
     if not ns.Travel.Go(inv.goal, false) then
         rally.mine.arrived, rally.mine.at = true, GetTime()
         Send("A1", inv.id)

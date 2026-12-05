@@ -1,5 +1,21 @@
 # Journal des versions — My Map Is Rich
 
+## 1.12.1
+
+**Le panneau de trajet, refait d'après sa maquette de la 2.0, et la grande flèche revenue dessous.** Un `/reload` suffit.
+
+- **Le panneau** : « Itinéraire » (ou « En vol », « Retour au corps », « Ralliement ») en or, « vers … » à droite ; l'étape en retrait, avec sa pastille à la couleur du tracé, et la distance qu'il reste à droite ; le temps qu'il reste en grand et l'heure d'arrivée ; la barre découpée par étape. Il se pose en haut à gauche, un peu plus haut qu'avant ; si tu l'avais déplacé, il reste où tu l'as mis.
+- **En vol**, l'alerte « Atterrissage dans 20 s » arrive un peu plus tôt (20 s au lieu de 10), dans un cadre doré.
+- **Le bas du panneau dit toujours la suite** :
+  - à pied : « Ensuite : Colline des Sentinelles, puis 2 autres étapes de ton chemin » ;
+  - en vol : « À l'atterrissage : va jusqu'aux Mortemines… » ;
+  - en fantôme : ton trajet reprendra après ta résurrection ;
+  - en ralliement : qui a proposé le point ;
+  - comme avant, l'heure de départ d'un bateau, « Calcul du chemin… », un camp de l'autre faction ou une destination hors d'atteinte passent devant.
+- **Le ralliement** : un trait, « Ralliement · … » en or, puis une ligne par membre du groupe, sa barre en or, son temps, « arrivé » en vert, « sans l'addon » en pâle.
+- **La grande flèche revient sous le panneau** pendant un trajet, à pied et en fantôme (pas en vol) : la Boussole en grand. Le réglage « Boussole » (onglet Trajets) la coupe avec la Boussole.
+- **La flèche qui repliait le panneau quitte son coin** (la maquette n'en a pas) : le bouton « Replier / déplier le panneau » de l'onglet Trajets et `/mmir panneau replier` le font toujours.
+
 ## 1.12.0
 
 **Le suivi des quêtes et la Boussole, refaits d'après les maquettes de la 2.0 : une seule colonne sous la minimap.** Un `/reload` suffit.
