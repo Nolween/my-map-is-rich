@@ -1,5 +1,17 @@
 # Journal des versions — My Map Is Rich
 
+## 1.11.1
+
+**Le suivi des quêtes en montée guidée : où aller, tout simplement ; et replié en combat.** Un `/reload` suffit.
+
+- **En montée guidée, avec un circuit en cours**, le suivi (carte fermée) montre une carte simple, « où aller » :
+  - la prochaine étape, en grand ;
+  - sa distance et sa place dans le circuit (« étape 3 / 12 ») ;
+  - ce qu'il reste à y faire, coché en vert quand c'est fait.
+- **Feuille de route**, dans l'en-tête du suivi, déplie le Guide entier, comme avant ; **Où aller** le replie. Le choix est gardé.
+- **En combat, le suivi se replie** sur son en-tête et se déplie à la fin du combat. Il ne se replie pas s'il montre des objets de quête : en combat, le jeu ne permet ni de les cacher ni de les déplacer, et tu en as besoin.
+- **Onglet Quêtes de `/mmir`** : la case « Caché en combat » devient « En combat », un choix entre **Replié** (d'office), **Il reste** et **Caché**. Si tu avais coché « Caché en combat », il reste caché.
+
 ## 1.11.0
 
 **La Boussole : en jeu, une flèche vers ce que tu suis, avec son nom et la distance.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

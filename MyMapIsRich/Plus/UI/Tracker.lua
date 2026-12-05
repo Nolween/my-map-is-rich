@@ -856,10 +856,38 @@ local function Build()
         Dirty()
     end)
     UI.Tip(f.sort, L.OPT_TRACKER_SORT, L.TRACKER_SORT_TIP)
+    -- (1.11.1, en montée guidée avec un circuit : « Feuille de route » déplie
+    -- le Guide entier, « Où aller » revient à la carte simple)
+    f.road = UI.Button(head, "", 120, 18, "grey")
+    f.road:SetPoint("RIGHT", f.fold, "LEFT", -4, 0)
+    f.road:SetScript("OnClick", function()
+        Opt().trackerRoadmap = not Opt().trackerRoadmap
+        Dirty()
+    end)
+    f.road:Hide()
     -- (le Guide à la place des quêtes : son contenu se loge ici, sous l'en-tête)
     f.guideHost = CreateFrame("Frame", nil, f)
     f.guideHost:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(HEAD_H + GAP))
     f.guideHost:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
+    -- (1.11.1 : la carte « où aller » de la montée guidée : la prochaine étape,
+    -- sa distance et sa place, ce qu'il reste à y faire)
+    local card = CreateFrame("Frame", nil, f)
+    card:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 4, -(HEAD_H + GAP + 4))
+    card:SetPoint("RIGHT", f, "RIGHT", -PAD - 4, 0)
+    card:SetHeight(10)
+    card.label = UI.Label(card, L.TRACKER_NEXT_STEP)
+    card.label:SetPoint("TOPLEFT", 0, 0)
+    card.title = UI.Text(card, "GameFontNormalLarge")
+    card.title:SetPoint("TOPLEFT", card.label, "BOTTOMLEFT", 0, -6)
+    card.title:SetPoint("RIGHT", card, "RIGHT", 0, 0)
+    card.title:SetJustifyH("LEFT")
+    card.where = UI.DimText(card, nil, "GameFontHighlightSmall")
+    card.where:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
+    card.where:SetPoint("RIGHT", card, "RIGHT", 0, 0)
+    card.where:SetJustifyH("LEFT")
+    card.lines = {}
+    card:Hide()
+    f.card = card
 
     -- (les filtres)
     for _, key in ipairs({ "all", "watched", "zone", "near", "dungeon" }) do
@@ -938,6 +966,61 @@ end
 
 local Draw                   -- (juste dessous)
 
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "
+local MAX_LINES = 5
+
+-- La carte « où aller » (montée guidée, un circuit lancé) : rend sa hauteur,
+-- ou nil s'il n'y a pas d'étape (le Guide entier se montre alors)
+local function DrawCard(here)
+    local G = ns.Goals
+    local step = G and G.Active() == "level" and G.Call("Current")
+    local card = frame.card
+    if not (type(step) == "table" and step.point) then
+        card:Hide()
+        return nil
+    end
+    card.title:SetText(step.label or "")
+    local parts = {}
+    if here and step.point.cont == here.cont and ns.RouteHud then
+        local d = math.sqrt((here.x - step.point.x) ^ 2 + (here.y - step.point.y) ^ 2)
+        parts[#parts + 1] = ns.RouteHud.Yards(d)
+    end
+    local at, total = G.Call("Place")
+    if at and total then parts[#parts + 1] = L.TRACKER_STEP_OF:format(at, total) end
+    card.where:SetText(table.concat(parts, " · "))
+    local h = card.label:GetStringHeight() + 6 + card.title:GetStringHeight() + 4 + card.where:GetStringHeight()
+    local progress = G.Call("Progress")
+    local n = 0
+    if type(progress) == "table" then
+        for _, line in ipairs(progress) do
+            if n >= MAX_LINES then break end
+            n = n + 1
+            local fs = card.lines[n]
+            if not fs then
+                fs = UI.Text(card, "GameFontHighlightSmall")
+                fs:SetJustifyH("LEFT")
+                card.lines[n] = fs
+            end
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -(h + 6))
+            fs:SetPoint("RIGHT", card, "RIGHT", 0, 0)
+            if line.done or line.ready then
+                fs:SetText(CHECK .. (line.text or ""))
+                fs:SetTextColor(0.25, 1, 0.25)
+            else
+                fs:SetText("• " .. (line.text or ""))
+                fs:SetTextColor(1, 1, 1)
+            end
+            fs:Show()
+            h = h + 6 + fs:GetStringHeight()
+        end
+    end
+    for i = n + 1, #card.lines do card.lines[i]:Hide() end
+    card:SetHeight(h)
+    card:Show()
+    return h
+end
+
 function TR.Refresh()
     Draw()
     ns.Fire("TRACKER_LAYOUT")
@@ -956,7 +1039,11 @@ Draw = function()
     Build()
     local f = frame
     local now = GetTime()
-    local folded = Opt().trackerFolded and true or false
+    -- (1.11.1 : replié en combat, sauf s'il montre des objets de quête, qu'on
+    -- ne peut ni cacher ni déplacer en combat : UI/TrackerItems.lua)
+    local combatFold = InCombatLockdown() and Opt().trackerCombatMode == "fold"
+        and not (ns.TrackerItems and ns.TrackerItems.Any())
+    local folded = (Opt().trackerFolded or combatFold) and true or false
     local guide = GuideHere()
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
@@ -971,6 +1058,11 @@ Draw = function()
     f.questsTab:SetSelected(true)
     f:SetWidth(guide and GUIDE_W or WIDTH)
     f.sort:SetShown(not guide)
+    -- (la montée guidée avec un circuit : le bouton de la feuille de route)
+    local G2 = ns.Goals
+    local hasCircuit = guide and G2 and G2.Active() == "level" and G2.Call("Current") ~= nil
+    f.road:SetShown(hasCircuit and not folded)
+    f.road:SetText(Opt().trackerRoadmap and L.TRACKER_WHERE or L.TRACKER_ROADMAP)
     f:Show()
     if folded or guide then
         for _, b in pairs(filterButtons) do b:Hide() end
@@ -979,9 +1071,20 @@ Draw = function()
     end
     if folded then
         if G then G.Body.Detach(f.guideHost) end
+        f.card:Hide()
         f:SetHeight(HEAD_H + 2)
         return
     end
+    -- (montée guidée, un circuit lancé, la feuille de route repliée : la carte « où aller »)
+    if hasCircuit and not Opt().trackerRoadmap then
+        if G then G.Body.Detach(f.guideHost) end
+        local h = DrawCard(here)
+        if h then
+            f:SetHeight(HEAD_H + GAP + 4 + h + PAD + 8)
+            return
+        end
+    end
+    f.card:Hide()
     if guide then
         -- (sa hauteur : GUIDE_H, ou jusqu'au bas de l'écran)
         -- (en unités du suivi : celles de l'écran divisées par sa taille)
@@ -1243,6 +1346,7 @@ end
 ns.On("QUESTS_CHANGED", Dirty)
 ns.On("QUESTS_GUIDE", Dirty)
 ns.On("GOAL", Dirty)
+ns.On("GOAL_STEPS", Dirty)
 ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)

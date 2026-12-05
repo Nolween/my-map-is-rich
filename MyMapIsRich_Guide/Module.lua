@@ -82,6 +82,17 @@ local Goal = {
     end,
     Skip = function() C.Skip() end,
     Go = function(i) C.Jump(i) end,
+    -- (1.11.1 : ce qu'il reste à faire à l'étape en cours, { { text, done, ready } } ; le suivi des quêtes)
+    Progress = function()
+        local c = C.Active()
+        local s = c and c.stops[c.at]
+        return s and C.Progress(s) or {}
+    end,
+    -- (sa place : l'étape en cours, le nombre d'étapes)
+    Place = function()
+        local c = C.Active()
+        if c then return c.at, #c.stops end
+    end,
 }
 
 local function Command(sub)

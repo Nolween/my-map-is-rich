@@ -354,8 +354,12 @@ local function BuildQuests(page)
     y = y - 40
     Option(left, "trackerParty", L.OPT_TRACKER_PARTY, L.OPT_TRACKER_PARTY_TIP, y)
     y = y - 62
-    Option(left, "trackerCombat", L.OPT_TRACKER_COMBAT, L.OPT_TRACKER_COMBAT_TIP, y)
-    y = y - 58
+    -- (1.11.1 : en combat, il reste, il se replie (l'en-tête seul) ou il se cache ;
+    -- « caché » tient aussi trackerCombat, que lisent ses objets de quête)
+    Cycle(left, "trackerCombatMode", L.OPT_TRACKER_COMBAT, {
+        { "fold", L.TRACKER_COMBAT_FOLD }, { "show", L.TRACKER_COMBAT_SHOW }, { "hide", L.TRACKER_COMBAT_HIDE },
+    }, y, function(v) ns.db.options.trackerCombat = v == "hide" end)
+    y = y - 40
     Option(left, "trackerLock", L.OPT_TRACKER_LOCK, L.OPT_TRACKER_LOCK_TIP, y)
     -- (en bas : les quêtes masquées du suivi, remises)
     local unhide = UI.Button(left, "", 280, 24, "grey")

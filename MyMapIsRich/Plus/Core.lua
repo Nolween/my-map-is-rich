@@ -95,7 +95,10 @@ local DEFAULTS = {
     trackerParty = true,   -- ... l'avancée du groupe sous les quêtes communes (Quests/Party.lua)
     trackerItems = true,   -- ... les objets de quête en face de leur quête (UI/TrackerItems.lua)
     trackerItemsSide = "center", -- ... de quel côté : center (vers le centre de l'écran), left, right
-    trackerCombat = false, -- ... caché en combat
+    trackerCombat = false, -- ... caché en combat (tenu par trackerCombatMode ; lu par UI/TrackerItems.lua)
+    trackerCombatMode = "fold", -- ... en combat : show (il reste), fold (replié, 1.11.1 ; pas s'il montre
+                           -- des objets de quête), hide (caché)
+    trackerRoadmap = false, -- ... en montée guidée : la feuille de route (le Guide entier) au lieu de « où aller »
     trackerLock = false,   -- ... verrouillé à sa place
     trackerFolded = false, -- ... replié : l'en-tête seul
 }
@@ -582,6 +585,10 @@ events:SetScript("OnEvent", function(_, event, arg)
         ns.db.options.travelHearth = nil
         -- (0.5.0 : plus de carte classique, la carte plein écran est la seule)
         ns.db.options.classicMap, ns.db.options.padView = nil, nil
+        -- (1.11.1 : « caché en combat » devient un des trois choix du suivi en combat)
+        if ns.db.options.trackerCombatMode == nil and ns.db.options.trackerCombat == true then
+            ns.db.options.trackerCombatMode = "hide"
+        end
         Fill(ns.db.options, DEFAULTS)
         -- (1.8.0 : les thèmes de Rich UI ; l'ancien Gris, sombre, est le Gris
         -- foncé, et le nouveau Gris clair l'est vraiment : on garde ce qu'on voyait)
