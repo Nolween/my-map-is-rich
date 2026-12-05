@@ -959,6 +959,8 @@ local function FillRemind()
     local G = ns.TravelGraph
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = G and G.Unlearned and G.Unlearned(here, 1600, 2) or {}
+    -- (les rappels coupés dans l'écran Niveau, 1.14.0)
+    if ns.db and ns.db.options.guideReminders == false then list = {} end
     for i = 1, 2 do
         local fs = acc.remind[i]
         local r = list[i]
@@ -1605,10 +1607,8 @@ local function Build()
     acc.why = Btn(L.GUIDE_WHY_BUTTON, "grey")
     acc.why:SetWidth(92)
     acc.why:SetPoint("TOPRIGHT", 0, 0)
-    acc.why:SetScript("OnClick", function()
-        local b = cards[acc.sel]
-        if b and b.card then CardTip(b) end
-    end)
+    -- (1.14.0 : l'écran Niveau, maquette « Accueil » ; l'info-bulle de la carte dit déjà ses raisons)
+    acc.why:SetScript("OnClick", function() if mod.Level then mod.Level.Open() end end)
     acc.start = Btn(L.GUIDE_START, "red", "PAD1")
     acc.start:SetPoint("TOPLEFT", 0, 0)
     acc.start:SetPoint("RIGHT", acc.buttons, "CENTER", -49, 0)
@@ -1641,7 +1641,7 @@ local function Build()
     acc.linkGlyph:SetKey("PADBACK")
     acc.link.text = UI.Text(acc.link, "GameFontNormalSmall", L.GUIDE_ROUTE_LINK)
     acc.link.text:SetPoint("LEFT", 0, 0)
-    acc.link:SetScript("OnClick", function() SetTab("route") end)
+    acc.link:SetScript("OnClick", function() if mod.Level then mod.Level.Open() else SetTab("route") end end)
     acc.link.noGamepad = true
     -- (à droite, en gris : les pages À prendre et Donjons, par le menu)
     acc.more = CreateFrame("Button", nil, now)
@@ -1820,6 +1820,7 @@ local function MoreMenu(anchor)
     end
 end
 GP.MoreMenu = MoreMenu
+GP.ShowThere = function(what) ShowThere(what) end
 
 P.SetAction("guide", "PAD1", function()
     local f = F.Current()
@@ -1856,7 +1857,7 @@ P.SetAction("guide", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 -- (View : sur l'Accueil, « Ta route de 1 à 60 » ; sur un donjon, qui a quoi dans le groupe)
 P.SetAction("guide", "PADBACK", function()
     if tab == "now" then
-        SetTab("route")
+        if mod.Level then mod.Level.Open() else SetTab("route") end
     elseif tab == "dungeons" and dgPage == "dungeon" then
         DgToggleGroup()
     end

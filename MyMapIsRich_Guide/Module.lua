@@ -69,6 +69,8 @@ local Goal = {
     -- (1.13.0 : Tes objectifs ; la flèche, ses réglages dans l'onglet Guide de /mmir)
     glyph = "arrow",
     settings = "guide",
+    -- (1.14.0 : « Régler › » ouvre l'écran Niveau, Level.lua)
+    OpenSettings = function() mod.Level.Open() end,
     -- (son état : la zone de l'étape en cours et sa place, ou le Guide qui propose)
     Status = function()
         local c = C.Active()
@@ -226,6 +228,8 @@ ns.Modules.Register("guide", {
     Hide = function() SetGuide(false) end,
     Toggle = Toggle,
     Command = Command,
+    -- (1.14.0 : l'écran Niveau, pour l'objectif Quêtes libres du cœur)
+    OpenLevel = function() mod.Level.Open() end,
     Body = { Attach = GP.Attach, Detach = GP.Detach, Shown = GP.Shown, First = GP.First, Count = GP.Count,
         SetTab = GP.SetTab, Tab = GP.Tab },
     Button = { texture = ICON, title = L.GUIDE_TITLE, short = L.GUIDE_TAB, tip = L.GUIDE_BUTTON_TIP },

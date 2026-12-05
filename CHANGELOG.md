@@ -1,5 +1,22 @@
 # Journal des versions — My Map Is Rich
 
+## 1.14.0
+
+**L'écran Niveau, d'après la maquette de la 2.0 : ce que tu vises, ta feuille de route zone par zone, et la zone choisie.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute au module Guide, un `/reload` ne le charge pas.
+
+- **Il s'ouvre** par « Régler › » (Tes objectifs, en montée guidée comme en quêtes libres ; Ta route), par « Pourquoi ? » et « Ta route de 1 à 60 › » de l'Accueil. Une grande fenêtre par-dessus l'écran assombri ; en haut, ton nom, ta race, ta classe et ton niveau, l'objectif Niveau, ta zone, et ×.
+- **1 · Ce que tu vises** :
+  - ton niveau, l'XP qui reste, la barre ;
+  - **Montée guidée** ou **Quêtes libres** : c'est ton objectif, il change d'un clic ;
+  - **Jusqu'au niveau** (de 20 à 60) : la feuille de route s'y arrête ;
+  - **le rythme** en trois boutons, avec ce qu'il veut dire ;
+  - **le niveau des monstres**, dix cases de −6 à +3 aux couleurs du jeu, la fourchette allumée, « niveau 9 à 18 » en clair ; les deux bornes se règlent (c'est le même réglage que le calque « À ton niveau » et l'onglet Guide) ;
+  - **Proposer les donjons de ton niveau** et **Rappels : vols à apprendre** (les rappels de l'Accueil aussi).
+- **2 · Ta feuille de route** : une ligne par tranche de niveaux, sur une frise (le point d'or pour ta tranche) : la tranche, la zone, ses quêtes. **« ou … »** prend l'autre zone de cette tranche, et la suite se recalcule ; encore une fois, la zone d'avant revient. En bas, les donjons de ta route.
+- **3 · La zone choisie** : pourquoi le Guide la choisit (en vert et rouge), ce qu'il y fait (tes prochaines étapes, ou ses propositions) ou ce que tu y feras, les rappels, **comment y aller** (le trajet, par étapes, avec leur durée) ; **Reprendre le chemin** ou **Mettre au chemin** (A), **Voir sur la carte** (Y).
+- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les presse, Y voir sur la carte, View au chemin, LT / RT l'autre zone, B ferme.
+- L'onglet Guide de `/mmir` reste, avec les mêmes réglages, jusqu'aux nouveaux réglages (1.16.0).
+
 ## 1.13.4
 
 **Ton chemin sur la carte et sur la minimap, et « Ton objectif » en haut de la carte, d'après les maquettes de la 2.0.** Un `/reload` suffit.

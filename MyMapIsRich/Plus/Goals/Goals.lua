@@ -50,6 +50,12 @@ local providers = {
     none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 }, glyph = "·",
         Status = function() return ns.L.GOAL_ST_NONE end },
     free = { label = "GOAL_FREE", color = { 1, 0.82, 0 }, glyph = "!", settings = "quests",
+        -- (1.14.0 : l'écran Niveau du Guide, s'il est là ; sinon l'onglet Quêtes)
+        OpenSettings = function()
+            local G = ns.Modules and ns.Modules.Get("guide")
+            if not (G and G.OpenLevel) then error("no level screen") end
+            G.OpenLevel()
+        end,
         Status = function()
             local n = LogCount()
             return n == 1 and ns.L.GOAL_ST_FREE_ONE or ns.L.GOAL_ST_FREE:format(n)
@@ -151,8 +157,14 @@ function Goals.Settings(key)
     return p and p.settings or nil
 end
 
--- « Régler › » : l'onglet de /mmir qui règle cet objectif
+-- « Régler › » : l'écran de l'objectif s'il en a un (OpenSettings : l'écran
+-- Niveau du Guide, 1.14.0), sinon l'onglet de /mmir qui le règle
 function Goals.OpenSettings(key)
+    local p = providers[key or Goals.Active()]
+    if p and p.OpenSettings then
+        local ok = pcall(p.OpenSettings)
+        if ok then return end
+    end
     local tab = Goals.Settings(key)
     if tab and ns.UI and ns.UI.Show then ns.UI.Show(tab) end
 end

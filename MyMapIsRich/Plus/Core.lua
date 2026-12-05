@@ -66,6 +66,8 @@ local DEFAULTS = {
                            -- (MyMapIsRich_Guide : les quêtes dont les monstres sont dans cette fourchette)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
+    guideTarget = 60,      -- ... jusqu'au niveau (l'écran Niveau, 1.14.0) : la feuille de route s'y arrête
+    guideReminders = true, -- ... les rappels (les vols pas encore appris près de toi)
     questsGuide = false,   -- (avant la 1.10.0 : le Guide à la place des quêtes ; lu une fois, pour l'objectif
                            -- de chaque personnage : Goals/Goals.lua)
     questsSort = "zone",   -- le tri de la liste des quêtes de la carte : near, watched, zone, all (UI/QuestPanel.lua)

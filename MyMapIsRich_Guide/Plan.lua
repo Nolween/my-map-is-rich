@@ -23,6 +23,9 @@
 --   Plan.Route(done)      la route : { { zone, alt, from, to, n, here }, ... } ;
 --                         nil tant qu'elle se calcule (done(route) une fois faite)
 --   Plan.Mine(id, me)     une quête pour ce personnage (Plan.Me())
+--   Plan.Swap(zone, alt)  (1.14.0) prendre l'autre zone d'une étape (⇄ de l'écran
+--                         Niveau) ; encore une fois, la zone d'avant revient. Gardé
+--                         par personnage (ns.char.guideSwap : les zones évitées)
 -- Les données : Data/Zones.lua (tools/guide/build_guide.py), les quêtes de
 -- chaque carte ; les quêtes elles-mêmes, leur XP : la base du cœur (Quests/Db.lua).
 local _, mod = ...
@@ -308,6 +311,9 @@ local function Build()
         end
         -- (la première étape : ta zone, si elle te fait encore monter ; l'autre choix, la meilleure ailleurs)
         if mine and best ~= mine then best, second = mine, best end
+        -- (1.14.0 : une zone que tu as écartée par ⇄ laisse la place à l'autre)
+        local avoid = ns.char and ns.char.guideSwap
+        if avoid and best and second and avoid[best.zone] then best, second = second, best end
         best = best or small
         if not best then break end
         -- (les quêtes faites dans cette zone ne comptent plus pour les étapes suivantes ; la
@@ -341,6 +347,16 @@ function Plan.Route(done)
             ns.Fire("GUIDE_ROUTE")
         end)
     end
+end
+
+function Plan.Swap(zone, alt)
+    if not (ns.char and zone) then return end
+    ns.char.guideSwap = ns.char.guideSwap or {}
+    local avoid = ns.char.guideSwap
+    -- (la zone gardée avait été écartée pour celle-ci : on revient en arrière)
+    if alt and avoid[alt] then avoid[alt] = nil else avoid[zone] = true end
+    Plan.Forget()
+    Plan.Route()
 end
 
 function Plan.Forget()
