@@ -1557,6 +1557,34 @@ function UI.MapWindow(name, w, h, title, titleH, level)
     return f
 end
 
+-- Un champ à copier (un lien, un code) : il garde son texte (une frappe le
+-- remet tel quel), tout est choisi quand il prend la main, pour Ctrl+C ;
+-- box:SetCopyText(texte) le change. Habillé comme les autres champs.
+function UI.CopyBox(parent, width, height)
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetSize(width or 200, height or 24)
+    box:SetAutoFocus(false)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(6, 6, 0, 0)
+    box.copyText = ""
+    function box:SetCopyText(text)
+        self.copyText = text or ""
+        self:SetText(self.copyText)
+        self:SetCursorPosition(0)
+    end
+    box:SetScript("OnTextChanged", function(self, user)
+        if user then
+            self:SetText(self.copyText)
+            self:HighlightText()
+        end
+    end)
+    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    UI.SkinInput(box)
+    return box
+end
+
 ---------------------------------------------------------------------------
 -- Les champs de saisie habillés comme la charte (UI.SkinInput), et tout ce
 -- qu'une fenêtre contient d'un coup (UI.SkinControls)

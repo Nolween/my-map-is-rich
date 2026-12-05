@@ -728,6 +728,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
         end
     elseif cmd == "sonde" or cmd == "probe" then
         if ns.Diag then ns.Diag.Probe() end
+    elseif cmd == "signaler" or cmd == "report" then
+        -- (Signaler un problème : l'endroit que regarde la carte, un code à copier ; UI/Report.lua)
+        if ns.Report then ns.Report.Open() end
     elseif cmd == "test" then
         if ns.Diag then ns.Diag.Test() end
     elseif cmd == "focus ouverture" or cmd == "focus open" then

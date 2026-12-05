@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 1.16.2
+
+**Signaler un problème revient, d'après la maquette de la 2.0.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **`/mmir signaler`** (la carte s'ouvre d'abord) entoure d'or l'endroit que regarde la carte : c'est l'étape 1, faite.
+- **Ce qui ne va pas** : une icône mal placée, un nom faux, un trajet bizarre, autre chose ; et, si tu veux, une phrase.
+- **Le code** dit où tu regardais (la zone, l'endroit, le zoom), la sorte de problème et ta phrase, avec la version de l'addon et ta langue. **Copier le code** le choisit : Ctrl+C, puis colle-le dans un nouveau signalement, dont le lien est juste dessous. L'addon n'envoie rien.
+- Les dix derniers codes sont gardés pour ce personnage.
+
 ## 1.16.1
 
 **Aller à… en quatre onglets, d'après les maquettes de la 2.0.** Un `/reload` suffit.
