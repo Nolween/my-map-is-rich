@@ -7,8 +7,13 @@
 --                glisse par l'en-tête (sauf « Verrouiller »)
 --   la Boussole  la bande « maintenant » (UI/Compass.lua) se loge sous le titre
 --   montée guidée, un circuit lancé : la barre d'XP (« Niveau 15 · 62 % ·
---                niveau 16 à l'étape 5 »), la Boussole, puis le pied « La suite :
---                4 étapes » qui déplie les étapes d'après et « Ensuite »
+--                niveau 16 à l'étape 5 »), la Boussole et son pourquoi, puis
+--                (2.6.2, demandé par le joueur) les quêtes du circuit dans
+--                l'ordre du Guide, comme les quêtes libres : la barre d'or sur
+--                celle de l'étape en cours, celles à prendre pâles avec « Prendre
+--                chez… » (un clic : l'itinéraire jusqu'au donneur) ; celles du
+--                journal que le circuit ne fait pas n'y sont pas ; « Ensuite » ;
+--                le pied ouvre la carte. (Sans la liste du Guide : « La suite »)
 --   montée guidée sans circuit : le Guide propose quoi faire (400 px)
 --   Donjon (1.15.1, maquette « Suivi », mode Donjon) : « 2 / 6 prêts », le
 --                titre « Préparer Les Mortemines », la barre des prêts à la
@@ -474,8 +479,15 @@ end
 local function Yards(d) return ns.RouteHud.Yards(d) end
 local function Duration(s) return ns.RouteHud.Duration(s) end
 
+-- (une quête à prendre, montée guidée : la distance jusqu'à son donneur)
+local function TakeDist(here, p)
+    if not (here and p and p.x and here.cont == p.cont) then return end
+    return math.sqrt((here.x - p.x) ^ 2 + (here.y - p.y) ^ 2)
+end
+
 -- La distance, à droite du titre (un autre continent : la zone)
 local function DistText(q)
+    if q.take then return q.dist and Yards(q.dist) or (q.take.zone or "") end
     local w = q.where
     if not w then return "" end
     if q.dist then return Yards(q.dist) end
@@ -486,6 +498,15 @@ end
 -- Les lignes sous le titre : { texte, police }
 local function Lines(q, now)
     local out = {}
+    -- (2.6.2 : une quête à prendre, montée guidée : chez qui, où)
+    if q.take then
+        local t = q.take
+        if t.name then
+            local text = t.zone and L.TRACKER_TAKE_AT:format(t.name, t.zone) or L.TRACKER_TAKE:format(t.name)
+            out[#out + 1] = UI.Hex("textDim") .. text .. "|r"
+        end
+        return out
+    end
     if q.complete then
         local w = q.where
         local name = w and w.kind == "turnin" and w.name
@@ -681,6 +702,16 @@ local function QuestTip(self)
     if not q then return end
     GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
     GameTooltip:SetText(q.title or "", 1, 0.82, 0, 1, true)
+    -- (2.6.2 : une quête à prendre, montée guidée)
+    if q.take then
+        if Db.IsElite(q.id) then GameTooltip:AddLine(L.QUESTS_ELITE_TIP, 1, 0.35, 0.78, true) end
+        if q.take.name then GameTooltip:AddLine(L.TRACKER_TAKE:format(q.take.name), 1, 1, 1, true) end
+        if q.take.zone then GameTooltip:AddLine(q.take.zone, UI.RGB("textDim")) end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L.TRACKER_TAKE_TIP, 0.75, 0.75, 0.75, true)
+        GameTooltip:Show()
+        return
+    end
     if Db.IsElite(q.id) then GameTooltip:AddLine(L.QUESTS_ELITE_TIP, 1, 0.35, 0.78, true) end
     local w = q.where
     if w and w.name and w.kind == "goal" then GameTooltip:AddLine(L.TRACKER_NEAREST:format(w.name), 1, 1, 1, true) end
@@ -725,6 +756,16 @@ local function QuestBlock(i)
     b:SetScript("OnClick", function(self, button)
         local q = self.q
         if not q then return end
+        -- (2.6.2 : une quête à prendre : l'itinéraire jusqu'à son donneur)
+        if q.take then
+            local T = ns.Travel
+            if Opt().travel and T and q.take.point then
+                local g = T.Copy(q.take.point)
+                g.name = q.take.name or g.name
+                T.Go(g)
+            end
+            return
+        end
         if button == "RightButton" then
             Menu(self, q)
         elseif IsShiftKeyDown() then
@@ -767,9 +808,11 @@ local function FillQuest(b, q, now, row)
     b.right = row.right
     b:SetWidth(cw)
     b.selected:SetShown(q.superTracked)
-    b.mark:SetShown(Where.Routed(q.id))
+    -- (la barre d'or : la quête de l'itinéraire ; montée guidée, celle de l'étape en cours)
+    b.mark:SetShown((row.current or Where.Routed(q.id)) and true or false)
     b.diamond:SetShown(row.path and true or false)
-    b:SetAlpha(q.hidden and 0.5 or 1)
+    -- (pâle : masquée, ou pas encore prise, montée guidée)
+    b:SetAlpha((q.hidden and 0.5) or (q.take and 0.6) or 1)
     b.dist:SetText(row.right == "prog" and Progress(q) or DistText(q))
     local dw = math.min(110, math.max(0, math.ceil(b.dist:GetStringWidth())))
     b.dist:SetWidth(dw + 2)
@@ -1001,6 +1044,42 @@ local function NextRows()
     return rows, left
 end
 
+-- (2.6.2, demandé par le joueur) La montée guidée en quêtes : celles du
+-- circuit dans l'ordre du Guide (Goal.Quests, MyMapIsRich_Guide/Module.lua),
+-- comme les quêtes libres (le titre à la couleur de son niveau, ses
+-- objectifs, « Rendre à… ») ; la barre d'or sur celle de l'étape en cours ;
+-- celles à prendre à leur place, pâles, « Prendre chez… ». Les quêtes du
+-- journal que le circuit ne fait pas n'y sont pas. Puis « Ensuite ».
+-- nil : l'objectif ne donne pas ses quêtes (alors les étapes, NextRows)
+local function GuidedRows(list, here)
+    local G = ns.Goals
+    local quests = G and G.Call("Quests")
+    if type(quests) ~= "table" then return nil end
+    local byId = {}
+    for _, q in ipairs(list) do byId[q.id] = q end
+    local Pl = ns.TravelPlanner
+    local rows = {}
+    for _, e in ipairs(quests) do
+        local q = byId[e.id]
+        if e.state == "take" then
+            local d = Db.Quest(e.id)
+            local level = d and ((d.level or 0) > 0 and d.level or d.minLevel) or nil
+            local point = e.point
+            q = { id = e.id, title = Db.Title(e.id), level = level, take = {
+                name = e.ref and Db.Name(e.ref) or nil, point = point,
+                zone = point and Pl and Pl.ZoneName(point) or nil } }
+            q.dist = TakeDist(here, point)
+        end
+        if q then rows[#rows + 1] = { quest = q, right = "dist", current = e.current } end
+    end
+    local zone = G.Call("NextZone")
+    if zone then
+        rows[#rows + 1] = { head = L.TRACKER_THEN_HEAD }
+        rows[#rows + 1] = { step = true, num = "·", dim = true, text = zone }
+    end
+    return rows
+end
+
 -- Le Donjon (maquette « Suivi », mode Donjon) : « AVANT D'ENTRER » (ce qui est
 -- prêt coché, › pour l'étape en cours, · le reste), puis, dépliée, « DEDANS »
 -- (les boss dans l'ordre du jeu). Rend les lignes, le nombre de boss et de
@@ -1180,8 +1259,9 @@ end
 
 -- (les modes Équipement, Métiers et Raid d'un seul tenant : la fonction qui
 -- dessine le suivi touche déjà près de 60 valeurs du dehors, la limite de Lua 5.1)
+-- (guided : la montée guidée montre ses quêtes, GuidedRows ; Draw le pose, Tick et le pied le lisent)
 local Modes = { Gear = GearMode, Craft = CraftMode, Raid = RaidMode, GearRows = GearRows, CraftRows = CraftRows,
-    RaidRows = RaidRows, Minutes = Minutes }   -- (et Detail, plus bas)
+    RaidRows = RaidRows, Minutes = Minutes, GuidedRows = GuidedRows, guided = false }   -- (et Detail, plus bas)
 
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
 -- en or, les autres sombres au texte d'or ; Donjon s'ajoute dans un donjon)
@@ -1265,7 +1345,8 @@ local function FootClick()
         if ns.Goals then ns.Goals.OpenSettings("craft") end
         return
     end
-    if Circuit() or GearMode() or RaidMode() then
+    -- (2.6.2 : la montée guidée en quêtes n'a plus rien à déplier : la carte s'ouvre)
+    if (Circuit() and not Modes.guided) or GearMode() or RaidMode() then
         Opt().trackerNextOpen = not Opt().trackerNextOpen
         Dirty()
         return
@@ -1840,7 +1921,8 @@ local function DrawDetail(y, alpha)
     end
     local n = 0
     local single = type(step) == "table" and (step.kind == "take" or step.kind == "turnin") and #(step.quests or {}) <= 1
-    if type(progress) == "table" and not single then
+    -- (2.6.2 : la liste des quêtes dit déjà leurs objectifs ; ici, le pourquoi seul)
+    if type(progress) == "table" and not single and not Modes.guided then
         for _, line in ipairs(progress) do
             if n >= MAX_LINES then break end
             n = n + 1
@@ -1941,6 +2023,9 @@ Draw = function()
         or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
     local list = Collect(here)
+    -- (2.6.2 : la montée guidée en quêtes, su dès ici : le pourquoi sous la Boussole en dépend)
+    local guidedRows = mode == "circuit" and Modes.GuidedRows(list, here) or nil
+    Modes.guided = guidedRows ~= nil
     local Gl = ns.Goals
     local r, g, b = 1, 0.82, 0
     if Gl then r, g, b = Gl.Color() end
@@ -2175,7 +2260,8 @@ Draw = function()
         left = 0
         local all
         all, left = NextRows()
-        rows = Opt().trackerNextOpen and all or {}
+        -- (2.6.2 : ses quêtes, toujours montrées ; sinon « La suite », à déplier)
+        rows = guidedRows or (Opt().trackerNextOpen and all or {})
         nHidden, filter, nShown = 0, nil, #rows
     else
         rows, nHidden, filter, nShown = Rows(list, frozen)
@@ -2281,6 +2367,13 @@ Draw = function()
         foot.side:SetText((not open and nDungeonQuests > 0) and L.DG_N_QUESTS:format(nDungeonQuests) or "")
         if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
         foot.arrow:SetRotation(open and 0 or (math.pi / 2))
+    elseif mode == "circuit" and guidedRows then
+        -- (2.6.2 : tout est déplié ; le pied ouvre la carte, « Ta route » y montre la même liste)
+        foot.text:SetText(L.TRACKER_ALL_ON_MAP)
+        local secs = Gl.Call("Remaining")
+        foot.side:SetText((secs and secs > 0) and ("≈ " .. Modes.Minutes(secs)) or "")
+        foot.arrow:SetTexCoord(0, 0.5625, 0, 1)
+        foot.arrow:SetRotation(math.pi / 2)
     elseif mode == "circuit" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.TRACKER_NEXT_N:format(left))
@@ -2348,13 +2441,18 @@ local function Tick()
     if here and not still then lastTick.cont, lastTick.x, lastTick.y = here.cont, here.x, here.y end
     local now = GetTime()
     local filter = Filter()
-    local byDist = filter == "near" or filter == "watched" or filter == "dungeon"
+    -- (2.6.2 : la montée guidée garde l'ordre du Guide, pas celui des distances)
+    local byDist = not Modes.guided and (filter == "near" or filter == "watched" or filter == "dungeon")
     local moved = false
     for _, s in ipairs(shownQuests) do
         local q = s.q
         if not still then
-            q.where = Where.Of(q.id, here or false)
-            q.dist = q.where and q.where.dist or nil
+            if q.take then
+                q.dist = TakeDist(here, q.take.point)
+            else
+                q.where = Where.Of(q.id, here or false)
+                q.dist = q.where and q.where.dist or nil
+            end
         end
         if s.block.q == q then
             if not still and s.block.right ~= "prog" then

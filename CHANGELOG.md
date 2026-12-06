@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.2
+
+**La montée guidée montre tes quêtes, dans l'ordre.** Un `/reload` suffit.
+
+- **Dans le suivi des quêtes** (sous la minimap), sous la Boussole : les quêtes du Guide dans l'ordre où il les fait, présentées comme en quêtes libres. Le titre à la couleur de son niveau, ses objectifs dessous (« Relique d'Eldarath : 4/12 »), « Rendre à… » en vert quand elle est finie, la distance à droite.
+  - **La barre d'or** marque la quête de l'étape en cours.
+  - **Les quêtes que tu n'as pas encore** sont à leur place dans l'ordre, en pâle, avec « Prendre chez Archimage Tervosh · Marécage d'Âprefange ». Un clic t'y emmène ; prise, elle s'allume et montre ses objectifs.
+  - Les quêtes de ton journal que le Guide ne fait pas dans ce circuit n'y sont plus : elles restent dans la liste des quêtes de la carte.
+  - Sous la Boussole, il ne reste que le pourquoi de l'étape : les objectifs sont dans la liste. « Ensuite » dit toujours la zone d'après ; le pied ouvre la carte.
+- **Sur la carte, « Ta route »** montre la même liste, à la manette comme à la souris : chaque quête avec son rang, son niveau, son titre, son compte (« 4/12 », Terminée), et ses objectifs dessous. Tes propres étapes restent en tête. La case dit la quête choisie : où, pourquoi, Itinéraire (Y), Passer (View, la quête de l'étape en cours), Fiche (A, une quête au journal).
+
 ## 2.6.1
 
 **La montée guidée oublie vraiment tes quêtes faites.** Un `/reload` suffit.

@@ -123,6 +123,55 @@ local Goal = {
         local c = r and r.cards and r.cards[1]
         if c then C.Start(C.Build(c)) end
     end,
+    -- (2.6.2, demandé par le joueur : la montée guidée montre des quêtes, dans
+    -- l'ordre du Guide, comme les quêtes libres ; le suivi et « Ta route » le
+    -- lisent) Les quêtes du circuit à partir de l'étape en cours :
+    -- { { id, state, at, current, point, ref, secs } }. state : "take" (pas
+    -- encore prise : chez ref, au point), "log" (au journal), "turnin" (finie,
+    -- à rendre). at : l'étape qui la concerne maintenant (la prendre, un
+    -- objectif pas fini, la rendre) ; l'ordre est le leur
+    Quests = function()
+        local c, out = C.Active(), {}
+        if not c then return out end
+        local Log = ns.Quests.Log
+        local inLog = Log.Quests()
+        local seen, first = {}, {}
+        for i = c.at, #c.stops do
+            local s = c.stops[i]
+            for _, id in ipairs(s.quests or {}) do
+                if not seen[id] then
+                    first[id] = first[id] or s
+                    local lq = inLog[id]
+                    local state
+                    if not lq then
+                        if s.kind == "take" and not Log.Done(id) then state = "take" end
+                    elseif lq.complete then
+                        if s.kind == "turnin" then state = "turnin" end
+                    elseif s.kind == "turnin" or (s.kind ~= "take" and not C.StopFinished(s)) then
+                        state = "log"
+                    end
+                    if state then
+                        seen[id] = true
+                        out[#out + 1] = { id = id, state = state, at = i, current = i == c.at, point = s.point,
+                            ref = s.ref, secs = s.secs }
+                    end
+                end
+            end
+        end
+        -- (une quête du journal que rien d'autre ne place : au bout, au point de
+        -- sa première étape ; dans l'ordre des id, pour ne pas sauter d'une fois à l'autre)
+        local rest = {}
+        for id in pairs(first) do
+            if not seen[id] and inLog[id] then rest[#rest + 1] = id end
+        end
+        table.sort(rest)
+        for _, id in ipairs(rest) do
+            local s = first[id]
+            out[#out + 1] = { id = id, state = inLog[id].complete and "turnin" or "log", at = c.at, current = false,
+                point = s.point, ref = s.ref, secs = s.secs }
+        end
+        return out
+    end,
     Skip = function() C.Skip() end,
     Go = function(i) C.Jump(i) end,
     -- (1.13.1 : arrêter le circuit, le menu de « Ta route »)

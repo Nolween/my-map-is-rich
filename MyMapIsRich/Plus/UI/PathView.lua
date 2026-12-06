@@ -17,6 +17,13 @@
 --   le pied     « Se refait tout seul quand ton journal change. Menu : ranger,
 --               vider. » : le bouton Menu (ou un clic droit) range ou vide tes
 --               étapes, ou arrête le circuit
+-- (2.6.2, demandé par le joueur) En montée guidée, les étapes du circuit
+-- laissent la place à ses quêtes, dans l'ordre du Guide, comme les quêtes
+-- libres : le rond et son rang, « [52] », le titre, le compte (« 4/12 »,
+-- Terminée), et dessous ses objectifs, « Rendre à… » ou « Prendre chez… »
+-- (pâle : pas encore prise) ; tes étapes restent en tête. La case dit la
+-- quête choisie : où, pourquoi (son étape), Itinéraire, Passer (celle de
+-- l'étape en cours), Fiche (au journal).
 -- À la manette (RT y entre, comme dans la liste) : la croix choisit une étape,
 -- A sa fiche, Y l'itinéraire, View passer ou retirer, Menu le menu, LT ⇄
 -- Objectif, B ou RT revient à la carte, X la taille de la carte.
@@ -87,6 +94,8 @@ local function QuestOf(item)
     local Log = ns.Quests and ns.Quests.Log
     if not Log then return nil end
     local log = Log.Quests()
+    -- (2.6.2 : une quête de la montée guidée)
+    if item.quest then return log[item.quest.id] and item.quest.id or nil end
     local s = item.step
     local id = s.point and s.point.questID
     if id and log[id] then return id end
@@ -96,12 +105,76 @@ local function QuestOf(item)
     end
 end
 
+-- (2.6.2) Une quête de la montée guidée : son titre « [52] Le titre », son
+-- compte (« 4/12 », Terminée), ses lignes dessous ({ texte, r, g, b }) : ses
+-- objectifs, « Rendre à… » ou « Prendre chez… »
+local MAX_OBJ = 4
+local function LevelColor(level)
+    if type(level) == "number" and GetQuestDifficultyColor then
+        local c = GetQuestDifficultyColor(level)
+        if type(c) == "table" and c.r then return c.r, c.g, c.b end
+    end
+    return GOLD[1], GOLD[2], GOLD[3]
+end
+
+local function QuestFacts(e)
+    local Q = ns.Quests
+    local d = Q.Db.Quest(e.id)
+    local lq = Q.Log.Quests()[e.id]
+    local level = (lq and lq.level) or (d and ((d.level or 0) > 0 and d.level or d.minLevel)) or nil
+    local f = { title = (lq and lq.title) or Q.Db.Title(e.id) or "", level = level, lines = {}, count = "" }
+    local who = e.ref and Q.Db.Name(e.ref) or nil
+    local zone = e.point and ns.TravelPlanner and ns.TravelPlanner.ZoneName(e.point) or nil
+    local function Add(text, c)
+        if #f.lines < MAX_OBJ then f.lines[#f.lines + 1] = { text, c[1], c[2], c[3] } end
+    end
+    if e.state == "take" then
+        if who then Add(zone and L.TRACKER_TAKE_AT:format(who, zone) or L.TRACKER_TAKE:format(who), { UI.RGB("textDim") }) end
+    elseif e.state == "turnin" then
+        f.count, f.done = L.QUESTS_DONE, true
+        Add(who and (zone and L.TRACKER_TURNIN_AT:format(who, zone) or L.TRACKER_TURNIN:format(who)) or L.TRACKER_TURNIN_ANY, GOOD)
+    else
+        local have, need = 0, 0
+        for _, o in ipairs(Q.Log.Objectives(e.id, lq and lq.index)) do
+            local h, n = tonumber(o.have), tonumber(o.need)
+            if h and n then have, need = have + h, need + n end
+            if o.finished then Add(o.text or "", GOOD) else Add(o.text or "", { UI.RGB("textDim") }) end
+        end
+        if need > 0 then f.count = have .. "/" .. need end
+    end
+    return f
+end
+
+-- (le point d'une ligne : celui de sa quête, sinon de son étape)
+local function PointOf(it) return it.quest and it.quest.point or (it.step and it.step.point) end
+
 ---------------------------------------------------------------------------
 -- Ce qu'il montre
 ---------------------------------------------------------------------------
 local function Collect()
     wipe(list)
     local Gl = G()
+    -- (2.6.2, demandé par le joueur : la montée guidée montre ses quêtes, dans
+    -- l'ordre du Guide, comme les quêtes libres ; tes étapes en tête. Sinon (ton
+    -- chemin ouvert à la main en quêtes libres), les étapes, comme avant)
+    local quests = Gl and Gl.Call("Quests")
+    if type(quests) == "table" then
+        local first = true
+        for _, s in ipairs(ns.Path and ns.Path.Steps() or {}) do
+            if s.source == "hand" or s.source == "travel" then
+                list[#list + 1] = { step = s, current = first, hand = true, handIndex = s.index or 0 }
+                first = false
+            end
+        end
+        local anyHand = not first
+        for k, e in ipairs(quests) do
+            list[#list + 1] = { quest = e, num = k, facts = QuestFacts(e), current = e.current and not anyHand,
+                goalCurrent = e.current }
+            if #list >= 40 then break end
+        end
+        if sel < 1 or sel > #list then sel = 1 end
+        return
+    end
     for _, s in ipairs(Gl and Gl.Call("History", HISTORY) or {}) do
         list[#list + 1] = { step = s, done = true }
     end
@@ -136,14 +209,16 @@ local function Selected() return list[sel] end
 -- reprend, Path.Drive)
 function PV.Route()
     local it = Selected()
-    if not (it and it.step.point and T()) then return end
-    if it.current and not it.hand and ns.Path then
+    local point = it and PointOf(it)
+    if not (point and T()) then return end
+    -- (l'étape en cours de l'objectif, ou une quête de cette étape : le chemin reprend)
+    if (it.current or it.goalCurrent) and not it.hand and ns.Path then
         if ns.Path.SetPaused then ns.Path.SetPaused(false) end
         ns.Path.Drive(true)
         return
     end
-    local dest = T().Copy(it.step.point)
-    dest.name = dest.name or select(2, Split(it.step))
+    local dest = T().Copy(point)
+    if it.quest then dest.name = it.facts.title else dest.name = dest.name or select(2, Split(it.step)) end
     T().Go(dest, true)
 end
 
@@ -230,10 +305,16 @@ local function Row(i)
     local hl = r:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.06)
+    -- (2.6.2 : le haut de la ligne, ROW_H ; une quête a ses objectifs dessous, r.lines)
+    r.top = CreateFrame("Frame", nil, r)
+    r.top:SetPoint("TOPLEFT")
+    r.top:SetPoint("TOPRIGHT")
+    r.top:SetHeight(ROW_H)
+    r.lines = {}
     -- (le rond : un disque cerclé, ou plein d'or pour l'étape en cours)
     r.ring = UI.Disc(r, 20, "ARTWORK", 0)
     r.ring:ClearAllPoints()
-    r.ring:SetPoint("LEFT", 8, 0)
+    r.ring:SetPoint("LEFT", r.top, "LEFT", 8, 0)
     r.ring:SetColorTexture(1, 1, 1, 1)
     r.hole = UI.Disc(r, 18, "ARTWORK", 1)
     r.hole:ClearAllPoints()
@@ -251,7 +332,7 @@ local function Row(i)
     r.kind:SetJustifyH("LEFT")
     r.kind:SetWordWrap(false)
     r.count = UI.Text(r, "GameFontHighlightSmall")
-    r.count:SetPoint("RIGHT", -8, 0)
+    r.count:SetPoint("RIGHT", r.top, "RIGHT", -8, 0)
     r.what = UI.Text(r, "GameFontHighlightSmall")
     r.what:SetPoint("LEFT", r.kind, "RIGHT", 8, 0)
     r.what:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
@@ -400,32 +481,68 @@ Fill = function()
     local footH = math.ceil(f.foot:GetStringHeight()) + 10
     local wellH = UI.LineH(8 + 14 + 5 + 12 + 6 + 14 + 8) + 28 + 8
     local stepsH = H - 50 - wellH - 8 - footH - 4
-    local maxRows = math.max(3, math.floor((stepsH + ROW_GAP) / (ROW_H + ROW_GAP)))
-    -- (les lignes montrées : la choisie reste visible)
+    -- (2.6.2 : une quête a ses lignes dessous, les hauteurs varient)
+    local OBJ_H = UI.LineH(14)
+    local function ItemH(it)
+        local k = it.facts and #it.facts.lines or 0
+        return ROW_H + (k > 0 and (k * OBJ_H + 4) or 0)
+    end
+    -- (la dernière ligne qui tient, depuis from ; au moins une)
+    local function Last(from)
+        local h, last = 0, from - 1
+        for i = from, #list do
+            local ih = ItemH(list[i])
+            if last >= from and h + ih > stepsH then break end
+            h = h + ih + ROW_GAP
+            last = i
+        end
+        return last
+    end
+    -- (les lignes montrées : depuis les dernières faites ; la choisie reste
+    -- visible ; la fin de la liste remplit la place)
     local cur = CurrentIndex()
-    local first = math.max(1, math.min(cur - HISTORY, #list - maxRows + 1))
+    local first = math.max(1, cur - HISTORY)
     if sel < first then first = sel end
-    if sel > first + maxRows - 1 then first = sel - maxRows + 1 end
-    local n = 0
-    local numBase = 0
-    for i = first, math.min(#list, first + maxRows - 1) do
+    local last = Last(first)
+    while sel > last and first < sel do
+        first = first + 1
+        last = Last(first)
+    end
+    while first > 1 and last >= #list and Last(first - 1) >= #list do
+        first = first - 1
+    end
+    last = Last(first)
+    local n, y = 0, 0
+    for i = first, last do
         local it = list[i]
         n = n + 1
         local r = Row(n)
         r.index = i
-        local s = it.step
-        local kind, what = Split(s)
-        local info = it.info
+        local fa = it.facts
+        local ih = ItemH(it)
         r:ClearAllPoints()
-        r:SetHeight(ROW_H)
-        r.kind:SetWidth(UI.LineH(KIND_W))
-        r:SetPoint("TOPLEFT", f.steps, "TOPLEFT", 0, -((n - 1) * (ROW_H + ROW_GAP)))
+        r:SetHeight(ih)
+        r.top:SetHeight(ROW_H)
+        r:SetPoint("TOPLEFT", f.steps, "TOPLEFT", 0, -y)
         r:SetPoint("RIGHT", f.steps, "RIGHT", 0, 0)
+        y = y + ih + ROW_GAP
+        local kind, what, count, num
+        if fa then
+            -- (une quête : son niveau, son titre, son compte ; son rang dans l'ordre du Guide)
+            kind = fa.level and ("[" .. fa.level .. "]") or ""
+            what, count, num = fa.title, fa.count, tostring(it.num)
+            r.kind:SetWidth(UI.LineH(30))
+        else
+            local s = it.step
+            kind, what = Split(s)
+            count = it.info and it.info.count or ""
+            -- (le numéro : celui de l'étape dans le circuit ; tes étapes, leur rang)
+            num = it.hand and tostring(it.handIndex or 1) or tostring(s.index or i)
+            r.kind:SetWidth(UI.LineH(KIND_W))
+        end
         r.kind:SetText(kind)
         r.what:SetText(what)
-        r.count:SetText(info and info.count or "")
-        -- (le numéro : celui de l'étape dans le circuit ; tes étapes, leur rang)
-        local num = it.hand and tostring(it.handIndex or 1) or tostring(s.index or i)
+        r.count:SetText(count)
         r.num:SetText(it.done and "" or num)
         r.check:SetShown(it.done and true or false)
         r.edge:SetShown(it.current or i == sel)
@@ -454,11 +571,39 @@ Fill = function()
             if it.current then r.count:SetTextColor(1, 0.82, 0) else r.count:SetTextColor(UI.RGB("textDim")) end
             r.strike:Hide()
         end
+        -- (une quête : le niveau à sa couleur ; finie, en vert ; pas encore prise, pâle)
+        if fa then
+            r.kind:SetTextColor(LevelColor(fa.level))
+            if fa.done then
+                r.what:SetTextColor(GOOD[1], GOOD[2], GOOD[3])
+                r.count:SetTextColor(GOOD[1], GOOD[2], GOOD[3])
+            elseif it.quest.state == "take" then
+                r.what:SetTextColor(UI.RGB("textDim"))
+            end
+        end
+        -- (ses lignes : les objectifs, « Rendre à… », « Prendre chez… »)
+        local k = 0
+        for _, ln in ipairs(fa and fa.lines or {}) do
+            k = k + 1
+            local fs = r.lines[k]
+            if not fs then
+                fs = UI.Text(r, "GameFontHighlightSmall")
+                fs:SetJustifyH("LEFT")
+                fs:SetWordWrap(false)
+                r.lines[k] = fs
+            end
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", r, "TOPLEFT", 36, -(ROW_H + (k - 1) * OBJ_H))
+            fs:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+            fs:SetText(ln[1])
+            fs:SetTextColor(ln[2], ln[3], ln[4])
+            fs:Show()
+        end
+        for j = k + 1, #r.lines do r.lines[j]:Hide() end
         r:Show()
-        numBase = numBase + 1
     end
     for i = n + 1, #rows do rows[i]:Hide() end
-    f.steps:SetHeight(math.max(1, n * (ROW_H + ROW_GAP)))
+    f.steps:SetHeight(math.max(1, y))
     -- (la case de l'étape choisie)
     local well = f.well
     local it = Selected()
@@ -466,12 +611,25 @@ Fill = function()
     well:SetPoint("TOPLEFT", f.steps, "BOTTOMLEFT", 0, -8)
     well:SetPoint("RIGHT", f, "RIGHT", 0, 0)
     if it then
-        local kind, what = Split(it.step)
-        well.title:SetText((kind ~= "" and (kind .. " ") or "") .. what)
-        local secs2 = it.step.secs
+        local secs2, why
+        if it.facts then
+            -- (2.6.2 : une quête : son niveau et son titre ; le temps, le pourquoi de son étape)
+            local fa = it.facts
+            local lr, lg, lb = LevelColor(fa.level)
+            well.title:SetText((fa.level and ("|cff%02x%02x%02x[%d]|r "):format(lr * 255, lg * 255, lb * 255, fa.level) or "")
+                .. fa.title)
+            secs2 = it.quest.secs
+            local info = Gl and Gl.Call("StepInfo", it.quest.at)
+            why = info and info.why
+        else
+            local kind, what = Split(it.step)
+            well.title:SetText((kind ~= "" and (kind .. " ") or "") .. what)
+            secs2 = it.step.secs
+            why = it.info and it.info.why
+        end
         well.time:SetText(it.done and L.PATH_DONE or (secs2 and secs2 > 0 and L.PATH_MIN:format(math.max(1, math.ceil(secs2 / 60))) or ""))
-        well.where:SetText(it.step.point and Where(it.step.point) or "")
-        local why = it.info and it.info.why
+        local point = PointOf(it)
+        well.where:SetText(point and Where(point) or "")
         local y = 8 + math.ceil(well.title:GetStringHeight()) + 5 + math.ceil(well.where:GetStringHeight()) + 6
         well.whyLabel:SetShown(why ~= nil)
         well.why:SetShown(why ~= nil)
@@ -506,7 +664,7 @@ Fill = function()
         well.sheet:ClearAllPoints()
         well.sheet:SetPoint("LEFT", skip and well.skip or well.route, "RIGHT", gap, 0)
         well.sheet:SetEnabled(QuestOf(it) ~= nil)
-        well.route:SetEnabled(it.step.point ~= nil and not it.done)
+        well.route:SetEnabled(PointOf(it) ~= nil and not it.done)
         well:SetHeight(y + 3 + 28 + 8)
         well:Show()
     else
@@ -571,7 +729,7 @@ end)
 -- un lieu, pas encore faite)
 P.SetAction("route", "PAD4", PV.Route, function()
     local it = Selected()
-    return (it and it.step.point and not it.done) and "FICHE_ROUTE" or nil
+    return (it and PointOf(it) and not it.done) and "FICHE_ROUTE" or nil
 end)
 P.SetAction("route", "PADBACK", PV.Skip, function() return SkipLabel(Selected()) end)
 P.SetAction("route", "PADFORWARD", function() PV.Menu(root_) end, "PATH_HINT_MENU")
