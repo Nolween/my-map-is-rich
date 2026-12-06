@@ -1629,6 +1629,7 @@ ns.AddLocale("itIT", {
     GUIDE_CIRCUIT_EMPTY = "Guida: niente da concatenare per questa proposta.",
     GUIDE_CIRCUIT_ADDED = "Guida: %s aggiunta al tuo circuito, con i suoi obiettivi e dove consegnarla.",
     GUIDE_CIRCUIT_REORDER = "Guida: circuito riordinato, molto più corto. Ora: %s.",
+    GUIDE_CIRCUIT_UNLOCKED = "Guida: %s si è appena aperta nella zona, aggiunta al tuo circuito.",
     GUIDE_CIRCUIT_CLICKS = "Clic: vai a questa tappa. Clic destro: vedila sulla mappa. Controller: A vai, Y vedi, View salta la tappa in corso.",
     GUIDE_HINT_JUMP = "Vai a questa tappa",
     GUIDE_TAB_DUNGEONS = "Spedizioni",
@@ -1713,9 +1714,9 @@ ns.AddLocale("itIT", {
     GUIDE_TITLE_ZONE = "Missioni · %s",
     GUIDE_THEN_ZONE = "%s, livelli da %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guida: tappa fatta. Ora: %s.",
+    WHATSNEW_MMIR_2_6_6 = "• |cffffd100Le missioni che si aprono per strada entrano nel tuo circuito|r: nella salita guidata, quando sali di livello o consegni una missione che ne sblocca un'altra, le missioni della zona appena aperte e nella tua difficoltà ora entrano nel circuito in corso, al loro posto migliore. La chat le nomina. Prima aspettavano la proposta successiva della Guida, a circuito finito.",
     WHATSNEW_MMIR_2_6_5 = "• |cffffd100Un circuito più corto, rifatto per strada|r: la salita guidata ora ordina il suo circuito passo per passo per risparmiarti andate e ritorni (una missione consegnata di passaggio, il seguito preso subito; un mostro che si trova in più posti, il posto sulla tua strada). Viene rifatto ogni volta che una missione cambia (presa, un obiettivo compiuto, finita, consegnata), e il seguito di una catena è previsto in anticipo. Al ritmo più rapido, una missione lasciata perché rende poco entra se è sulla tua strada.",
     WHATSNEW_MMIR_2_6_4 = "• |cffffd100Le missioni prese per strada entrano nel tuo circuito|r: nella salita guidata, il seguito di una catena che ti dà un PNG, o una missione della zona che prendi da solo, ora entra nel circuito in corso, prima i suoi obiettivi e poi la consegna, dove allungano meno il tragitto. Compare nella lista del tracciamento e in Il tuo percorso, sulla mappa.",
     WHATSNEW_MMIR_2_6_3 = "• |cffffd100Le missioni élite, a tua scelta|r: togli Proponi missioni élite (Impostazioni › Obiettivi, o la schermata Livello) e la salita di livello le lascia fuori, nella salita guidata (le sue proposte, le tue zone da 1 a 60, il circuito in corso) come nelle missioni libere (niente ! sulla mappa). Quelle nel tuo registro restano.",
     WHATSNEW_MMIR_2_6_2 = "• |cffffd100La salita guidata mostra le tue missioni, in ordine|r: sotto la bussola, le missioni della Guida nell'ordine in cui le fa, come nelle missioni libere (titolo, obiettivi, Consegna a…), la barra d'oro su quella in corso; quelle da prendere sono al loro posto, pallide, con Prendi da…, e un clic ti ci porta. Il tuo percorso, sulla mappa, mostra la stessa lista.",
-    WHATSNEW_MMIR_2_6_1 = "• |cffffd100Le tue zone, da 1 a 60, senza le missioni fatte|r: il percorso della salita guidata non conta più le missioni già consegnate quando il gioco ne invia l'elenco, poco dopo l'accesso, né quelle chiuse da un'altra (l'altra scelta di una coppia, quella che porta a una missione già fatta, un passo già superato di una catena).\n• |cffffd100La zona scelta è quella che si fa|r: nella schermata Livello, Vai lì avvia il giro della zona scelta, la tua o un'altra, al posto di quello di un'istanza o di un'altra zona, e i suoi passi mostrano cosa farà la Guida lì. Togliere Proponi istanze del tuo livello ferma il giro di un'istanza.",
 })

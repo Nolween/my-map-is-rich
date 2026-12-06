@@ -1875,6 +1875,7 @@ ns.AddLocale("enUS", {
     GUIDE_CIRCUIT_EMPTY = "Guide: nothing to chain for this suggestion.",
     GUIDE_CIRCUIT_ADDED = "Guide: %s added to your circuit, its objectives and where to turn it in.",
     GUIDE_CIRCUIT_REORDER = "Guide: circuit put back in order, much shorter. Now: %s.",
+    GUIDE_CIRCUIT_UNLOCKED = "Guide: %s just opened up in the zone, added to your circuit.",
     GUIDE_CIRCUIT_CLICKS = "Click: go to this step. Right-click: see it on the map. Controller: A go, Y see, View skip the step in progress.",
     GUIDE_HINT_JUMP = "Go to this step",
     GUIDE_TAB_DUNGEONS = "Dungeons",
@@ -1959,9 +1960,9 @@ ns.AddLocale("enUS", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, levels %d to %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: step done. Next: %s.",
+    WHATSNEW_MMIR_2_6_6 = "• |cffffd100Quests that open up along the way join your circuit|r: in guided levelling, when you gain a level or turn in a quest that unlocks another, the quests of the zone that just opened up and suit your difficulty now enter the current circuit, in their best place. The chat names them. Before, they waited for the Guide's next suggestion, once the circuit was over.",
     WHATSNEW_MMIR_2_6_5 = "• |cffffd100A shorter circuit, redone along the way|r: guided levelling now orders its circuit step by step to save trips (turn in a quest as you pass by, its follow-up taken right away; a monster found in several places, the spot on your way). It is redone each time a quest changes (taken, an objective done, finished, turned in) and the next quest of a chain is planned ahead. On the fastest pace, a quest left out because it pays little joins when it is on your way.",
     WHATSNEW_MMIR_2_6_4 = "• |cffffd100Quests picked up along the way join your circuit|r: in guided levelling, the next quest of a chain an NPC gives you, or a quest of the zone you pick up yourself, now enters the current circuit, its objectives then its turn-in, where they lengthen the trip the least. It shows up in the tracker list and in Your route on the map.",
     WHATSNEW_MMIR_2_6_3 = "• |cffffd100Elite quests, your call|r: untick Suggest elite quests (Settings › Objectives, or the Level screen) and levelling up leaves them out, in guided levelling (its suggestions, your zones from 1 to 60, the current circuit) and in free quests (no ! on the map). The ones in your log stay.",
     WHATSNEW_MMIR_2_6_2 = "• |cffffd100Guided levelling shows your quests, in order|r: under the Compass, the Guide's quests in the order it does them, like free quests (title, objectives, Turn in to…), the gold bar on the current one; those you still have to pick up are in place, pale, with Pick up from…, and a click takes you there. Your route on the map shows the same list.",
-    WHATSNEW_MMIR_2_6_1 = "• |cffffd100Your zones, 1 to 60, without the quests you have done|r: the guided levelling route no longer counts quests already turned in when the game sends their list, a little after you log in, nor those another quest has closed (the other choice of a pair, the lead-in to a quest you have done, a step of a chain you are past).\n• |cffffd100The zone you choose is the one you do|r: in the Level screen, Go there starts the circuit of the chosen zone, yours or another, in place of a dungeon's or another zone's, and its steps show what the Guide will do there. Unticking Suggest dungeons of your level stops a dungeon circuit.",
 })

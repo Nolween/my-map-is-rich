@@ -1875,6 +1875,7 @@ ns.AddLocale("frFR", {
     GUIDE_CIRCUIT_EMPTY = "Guide : rien à enchaîner pour cette proposition.",
     GUIDE_CIRCUIT_ADDED = "Guide : %s ajoutée à ton circuit, ses objectifs et où la rendre.",
     GUIDE_CIRCUIT_REORDER = "Guide : circuit remis en ordre, bien plus court. Maintenant : %s.",
+    GUIDE_CIRCUIT_UNLOCKED = "Guide : %s vient de s'ouvrir dans la zone, ajoutée à ton circuit.",
     GUIDE_CIRCUIT_CLICKS = "Clic : aller à cette étape. Clic droit : la voir sur la carte. Manette : A y aller, Y la voir, View passer l'étape en cours.",
     GUIDE_HINT_JUMP = "Aller à cette étape",
     GUIDE_TAB_DUNGEONS = "Donjons",
@@ -1959,9 +1960,9 @@ ns.AddLocale("frFR", {
     GUIDE_TITLE_ZONE = "Quêtes · %s",
     GUIDE_THEN_ZONE = "%s, niveaux %d à %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide : étape faite. Ensuite : %s.",
+    WHATSNEW_MMIR_2_6_6 = "• |cffffd100Les quêtes qui s'ouvrent en route entrent dans ton circuit|r : en montée guidée, quand tu prends un niveau ou rends une quête qui en débloque une autre, les quêtes de la zone qui viennent de s'ouvrir et sont dans ta difficulté entrent maintenant dans le circuit en cours, à leur meilleure place. La discussion les nomme. Avant, elles attendaient la proposition suivante du Guide, une fois le circuit fini.",
     WHATSNEW_MMIR_2_6_5 = "• |cffffd100Un circuit plus court, refait en route|r : la montée guidée range maintenant son circuit geste par geste pour t'épargner les allers-retours (une quête rendue au passage, sa suite prise tout de suite ; un monstre qui est à plusieurs endroits, l'endroit sur ton chemin). Il est refait chaque fois qu'une quête bouge (prise, un objectif rempli, finie, rendue), et la suite d'une chaîne est prévue d'avance. Au rythme le plus rapide, une quête laissée parce qu'elle rapporte peu entre si elle est sur ton chemin.",
     WHATSNEW_MMIR_2_6_4 = "• |cffffd100Les quêtes prises en route entrent dans ton circuit|r : en montée guidée, la suite d'une chaîne qu'un PNJ te donne, ou une quête de la zone que tu prends toi-même, entre maintenant dans le circuit en cours, ses objectifs puis où la rendre, là où ils allongent le moins le trajet. Elle apparaît dans la liste du suivi et dans Ta route, sur la carte.",
     WHATSNEW_MMIR_2_6_3 = "• |cffffd100Les quêtes élites, à ton choix|r : décoche Proposer les quêtes élites (Réglages › Objectifs, ou l'écran Niveau) et la montée de niveau les laisse, en montée guidée (ses propositions, tes zones de 1 à 60, le circuit en cours) comme en quêtes libres (plus de « ! » sur la carte). Celles de ton journal restent.",
     WHATSNEW_MMIR_2_6_2 = "• |cffffd100La montée guidée montre tes quêtes, dans l'ordre|r : sous la Boussole, les quêtes du Guide dans l'ordre où il les fait, comme en quêtes libres (titre, objectifs, Rendre à…), la barre d'or sur celle en cours ; celles à prendre sont à leur place, pâles, avec Prendre chez…, et un clic t'y emmène. Ta route, sur la carte, montre la même liste.",
-    WHATSNEW_MMIR_2_6_1 = "• |cffffd100Tes zones, de 1 à 60, sans tes quêtes faites|r : la route de la montée guidée ne compte plus les quêtes déjà rendues quand le jeu en donne la liste, un peu après la connexion, ni celles qu'une autre a fermées (l'autre choix d'une paire, l'approche d'une quête déjà faite, une étape d'une chaîne déjà dépassée).\n• |cffffd100La zone choisie, c'est elle qu'on fait|r : dans l'écran Niveau, Y aller lance le circuit de la zone choisie, la tienne ou une autre, à la place de celui d'un donjon ou d'ailleurs, et ses étapes montrent ce que le Guide y fera. Décocher Proposer les donjons de ton niveau arrête le circuit d'un donjon.",
 })

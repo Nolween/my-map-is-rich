@@ -1629,6 +1629,7 @@ ns.AddLocale("esES", {
     GUIDE_CIRCUIT_EMPTY = "Guía: nada que encadenar en esta propuesta.",
     GUIDE_CIRCUIT_ADDED = "Guía: %s añadida a tu circuito, con sus objetivos y dónde entregarla.",
     GUIDE_CIRCUIT_REORDER = "Guía: circuito reordenado, mucho más corto. Ahora: %s.",
+    GUIDE_CIRCUIT_UNLOCKED = "Guía: %s acaba de abrirse en la zona, añadida a tu circuito.",
     GUIDE_CIRCUIT_CLICKS = "Clic: ir a esta etapa. Clic derecho: verla en el mapa. Mando: A ir, Y ver, View saltar la etapa en curso.",
     GUIDE_HINT_JUMP = "Ir a esta etapa",
     GUIDE_TAB_DUNGEONS = "Mazmorras",
@@ -1713,9 +1714,9 @@ ns.AddLocale("esES", {
     GUIDE_TITLE_ZONE = "Misiones · %s",
     GUIDE_THEN_ZONE = "%s, niveles %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guía: etapa hecha. Siguiente: %s.",
+    WHATSNEW_MMIR_2_6_6 = "• |cffffd100Las misiones que se abren por el camino entran en tu circuito|r: en la subida guiada, cuando subes de nivel o entregas una misión que desbloquea otra, las misiones de la zona que acaban de abrirse y están en tu dificultad entran ahora en el circuito en curso, en su mejor lugar. El chat las nombra. Antes esperaban la siguiente propuesta de la Guía, al terminar el circuito.",
     WHATSNEW_MMIR_2_6_5 = "• |cffffd100Un circuito más corto, rehecho por el camino|r: la subida guiada ordena ahora su circuito paso a paso para ahorrarte idas y vueltas (una misión entregada al pasar, su continuación recogida enseguida; un monstruo que está en varios sitios, el sitio en tu camino). Se rehace cada vez que una misión cambia (recogida, un objetivo cumplido, terminada, entregada), y la continuación de una cadena se prevé de antemano. Al ritmo más rápido, una misión dejada porque da poco entra si está en tu camino.",
     WHATSNEW_MMIR_2_6_4 = "• |cffffd100Las misiones recogidas por el camino entran en tu circuito|r: en la subida guiada, la continuación de una cadena que te da un PNJ, o una misión de la zona que recoges tú, entra ahora en el circuito en curso, sus objetivos y luego dónde entregarla, donde menos alargan el trayecto. Aparece en la lista del seguimiento y en Tu ruta, en el mapa.",
     WHATSNEW_MMIR_2_6_3 = "• |cffffd100Las misiones de élite, a tu elección|r: desmarca Proponer misiones de élite (Ajustes › Objetivos, o la pantalla Nivel) y la subida de nivel las deja fuera, en la subida guiada (sus propuestas, tus zonas del 1 al 60, el circuito en curso) y en misiones libres (sin ! en el mapa). Las de tu registro se quedan.",
     WHATSNEW_MMIR_2_6_2 = "• |cffffd100La subida guiada muestra tus misiones, en orden|r: bajo la brújula, las misiones de la Guía en el orden en que las hace, como en misiones libres (título, objetivos, Entregar a…), la barra dorada en la actual; las que faltan por recoger están en su sitio, pálidas, con Recoger de…, y un clic te lleva allí. Tu ruta, en el mapa, muestra la misma lista.",
-    WHATSNEW_MMIR_2_6_1 = "• |cffffd100Tus zonas, del 1 al 60, sin tus misiones hechas|r: la ruta de la subida guiada ya no cuenta las misiones ya entregadas cuando el juego envía su lista, poco después de conectarte, ni las que otra ha cerrado (la otra opción de un par, la que lleva a una misión ya hecha, un paso ya superado de una cadena).\n• |cffffd100La zona elegida es la que se hace|r: en la pantalla Nivel, Ir allí lanza el circuito de la zona elegida, la tuya u otra, en lugar del de una mazmorra o de otra zona, y sus pasos muestran lo que la Guía hará allí. Desmarcar Proponer mazmorras de tu nivel detiene el circuito de una mazmorra.",
 })

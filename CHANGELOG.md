@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.6
+
+**Les quêtes qui s'ouvrent en route entrent dans ton circuit.** Un `/reload` suffit.
+
+- En montée guidée, une quête de la zone qui s'ouvre pendant le circuit y entre maintenant : celle qu'un niveau pris rend possible, celle qu'une quête rendue débloque sans en être la suite directe. Avant, elle attendait la proposition suivante du Guide, une fois le circuit fini.
+- **Ce qui entre** : les quêtes de la zone que le Guide te proposerait à ce moment, dans ta difficulté, au rythme que tu as choisi (pas les élites si tu les as écartées, pas celles de donjon). Au rythme Le plus rapide, une quête qui rapporte peu entre si elle allonge le trajet de moins d'une minute, comme au lancement.
+- **Où** : à leur meilleure place, puis le circuit se remet en ordre au plus court depuis là où tu es. L'étape vers laquelle tu vas ne change toujours que pour une minute gagnée.
+- **La discussion les nomme** (« Guide : … vient de s'ouvrir dans la zone, ajoutée à ton circuit. »).
+- Une quête que le Guide proposait déjà au lancement et que le rythme a laissée n'est pas annoncée plus tard comme nouvelle ; une quête regardée ne l'est qu'une fois.
+- Le Guide refait ses propositions un instant après chaque niveau et chaque quête rendue, hors combat et hors instance : l'ajout vient à ce moment-là.
+
 ## 2.6.5
 
 **Un circuit plus court, refait en route.** Un `/reload` suffit.

@@ -467,6 +467,9 @@ end
 -- gestes sont laissés au prochain calcul.
 -- Au rythme le plus rapide, une quête de la zone laissée parce qu'elle
 -- rapporte peu entre si elle allonge le trajet de moins de ONWAY_SECS.
+-- (2.6.6) Une quête de la zone qui s'ouvre en route (un niveau pris, une quête
+-- rendue qui la débloque) entre aussi, quand le Guide refait ses propositions
+-- (Grow, « GUIDE_SUGGEST »).
 local SWITCH_SECS = 60       -- s : l'étape en cours ne change que pour en gagner autant
 local ONWAY_SECS = 60        -- s : une quête laissée par le rythme entre si son détour est plus court
 local OPT_PASSES = 8
@@ -965,6 +968,10 @@ local function BuildZone(card, here, hu, hv)
         QuestAtoms(atoms, o.id, o.ref, o.spot, hu, hv)
     end
     for _, e in ipairs(b.log or {}) do QuestAtoms(atoms, e.id, nil, nil, hu, hv) end
+    -- (2.6.6 : ce que le Guide proposait dans la zone au lancement ; Grow ne
+    -- prend que ce qui s'ouvre après)
+    c.offered = {}
+    for _, o in ipairs(b.offers or {}) do c.offered[#c.offered + 1] = o.id end
     local Plan = mod.Plan
     Predict(c, atoms, Plan and Plan.Me and Plan.Me())
     local first = atoms[1]
@@ -979,11 +986,68 @@ local function BuildZone(card, here, hu, hv)
     return c
 end
 
+-- (2.6.6, demandé par le joueur) Les quêtes de la zone qui s'ouvrent en route :
+-- un niveau pris, une quête rendue qui en débloque une autre. Le Guide refait
+-- ses propositions (Suggest.lua, « GUIDE_SUGGEST ») ; celles de la zone du
+-- circuit que le circuit n'a jamais vues (c.known) ni proposées à son
+-- lancement (c.offered) entrent : celles que le rythme garde (b.chosen), et au
+-- plus rapide les autres si elles sont sur le chemin (OnWay). Elles sont dans
+-- ta difficulté, pas élites si tu les as écartées, pas de donjon : le Guide
+-- les a déjà triées. Une quête regardée ne l'est qu'une fois. Ajoutées à
+-- atoms ; leurs titres
+local function Grow(c, atoms, start, here, r)
+    local b = r and r.zones and c.zone and r.zones[c.zone]
+    if not b then return {}, atoms end
+    local first = c.offered == nil
+    c.offered = c.offered or {}
+    local offered = {}
+    for _, id in ipairs(c.offered) do offered[id] = true end
+    local known, inLog = Known(c), Log.Quests()
+    local chosen, cand = {}, {}
+    for _, o in ipairs(b.chosen or {}) do chosen[o.id] = true end
+    for _, o in ipairs(b.offers or {}) do
+        if not offered[o.id] then
+            c.offered[#c.offered + 1] = o.id
+            if not (first or known[o.id] or inLog[o.id] or Log.Done(o.id)) and o.ref and o.spot then cand[#cand + 1] = o end
+        end
+    end
+    -- (un circuit gardé d'avant la 2.6.6 : les propositions d'aujourd'hui servent de départ)
+    if first then return {}, atoms end
+    local grown, left = {}, {}
+    for _, o in ipairs(cand) do
+        if chosen[o.id] then
+            QuestAtoms(atoms, o.id, o.ref, o.spot)
+            known[o.id] = true
+            grown[#grown + 1] = Db.Title(o.id) or tostring(o.id)
+        else
+            left[#left + 1] = o
+        end
+    end
+    if #left > 0 then
+        local before = {}
+        for _, a in ipairs(atoms) do before[a] = true end
+        Link(atoms, c.pred)
+        local n
+        atoms, n = OnWay(c, start, atoms, { offers = left }, {}, here)
+        if n > 0 then
+            for _, a in ipairs(atoms) do
+                if not before[a] and a.kind == "take" then
+                    known[a.quests[1]] = true
+                    grown[#grown + 1] = Db.Title(a.quests[1]) or tostring(a.quests[1])
+                end
+            end
+        end
+    end
+    return grown, atoms
+end
+
 -- Le circuit c refait depuis là où tu es (here), de l'étape en cours à la
 -- fin. free : l'étape en cours est faite, la suivante se choisit librement ;
--- sinon elle ne change que pour gagner SWITCH_SECS. Vrai si l'étape en cours a
--- changé
-function C.Reoptimize(c, here, free)
+-- sinon elle ne change que pour gagner SWITCH_SECS. r (2.6.6) : les
+-- propositions du Guide, pour y prendre les quêtes de la zone qui viennent de
+-- s'ouvrir ; alors rien n'est refait s'il n'y en a pas. Vrai si l'étape en
+-- cours a changé ; et les titres des quêtes entrées
+function C.Reoptimize(c, here, free, r)
     if not (Insertable(c) and c.stops[c.at] and here) then return false end
     local Planner = Pl()
     if not Planner then return false end
@@ -992,9 +1056,14 @@ function C.Reoptimize(c, here, free)
     local start = { u = hu, v = hv }
     local cur = c.stops[c.at]
     local atoms = Atomize(c)
+    local grown = {}
+    if r then
+        grown, atoms = Grow(c, atoms, start, here, r)
+        if #grown == 0 then return false, grown end
+    end
     local Plan = mod.Plan
     Predict(c, atoms, Plan and Plan.Me and Plan.Me())
-    if #atoms == 0 then return false end
+    if #atoms == 0 then return false, grown end
     Link(atoms, c.pred)
     local oldLen, oldValid = Length(start, atoms), Valid(atoms)
     local function Same(s) return s ~= nil and s.kind == cur.kind and s.ref == cur.ref end
@@ -1018,7 +1087,7 @@ function C.Reoptimize(c, here, free)
         end
     end
     local stops = Merge(order)
-    if #stops == 0 then return false end
+    if #stops == 0 then return false, grown end
     -- (la même étape en tête : elle garde l'endroit où le trajet va déjà, la
     -- flèche ne saute pas d'un endroit du même monstre à un autre)
     if Same(stops[1]) and cur.point then
@@ -1028,7 +1097,7 @@ function C.Reoptimize(c, here, free)
     for i = #c.stops, c.at, -1 do c.stops[i] = nil end
     for _, s in ipairs(stops) do c.stops[#c.stops + 1] = s end
     C.Times(c, here)
-    return not Same(stops[1])
+    return not Same(stops[1]), grown
 end
 
 function C.Build(card)
@@ -1442,6 +1511,25 @@ ns.On("QUESTS_CHANGED", function()
             Changed()
         end
     end)
+end)
+-- (2.6.6 : le Guide a refait ses propositions, après un niveau, une quête
+-- rendue : les quêtes de la zone qui viennent de s'ouvrir entrent dans le circuit)
+ns.On("GUIDE_SUGGEST", function()
+    if not (C.Active() and Insertable(active)) then return end
+    local S = mod.Suggest
+    local r = S and S.Ready and S.Ready()
+    if not r then return end
+    local changed, grown = C.Reoptimize(active, Pl() and Pl().PlayerPoint(), false, r)
+    if not (grown and #grown > 0) then return end
+    for _, title in ipairs(grown) do ns.Print(L.GUIDE_CIRCUIT_UNLOCKED, title) end
+    if changed then
+        local nxt = active.stops[active.at]
+        ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+        Advance(true)
+    else
+        Save()
+        Changed()
+    end
 end)
 -- (après un /reload ou une connexion : le circuit repris ; si le trajet ne l'a
 -- pas gardé, il repart vers l'étape en cours, une fois le trajet lui-même repris)
