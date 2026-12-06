@@ -144,7 +144,9 @@ local Goal = {
                     local lq = inLog[id]
                     local state
                     if not lq then
-                        if s.kind == "take" and not Log.Done(id) then state = "take" end
+                        -- (2.6.3 : pas une élite que le joueur a écartée)
+                        local eliteOut = ns.Quests.Offers.EliteOut
+                        if s.kind == "take" and not Log.Done(id) and not (eliteOut and eliteOut(id)) then state = "take" end
                     elseif lq.complete then
                         if s.kind == "turnin" then state = "turnin" end
                     elseif s.kind == "turnin" or (s.kind ~= "take" and not C.StopFinished(s)) then

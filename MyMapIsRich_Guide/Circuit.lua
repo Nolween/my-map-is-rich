@@ -215,8 +215,10 @@ local function StopDone(s)
     local inLog = Log.Quests()
     if s.kind == "take" then
         for _, id in ipairs(s.quests) do
-            -- (prise, faite, ou plus proposée : rien à prendre ici)
-            if not (inLog[id] or Log.Done(id) or Offers.Check(id) ~= nil) then return false end
+            -- (prise, faite, ou plus proposée : rien à prendre ici ; 2.6.3 : une
+            -- élite que le joueur a écartée en route n'est plus à prendre)
+            if not (inLog[id] or Log.Done(id) or Offers.Check(id) ~= nil
+                or (Offers.EliteOut and Offers.EliteOut(id))) then return false end
         end
         return true
     elseif s.kind == "turnin" then
@@ -789,6 +791,19 @@ ns.On("READY", function()
         if not C.Active() then return end
         if T() and not T().Active() then Advance(true) else Changed() end
     end)
+end)
+-- (2.6.3 : les quêtes élites écartées ou reprises en route ; écartées, l'étape
+-- qui ne servait qu'à en prendre est passée. Seulement ce réglage-là)
+local function Elites() return not (ns.db and ns.db.options and ns.db.options.questElites == false) end
+local elitesWas
+ns.On("READY", function() elitesWas = Elites() end)
+ns.On("OPTIONS", function()
+    local on = Elites()
+    local was = elitesWas
+    elitesWas = on
+    if was == nil or on == was or not C.Active() then return end
+    local s = active.stops[active.at]
+    if s and StopDone(s) then Advance(true) else Changed() end
 end)
 -- (l'entrée d'un donjon atteinte)
 ns.On("TRAVEL_ARRIVED", function(goal)

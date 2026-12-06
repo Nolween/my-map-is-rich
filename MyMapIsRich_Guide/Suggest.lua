@@ -9,7 +9,8 @@
 --                     (réglage guideDungeons)
 -- Les quêtes sont celles que tu peux prendre (Quests/Offers.lua du cœur), dans
 -- ta difficulté (Plan.Fit : les monstres à tuer entre levelBelow et levelAbove
--- autour de ton niveau) ; les autres sont dites dans le « Pourquoi ».
+-- autour de ton niveau) ; les autres sont dites dans le « Pourquoi ». Sans les
+-- quêtes élites si le joueur les a écartées (2.6.3, Offers.EliteOut).
 -- Le rythme (guidePace) : fast, l'XP à l'heure (les quêtes qui rapportent peu
 -- pour leur temps sont laissées) ; balanced, le même, avec un plus pour les
 -- chaînes commencées et ta route ; all, toutes les quêtes (aussi les faciles).
@@ -349,7 +350,8 @@ local function Compute()
         if n % SLICE_EVERY == 0 then ns.Slice() end
         local id = offer.id
         local q = Db.Quest(id)
-        if q and not Offers.Hidden(id) then
+        -- (2.6.3 : une quête élite écartée par le joueur n'est ni proposée ni comptée)
+        if q and not Offers.Hidden(id) and not (Offers.EliteOut and Offers.EliteOut(id)) then
             offered[id] = true
             local fit = Plan.Fit(id, lo, hi)
             -- (grise : trop facile, sauf pour Toutes les quêtes qui reprend les faciles pas grises)

@@ -319,7 +319,8 @@ local function OffersOf(out)
     for _, o in ipairs(Offers.List()) do
         ns.Slice()                              -- (un long travail, QM.EntriesSoon : par tranches)
         local instance = Db.Instance(o.id) and true or false
-        if (grey or not o.trivial) and (dungeons or not instance) and not Offers.Hidden(o.id) then
+        if (grey or not o.trivial) and (dungeons or not instance) and not Offers.Hidden(o.id)
+            and not Offers.EliteOut(o.id) then
             local base = Db.Quest(o.id)
             for _, ref in ipairs(base and base.starts or {}) do
                 -- (pas chez un PNJ qui a démenti cette quête : Quests/Learn.lua)
@@ -351,7 +352,8 @@ local function OffersOf(out)
     -- (les quêtes bientôt prêtes, à part : un « ! » violet, pâle ; Quests/Offers.lua)
     if Settings.Get("questOffersSoon") == true then
         for _, o in ipairs(Offers.Soon()) do
-            local base = not Offers.Hidden(o.id) and (dungeons or not Db.Instance(o.id)) and Db.Quest(o.id)
+            local base = not Offers.Hidden(o.id) and (dungeons or not Db.Instance(o.id))
+                and not Offers.EliteOut(o.id) and Db.Quest(o.id)
             for _, ref in ipairs(base and base.starts or {}) do
                 if bit.band(Db.React(ref), side) ~= 0 then
                     local e = Entry(out, "offer", "s" .. ref, "soon")
@@ -749,6 +751,20 @@ ns.On("GOAL", function()
 end)
 ns.On("QUESTS_HIDDEN", Changed)
 ns.On("QUESTS_LEARNED", Changed)
+-- (2.6.3 : les quêtes élites proposées ou non, Quests/Offers.lua : Offers.EliteOut ;
+-- seulement ce réglage-là, les autres réglages de l'addon ne relisent pas les marqueurs)
+local function Elites() return not (ns.db and ns.db.options and ns.db.options.questElites == false) end
+local elitesWas
+ns.On("READY", function() elitesWas = Elites() end)
+ns.On("OPTIONS", function()
+    local on = Elites()
+    if elitesWas == nil or on == elitesWas then
+        elitesWas = on
+        return
+    end
+    elitesWas = on
+    Changed()
+end)
 
 -- La quête choisie dans la liste des quêtes (nil : aucune) : les autres
 -- icônes pâlissent ; seules les suivies : celle-ci a aussi les siennes

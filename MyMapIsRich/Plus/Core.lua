@@ -64,6 +64,8 @@ local DEFAULTS = {
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     guideReminders = true, -- ... les rappels (les vols pas encore appris près de toi)
+    questElites = true,    -- (2.6.3) la montée de niveau propose les quêtes élites (décoché : ni le Guide
+                           -- ni les « ! » de la carte ; Quests/Offers.lua : Offers.EliteOut)
     questsGuide = false,   -- (avant la 1.10.0 : le Guide à la place des quêtes ; lu une fois, pour l'objectif
                            -- de chaque personnage : Goals/Goals.lua)
     questsSort = "zone",   -- le tri de la liste des quêtes de la carte : near, watched, zone, all (UI/QuestPanel.lua)

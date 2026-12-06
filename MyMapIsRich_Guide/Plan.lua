@@ -5,7 +5,8 @@
 -- La route est calculée, pas écrite : depuis ta zone et ton niveau, on prend
 -- la zone qui te ferait gagner le plus d'XP avec les quêtes qui te restent
 -- (celles de ta faction, de ta race et de ta classe, pas encore faites ni
--- fermées par une autre ; sans celles de donjon ni les répétables), un peu moins si elle est loin ou sur un
+-- fermées par une autre ; sans celles de donjon ni les répétables, ni les élites
+-- si le joueur les a écartées, 2.6.3), un peu moins si elle est loin ou sur un
 -- autre continent ; on y fait ses quêtes dans l'ordre de leur niveau, tant
 -- qu'elles sont dans ta difficulté, et on recommence depuis le niveau atteint.
 -- La deuxième zone de chaque étape est l'autre choix. Une quête faite, un
@@ -200,6 +201,8 @@ function Plan.Mine(id, me)
         end
     end
     if not friendly then return false end
+    -- (2.6.3 : une élite écartée par le joueur, sauf déjà dans ton journal)
+    if Offers and Offers.EliteOut and not me.inLog[id] and Offers.EliteOut(id) then return false end
     if Offers and Offers.Gone then return not Offers.Gone(id, me.inLog) end
     return not Log.Done(id)
 end

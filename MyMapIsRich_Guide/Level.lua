@@ -9,7 +9,8 @@
 --               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
 --               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le niveau des monstres, de −6 à +3 (levelBelow,
 --               levelAbove du cœur : la difficulté du Guide) ; les donjons,
---               les rappels
+--               les rappels ; (2.6.3) les quêtes élites, pour les deux façons
+--               de monter (questElites du cœur : Quests/Offers.lua, EliteOut)
 --   2 · Ta feuille de route
 --               une ligne par tranche de niveaux (Plan.Route) : la tranche, la
 --               zone, ses quêtes ; ⇄ prend l'autre zone (Plan.Swap) et la suite
@@ -265,6 +266,15 @@ local function BuildAim(s)
         Opt().guideReminders = self:GetChecked() and true or false
         Changed()
     end)
+    -- (2.6.3 : les quêtes élites, hors de la zone en retrait : elles valent pour
+    -- les deux façons de monter, le Guide et les « ! » des quêtes libres)
+    s.elites = UI.Check(s, L.GOALS_ELITES, "GameFontHighlightSmall", 20)
+    s.elites:SetPoint("TOPLEFT", well, "BOTTOMLEFT", 8, -8)
+    UI.Tip(s.elites, L.GOALS_ELITES, L.GOALS_ELITES_TIP)
+    s.elites:SetScript("OnClick", function(self)
+        Opt().questElites = self:GetChecked() and true or false
+        Changed()
+    end)
     s.foot = UI.Text(s, "GameFontDisableSmall")
     s.foot:SetPoint("BOTTOMLEFT", 12, 12)
     s.foot:SetPoint("RIGHT", s, "RIGHT", -12, 0)
@@ -315,6 +325,7 @@ local function FillAim(s)
     well.mobHelp:SetText(hi >= 3 and L.LEVEL_MOB_HARD or (lo <= -5 and L.LEVEL_MOB_EASY or L.LEVEL_MOB_RANGE_HELP))
     well.dungeons:SetChecked(Opt().guideDungeons ~= false)
     well.reminders:SetChecked(Opt().guideReminders ~= false)
+    s.elites:SetChecked(Opt().questElites ~= false)
     s.foot:SetText(guided and L.LEVEL_FOOT_GUIDED or L.LEVEL_FOOT_FREE)
 end
 

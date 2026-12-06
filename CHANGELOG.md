@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.3
+
+**Les quêtes élites, à ton choix.** Un `/reload` suffit.
+
+- **Proposer les quêtes élites** : une case dans l'écran Niveau (sous les réglages du Guide, elle vaut pour les deux façons de monter) et dans Réglages › Objectifs de `/mmir`. Cochée par défaut : rien ne change tant que tu n'y touches pas.
+- Décochée, seul, tu n'as plus à les esquiver :
+  - **en montée guidée**, le Guide ne te propose plus de quête élite à prendre : ni dans ses propositions, ni dans « À prendre », ni dans tes zones de 1 à 60 (le nombre de quêtes et l'XP de chaque zone sont recomptés sans elles). Le circuit en cours saute l'étape qui ne servait qu'à en prendre une, et la liste du suivi ne les montre plus ;
+  - **en quêtes libres**, la carte n'a plus de « ! » pour elles (ni les « ! » violets des quêtes bientôt prêtes). `/mmir pourquoi` le dit.
+- Les élites déjà dans ton journal restent, avec leurs objectifs. Les quêtes de donjon et de raid gardent leur propre réglage (le calque Quêtes, la case des donjons de l'écran Niveau).
+
 ## 2.6.2
 
 **La montée guidée montre tes quêtes, dans l'ordre.** Un `/reload` suffit.

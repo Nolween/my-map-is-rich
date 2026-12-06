@@ -27,6 +27,10 @@
 --                         faite, ou fermée par une autre (sa suite, une exclusive,
 --                         la quête où elle mène) ; sans les règles de niveau ni de
 --                         prérequis (la route de zones du Guide, Plan.lua)
+--   Offers.EliteOut(id) -> (2.6.3) vrai si c'est une quête élite et que le joueur
+--                         les a écartées (questElites décoché : Réglages ›
+--                         Objectifs, l'écran Niveau) ; pas celles de donjon ni de
+--                         raid, qui ont leur réglage. Les « ! », le Guide, sa route
 -- Les quêtes que le joueur a cachées de la carte (la fiche d'un marqueur),
 -- par personnage, dans ns.char.hiddenQuests : Offers.Hidden(id),
 -- Offers.Hide({ id, ... }), Offers.Unhide(), Offers.NumHidden().
@@ -226,6 +230,15 @@ function Offers.Gone(id, inLog)
     return Shut(q, inLog or Log.Quests()) ~= nil
 end
 
+-- (2.6.3, demandé par le joueur : seul, une quête élite vaut rarement le coup)
+-- Écartée par le joueur. Le réglage d'abord : coché (le défaut), rien n'est
+-- demandé au jeu (Db.IsElite lit son étiquette, des milliers de quêtes pour la route)
+function Offers.EliteOut(id)
+    local o = ns.db and ns.db.options
+    if not (o and o.questElites == false) then return false end
+    return (Db.IsElite(id) and not Db.Instance(id)) and true or false
+end
+
 -- Les quêtes bientôt prêtes : à SOON niveaux au plus de toi (tout le reste
 -- y est), ou dont il ne manque que des prérequis déjà dans ton journal.
 -- { { id, why = la raison en toutes lettres }, ... }, gardée comme la liste
@@ -343,6 +356,7 @@ function Offers.Why(id)
         if Offers.Hidden(id) then return L.WHY_Q_YOURS end
         if Offers.Trivial(id) and ns.Map.Settings.Get("questOffersGrey") ~= true then return L.WHY_Q_GREY end
         if Db.Instance(id) and ns.Map.Settings.Get("questOffersDungeon") == false then return L.WHY_Q_DUNGEON end
+        if Offers.EliteOut(id) then return L.WHY_Q_ELITE end
         return L.WHY_Q_OFFERED
     end
     local q = Db.Quest(id)
