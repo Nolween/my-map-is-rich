@@ -325,13 +325,15 @@ function UI.BuildTravelPage(page, width, onRefresh)
     local b = K.Panel(ctx, page, colW + GAP, UI.PAGE_TOP, colW, h, true)
     K.Section(b, L.SET_GUIDE)
     K.OptRow(b, "travelArrow", L.OPT_TRAVEL_ARROW, L.OPT_TRAVEL_ARROW_TIP)
-    K.Button(b, L.OPT_COMPASS_RESET, nil, function() if ns.Compass then ns.Compass.ResetPosition() end end)
     K.OptRow(b, "travelMinimap", L.OPT_TRAVEL_MINIMAP, L.OPT_TRAVEL_MINIMAP_TIP)
     K.OptRow(b, "travelRumble", L.OPT_TRAVEL_RUMBLE, L.OPT_TRAVEL_RUMBLE_TIP)
     K.OptRow(b, "travelSound", L.OPT_TRAVEL_SOUND, L.OPT_TRAVEL_SOUND_TIP)
     -- (le suivi des quêtes, UI/Tracker.lua : l'ancien onglet Quêtes)
     K.Section(b, L.SET_TRACKER)
-    K.OptRow(b, "tracker", L.OPT_TRACKER, L.OPT_TRACKER_TIP)
+    -- (grisée avec l'objectif Aucun, qui rend déjà le suivi du jeu : son texte le dit)
+    K.OptRow(b, "tracker", L.OPT_TRACKER, L.OPT_TRACKER_TIP, {
+        enabled = function() return not (ns.Goals and ns.Goals.Active() == "none") end,
+    })
     local function TrackerOn() return ns.db.options.tracker end
     local g3, s3 = K.Opt("trackerFilter")
     K.Text(b, L.OPT_TRACKER_FILTER)
@@ -514,10 +516,13 @@ function UI.BuildGoalsPage(page, width, onRefresh)
     local b = K.Panel(ctx, page, half + GAP, UI.PAGE_TOP, width - half - GAP, h)
     K.Section(b, L.GOAL_PICK_TITLE)
     local tip = K.Text(b, "")
+    -- (le texte est posé plus bas, sur deux ou trois lignes : sa place gardée)
+    b.y = b.y - 24
     local lines = {}
     local G = ns.Goals
     local GP = ns.GoalPicker
-    for i = 1, 6 do
+    -- (une ligne par objectif, les sept : « Aucun » compris)
+    for i = 1, (G and #G.ORDER or 7) do
         local r = UI.Well(b.parent)
         r:SetPoint("TOPLEFT", b.parent, "TOPLEFT", b.x, b.y)
         r:SetWidth(b.w)

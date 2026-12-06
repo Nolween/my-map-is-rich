@@ -888,7 +888,26 @@ function LV.Toggle() if LV.Shown() then LV.Close() else LV.Open() end end
 
 -- À la manette (carte ouverte) : par-dessus les fenêtres, la croix et A d'elles ;
 -- View la zone au chemin, LT / RT l'autre zone, B ferme
+-- (A : sur une tranche de la route, la ligne suit déjà la croix (OnEnter) ; A
+-- y fait le bouton marqué A, Reprendre le chemin ou Mettre au chemin ;
+-- ailleurs, A presse l'élément choisi)
+local function OnRow()
+    local cur = F.Current and F.Current()
+    if not cur then return nil end
+    for _, r in ipairs(rows) do
+        if r == cur and r:IsShown() then return route and route[sel] end
+    end
+    return nil
+end
+
 P.DefineContext("level", 58, function() return LV.Shown() and F.Top() == win end, "window")
+P.SetAction("level", "PAD1", function()
+    if OnRow() then LV.Go() else F.Activate("LeftButton") end
+end, function()
+    local step = OnRow()
+    if not step then return "HINT_SELECT" end
+    return step.here and "LEVEL_GO_RESUME" or "LEVEL_GO_PATH"
+end)
 P.SetAction("level", "PADBACK", function() LV.AddToPath() end, "LEVEL_HINT_ADD")
 P.SetAction("level", "PADLTRIGGER", function() LV.Swap() end)
 P.SetAction("level", "PADRTRIGGER", function() LV.Swap() end, function()

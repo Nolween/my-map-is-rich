@@ -13,7 +13,7 @@ Elle ne touche **pas** :
 - la page de l'addon dans **Options > AddOns**, qui garde les boutons du jeu ;
 - les fenêtres du jeu et des autres addons.
 
-Différence propre à cet addon : aucune fenêtre n'entre dans `UISpecialFrames` (la liste d'Échap). L'interface manette de Forever la lit en fermant ses fenêtres, et une fenêtre d'addon y ferait bloquer B. B ferme les fenêtres de l'addon par la manette (Pad/Focus.lua).
+Différence propre à cet addon : aucune fenêtre n'entre dans `UISpecialFrames` (la liste d'Échap). L'interface manette de Forever la lit en fermant ses fenêtres, et une fenêtre d'addon y ferait bloquer B. B ferme les fenêtres de l'addon par la manette (Pad/Focus.lua). Deux exceptions, gardées par décision du joueur (5 décembre 2026) : la fenêtre `/mmir` et les Nouveautés, des fenêtres à part, jamais par-dessus la carte, qu'Échap ferme comme celles des autres addons. Aucune autre fenêtre ne s'y ajoute.
 
 ## Les principes
 

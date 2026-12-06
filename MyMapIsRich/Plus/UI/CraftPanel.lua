@@ -409,6 +409,12 @@ P.DefineContext("craftpanel", 53, function() return CP.Focused() end, "window")
 P.SetAction("craftpanel", "PAD1", CP.Screen, "CRAFT_HINT_SCREEN")
 P.SetAction("craftpanel", "PAD4", CP.Route, function() return Selected() and "FICHE_ROUTE" or nil end)
 P.SetAction("craftpanel", "PADBACK", CP.Main, function() return MainLabel() end)
+-- (Menu : tes étapes à toi, Ton chemin, s'il y en a)
+P.SetAction("craftpanel", "PADFORWARD", function()
+    if ns.Path and ns.Path.Mine and ns.Path.Mine() > 0 then ns.QuestPanel.ShowPath(true) end
+end, function()
+    return (ns.Path and ns.Path.Mine and ns.Path.Mine() > 0) and "PATH_HINT_OPEN" or nil
+end)
 P.SetAction("craftpanel", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("craftpanel", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("craftpanel", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)

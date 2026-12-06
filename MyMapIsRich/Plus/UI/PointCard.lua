@@ -943,11 +943,14 @@ function PC.Actions(u, v)
     local ctrl = ns.MapChrome and ns.MapChrome.KeyName("CTRL_KEY_TEXT", "Ctrl") or "Ctrl"
     local items = {
         { L.HINT_TRAVEL, Need(function() T().Go(point) end), key = L.MENU_CLICK:format(shift) },
-        { L.ACT_QUEUE, Need(function() T().Enqueue(point) end) },
+        -- (Ctrl+clic ajoute au chemin depuis la 1.9.0 : son raccourci est ici,
+        -- pas sur « Poser une épingle »)
+        { L.ACT_QUEUE, Need(function() T().Enqueue(point) end),
+            key = ns.Map.Settings.Get("ctrlClickPin") ~= false and L.MENU_CLICK:format(ctrl) or nil },
         { L.ACT_SHARE, Need(function() if ns.TravelShare then ns.TravelShare.Propose(point) end end) },
         { L.ACT_PIN, Need(function()
             if point.map then ns.Map.MyPins.Add(point.map, point.mx, point.my) end
-        end), key = L.MENU_CLICK:format(ctrl) },
+        end) },
         { L.ACT_PINS .. "…", function() ns.Map.MyPins.Toggle(true) end, sep = true },
         { L.ACT_QUILL, function() ns.Map.Sketch.Toggle(true) end },
         { L.MAP_SETTINGS, function() ns.Map.Menu.Open() end },
@@ -1032,8 +1035,25 @@ P.SetAction("card", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("card", "PAD2", function() PC.Close() end, "HINT_CLOSE_CARD")
 F.WINDOW_CONTEXTS.card = true
 
+-- (A sur une ligne de style la choisit, A de nouveau part, comme le dit
+-- PREVIEW_STYLE_PAD ; ailleurs dans l'aperçu, A part)
+local function FocusedStyle()
+    local cur = F.Current and F.Current()
+    if not (cur and preview) then return nil end
+    for _, b in ipairs(preview.styleRows) do
+        if b == cur and b:IsShown() and b.group then return b end
+    end
+    return nil
+end
+
 P.DefineContext("preview", 54, function() return preview and preview:IsShown() and F.Top() == preview end, "window")
-P.SetAction("preview", "PAD1", function() PC.Go() end, "PREVIEW_GO")
+P.SetAction("preview", "PAD1", function()
+    local b = FocusedStyle()
+    if b then PC.PickStyle(b.group) else PC.Go() end
+end, function()
+    local b = FocusedStyle()
+    return (b and not GroupHas(b.group, chosen)) and "HINT_SELECT" or "PREVIEW_GO"
+end)
 P.SetAction("preview", "PADBACK", function() Queue() end, "ACT_QUEUE")
 P.SetAction("preview", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("preview", "PAD2", function() PC.Back() end, "HINT_CANCEL")

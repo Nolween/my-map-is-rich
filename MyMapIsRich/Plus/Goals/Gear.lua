@@ -566,6 +566,13 @@ local Provider = {
         if gain then text = text .. (text ~= "" and " · " or "") .. GG.Pct(gain) end
         return { { text = text } }
     end,
+    -- (2.3.5 : fini quand tout ce qui est dans ta liste ★ est à toi)
+    Done = function()
+        local w = Wish()
+        if #w == 0 then return false end
+        for _, id in ipairs(w) do if not GG.Owned(id) then return false end end
+        return true
+    end,
     Status = function()
         local n = #Wish()
         if n == 0 then return L.GOAL_ST_GEAR_NONE end

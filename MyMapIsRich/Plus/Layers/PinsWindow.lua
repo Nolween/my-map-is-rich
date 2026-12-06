@@ -501,6 +501,7 @@ local function BuildList()
     F.RegisterWindow(list, {
         onBack = function() list:Hide() end,
         onTab = Page,
+        tabHint = "HINT_PAGES",
         first = function() return list.rows[1]:IsShown() and list.rows[1] or import end,
     })
     return list

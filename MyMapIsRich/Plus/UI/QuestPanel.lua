@@ -783,6 +783,9 @@ local function FillHead()
     panel.rb:SetShown(pad and isList)
     panel.goalButton.glyph:SetShown(pad)
     for _, b in ipairs(page.actions) do if b.glyph then b.glyph:SetShown(pad) end end
+    -- (Partager et Abandonner : à la souris ; à la manette, le menu de la quête)
+    page.share:SetShown(not pad)
+    page.abandon:SetShown(not pad)
     page.back.glyph:SetShown(pad)
     -- (l'objectif : son nom à sa couleur, en capitales ; aucun : « Aucun objectif
     -- choisi », en gris ; puis le titre)
@@ -796,31 +799,43 @@ local function FillHead()
         panel.goalName:SetTextColor(G.Color(key))
     end
     local title
-    if key == "free" then
+    -- (tes quêtes ouvertes par-dessus le panneau d'un objectif : leur titre)
+    local over = isList and QP.ListOver and QP.ListOver()
+    if key == "free" or over then
         title = L.PANEL_TITLE_QUESTS
     elseif key == "dungeon" then
         title = L.GOAL_DUNGEON
     elseif key == "gear" then
         title = L.GEAR_WISH
     elseif key == "craft" then
-        title = L.GOAL_CRAFT
+        -- (2.3.5, maquette « Carte-Objectifs » : « Récolte » pour Minage et
+        -- Herboristerie, « Courses » pour un métier qui fabrique)
+        local CG = ns.CraftGoal
+        local id = CG and CG.Chosen and CG.Chosen()
+        local gather = id ~= nil and CG.Gathering and CG.Gathering(id)
+        title = gather and L.LAYER_GATHER or L.PANEL_TITLE_SHOPPING
     elseif key == "raid" then
-        title = L.GOAL_RAID
+        title = L.PANEL_TITLE_SHOPPING
     elseif key ~= "none" and G.Call("Current") ~= nil then
         title = L.PANEL_TITLE_ROUTE
     else
         title = L.TRACKER_WHAT_NOW
     end
     panel.goalTitle:SetText(title)
-    panel.goalCount:SetText((key == "free" and isList) and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
+    panel.goalCount:SetText(((key == "free" or over) and isList) and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
     -- (ton chemin, s'il a des étapes : en quêtes libres et sans objectif, la liste
     -- ne le montre pas ; Menu ou ce lien l'ouvrent)
     local steps = ns.Path and ns.Path.Count() or 0   -- (PathSteps est déclaré plus bas)
+    -- (le panneau d'un objectif, Donjon, Équipement, Métiers, Raid, montre déjà
+    -- ses étapes : le lien n'y paraît que pour les tiennes, ajoutées à la main)
+    local own = view == "dungeon" or view == "gear" or view == "craft" or view == "raid"
+    local mine = own and ns.Path and ns.Path.Mine and ns.Path.Mine() or 0
     local link = panel.pathLink
-    link:SetShown(isList and steps > 0 and ns.PathView ~= nil)
+    link:SetShown(ns.PathView ~= nil and ((isList and steps > 0) or mine > 0))
     if link:IsShown() then
-        link:SetText(L.PATH_LINK:format(steps))
-        link.glyph:SetShown(pad)
+        link:SetText(L.PATH_LINK:format(own and mine or steps))
+        -- (Menu l'ouvre, sauf en Donjon où Menu montre le butin)
+        link.glyph:SetShown(pad and view ~= "dungeon")
         local fs = link:GetFontString()
         fs:ClearAllPoints()
         fs:SetPoint("LEFT", pad and 26 or 8, 0)
@@ -1249,17 +1264,29 @@ end
 -- (1.16.1 : ton chemin, ouvert à la main dans le panneau, en quêtes libres ou
 -- sans objectif : Aller à… n'a plus d'onglet Chemin. QP.ShowPath, Menu, le
 -- lien « Ton chemin » de l'en-tête ; B revient à tes quêtes)
+-- (décision du joueur, 6 décembre : en Donjon, Équipement, Métiers et Raid,
+-- le journal du jeu (L, sa croix droite) montre quand même tes quêtes,
+-- par-dessus le panneau de l'objectif ; un second appui, ou B, y revient.
+-- Ton chemin ouvert à la main (/mmir chemin, Menu) passe aussi devant)
 local pathOpen = false
+local listOpen = false
 local function PathSteps() return ns.Path and ns.Path.Count() or 0 end
 
-local function BodyView()
-    local Gl = ns.Goals
-    local key = Gl and Gl.Active()
+-- Le panneau propre à l'objectif (Donjon, Équipement, Métiers, Raid), ou nil
+local function OwnPanel(key)
     if ns.DungeonPanel and key == "dungeon" then return "dungeon" end
     if ns.GearPanel and key == "gear" then return "gear" end
     if ns.CraftPanel and key == "craft" then return "craft" end
     if ns.RaidPanel and key == "raid" then return "raid" end
+    return nil
+end
+
+local function BodyView()
+    local Gl = ns.Goals
+    local key = Gl and Gl.Active()
     if pathOpen and ns.PathView and PathSteps() > 0 then return "route" end
+    local own = OwnPanel(key)
+    if own then return listOpen and "list" or own end
     if ns.PathView and key and key ~= "free" and key ~= "none" and Gl.Call("Current") ~= nil then return "route" end
     if Guide() and Gl and Gl.Active() ~= "free" then return "guide" end
     return "list"
@@ -1349,13 +1376,29 @@ function QP.ClosePath(focus)
     if QP.Shown() then QP.ShowBody(focus) end
 end
 
+-- Tes quêtes par-dessus le panneau de l'objectif (Donjon, Équipement,
+-- Métiers, Raid) : ouvertes ? les refermer (retour au panneau de l'objectif)
+function QP.ListOver() return listOpen and QP.Shown() and view == "list" end
+-- (le pied du suivi, « Toutes tes quêtes, sur la carte » : la carte qui
+-- s'ouvre montre tes quêtes, même par-dessus le panneau de l'objectif)
+function QP.WantList()
+    if not OwnPanel(ns.Goals and ns.Goals.Active()) then return end
+    listOpen = true
+    if QP.Shown() then QP.ShowBody() end
+end
+function QP.CloseList(focus)
+    listOpen = false
+    if QP.Shown() then QP.ShowBody(focus) end
+end
+
 ns.On("PATH", function()
     if pathOpen and PathSteps() == 0 then QP.ClosePath() end
-    if QP.Shown() and view == "list" then FillHead() end
+    -- (la liste, et les panneaux d'objectif : le lien « Ton chemin » des tiennes)
+    if QP.Shown() and view ~= "quest" then FillHead() end
 end)
 
 ns.On("GOAL", function()
-    pathOpen = false
+    pathOpen, listOpen = false, false
     local G = Guide()
     if G and G.Body.SetTab and ns.Goals.Active() ~= "free" then
         G.Body.SetTab(ns.Goals.Call("Current") and "circuit" or "now")
@@ -2181,7 +2224,9 @@ local function Build(chrome)
     page.close = UI.CloseButton(page, 22, function() QP.UserHide() end)
     page.close:SetPoint("TOPRIGHT", -10, -10)
     page.close.noGamepad = true
-    page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey", "PADRSHOULDER")
+    -- (à la souris seulement, comme Partager : à la manette, le menu de la
+    -- quête, B puis Y ; décision du joueur du 6 décembre, RB n'abandonne plus)
+    page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey")
     page.abandon:SetPoint("TOPRIGHT", page.close, "TOPLEFT", -6, 0)
     page.abandon:SetScript("OnClick", function() AbandonPress() end)
     -- (Écouter, entre les deux, si Spoken a la voix de la quête : à la souris ;
@@ -2260,7 +2305,7 @@ local function Build(chrome)
             FillPage(false)
         end
     end)
-    page.share = Button(page, L.QUESTS_SHARE, half, 24, "grey", "PADLTRIGGER")
+    page.share = Button(page, L.QUESTS_SHARE, half, 24, "grey")
     page.share:SetPoint("LEFT", page.track, "RIGHT", 6, 0)
     page.share:SetScript("OnClick", function()
         local q = Selected()
@@ -2367,6 +2412,8 @@ function QP.Hide()
     if not panel then return end
     CloseQuestMenu()
     SetFocused(false)
+    -- (rouvert, le panneau montre ce que veut l'objectif, pas la liste ouverte par-dessus)
+    listOpen = false
     if not panel:IsShown() then return end
     -- (rouvert, le panneau montre la liste, ou le Guide s'il est choisi)
     local guide = view == "guide"
@@ -2433,9 +2480,25 @@ end
 -- Le journal du jeu ouvert par un geste du joueur (sa croix droite, son
 -- bouton, L) : la manette va dans notre liste, comme le jeu la donne à son
 -- journal
+local fromGameAt = 0
 local function ShowFromGame()
     userHidden = false
+    -- (un objectif qui a son panneau : le journal y met tes quêtes, un second
+    -- appui y revient, comme le jeu ouvre et ferme son journal. Un même geste
+    -- arrive parfois deux fois, le panneau latéral puis le journal : un seul
+    -- changement par geste)
+    local key = ns.Goals and ns.Goals.Active()
+    local again = GetTime() - fromGameAt < 0.3
+    fromGameAt = GetTime()
+    if OwnPanel(key) and not again then
+        if QP.Shown() and listOpen and view == "list" then
+            listOpen = false
+        else
+            listOpen = true
+        end
+    end
     QP.Show()
+    if OwnPanel(key) and QP.Shown() then QP.ShowBody() end
     if ns.PadUI() then QP.Focus() end
 end
 
@@ -2652,7 +2715,14 @@ end)
 -- B ; la liste reste)
 P.SetAction("quests", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("quests", "PADRTRIGGER", function() QP.PadMenu() end, "HINT_BACK_MAP")
-P.SetAction("quests", "PAD2", function() QP.Blur() end, "HINT_BACK_MAP")
+-- (B : tes quêtes ouvertes par-dessus le panneau de l'objectif y reviennent ;
+-- sinon, la carte)
+P.SetAction("quests", "PAD2", function()
+    if QP.ListOver() then QP.CloseList(true) else QP.Blur() end
+end, function()
+    if QP.ListOver() and ns.Goals then return L.HINT_BACK .. " · " .. ns.Goals.Name() end
+    return "HINT_BACK_MAP"
+end)
 F.WINDOW_CONTEXTS.quests = true
 
 -- La croix gauche au bord gauche du panneau, quel que soit l'objectif (le
@@ -2748,12 +2818,10 @@ end), function()
 end)
 P.SetAction("questpage", "PAD4", function() Route() end, "FICHE_ROUTE")
 P.SetAction("questpage", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
-P.SetAction("questpage", "PADLTRIGGER", Act(Share), "QUESTS_SHARE")
+-- (LT : Objectif, comme dans les autres panneaux ; partager et abandonner sont
+-- dans le menu de la quête, Y dans la liste : décision du joueur du 6 décembre)
+P.SetAction("questpage", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("questpage", "PADBACK", function() Queue() end, "ACT_QUEUE")
-P.SetAction("questpage", "PADRSHOULDER", function() AbandonPress() end, function()
-    local q = Selected()
-    return (q and armed == q.questID) and "QUESTS_ABANDON_SURE" or "QUESTS_ABANDON"
-end)
 P.SetAction("questpage", "PADRTRIGGER", function() QP.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("questpage", "PAD2", function() BackToList() end, "HINT_QUESTS_LIST")
 F.WINDOW_CONTEXTS.questpage = true

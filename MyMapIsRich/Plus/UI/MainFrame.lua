@@ -1,3 +1,6 @@
+-- Exception à la règle de CLAUDE.md (décision du joueur, 5 décembre 2026) :
+-- cette fenêtre est dans UISpecialFrames, pour qu'Échap la ferme ; elle est à
+-- part, jamais par-dessus la carte.
 -- La fenêtre de l'addon (/mmir, le bouton de la minimap), comme celle de My
 -- Gamepad Is Rich, d'après la charte (CHARTE.md) : portrait rond, onglets
 -- dans la barre de titre, barre d'état en bas ; chaque écran a sa phrase

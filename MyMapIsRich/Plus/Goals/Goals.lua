@@ -158,11 +158,22 @@ function Goals.Glyph(key)
     return p and p.glyph or "·"
 end
 
+-- (2.3.5, décision du 5 décembre) Un objectif fini reste choisi : il le dit,
+-- « C'est fait », sans repasser à Aucun. Fini : son fournisseur le dit (Done)
+function Goals.Done(key)
+    local p = providers[key or Goals.Active()]
+    if not (p and p.Done) then return false end
+    local ok, done = pcall(p.Done)
+    return ok and done == true
+end
+
 function Goals.Status(key)
     local p = providers[key or Goals.Active()]
     if not (p and p.Status) then return "" end
     local ok, text = pcall(p.Status)
-    return ok and text or ""
+    text = ok and text or ""
+    if Goals.Done(key) then text = ns.L.GOAL_ST_DONE:format(text) end
+    return text
 end
 
 function Goals.Settings(key)
@@ -180,7 +191,7 @@ end
 
 -- « Régler › » : l'écran de l'objectif s'il en a un (OpenSettings : l'écran
 -- Niveau du Guide, 1.14.0), sinon l'onglet de /mmir qui le règle
-function Goals.OpenSettings(key)
+local function OpenSettingsNow(key)
     local p = providers[key or Goals.Active()]
     if p and p.OpenSettings then
         local ok = pcall(p.OpenSettings)
@@ -189,6 +200,30 @@ function Goals.OpenSettings(key)
     local tab = Goals.Settings(key)
     if tab and ns.UI and ns.UI.Show then ns.UI.Show(tab) end
 end
+
+-- (à la manette, carte fermée, l'écran ne se jouerait pas : la manette n'est
+-- prise que carte ouverte. La carte s'ouvre donc d'abord, et l'écran se pose
+-- par-dessus à MAP_SHOW ; en combat, ou si l'ouverture est coupée, l'écran
+-- s'ouvre tel quel, pour la souris)
+local settingsAfterMap = false
+function Goals.OpenSettings(key)
+    key = key or Goals.Active()
+    if ns.PadUI and ns.PadUI() and not ns.MapShown() and not InCombatLockdown()
+        and _G.ToggleWorldMap and ns.Risky("OpenMap") then
+        settingsAfterMap = key
+        pcall(_G.ToggleWorldMap)
+        if ns.MapShown() then return end
+        settingsAfterMap = false
+    end
+    OpenSettingsNow(key)
+end
+
+ns.On("MAP_SHOW", function()
+    local key = settingsAfterMap
+    if not key then return end
+    settingsAfterMap = false
+    C_Timer.After(0.1, function() OpenSettingsNow(key) end)
+end)
 
 -- Sa couleur : r, g, b
 function Goals.Color(key)
@@ -220,11 +255,17 @@ ns.On("MODULES", function(key)
 end)
 
 -- Au démarrage (1.16.0, onglet Objectifs) : « Aucun » le veut à chaque
--- connexion ; sinon, le dernier objectif revient
+-- connexion ; sinon, le dernier objectif revient. Une connexion seulement : un
+-- /reload garde l'objectif en cours (PLAYER_ENTERING_WORLD dit lequel des deux)
 local startup = CreateFrame("Frame")
-startup:RegisterEvent("PLAYER_LOGIN")
-startup:SetScript("OnEvent", function()
+startup:RegisterEvent("PLAYER_ENTERING_WORLD")
+startup:SetScript("OnEvent", function(self, _, isLogin)
+    self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+    -- (un client qui ne le dirait pas : comme avant, à chaque fois)
+    if isLogin == false then return end
     if not (ns.db and ns.char) or ns.db.options.goalStart ~= "none" then return end
     Goals.Active()
+    if ns.char.goal == nil then return end
     ns.char.goal = nil
+    ns.Fire("GOAL", "none")
 end)

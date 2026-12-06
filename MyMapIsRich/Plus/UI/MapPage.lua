@@ -404,6 +404,8 @@ function UI.BuildDisplayPage(page, width, onRefresh)
         if ns.Map.LevelSpots then ns.Map.LevelSpots.Refresh() end
         K.Changed(ctx)
     end)
+    -- (il remet bien plus que cet onglet : l'info-bulle dit quoi)
+    UI.Tip(reset2, L.OPT_RESET, L.OPT_RESET_TIP)
     b.y = b.y - 30
     K.Done(b)
 end

@@ -9,7 +9,6 @@
 --                        dans le suivi des quêtes (UI/Tracker.lua) quand
 --                        l'objectif n'est pas « quêtes libres » (Count : le
 --                        nombre de ses propositions ; SetTab : l'onglet montré)
---   Button               l'icône, le nom et l'info-bulle du Guide
 --   Wheel                son action dans la roue des actions, View (UI/ActionBar.lua)
 --   Goal                 l'objectif « Niveau · montée guidée » (Plus/Goals/Goals.lua) :
 --                        le circuit en cours, en étapes du chemin (1.9.0)
@@ -25,19 +24,31 @@ local ICON = "Interface\\Icons\\Ability_Hunter_Pathfinding"
 -- (le Guide montré : la montée guidée, sauf si l'objectif le montre déjà ;
 -- les quêtes : les quêtes libres. Puis le panneau de la carte, la manette y
 -- entre : UI/QuestPanel.lua)
+-- (décision du joueur, 6 décembre : depuis n'importe quel objectif, le Guide
+-- passe en montée guidée, et le dit ; avant, depuis Métiers, Donjon, Raid,
+-- Équipement ou Aucun, il passait en quêtes libres)
 local function SetGuide(on, focus)
     local G = ns.Goals
     if G then
-        if on and G.Active() == "free" then G.Set("level") end
-        if not on then G.Set("free") end
+        local want = on and "level" or "free"
+        if G.Active() ~= want then
+            G.Set(want)
+            if G.Active() == want then ns.Print(L.GOAL_NOW:format(G.Name(want))) end
+        end
+    end
+    -- (la carte ouverte sur le Guide, hors combat)
+    if on and focus and not ns.MapShown() and not InCombatLockdown() and _G.ToggleWorldMap
+        and ns.Risky("OpenMap") then
+        pcall(_G.ToggleWorldMap)
     end
     local QP = ns.QuestPanel
     if QP and QP.ShowBody then QP.ShowBody(focus) end
 end
 
+-- /mmir guide : la montée guidée ; déjà en montée guidée, les quêtes libres
 local function Toggle()
     local G = ns.Goals
-    SetGuide(not (G and G.Active() ~= "free"), true)
+    SetGuide(not (G and G.Active() == "level"), true)
 end
 
 -- /mmir guide sonde : la route et ce qui la fait
@@ -232,7 +243,6 @@ ns.Modules.Register("guide", {
     OpenLevel = function() mod.Level.Open() end,
     Body = { Attach = GP.Attach, Detach = GP.Detach, Shown = GP.Shown, First = GP.First, Count = GP.Count,
         SetTab = GP.SetTab, Tab = GP.Tab },
-    Button = { texture = ICON, title = L.GUIDE_TITLE, short = L.GUIDE_TAB, tip = L.GUIDE_BUTTON_TIP },
     Wheel = { "ACT_GUIDE", "ACT_GUIDE_TIP", ICON, function() SetGuide(true, true) end },
     Goal = Goal,
 })

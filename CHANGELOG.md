@@ -1,5 +1,32 @@
 # Journal des versions — My Map Is Rich
 
+## 2.3.5
+
+**Ce qui n'allait pas ensemble, remis d'aplomb.** Un `/reload` suffit.
+
+- **Tes quêtes, quel que soit l'objectif** : en Donjon, Équipement, Métiers ou Raid, le journal du jeu (L, ou sa croix droite) montre tes quêtes par-dessus le panneau de l'objectif ; un second appui, ou B, y revient. Les étapes que tu as ajoutées à la main ont leur lien « Ton chemin » en haut du panneau (Menu en Équipement, Métiers et Raid), et `/mmir chemin` les ouvre.
+- **Les mêmes boutons partout** : A agit, Y l'itinéraire, View le chemin, X la taille de la carte, LT Objectif.
+  - Écrans Niveau, Donjon, Équipement : A sur une ligne fait le bouton marqué A (reprendre ou mettre au chemin, la carte du donjon, ★ Ma liste).
+  - Raid : LT / RT règlent la quantité, LT sous 1 retire l'objet.
+  - Fiche d'une quête : partager et abandonner passent dans le menu de la quête (Y dans la liste) ; LT ouvre Objectif.
+  - Aller à… › Rechercher : A montre le lieu, Y l'itinéraire, comme les autres onglets.
+  - Accueil du Guide : View ajoute la proposition au chemin, Y lance l'itinéraire, « Ta route de 1 à 60 » est dans le Menu.
+  - Aperçu d'un itinéraire : A sur un style de marche le choisit, A de nouveau part.
+  - Dans la roue, avec la plume et sur la carte d'un donjon, la barre d'aide dit que B ferme la carte (le jeu le garde là).
+- **Un objectif fini reste choisi** : la Boussole dit « C'est fait » (Donjon prêt, ta liste ★ complète, rien ne manque au raid, but du métier atteint), et Tes objectifs aussi.
+- **Ton chemin** : dans Ta route, LT / RT montent ou descendent une de tes étapes ; son menu a « Tout mon journal au chemin ». Une étape de l'objectif au même endroit qu'une des tiennes n'est plus en double.
+- **Les titres du panneau** : « Récolte » pour Minage et Herboristerie, « Courses » pour un métier qui fabrique et pour le Raid.
+- **Le tutoriel** se montre une fois par personnage ; son étape 3 propose les six objectifs, en deux colonnes.
+- **Raid** : la recherche trouve tout objet que l'addon connaît (ce que fabriquent les recettes, les composants), plus seulement les préréglages.
+- **`/mmir guide`** passe en montée guidée et le dit ; depuis la montée guidée, il revient aux quêtes libres.
+- **« Aucun »** : la case « Suivi des quêtes » est grisée, et `/mmir suivi` explique que c'est le suivi du jeu. « Au démarrage : Aucun » ne joue plus qu'à la connexion, pas au `/reload`.
+- **« Régler › »** à la manette, carte fermée, ouvre d'abord la carte : l'écran se joue alors à la manette.
+- Les boutons de la quête (objet, cible) s'effacent en Métiers, Équipement et Raid, comme les repères.
+- L'onglet Objectifs de `/mmir` montre les sept objectifs, « Aucun » compris. « Réglages par défaut » dit dans son info-bulle tout ce qu'il remet.
+- Le panneau de trajet est parti : la Boussole et le suivi disaient déjà le trajet ; Boussole coupée, les étapes s'écrivent dans la discussion. « Remettre la Boussole en place » est retiré, `/mmir boussole` remet le suivi en place.
+- Les listes vides du suivi disent pourquoi (Équipement, Métiers, Raid).
+- Les textes : les renvois vers des onglets disparus, les commandes de `/mmir aide`, tous les objectifs cités, « Aller à… » partout, l'Aide des boutons, dans les 10 langues.
+
 ## 2.3.4
 
 **Une vraie aide pour monter un métier.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

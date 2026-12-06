@@ -8,8 +8,9 @@
 --   View            : passer dans le panneau (la croix y choisit, B en ressort)
 -- « Préparer ce donjon » (l'onglet Pour toi) : View, la croix, A. Pas Menu :
 -- la carte est lue sans raccourcis, et Menu reste au jeu (la carte non plus ne le prend pas)
--- A (les boss, les boutons sous le curseur) et X (revenir au monde) restent
--- à la vue de la carte ; la croix, Y et B à l'interface manette.
+-- A (les boss, les boutons sous le curseur, dont « < … » qui revient au monde)
+-- reste à la vue de la carte ; X, la taille de la carte ; la croix, Y et B à
+-- l'interface manette (B ferme la carte : la barre d'aide le dit).
 -- Tout passe par ns.Map.Dungeons : rien de la fenêtre n'est touché d'ici.
 local _, root = ...
 local ns = root.Plus
@@ -54,6 +55,7 @@ end)
 P.SetAction("dungeon", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetPassive("dungeon", "RSTICK", "HINT_ZOOM")
 P.SetPassive("dungeon", "LSTICK", "HINT_EDGE_PAN")
+P.SetPassive("dungeon", "PAD2", "HINT_CLOSE_MAP")
 
 -- Le curseur de la manette près du bord de la carte du donjon : elle glisse
 -- de ce côté (EDGE px du bord, EDGE_SPEED px par seconde au bord)

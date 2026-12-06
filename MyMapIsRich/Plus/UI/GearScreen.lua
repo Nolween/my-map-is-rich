@@ -531,7 +531,7 @@ function GS.AddPath()
     ns.Print(L.GEAR_ADDED_PATH:format(e.name))
 end
 
--- X : l'objet choisi dans Ma liste (ou retiré)
+-- A sur un objet (ou ★ à la souris) : l'objet choisi dans Ma liste (ou retiré)
 function GS.Star(e)
     e = e or Selected()
     if not e or e.worn then return end
@@ -896,7 +896,7 @@ local function Build()
     c3.queue = Btn(L.ACT_QUEUE, "red", "PADBACK", third + 20)
     c3.queue:SetPoint("BOTTOMLEFT", 10, 10)
     c3.queue:SetScript("OnClick", function() GS.AddPath() end)
-    c3.star = Btn(L.GEAR_STAR_ADD, "grey", "PAD3", third - 20)
+    c3.star = Btn(L.GEAR_STAR_ADD, "grey", "PAD1", third - 20)
     c3.star:SetPoint("LEFT", c3.queue, "RIGHT", 6, 0)
     c3.star:SetScript("OnClick", function() GS.Star() end)
     c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD4", third)
@@ -953,12 +953,24 @@ if ns.ObjectiveScreens then
     ns.ObjectiveScreens.Register({ key = "gear", label = "GOAL_GEAR", order = 5, Open = GS.Open, Close = GS.Close, Shown = GS.Shown })
 end
 
--- À la manette (carte ouverte ou non) : la croix d'un élément à l'autre, A les
--- presse ; View au chemin, X ★ Ma liste, Menu les niveaux (dans Ma liste :
--- toute ta liste au chemin), Y la carte, LB / RB l'objectif d'à côté, B ferme
+-- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les
+-- presse ; sur un objet, la ligne suit déjà la croix (OnEnter) et A le met
+-- dans ★ Ma liste (ou l'en retire) ; View au chemin, Menu les niveaux (dans
+-- Ma liste : toute ta liste au chemin), Y la carte, X la taille de la carte
+-- (décision du joueur du 6 décembre : X n'a qu'un sens), LB / RB l'objectif
+-- d'à côté, B ferme
+local function OnItem()
+    local cur = F.Current and F.Current()
+    if cur and cur.item and cur.starTex and cur:IsShown() and not cur.item.worn then return cur.item end
+    return nil
+end
 P.DefineContext("gearscreen", 58, function() return GS.Shown() and F.Top() == win end, "window")
+P.SetAction("gearscreen", "PAD1", function()
+    local e = OnItem()
+    if e then GS.Star(e) else F.Activate("LeftButton") end
+end, function() return OnItem() and "GEAR_HINT_STAR" or "HINT_SELECT" end)
 P.SetAction("gearscreen", "PADBACK", function() GS.AddPath() end, "LEVEL_HINT_ADD")
-P.SetAction("gearscreen", "PAD3", function() GS.Star() end, "GEAR_HINT_STAR")
+P.SetAction("gearscreen", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("gearscreen", "PADFORWARD", function() GS.Menu() end, function()
     return (slotKey == "wish" and query == "") and "GEAR_HINT_ALL" or "GEAR_HINT_LEVELS"
 end)

@@ -304,6 +304,12 @@ local Provider = {
         local d = RG.Chosen()
         return d and L.RAID_TITLE:format(d.name) or L.GOAL_RAID
     end,
+    -- (2.3.5 : fini quand rien ne manque à ta liste)
+    Done = function()
+        if not RG.Chosen() then return false end
+        local ready, n = RG.Ready()
+        return n > 0 and ready >= n
+    end,
     Status = function()
         local d = RG.Chosen()
         if not d then return L.RAID_ST_NONE end

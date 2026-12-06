@@ -393,6 +393,12 @@ P.DefineContext("gearpanel", 53, function() return GP.Focused() end, "window")
 P.SetAction("gearpanel", "PAD1", GP.Screen, "GEAR_HINT_SCREEN")
 P.SetAction("gearpanel", "PAD4", GP.Route, function() return Selected() and "FICHE_ROUTE" or nil end)
 P.SetAction("gearpanel", "PADBACK", GP.Main, function() return MainLabel() end)
+-- (Menu : tes étapes à toi, Ton chemin, s'il y en a)
+P.SetAction("gearpanel", "PADFORWARD", function()
+    if ns.Path and ns.Path.Mine and ns.Path.Mine() > 0 then ns.QuestPanel.ShowPath(true) end
+end, function()
+    return (ns.Path and ns.Path.Mine and ns.Path.Mine() > 0) and "PATH_HINT_OPEN" or nil
+end)
 P.SetAction("gearpanel", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("gearpanel", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("gearpanel", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)

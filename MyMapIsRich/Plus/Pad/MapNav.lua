@@ -423,6 +423,9 @@ end, "HINT_QUILL_TOOLS")
 P.SetAction("sketch", "PADRSHOULDER", FindMe, "HINT_RECENTER")
 P.SetPassive("sketch", "PAD1", "HINT_QUILL_PEN")
 P.SetAction("sketch", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
+-- (B reste au jeu, qui ferme la carte, comme sur la carte seule : la barre
+-- d'aide le dit ; View, Terminé, range la plume)
+P.SetPassive("sketch", "PAD2", "HINT_CLOSE_MAP")
 
 ns.On("CONTEXT", function(name)
     magnet:SetShown(name == "map")

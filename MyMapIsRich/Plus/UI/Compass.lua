@@ -375,6 +375,12 @@ local function Compute()
             sub = (first.source ~= "hand" and first.source ~= "travel" and GoalCount() or "") .. Where(here, first.point),
             dist = d and Yards(d) or "", target = first.point, accent = accent, dots = PathDots() }
     end
+    -- (2.3.5 : l'objectif fini reste choisi et le dit, « C'est fait » ; un autre
+    -- se prend par Objectif)
+    if ns.Goals and ns.Goals.Done() then
+        return { kind = "goaldone", line = L.COMPASS_GOAL_DONE:format(ns.Goals.Name()), sub = L.COMPASS_GOAL_DONE_SUB,
+            icon = ICONS.done, accent = GOOD }
+    end
     -- (quêtes libres : la suivie la plus proche)
     if ns.Goals and ns.Goals.Active() == "free" then
         local Q = ns.Quests
@@ -540,11 +546,6 @@ end
 
 function CO.Refresh() Update(false) end
 
--- (rétro : /mmir boussole remettait sa place quand on la glissait)
-function CO.ResetPosition()
-    if ns.db then ns.db.compassPos = nil end
-    if not hosted then CO.Host(nil) end
-end
 
 -- La flèche : la direction de la cible, par rapport à là où regarde le
 -- personnage (x vers le nord, y vers l'ouest ; l'angle depuis le nord, dans le

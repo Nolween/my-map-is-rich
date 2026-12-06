@@ -741,9 +741,11 @@ local function ShowAndHide(item)
 end
 
 local HANDLERS = {
+    -- (comme les autres onglets, et la règle : A montre, Y l'itinéraire ; avant
+    -- le 6 décembre, c'était l'inverse ici seulement)
     search = {
-        a = Route, x = Queue, y = ShowAndHide,
-        hints = { { "PAD1", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PAD4", "PLACES_SHOW" }, { "PADRTRIGGER", "SEARCH_HINT_FILTER" } },
+        a = ShowAndHide, x = Queue, y = Route,
+        hints = { { "PAD1", "PLACES_SHOW" }, { "PAD4", "PLACES_ROUTE" }, { "PADBACK", "PLACES_QUEUE" }, { "PADRTRIGGER", "SEARCH_HINT_FILTER" } },
     },
     places = {
         a = function(item)

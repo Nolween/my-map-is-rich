@@ -53,6 +53,11 @@ local function GoalSteps()
     return out
 end
 
+-- (deux destinations au même endroit : comme le circuit du Guide les reconnaît)
+local function Same(a, b)
+    return a and b and a.x == b.x and a.y == b.y and a.cont == b.cont
+end
+
 function Path.Steps()
     if cache then return cache end
     local list = {}
@@ -67,9 +72,17 @@ function Path.Steps()
             list[#list + 1] = TravelStep(g, "hand", i)
         end
     end
+    -- (une étape de l'objectif au même endroit qu'une des tiennes ne compte
+    -- qu'une fois : « Cette quête au chemin » puis « Tout ajouter au chemin »
+    -- de l'écran Donjon la mettaient deux fois)
+    local mine = #list
     for _, s in ipairs(GoalSteps()) do
         if #list >= MAX then break end
-        list[#list + 1] = s
+        local twice = false
+        for k = 1, mine do
+            if Same(list[k].point, s.point) then twice = true break end
+        end
+        if not twice then list[#list + 1] = s end
     end
     cache = list
     return list
@@ -78,13 +91,37 @@ end
 -- Le nombre d'étapes du chemin
 function Path.Count() return #Path.Steps() end
 
+-- « Tout mon journal au chemin » (2.3.5, le menu de Ta route) : chaque quête
+-- du journal, à l'endroit le plus proche de ce qu'il lui reste (Where.Point) ;
+-- celles déjà dans tes étapes n'y sont pas remises (T.EnqueueMany). Rend le
+-- nombre d'étapes ajoutées
+function Path.QueueLog()
+    local Q, t = ns.Quests, T()
+    if not (Q and Q.Log and Q.Where and t) then return 0 end
+    local goals = {}
+    for id in pairs(Q.Log.Quests()) do
+        local g = Q.Where.Point(id)
+        if g then goals[#goals + 1] = g end
+    end
+    if #goals == 0 then
+        ns.Print(ns.L.TRAVEL_QUEUED_NONE)
+        return 0
+    end
+    return t.EnqueueMany(goals) or 0
+end
+
+-- Le nombre de tes étapes (ajoutées à la main, ou le trajet que tu as lancé),
+-- sans celles de l'objectif : le lien « Ton chemin » des panneaux d'objectif
+function Path.Mine()
+    local n = 0
+    for _, s in ipairs(Path.Steps()) do
+        if s.source == "hand" or s.source == "travel" then n = n + 1 end
+    end
+    return n
+end
+
 -- Les étapes de l'objectif seulement (le calque les dessine d'une autre façon)
 function Path.FromGoal(step) return step and step.source ~= "hand" and step.source ~= "travel" end
-
--- (deux destinations au même endroit : comme le circuit du Guide les reconnaît)
-local function Same(a, b)
-    return a and b and a.x == b.x and a.y == b.y and a.cont == b.cont
-end
 
 -- Faire avancer le trajet vers la prochaine étape du chemin.
 -- force : remplacer aussi un trajet que tu as lancé toi-même (un circuit

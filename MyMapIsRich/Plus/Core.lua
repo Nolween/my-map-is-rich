@@ -50,7 +50,6 @@ local DEFAULTS = {
     enabled = true,        -- l'addon prend la manette carte ouverte
     mapSmall = false,      -- la carte de l'addon réduite, en fenêtre (sinon en plein écran ; X à la manette, le bouton Taille)
     layerMemory = {},      -- les clés d'un calque à plusieurs clés, allumées quand on l'a éteint (UI/Layers.lua)
-    jump = true,           -- la croix saute d'icône en icône sur la carte
     magnet = true,         -- le curseur au repos près d'une icône : la vue s'y recale
     magnetRadius = 24,     -- px autour du curseur
     hints = true,          -- la barre d'aide en bas de la carte
@@ -782,14 +781,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
             ns.Travel.ClearQueue()
             ns.Print(L.TRAVEL_QUEUE_CLEARED)
         end
-    elseif cmd == "boussole" or cmd == "compass" then
-        -- (la Boussole remise à sa place : UI/Compass.lua)
-        if ns.Compass then
-            ns.Compass.ResetPosition()
-            ns.Print(L.COMPASS_RESET)
-        end
-    elseif cmd == "suivi replacer" or cmd == "tracker reset" then
-        -- (le suivi des quêtes remis à sa place : UI/Tracker.lua)
+    elseif cmd == "suivi replacer" or cmd == "tracker reset" or cmd == "boussole" or cmd == "compass" then
+        -- (le suivi des quêtes remis à sa place : UI/Tracker.lua ; la Boussole
+        -- y loge et ne se déplace plus seule, alors /mmir boussole fait de même)
         if ns.Tracker then
             ns.Tracker.ResetPosition()
             ns.Print(L.TRACKER_RESET)
@@ -800,7 +794,11 @@ SlashCmdList.MYMAPISRICH = function(msg)
         end
     elseif cmd == "suivi" or cmd == "tracker" then
         -- (le suivi des quêtes montré ou coupé ; coupé, celui du jeu revient)
-        if ns.Tracker then
+        -- (avec l'objectif Aucun, c'est déjà le suivi du jeu : on le dit, sans
+        -- changer le réglage)
+        if ns.Goals and ns.Goals.Active() == "none" then
+            ns.Print(L.TRACKER_GOAL_NONE)
+        elseif ns.Tracker then
             ns.Print(ns.Tracker.Toggle() and L.TRACKER_ON or L.TRACKER_OFF)
         end
     elseif cmd == "camera" or cmd == "caméra" or cmd == "camera inverse" or cmd == "caméra inverse" or cmd == "camera invert"

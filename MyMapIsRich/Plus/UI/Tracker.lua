@@ -1033,6 +1033,9 @@ local function GearRows(open)
     local steps = GG.Steps()
     if #GG.Wish() == 0 then
         rows[1] = { note = L.GEAR_TRACKER_EMPTY }
+    elseif #steps == 0 then
+        -- (une liste vide dit pourquoi : la phrase du panneau de la carte)
+        rows[1] = { note = L.GEAR_PANEL_ALL_OWNED }
     elseif #steps > 1 then
         rows[1] = { head = L.GEAR_LIST_HEAD }
         for i = 2, #steps do
@@ -1092,7 +1095,11 @@ local function CraftRows()
         return rows, 0
     end
     local plan = CG.Plan()
-    if #plan == 0 then return rows, 0 end
+    if #plan == 0 then
+        -- (une liste vide dit pourquoi : la phrase du panneau de la carte)
+        if #rows == 0 then rows[1] = { note = L.CRAFT_NO_RECIPE } end
+        return rows, 0
+    end
     -- (la tournée : un arrêt par ligne, ses composants dessous)
     local stops = CG.Courses().stops
     if #stops > 0 then
@@ -1148,7 +1155,7 @@ local function RaidRows(open)
             rows[#rows + 1] = { step = true, num = "·", text = GetItemInfo(n.item) or "…", right = ("%d / %d"):format(n.have, n.need) }
         end
     end
-    if #rows == 0 and #ready == 0 then rows[1] = { note = L.RAID_EMPTY } end
+    if #rows == 0 and #ready == 0 then rows[1] = { note = L.RAID_EMPTY_ELSEWHERE } end
     if open and #ready > 0 then
         rows[#rows + 1] = { head = L.RAID_READY_HEAD }
         for _, n in ipairs(ready) do
@@ -1251,7 +1258,11 @@ local function FootClick()
         return
     end
     if InCombatLockdown() or ns.MapShown() or not _G.ToggleWorldMap then return end
-    if ns.Risky("OpenMap") then pcall(_G.ToggleWorldMap) end
+    if ns.Risky("OpenMap") then
+        pcall(_G.ToggleWorldMap)
+        -- (Donjon sans donjon choisi : la carte montre tes quêtes, pas le panneau vide)
+        if ns.QuestPanel and ns.QuestPanel.WantList then ns.QuestPanel.WantList() end
+    end
 end
 
 ---------------------------------------------------------------------------

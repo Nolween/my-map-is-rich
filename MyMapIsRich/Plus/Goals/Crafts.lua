@@ -932,6 +932,11 @@ local Provider = {
         local _, p = CG.Chosen()
         return p and L.CRAFT_TITLE:format(p.name or "?") or L.GOAL_CRAFT
     end,
+    -- (2.3.5 : fini quand le but est atteint ; la Boussole le dit déjà par Here)
+    Done = function()
+        local now = CG.Now()
+        return now ~= nil and now.kind == "done"
+    end,
     Status = function()
         local _, p = CG.Chosen()
         if not p then return L.CRAFT_ST_NONE end

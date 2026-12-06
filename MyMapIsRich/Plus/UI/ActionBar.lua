@@ -295,5 +295,8 @@ P.DefineContext("wheel", 55, function() return AB.Shown() end, nil, "read")
 P.SetAction("wheel", "PAD1", Validate, function() return selected and "HINT_SELECT" or nil end)
 P.SetAction("wheel", "PADBACK", AB.Hide, "HINT_CLOSE")
 P.SetPassive("wheel", "RSTICK", "HINT_WHEEL_STICK")
+-- (B reste au jeu, qui ferme la carte : la carte est lue sans raccourcis, en
+-- prendre un lui ferait perdre son curseur. La barre d'aide le dit)
+P.SetPassive("wheel", "PAD2", "HINT_CLOSE_MAP")
 
 ns.On("MAP_HIDE", AB.Hide)

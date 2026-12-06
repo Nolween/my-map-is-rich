@@ -133,6 +133,35 @@ local function FillRaids(s)
     s.make:SetEnabled(chosen ~= nil and not isGoal)
 end
 
+-- (2.3.5, maquette « Raid », décision du 5 décembre : la recherche prend tout
+-- objet que l'addon connaît, pas seulement le catalogue des préréglages : ce
+-- que fabriquent les recettes (potions, flacons, nourriture : Data/Recipes.lua)
+-- et les composants des métiers (Data/Crafts.lua). Le catalogue d'abord)
+local pool
+local function Pool()
+    if pool then return pool end
+    pool = {}
+    local seen = {}
+    local function Add(id)
+        if type(id) == "number" and id > 0 and not seen[id] then
+            seen[id] = true
+            pool[#pool + 1] = id
+        end
+    end
+    for _, id in ipairs(RG().CATALOG) do Add(id) end
+    for _, recipes in pairs(ns.RecipeData or {}) do
+        for _, s in pairs(recipes) do
+            if type(s) == "string" then Add(tonumber(s:match("^[^;]*;(%d+)"))) end
+        end
+    end
+    for id in pairs(ns.CraftData or {}) do Add(id) end
+    return pool
+end
+
+-- (au plus tant d'objets demandés au jeu par recherche : leurs noms arrivent
+-- un par un, GET_ITEM_INFO_RECEIVED redessine)
+local MAX_LOADS = 40
+
 local function FillList(s)
     needs = RG().Needs()
     if itemSel > #needs then itemSel = math.max(1, #needs) end
@@ -141,12 +170,14 @@ local function FillList(s)
     wipe(results)
     local q = query:lower()
     if q ~= "" then
-        for _, id in ipairs(RG().CATALOG) do
+        local loads = 0
+        for _, id in ipairs(Pool()) do
             local name = GetItemInfo(id)
             if name and name:lower():find(q, 1, true) then
                 results[#results + 1] = id
                 if #results >= MAX_RESULTS then break end
-            elseif not name and C_Item and C_Item.RequestLoadItemDataByID then
+            elseif not name and loads < MAX_LOADS and C_Item and C_Item.RequestLoadItemDataByID then
+                loads = loads + 1
                 pcall(C_Item.RequestLoadItemDataByID, id)
             end
         end
@@ -282,12 +313,16 @@ function RS.Make()
 end
 
 -- LT / RT : la quantité de l'objet choisi
+-- (LT à 1 retire l'objet : X garde son sens, la taille de la carte, décision
+-- du joueur du 6 décembre)
 function RS.Count(dir)
     local n = needs[itemSel]
-    if n then RG().SetCount(n.item, n.per + dir) end
+    if not n then return end
+    if dir < 0 and n.per <= 1 then return RS.Remove() end
+    RG().SetCount(n.item, n.per + dir)
 end
 
--- X : retirer l'objet choisi
+-- Retirer l'objet choisi (LT sous 1, ou son bouton à la souris)
 function RS.Remove()
     local n = needs[itemSel]
     if n then RG().Remove(n.item) end
@@ -664,14 +699,17 @@ if ns.ObjectiveScreens then
 end
 
 -- À la manette : la croix d'un élément à l'autre, A les presse ; View au
--- chemin, Menu Préparer ce raid, LT / RT la quantité, X retire, Y la carte,
--- LB / RB l'objectif d'à côté, B ferme
+-- chemin, Menu Préparer ce raid, LT / RT la quantité (LT à 1 retire), Y la
+-- carte, X la taille de la carte, LB / RB l'objectif d'à côté, B ferme
 P.DefineContext("raidscreen", 58, function() return RS.Shown() and F.Top() == win end, "window")
 P.SetAction("raidscreen", "PADBACK", function() RS.AddPath() end, "LEVEL_HINT_ADD")
 P.SetAction("raidscreen", "PADFORWARD", function() RS.Make() end, "CRAFT_HINT_MAKE")
-P.SetAction("raidscreen", "PADLTRIGGER", function() RS.Count(-1) end)
+P.SetAction("raidscreen", "PADLTRIGGER", function() RS.Count(-1) end, function()
+    local n = needs[itemSel]
+    return (n and n.per <= 1) and "RAID_HINT_REMOVE" or nil
+end)
 P.SetAction("raidscreen", "PADRTRIGGER", function() RS.Count(1) end, "RAID_HINT_COUNT")
-P.SetAction("raidscreen", "PAD3", function() RS.Remove() end, "RAID_HINT_REMOVE")
+P.SetAction("raidscreen", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("raidscreen", "PADLSHOULDER", function() if OS() then OS().Cycle("raid", -1) end end)
 P.SetAction("raidscreen", "PADRSHOULDER", function() if OS() then OS().Cycle("raid", 1) end end, function()
     return OS() and #OS().list > 1 and "DG_HINT_GOAL" or nil

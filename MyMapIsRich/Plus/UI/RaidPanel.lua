@@ -321,7 +321,7 @@ Fill = function()
         local row = lines[i]
         row.edge:SetShown(row.pick ~= nil and row.pick == sel)
     end
-    f.empty:SetText(#needs == 0 and L.RAID_EMPTY or (ready == #needs and L.RAID_PANEL_EMPTY or L.RAID_PANEL_NOSRC:format(nosrc)))
+    f.empty:SetText(#needs == 0 and L.RAID_EMPTY_ELSEWHERE or (ready == #needs and L.RAID_PANEL_EMPTY or L.RAID_PANEL_NOSRC:format(nosrc)))
     f.empty:SetShown(#picks == 0)
     f.sub:SetShown(#picks > 0)
     for i = n + 1, #lines do
@@ -397,6 +397,12 @@ P.DefineContext("raidpanel", 53, function() return GP.Focused() end, "window")
 P.SetAction("raidpanel", "PAD1", GP.Screen, "RAID_HINT_SCREEN")
 P.SetAction("raidpanel", "PAD4", GP.Route, function() return Selected() and "FICHE_ROUTE" or nil end)
 P.SetAction("raidpanel", "PADBACK", GP.Main, function() return MainLabel() end)
+-- (Menu : tes étapes à toi, Ton chemin, s'il y en a)
+P.SetAction("raidpanel", "PADFORWARD", function()
+    if ns.Path and ns.Path.Mine and ns.Path.Mine() > 0 then ns.QuestPanel.ShowPath(true) end
+end, function()
+    return (ns.Path and ns.Path.Mine and ns.Path.Mine() > 0) and "PATH_HINT_OPEN" or nil
+end)
 P.SetAction("raidpanel", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("raidpanel", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("raidpanel", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)

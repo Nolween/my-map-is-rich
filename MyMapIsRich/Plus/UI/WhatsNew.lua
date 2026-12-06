@@ -1,3 +1,6 @@
+-- Exception à la règle de CLAUDE.md (décision du joueur, 5 décembre 2026) :
+-- cette fenêtre est dans UISpecialFrames, pour qu'Échap la ferme ; elle est à
+-- part, jamais par-dessus la carte.
 -- « Nouveautés » : après une mise à jour, une fenêtre montre ce qui a
 -- changé dans les 5 dernières versions au plus (les plus récentes en haut, à
 -- faire défiler ; celles d'après la dernière connexion marquées « Nouveau »).
@@ -19,11 +22,11 @@ ns.WhatsNew = W
 -- ancienne (clé du texte dans les Locales). À chaque version : on l'ajoute en
 -- tête, et au-delà de 5, on retire la dernière.
 local NOTES = {
+    { version = "2.3.5", text = "WHATSNEW_MMIR_2_3_5" },
     { version = "2.3.4", text = "WHATSNEW_MMIR_2_3_4" },
     { version = "2.3.3", text = "WHATSNEW_MMIR_2_3_3" },
     { version = "2.3.2", text = "WHATSNEW_MMIR_2_3_2" },
     { version = "2.3.1", text = "WHATSNEW_MMIR_2_3_1" },
-    { version = "2.3.0", text = "WHATSNEW_MMIR_2_3_0" },
 }
 
 

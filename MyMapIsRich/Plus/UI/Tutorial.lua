@@ -1,12 +1,13 @@
--- Le tutoriel (1.16.4, maquette « Tuto ») : au premier lancement de l'addon
--- (et une fois pour tous à la 2.0 : T.VERSION), une fenêtre de 980 × 560 en
+-- Le tutoriel (1.16.4, maquette « Tuto ») : une fois par personnage (2.3.5 ;
+-- et une fois pour tous à la 2.0 : T.VERSION), une fenêtre de 980 × 560 en
 -- sept étapes. À gauche, l'image de l'étape, dessinée par l'addon ; à droite,
 -- le texte (l'étape, le titre en or, une phrase, des points, une note pâle) ;
 -- en bas, la progression (sept points), Précédent et Suivant.
 --   1 Bienvenue           une ligne d'or et des étapes numérotées
 --   2 Tu joues avec…      manette ou clavier et souris (la manette sur la
 --                         carte suit le choix : le réglage enabled)
---   3 Ton objectif        monter guidé, quêtes libres, un donjon (Goals.Set)
+--   3 Ton objectif        montée guidée, quêtes libres, métiers, donjon, raid,
+--                         équipement, en deux colonnes (Goals.Set)
 --   4 Ta carte, ton chemin  le chemin sur la carte, le panneau Ta route
 --   5 En jeu              le suivi selon l'objectif
 --   6 La touche Objectif  choisie au clavier (SetBinding + SaveBindings, hors
@@ -58,7 +59,12 @@ local usePad = true              -- (l'étape 2 : la manette, ou le clavier et l
 local similarOff = {}            -- (l'étape 7 : les addons à couper)
 
 local function Opt() return ns.db.options end
-local function Mark() if ns.db then ns.db.tutorialSeen = T.VERSION end end
+-- (2.3.5 : vu par personnage, ns.char.tutorialSeen ; ns.db.tutorialSeen dit
+-- que le compte l'a déjà vu)
+local function Mark()
+    if ns.db then ns.db.tutorialSeen = T.VERSION end
+    if ns.char then ns.char.tutorialSeen = T.VERSION end
+end
 local function Gold(text) return UI.GoldWords and UI.GoldWords(text) or text end
 
 local function PadEnabled()
@@ -258,31 +264,41 @@ local function ArtInput(a)
     end
 end
 
+-- (2.3.5, maquette « Tuto » : les six objectifs, en deux colonnes ; « Aucun »
+-- n'y est pas, il se choisit plus tard)
 local GOAL_TEXT = { level = { "TUTO_GOAL_LEVEL", "TUTO_GOAL_LEVEL_DESC" }, free = { "TUTO_GOAL_FREE", "TUTO_GOAL_FREE_DESC" },
-    dungeon = { "TUTO_GOAL_DUNGEON", "TUTO_GOAL_DUNGEON_DESC" } }
+    craft = { "TUTO_GOAL_CRAFT", "TUTO_GOAL_CRAFT_DESC" }, dungeon = { "TUTO_GOAL_DUNGEON", "TUTO_GOAL_DUNGEON_DESC" },
+    raid = { "TUTO_GOAL_RAID", "TUTO_GOAL_RAID_DESC" }, gear = { "TUTO_GOAL_GEAR", "TUTO_GOAL_GEAR_DESC" } }
 
 local function ArtGoals(a)
     a.cards = {}
     local GP, G = ns.GoalPicker, ns.Goals
     local keys = {}
     for _, k in ipairs(GP and GP.Keys() or {}) do if GOAL_TEXT[k] then keys[#keys + 1] = k end end
-    local w = ART_W - 32
+    -- (la grille de la maquette : deux colonnes, 14 px autour, 10 entre)
+    local PAD, GAP = 14, 10
+    local rows = math.max(1, math.ceil(#keys / 2))
+    local w = math.floor((ART_W - 2 * PAD - GAP) / 2)
+    local h = math.min(150, math.floor((ART_H - 2 * PAD - (rows - 1) * GAP) / rows))
     for i, key in ipairs(keys) do
-        local c = Card(a, 16, 40 + (i - 1) * 92, w, 82, function()
+        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        local c = Card(a, PAD + col * (w + GAP), PAD + row * (h + GAP), w, h, function()
             if G then G.Set(key) end
             T.Refresh()
         end)
         c.key = key
         local m = GP.Mark(c, 40, true)
-        m:SetPoint("LEFT", 16, 0)
+        m:SetPoint("TOP", 0, -12)
         m:Set(key)
         local name = UI.Text(c, "GameFontNormalLarge", L[GOAL_TEXT[key][1]])
-        name:SetPoint("TOPLEFT", 70, -18)
+        name:SetPoint("TOP", m, "BOTTOM", 0, -6)
+        name:SetWidth(w - 12)
+        name:SetWordWrap(false)
         name:SetTextColor(G.Color(key))
         local desc = UI.DimText(c, L[GOAL_TEXT[key][2]])
-        desc:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -6)
-        desc:SetWidth(w - 90)
-        desc:SetJustifyH("LEFT")
+        desc:SetPoint("TOP", name, "BOTTOM", 0, -4)
+        desc:SetWidth(w - 20)
+        desc:SetJustifyH("CENTER")
         a.cards[#a.cards + 1] = c
     end
     a.refresh = function()
@@ -301,10 +317,12 @@ local function ArtMap(a)
     p:SetSize(200, 210)
     UI.PaintOverlay(p)
     local G = ns.Goals
-    local name = UI.Text(p, "GameFontNormalSmall", UI.Upper(G and G.Get("level") and G.Name("level") or L.GOAL_LEVEL))
+    -- (sans le module Guide, l'objectif par défaut est Quêtes libres : l'image le montre)
+    local guided = G and G.Get("level") ~= nil
+    local name = UI.Text(p, "GameFontNormalSmall", UI.Upper(G and G.Name(guided and "level" or "free") or L.GOAL_LEVEL))
     name:SetPoint("TOPLEFT", 12, -12)
     name:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    local title = UI.Text(p, "GameFontNormalLarge", L.PANEL_TITLE_ROUTE)
+    local title = UI.Text(p, "GameFontNormalLarge", guided and L.PANEL_TITLE_ROUTE or L.PANEL_TITLE_QUESTS)
     title:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
     local i, y = 3, -60
     for line in (L.TUTO_MAP_EXAMPLE or ""):gmatch("[^\n]+") do
@@ -847,6 +865,8 @@ function Show(i)
         step.extraFrame:Show()
     end
     frame.foot:SetText(L["TUTO_" .. step.key .. "_FOOT"] or "")
+    -- (sans le module Guide, pas de montée guidée à conseiller)
+    if step.key == "GOAL" and not (ns.Goals and ns.Goals.Get("level")) then frame.foot:SetText("") end
     -- (en bas : les sept points, Précédent, Suivant)
     for n, d in ipairs(frame.dots) do
         d:SetWidth(n == current and 28 or 8)
@@ -1029,10 +1049,19 @@ function T.Open(step)
     UpdatePad()
 end
 
--- À montrer à la connexion ? (jamais vu, ou vu avant la 2.0)
+-- À montrer à la connexion ? Une fois par personnage (2.3.5) : jamais vu par
+-- lui, ou vu avant la 2.0. Un personnage déjà avancé (niveau 10 et plus), sur
+-- un compte qui l'a vu, compte comme l'ayant vu : seuls les nouveaux le voient
 function T.Pending()
     if not ns.db then return false end
-    return ns.db.tutorialResume ~= nil or (ns.db.tutorialSeen or 0) < T.VERSION
+    if ns.db.tutorialResume ~= nil then return true end
+    local char = ns.char
+    if not char then return (ns.db.tutorialSeen or 0) < T.VERSION end
+    if char.tutorialSeen == nil and (ns.db.tutorialSeen or 0) >= T.VERSION
+        and (UnitLevel and UnitLevel("player") or 1) >= 10 then
+        char.tutorialSeen = ns.db.tutorialSeen
+    end
+    return (char.tutorialSeen or 0) < T.VERSION
 end
 
 -- À la connexion (Core.lua) : en combat, à la fin du combat

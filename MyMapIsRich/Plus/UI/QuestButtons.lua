@@ -49,8 +49,11 @@ local function Call(fn, ...)
     return unpack(results, 2)
 end
 
+-- (comme les repères des quêtes, éteints en Métiers, Équipement et Raid :
+-- Goals.HidesQuests ; l'objectif changé les rallume)
 local function On()
     return ns.db and not (ns.Conflict and ns.Conflict())
+        and not (ns.Goals and ns.Goals.HidesQuests())
 end
 
 local function ItemOn() return Settings.Get("questButtons") ~= false end
@@ -273,6 +276,7 @@ end
 ns.On("QUESTS_CHANGED", Soon)
 ns.On("TRAVEL", Soon)
 ns.On("MAP_REFRESH", Soon)
+ns.On("GOAL", Soon)
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" then

@@ -864,7 +864,23 @@ OS.Register({ key = "dungeon", label = "GOAL_DUNGEON", order = 2, Open = DS.Open
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les presse ;
 -- View la quête au chemin, Menu tout ajouter, LT / RT le filtre, LB / RB
 -- l'objectif d'à côté, Y l'entrée sur la carte, B ferme
+-- (A : sur un donjon ou une quête, la ligne suit déjà la croix (OnEnter) ; A
+-- y ouvre la carte du donjon, le bouton marqué A ; ailleurs, A presse
+-- l'élément choisi)
+local function OnRow()
+    local cur = F.Current and F.Current()
+    if not cur then return false end
+    for _, b in ipairs(dRows) do if b == cur then return true end end
+    for _, b in ipairs(qRows) do if b == cur then return true end end
+    return false
+end
+
 P.DefineContext("dungeonscreen", 58, function() return DS.Shown() and F.Top() == win end, "window")
+P.SetAction("dungeonscreen", "PAD1", function()
+    if OnRow() and Selected() then DS.OpenMap() else F.Activate("LeftButton") end
+end, function()
+    return (OnRow() and Selected()) and "DG_OPEN_MAP" or "HINT_SELECT"
+end)
 P.SetAction("dungeonscreen", "PADBACK", function() DS.QueueQuest() end, "LEVEL_HINT_ADD")
 P.SetAction("dungeonscreen", "PADFORWARD", function() DS.AddAll() end, "DG_HINT_ALL")
 P.SetAction("dungeonscreen", "PADLTRIGGER", function() DS.Filter() end)

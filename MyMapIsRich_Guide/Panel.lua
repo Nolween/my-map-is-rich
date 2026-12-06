@@ -1008,12 +1008,15 @@ local function FillNow(r)
         b:GetFontString():ClearAllPoints()
         if pad then b:GetFontString():SetPoint("LEFT", 28, 0) else b:GetFontString():SetPoint("CENTER") end
     end
-    acc.linkGlyph:SetShown(pad)
+    -- (Ta route de 1 à 60 : un clic ; à la manette, Menu, dont elle est la
+    -- première ligne : plus de pastille ici, View ajoute au chemin)
+    acc.linkGlyph:SetShown(false)
     acc.link.text:ClearAllPoints()
-    if pad then acc.link.text:SetPoint("LEFT", acc.linkGlyph, "RIGHT", 6, 0) else acc.link.text:SetPoint("LEFT", 0, 0) end
+    acc.link.text:SetPoint("LEFT", 0, 0)
 end
 
--- La proposition choisie, et ce qu'on en fait (A : la commencer ; Y : l'ajouter au chemin)
+-- La proposition choisie, et ce qu'on en fait (A : la commencer ; View :
+-- l'ajouter au chemin ; Y : l'itinéraire jusqu'à elle)
 local function SelectedCard()
     local b = cards[acc.sel]
     return b and b:IsShown() and b.card or nil
@@ -1041,6 +1044,24 @@ local function AddCard()
     end
     local n = #goals > 0 and T.EnqueueMany(goals) or 0
     if n > 0 then ns.Print(L.GUIDE_ADDED_TO_PATH:format(n, c.title or "")) end
+end
+
+-- Y : l'itinéraire jusqu'à la première étape de la proposition, sans la
+-- commencer (la règle : Y l'itinéraire, View au chemin ; 6 décembre)
+local function RouteCard()
+    local c = SelectedCard()
+    local T = ns.Travel
+    if not (c and T) then return end
+    local built = mod.Circuit.Build(c)
+    for _, s in ipairs(built and built.stops or {}) do
+        if s.point then
+            local g = T.Copy(s.point)
+            g.name = g.name or mod.Circuit.Label(s)
+            T.Go(g)
+            return
+        end
+    end
+    ns.Print(L.TRAVEL_NO_THERE)
 end
 GP.StartCard, GP.AddCard = StartCard, AddCard
 
@@ -1613,7 +1634,7 @@ local function Build()
     acc.start:SetPoint("TOPLEFT", 0, 0)
     acc.start:SetPoint("RIGHT", acc.buttons, "CENTER", -49, 0)
     acc.start:SetScript("OnClick", function() StartCard() end)
-    acc.add = Btn(L.GUIDE_ADD_TO_PATH, "grey", "PAD4")
+    acc.add = Btn(L.GUIDE_ADD_TO_PATH, "grey", "PADBACK")
     acc.add:SetPoint("LEFT", acc.start, "RIGHT", 6, 0)
     acc.add:SetPoint("RIGHT", acc.why, "LEFT", -6, 0)
     acc.add:SetScript("OnClick", function() AddCard() end)
@@ -1809,6 +1830,9 @@ end
 -- prendre et Donjons, en attendant l'objectif Donjon, 1.15.0)
 local function MoreMenu(anchor)
     local items = {
+        -- (Ta route de 1 à 60, l'écran Niveau : ici depuis que View ajoute la
+        -- proposition au chemin, 6 décembre)
+        { L.GUIDE_ROUTE_LINK, function() if mod.Level then mod.Level.Open() else SetTab("route") end end },
         { L.GUIDE_TAB_TAKE, function() SetTab("take") end },
         { L.GUIDE_TAB_DUNGEONS, function() SetTab("dungeons") end },
     }
@@ -1846,23 +1870,24 @@ end)
 -- (LT : ⇄ Objectif, la fenêtre « Tes objectifs » ; RT : retour à la carte)
 P.SetAction("guide", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
 P.SetAction("guide", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
--- (Y : sur l'Accueil, ajouter la proposition au chemin ; ailleurs, voir sur la carte)
+-- (Y : sur l'Accueil, l'itinéraire jusqu'à la proposition ; ailleurs, voir sur la carte)
 P.SetAction("guide", "PAD4", function()
-    if tab == "now" then AddCard() else ShowFocused() end
+    if tab == "now" then RouteCard() else ShowFocused() end
 end, function()
-    if tab == "now" then return SelectedCard() and "GUIDE_ADD_TO_PATH" or nil end
+    if tab == "now" then return SelectedCard() and "FICHE_ROUTE" or nil end
     return "GUIDE_HINT_SHOW"
 end)
 P.SetAction("guide", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
--- (View : sur l'Accueil, « Ta route de 1 à 60 » ; sur un donjon, qui a quoi dans le groupe)
+-- (View : sur l'Accueil, la proposition au chemin ; sur un donjon, qui a quoi
+-- dans le groupe. Ta route de 1 à 60 : Menu)
 P.SetAction("guide", "PADBACK", function()
     if tab == "now" then
-        if mod.Level then mod.Level.Open() else SetTab("route") end
+        AddCard()
     elseif tab == "dungeons" and dgPage == "dungeon" then
         DgToggleGroup()
     end
 end, function()
-    if tab == "now" then return "GUIDE_HINT_ROUTE" end
+    if tab == "now" then return SelectedCard() and "GUIDE_ADD_TO_PATH" or nil end
     if tab == "dungeons" and dgPage == "dungeon" then return "GUIDE_DG_GROUP" end
 end)
 P.SetAction("guide", "PADFORWARD", function() if tab == "now" then MoreMenu(root) end end, function()

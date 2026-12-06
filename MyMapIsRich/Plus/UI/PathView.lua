@@ -164,6 +164,23 @@ function PV.Skip()
     end
 end
 
+-- LT / RT sur une de tes étapes (2.3.5, décision du 5 décembre) : la monter
+-- ou la descendre dans ta file ; la ligne choisie la suit
+local function Mine(it) return it ~= nil and not it.done and (it.handIndex or 0) >= 1 end
+function PV.Move(dir)
+    local it = Selected()
+    if not (Mine(it) and T()) then return end
+    local from = it.handIndex
+    local to = T().MoveQueued(from, dir)
+    if to == from then return end
+    sel = sel + (to - from)
+    -- (PV.Refresh : Fill est déclarée plus bas, nil ici)
+    if PV.Shown() then
+        PV.Refresh()
+        if F.SetCurrent and rows[sel] then F.SetCurrent(rows[sel]) end
+    end
+end
+
 -- A : la fiche de la quête de l'étape (la liste des quêtes)
 function PV.Sheet()
     local it = Selected()
@@ -174,7 +191,8 @@ end
 -- Menu : ranger ou vider tes étapes, arrêter le circuit
 function PV.Menu(anchor)
     local hand = #(T() and T().Queue() or {}) > 0
-    local items = {}
+    -- (2.3.5 : « Tout mon journal au chemin », chaque quête du journal)
+    local items = { { L.PATH_MENU_ALL_LOG, function() if ns.Path and ns.Path.QueueLog then ns.Path.QueueLog() end end } }
     if hand then
         items[#items + 1] = { L.PATH_MENU_SORT, function() T().Optimize() end }
         items[#items + 1] = { L.PATH_MENU_CLEAR, function() T().ClearQueue() end }
@@ -544,11 +562,22 @@ P.SetAction("route", "PAD1", PV.Sheet, function()
     local it = Selected()
     return it and QuestOf(it) and "PATH_SHEET" or nil
 end)
-P.SetAction("route", "PAD4", PV.Route, "FICHE_ROUTE")
+-- (Y annoncé seulement quand le bouton Itinéraire l'est aussi : une étape qui a
+-- un lieu, pas encore faite)
+P.SetAction("route", "PAD4", PV.Route, function()
+    local it = Selected()
+    return (it and it.step.point and not it.done) and "FICHE_ROUTE" or nil
+end)
 P.SetAction("route", "PADBACK", PV.Skip, function() return SkipLabel(Selected()) end)
 P.SetAction("route", "PADFORWARD", function() PV.Menu(root_) end, "PATH_HINT_MENU")
-P.SetAction("route", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
-P.SetAction("route", "PADRTRIGGER", function() ns.QuestPanel.PadMenu() end, "HINT_BACK_MAP")
+-- (LT / RT : sur une de tes étapes, la monter / la descendre ; ailleurs, LT
+-- Objectif et RT la carte, comme dans les autres panneaux)
+P.SetAction("route", "PADLTRIGGER", function()
+    if Mine(Selected()) then PV.Move(-1) elseif ns.GoalPicker then ns.GoalPicker.Open() end
+end, function() return not Mine(Selected()) and "HINT_GOAL" or nil end)
+P.SetAction("route", "PADRTRIGGER", function()
+    if Mine(Selected()) then PV.Move(1) else ns.QuestPanel.PadMenu() end
+end, function() return Mine(Selected()) and "PATH_HINT_MOVE" or "HINT_BACK_MAP" end)
 P.SetAction("route", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 -- (B : ton chemin ouvert à la main revient à tes quêtes ; sinon, à la carte)
 P.SetAction("route", "PAD2", function()

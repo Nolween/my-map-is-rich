@@ -222,6 +222,13 @@ local Provider = {
         local d = DG.Chosen()
         return d and L.DG_TITLE:format(d.name) or L.DG_CHOOSE
     end,
+    -- (2.3.5 : fini quand tout est prêt, l'entrée comprise)
+    Done = function()
+        local d = DG.Chosen()
+        if not d then return false end
+        local list, ready = DG.Ready(d, true)
+        return #list > 0 and ready >= #list
+    end,
     Status = function()
         local d = DG.Chosen()
         if not d then return L.DG_ST_NONE end

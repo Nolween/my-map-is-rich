@@ -475,7 +475,8 @@ P.SetAction("window", "PAD2", F.Back, "HINT_BACK")
 P.SetAction("window", "PADLSHOULDER", function() F.Tab(-1) end)
 P.SetAction("window", "PADRSHOULDER", function() F.Tab(1) end, function()
     local top = F.Top()
-    if top and own[top] and own[top].onTab then return "HINT_TABS" end
+    -- (une fenêtre peut dire ce que font LB / RB : opts.tabHint, « Pages » pour Mes épingles)
+    if top and own[top] and own[top].onTab then return own[top].tabHint or "HINT_TABS" end
 end)
 -- (Y : une fenêtre peut le prendre pour elle, opts.onY(élément choisi) et son
 -- libellé opts.yHint ; Tes objectifs, 1.13.0 : « régler ». Sinon les réglages
@@ -492,7 +493,8 @@ end, function()
     local top = F.Top()
     local opts = top and own[top]
     if opts and opts.onY then return opts.yHint end
-    return ns.Map.Menu.Shown() and "HINT_MENU_CLOSE" or nil
+    -- (fermé aussi, Y se dit : un bouton qui agit est annoncé)
+    return ns.Map.Menu.Shown() and "HINT_MENU_CLOSE" or "MAP_SETTINGS"
 end)
 P.SetPassive("window", "RSTICK", "HINT_SCROLL")
 
