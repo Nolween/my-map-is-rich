@@ -341,7 +341,7 @@ local function FillDungeons(s)
                 DS.Refresh()
             end)
             b:SetScript("OnEnter", function(self)
-                if F.Current and F.Current() == self and dSel ~= self.index then
+                if F.PadEnter and F.PadEnter(self) and dSel ~= self.index then
                     dSel, qSel = self.index, 1
                     DS.Refresh()
                 end
@@ -457,7 +457,7 @@ local function FillNeeds(s)
                 DS.Refresh()
             end)
             b:SetScript("OnEnter", function(self)
-                if F.Current and F.Current() == self and qSel ~= self.index then
+                if F.PadEnter and F.PadEnter(self) and qSel ~= self.index then
                     qSel = self.index
                     DS.Refresh()
                 end

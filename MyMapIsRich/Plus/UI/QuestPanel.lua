@@ -2078,7 +2078,7 @@ local function Row()
     -- et la carte y glisse ; Pad/Focus.lua appelle OnEnter de l'élément choisi)
     row:SetScript("OnEnter", function(self)
         local it = self.item
-        if not (focused and ns.PadUI() and F.Current() == self and it and it.quest) then return end
+        if not (focused and ns.PadUI() and F.PadEnter(self) and it and it.quest) then return end
         if it.quest.questID ~= selected then Select(it.quest, true) end
     end)
     return row

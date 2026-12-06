@@ -516,7 +516,7 @@ local function Build()
             CS.Refresh()
         end)
         b:SetScript("OnEnter", function(self)
-            if F.Current and F.Current() == self and matSel ~= self.index then
+            if F.PadEnter and F.PadEnter(self) and matSel ~= self.index then
                 matSel, srcSel = self.index, 1
                 CS.Refresh()
             end
@@ -563,7 +563,7 @@ local function Build()
             CS.Refresh()
         end)
         c:SetScript("OnEnter", function(self)
-            if F.Current and F.Current() == self and srcSel ~= self.index then
+            if F.PadEnter and F.PadEnter(self) and srcSel ~= self.index then
                 srcSel = self.index
                 CS.Refresh()
             end

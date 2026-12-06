@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.7
+
+**L'Accueil du Guide se lit à toutes les tailles du texte.** Un `/reload` suffit.
+
+- Dans le suivi des quêtes et sur la carte, le Guide grossit d'un bloc avec la taille du texte, mais sa place, elle, ne s'élargit pas, et son Accueil était posé au pixel pour la taille du jeu : avec une taille du texte au-dessus de 100 % (Réglages), ton nom chevauchait l'XP qui reste, le temps d'une proposition cachait sa nature et son titre, le texte des boutons Commencer et Ajouter au chemin sortait du bouton, et les deux liens du bas se superposaient.
+- Chaque ligne prend maintenant la hauteur de son texte, et ce qui ne tient pas passe dessous : l'XP qui reste sous ton nom, les boutons du rythme sous « Rythme », les boutons sur deux lignes, « Menu : à prendre, donjons » sous « Tes zones, de 1 à 60 ».
+- Une proposition dit « en comptant le chemin » s'il y a la place ; sinon son temps seul, et l'info-bulle le dit en entier. Un titre trop long finit par « … ».
+- Les propositions qui ne tiennent plus dans la hauteur du suivi ne sont plus montrées par-dessus les boutons : il y en a moins, en entier.
+- À la souris, passer sur une ligne ne la choisit plus : dans l'écran Niveau, la zone où était resté le cadre de la manette (ta zone, souvent) se rechoisissait au survol après que tu avais cliqué une autre zone. Même chose dans les écrans Donjon, Raid, Équipement et Métiers, et dans la liste des quêtes de la carte. Seul le clic choisit ; à la manette, la croix choisit toujours la ligne où elle arrive.
+
 ## 2.6.6
 
 **Les quêtes qui s'ouvrent en route entrent dans ton circuit.** Un `/reload` suffit.

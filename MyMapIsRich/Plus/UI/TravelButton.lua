@@ -207,23 +207,39 @@ local function Duration(secs)
     return tostring(math.floor((secs or 0) + 0.5))
 end
 
+-- (le panneau prend la hauteur de ses textes : ils passent à la ligne selon
+-- la langue et la taille du texte, le bouton se pose sous eux)
+local HELP_W, HELP_PAD = 280, 12
+
+local function LayoutHelp()
+    local inner = HELP_W - 2 * HELP_PAD
+    help:SetWidth(HELP_W)
+    help.title:SetWidth(inner)
+    help.text:SetWidth(inner)
+    help.key:SetWidth(inner)
+    local buttonH = UI.LineH(26)
+    help.take:SetSize(inner, buttonH)
+    help:SetHeight(10 + math.ceil(help.title:GetStringHeight()) + 6
+        + math.ceil(help.text:GetStringHeight()) + 10 + buttonH + 6
+        + math.ceil(help.key:GetStringHeight()) + 12)
+end
+
 local function BuildHelp()
     if help then return help end
     help = UI.Panel(UIParent, "MyMapIsRichTaxiHelp", "DIALOG")
-    help:SetSize(240, 118)
+    help:SetSize(HELP_W, 118)
     help:EnableMouse(true)
     help.title = UI.Text(help, "GameFontNormal", L.TRAVEL_TOOLTIP_TITLE)
-    help.title:SetPoint("TOPLEFT", 12, -10)
+    help.title:SetPoint("TOPLEFT", HELP_PAD, -10)
+    help.title:SetJustifyH("LEFT")
     help.text = UI.Text(help, "GameFontHighlightSmall")
     help.text:SetPoint("TOPLEFT", help.title, "BOTTOMLEFT", 0, -6)
-    help.text:SetPoint("RIGHT", help, "RIGHT", -12, 0)
     help.text:SetJustifyH("LEFT")
-    help.take = UI.Button(help, L.TAXI_TAKE, 216, 26)
-    help.take:SetPoint("BOTTOMLEFT", 12, 30)
+    help.take = UI.Button(help, L.TAXI_TAKE, HELP_W - 2 * HELP_PAD, 26)
+    help.take:SetPoint("TOPLEFT", help.text, "BOTTOMLEFT", 0, -10)
     help.take:SetScript("OnClick", function() TakeFlight() end)
     help.key = UI.DimText(help, nil, "GameFontDisableSmall")
-    help.key:SetPoint("BOTTOMLEFT", 12, 12)
-    help.key:SetPoint("RIGHT", help, "RIGHT", -12, 0)
+    help.key:SetPoint("TOPLEFT", help.take, "BOTTOMLEFT", 0, -6)
     help.key:SetJustifyH("LEFT")
     help:Hide()
     -- (l'anneau sur la destination : un cadre à nous, posé sur son bouton)
@@ -256,6 +272,7 @@ local function ShowHelp()
     help.text:SetText(L.TAXI_NEXT:format(taxi.name or "?", Duration(taxi.secs)))
     local key = KeyText()
     help.key:SetText(key and L.TRAVELBTN_KEY:format(key) or L.TAXI_NO_KEY)
+    LayoutHelp()
     help:Show()
     local slotButton = _G["TaxiButton" .. taxi.slot]
     ring:ClearAllPoints()

@@ -376,7 +376,7 @@ local function BuildRow(l)
         RS.Refresh()
     end)
     b:SetScript("OnEnter", function(self)
-        if self.index and F.Current and F.Current() == self and itemSel ~= self.index then
+        if self.index and F.PadEnter and F.PadEnter(self) and itemSel ~= self.index then
             itemSel, srcSel = self.index, 1
             RS.Refresh()
         end

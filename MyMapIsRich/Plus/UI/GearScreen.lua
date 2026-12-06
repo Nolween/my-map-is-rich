@@ -631,7 +631,7 @@ local function BuildRow(l)
         end
     end)
     row:SetScript("OnEnter", function(self)
-        if self.item and F.Current and F.Current() == self and sel ~= self.item.id then
+        if self.item and F.PadEnter and F.PadEnter(self) and sel ~= self.item.id then
             sel = self.item.id
             GS.Refresh()
         end

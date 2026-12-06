@@ -171,6 +171,23 @@ end
 -- repasse au-dessus, le clavier refermé par exemple)
 local lastFocus = setmetatable({}, { __mode = "k" })
 
+local padEnter              -- l'élément dont la croix appelle OnEnter, le temps de l'appel
+
+-- (OnEnter de l'élément choisi à la croix ; F.PadEnter le distingue d'un
+-- survol à la souris, qui appelle le même OnEnter)
+local function Enter(f)
+    local onEnter = f:GetScript("OnEnter")
+    if not onEnter then return end
+    padEnter = f
+    pcall(onEnter, f)
+    padEnter = nil
+end
+
+-- Vrai dans un OnEnter appelé par la croix, faux au survol de la souris : une
+-- ligne qui se choisit quand la croix arrive dessus ne se rechoisit pas quand
+-- la souris passe sur elle alors que le cadre de la manette y est resté
+function F.PadEnter(f) return padEnter ~= nil and padEnter == f end
+
 local function SetCurrent(f)
     if current == f then return end
     Leave(current)
@@ -207,8 +224,7 @@ local function SetCurrent(f)
     -- la roue : pas de cadre carré autour)
     frame:SetShown(not f.noFocusFrame)
     if f.LockHighlight then pcall(f.LockHighlight, f) end
-    local onEnter = f:GetScript("OnEnter")
-    if onEnter then pcall(onEnter, f) end
+    Enter(f)
 end
 F.SetCurrent = SetCurrent
 
@@ -321,8 +337,7 @@ function F.Move(dx, dy)
             if f == current and f:IsVisible() then
                 Leave(f)
                 if f.LockHighlight then pcall(f.LockHighlight, f) end
-                local onEnter = f:GetScript("OnEnter")
-                if onEnter then pcall(onEnter, f) end
+                Enter(f)
             end
         end)
     end

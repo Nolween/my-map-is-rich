@@ -373,7 +373,7 @@ local function Row(s, i)
     r.note = UI.Text(r, "GameFontHighlightSmall")
     r.note:SetPoint("TOPLEFT", r.zone, "BOTTOMLEFT", 0, -2)
     r:SetScript("OnClick", function(self) Select(self.index) end)
-    r:SetScript("OnEnter", function(self) if F.Current and F.Current() == self then Select(self.index) end end)
+    r:SetScript("OnEnter", function(self) if F.PadEnter and F.PadEnter(self) then Select(self.index) end end)
     rows[i] = r
     return r
 end

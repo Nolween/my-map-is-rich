@@ -2,7 +2,9 @@
 -- maquette « Que faire maintenant ? »), à la place des quêtes. Il n'a pas de
 -- fenêtre à lui : le cœur le loge (GP.Attach) dans la liste des quêtes de la
 -- carte, à droite (UI/QuestPanel.lua), ou carte fermée dans le suivi des
--- quêtes (UI/Tracker.lua), par le bouton du Guide de l'une ou de l'autre. Le
+-- quêtes (UI/Tracker.lua), par le bouton du Guide de l'une ou de l'autre.
+-- Depuis la 2.6.7, l'Accueil coule à la taille du texte réglée (FillNow,
+-- LayoutTop, LayoutLinks, Rows) : rien n'y est plus posé au pixel. Le
 -- choix « Guide ou quêtes » est le même pour les deux et reste d'une session à
 -- l'autre (ns.db.options.questsGuide) : quand la carte s'ouvre, le Guide passe
 -- dans sa liste ; quand elle se ferme, il revient dans le suivi.
@@ -186,6 +188,10 @@ local function CardTip(self)
     if not c then return end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText(c.title .. " · " .. KindName(c.kind), 1, 0.82, 0)
+    -- (le temps en entier : la carte peut n'en montrer que le début, 2.6.7)
+    if c.kind == "zone" and c.secs then
+        GameTooltip:AddLine("~ " .. L.GUIDE_TIME_AWAY:format(S.Duration(c.secs)), 0.8, 0.8, 0.8)
+    end
     GameTooltip:AddLine(L.GUIDE_WHY_TITLE, 0.65, 0.6, 0.53)
     for _, w in ipairs(c.why or {}) do
         if w[1] then
@@ -225,8 +231,6 @@ local function Card(parent, i)
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.07)
     b.ring = UI.Disc(b, 18, "ARTWORK", 0)
-    b.ring:ClearAllPoints()
-    b.ring:SetPoint("TOPLEFT", 10, -7)
     b.ring:SetColorTexture(1, 0.82, 0, 1)
     b.hole = UI.Disc(b, 16, "ARTWORK", 1)
     b.hole:ClearAllPoints()
@@ -236,21 +240,30 @@ local function Card(parent, i)
     b.n:SetPoint("CENTER", b.ring, "CENTER", 0, 0)
     b.kind = UI.Text(b, "GameFontHighlightSmall")
     b.kind:SetPoint("LEFT", b.ring, "RIGHT", 7, 0)
-    b.kind:SetWidth(92)
     b.kind:SetJustifyH("LEFT")
     b.kind:SetWordWrap(false)
     b.time = UI.DimText(b, "")
-    b.time:SetPoint("RIGHT", b, "TOPRIGHT", -10, -16)
     b.title = UI.Text(b, "GameFontNormal")
     b.title:SetPoint("LEFT", b.kind, "RIGHT", 4, 0)
     b.title:SetPoint("RIGHT", b.time, "LEFT", -6, 0)
     b.title:SetJustifyH("LEFT")
     b.title:SetWordWrap(false)
     b.why = UI.DimText(b, "")
-    b.why:SetPoint("TOPLEFT", 10, -29)
-    b.why:SetPoint("RIGHT", b, "RIGHT", -10, 0)
     b.why:SetJustifyH("LEFT")
     b.why:SetWordWrap(false)
+    -- (2.6.7 : ses deux lignes à la hauteur de leur texte, h1 et h2 ;
+    -- kindW la largeur de la nature, la même pour toutes les cartes)
+    function b:Place(h1, kindW)
+        self.ring:ClearAllPoints()
+        self.ring:SetPoint("LEFT", self, "TOPLEFT", 10, -(7 + h1 / 2))
+        self.kind:SetWidth(kindW)
+        self.time:ClearAllPoints()
+        self.time:SetPoint("RIGHT", self, "TOPRIGHT", -10, -(7 + h1 / 2))
+        self.why:ClearAllPoints()
+        self.why:SetPoint("TOPLEFT", 10, -(7 + h1 + 4))
+        self.why:SetPoint("RIGHT", self, "RIGHT", -10, 0)
+    end
+    b:Place(18, 92)
     b:SetScript("OnClick", function(self, button)
         if not self.card then return end
         if button == "RightButton" then
@@ -279,9 +292,11 @@ local function FillCard(b, c)
     local col = KIND_COLORS[c.kind] or KIND_COLORS.here
     b.kind:SetText(KindName(c.kind))
     b.kind:SetTextColor(col[1], col[2], col[3])
+    -- (2.6.7 : « en comptant le chemin » seulement s'il a la place, Layout)
     local time = S.Duration(c.secs)
-    if c.kind == "zone" then time = L.GUIDE_TIME_AWAY:format(time) end
-    b.time:SetText("~ " .. time)
+    b.timeShort = "~ " .. time
+    b.timeFull = c.kind == "zone" and ("~ " .. L.GUIDE_TIME_AWAY:format(time)) or b.timeShort
+    b.time:SetText(b.timeFull)
     b.title:SetText(c.title)
     local why = c.facts or ""
     if c.short and c.short ~= "" then why = why ~= "" and (why .. " · " .. c.short) or c.short end
@@ -976,38 +991,206 @@ local function FillRemind()
     return #list
 end
 
+-- (2.6.7) L'Accueil coule : chaque ligne prend la hauteur de son texte, à la
+-- taille du texte réglée (Réglages, 80 à 150 %) ; ce qui ne tient pas sur une
+-- ligne passe dessous, un texte trop long finit par « … ». Avant, tout était
+-- posé au pixel pour la taille du jeu, et les textes plus grands se
+-- chevauchaient.
+local function LineH(fs, min)
+    local _, size = fs:GetFont()
+    return math.max(min or 0, math.ceil((size or 12) * 1.2))
+end
+-- (la largeur du texte entier, même coupé par « … » dans son cadre)
+local function TextW(fs)
+    local get = fs.GetUnboundedStringWidth or fs.GetStringWidth
+    return math.ceil(get(fs) or 0)
+end
+
+-- Des boutons rangés en lignes, sur la largeur w : autant par ligne qu'il en
+-- tient, chacun élargi en proportion de son texte ; les lignes depuis y,
+-- hautes de h ; rend le bas de la dernière
+local function Rows(parent, list, w, y, h, gap)
+    local rows, cur, used = {}, {}, 0
+    for _, it in ipairs(list) do
+        if #cur > 0 and used + gap + it.need > w then
+            rows[#rows + 1] = cur
+            cur, used = {}, 0
+        end
+        used = used + (#cur > 0 and gap or 0) + it.need
+        cur[#cur + 1] = it
+    end
+    if #cur > 0 then rows[#rows + 1] = cur end
+    for k, row in ipairs(rows) do
+        local sum = 0
+        for _, it in ipairs(row) do sum = sum + it.need end
+        local extra = math.max(0, w - sum - gap * (#row - 1))
+        local x = 0
+        for _, it in ipairs(row) do
+            local bw = math.floor(it.need + extra * it.need / sum)
+            it.b:ClearAllPoints()
+            it.b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -(y + (k - 1) * (h + gap)))
+            it.b:SetSize(bw, h)
+            x = x + bw + gap
+        end
+    end
+    return y + #rows * (h + gap) - gap
+end
+
+-- Le haut : ton nom et l'XP qui reste (à droite, ou dessous), la barre, le
+-- rythme (ses boutons à côté de « Rythme », ou dessous) ; rend le bas
+local function LayoutTop(now, w)
+    local y = 2
+    acc.who:ClearAllPoints()
+    acc.who:SetPoint("TOPLEFT", 0, -y)
+    xpRight:ClearAllPoints()
+    local h1 = LineH(acc.who)
+    if TextW(acc.who) + 12 + TextW(xpRight) <= w then
+        xpRight:SetPoint("RIGHT", now, "TOPRIGHT", 0, -(y + h1 / 2))
+        y = y + math.max(h1, LineH(xpRight))
+    else
+        acc.who:SetPoint("RIGHT", now, "RIGHT", 0, 0)
+        y = y + h1
+        xpRight:SetPoint("TOPLEFT", 0, -y)
+        y = y + LineH(xpRight)
+    end
+    y = y + 3
+    xpBar:ClearAllPoints()
+    xpBar:SetPoint("TOPLEFT", 0, -y)
+    xpBar:SetPoint("RIGHT", now, "RIGHT", 0, 0)
+    y = y + 6 + 10
+    -- (le rythme)
+    local bh, total = 22, -4
+    for _, b in ipairs(acc.paces) do
+        bh = math.max(bh, LineH(b.text) + 8)
+        b:SetSize(TextW(b.text) + 14, bh)
+        total = total + b:GetWidth() + 4
+    end
+    acc.paceLabel:ClearAllPoints()
+    local x
+    if TextW(acc.paceLabel) + 8 + total <= w then
+        acc.paceLabel:SetPoint("LEFT", now, "TOPLEFT", 0, -(y + bh / 2))
+        x = TextW(acc.paceLabel) + 8
+    else
+        acc.paceLabel:SetPoint("TOPLEFT", 0, -y)
+        y = y + LineH(acc.paceLabel) + 4
+        x = 0
+    end
+    for _, b in ipairs(acc.paces) do
+        if x > 0 and x + b:GetWidth() > w then x, y = 0, y + bh + 4 end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", now, "TOPLEFT", x, -y)
+        x = x + b:GetWidth() + 4
+    end
+    return y + bh + 10
+end
+
+-- Le bas : « Ta route de 1 à 60 › » et « Menu : … » côte à côte, ou l'un
+-- sur l'autre ; rend leur hauteur
+local function LayoutLinks(w)
+    local lh = math.max(20, LineH(acc.link.text))
+    local mw = TextW(acc.more.text) + 4
+    acc.link:SetHeight(lh)
+    acc.more:SetSize(mw, lh)
+    acc.link:ClearAllPoints()
+    acc.more:ClearAllPoints()
+    acc.more.text:ClearAllPoints()
+    if TextW(acc.link.text) + 8 + mw <= w then
+        acc.more:SetPoint("BOTTOMRIGHT", 0, 4)
+        acc.more.text:SetPoint("RIGHT", 0, 0)
+        acc.link:SetPoint("BOTTOMLEFT", 0, 4)
+        acc.link:SetPoint("RIGHT", acc.more, "LEFT", -8, 0)
+        return lh + 4
+    end
+    acc.more:SetPoint("BOTTOMLEFT", 0, 4)
+    acc.more.text:SetPoint("LEFT", 0, 0)
+    acc.link:SetPoint("BOTTOMLEFT", 0, 4 + lh + 2)
+    acc.link:SetPoint("RIGHT", bodies.now, "RIGHT", 0, 0)
+    return 2 * lh + 6
+end
+
 local function FillNow(r)
     FillXP()
     FillPaces()
-    if acc.sel > #r.cards then acc.sel = 1 end
+    local now = bodies.now
+    -- (pas encore de taille, à la première ouverture : celle du suivi, en
+    -- attendant OnSizeChanged)
+    local w, hBody = math.floor(now:GetWidth() or 0), math.floor(now:GetHeight() or 0)
+    if w <= 0 then w = 280 end
+    if hBody <= 0 then hBody = 460 end
+    local pad = hostPad and ns.PadUI() or false
+    local y = LayoutTop(now, w)
+    local bottom = LayoutLinks(w)
+    -- (les boutons : Commencer, Ajouter au chemin, Pourquoi ? ; leur texte
+    -- reste dans le bouton)
+    local bh = math.max(28, LineH(acc.start:GetFontString()) + 10)
+    local items = {}
+    for _, b in ipairs({ acc.start, acc.add, acc.why }) do
+        local fs = b:GetFontString()
+        local left = (b.glyph and pad) and 28 or 6
+        if b.glyph then b.glyph:SetShown(pad) end
+        fs:ClearAllPoints()
+        fs:SetPoint("LEFT", left, 0)
+        fs:SetPoint("RIGHT", -6, 0)
+        items[#items + 1] = { b = b, need = TextW(fs) + left + 8 }
+    end
+    local btnH = Rows(acc.buttons, items, w, 0, bh, 6)
+    acc.buttons:SetHeight(btnH)
+    -- (les rappels)
+    local shown = FillRemind()
+    local lab, rh = LineH(acc.well.label), LineH(acc.remind[1])
+    for i, fs in ipairs(acc.remind) do
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", 10, -(7 + lab + (i - 1) * (rh + 2)))
+        fs:SetPoint("RIGHT", acc.well, "RIGHT", -10, 0)
+    end
+    local wellH = shown > 0 and (7 + lab + shown * (rh + 2) + 6) or 0
+    acc.well:SetHeight(math.max(1, wellH))
+    -- (les cartes : à la hauteur de leurs lignes, autant qu'il en tient)
+    local h1, h2 = 18, 12
+    local kindW = 0
     for i, b in ipairs(cards) do
         local c = r.cards[i]
-        if c then FillCard(b, c) else
+        if c then FillCard(b, c) end
+        h1 = math.max(h1, LineH(b.title), LineH(b.kind), LineH(b.time))
+        h2 = math.max(h2, LineH(b.why))
+        if c then kindW = math.max(kindW, TextW(b.kind)) end
+    end
+    kindW = math.min(kindW, math.floor(w * 0.4))
+    local cardH = 7 + h1 + 4 + h2 + 7
+    local room = hBody - y - bottom - 8 - (btnH + 8) - (wellH > 0 and wellH + 8 or 0)
+    local fit = math.max(1, math.floor((room + ACC_CARD_GAP) / (cardH + ACC_CARD_GAP)))
+    local n = math.min(#r.cards, #cards, fit)
+    if acc.sel > n then acc.sel = 1 end
+    for i, b in ipairs(cards) do
+        if i <= n then
+            FillCard(b, r.cards[i])
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", now, "TOPLEFT", 0, -(y + (i - 1) * (cardH + ACC_CARD_GAP)))
+            b:SetPoint("RIGHT", now, "RIGHT", 0, 0)
+            b:SetHeight(cardH)
+            b:Place(h1, kindW)
+            -- (« en comptant le chemin » si le titre garde au moins 80 px)
+            b.time:SetText(b.timeFull)
+            if 10 + 18 + 7 + kindW + 4 + 80 + 6 + TextW(b.time) + 10 > w then b.time:SetText(b.timeShort) end
+        else
             b.card = nil
             b:Hide()
         end
     end
-    local n = math.min(#r.cards, #cards)
+    nowEmpty:ClearAllPoints()
+    nowEmpty:SetPoint("TOPLEFT", 8, -(y + 10))
+    nowEmpty:SetPoint("RIGHT", now, "RIGHT", -8, 0)
     nowEmpty:SetShown(n == 0)
     nowEmpty:SetText(L.GUIDE_NONE)
-    -- (sous les cartes : les boutons, les rappels ; le lien en bas)
-    local y = 70 + math.max(1, n) * (ACC_CARD_H + ACC_CARD_GAP) + 4
+    -- (sous les cartes : les boutons, les rappels ; les liens en bas)
+    y = y + math.max(1, n) * (cardH + ACC_CARD_GAP) + 4
     acc.buttons:ClearAllPoints()
-    acc.buttons:SetPoint("TOPLEFT", bodies.now, "TOPLEFT", 0, -y)
-    acc.buttons:SetPoint("RIGHT", bodies.now, "RIGHT", 0, 0)
+    acc.buttons:SetPoint("TOPLEFT", now, "TOPLEFT", 0, -y)
+    acc.buttons:SetPoint("RIGHT", now, "RIGHT", 0, 0)
     acc.buttons:SetShown(n > 0)
     acc.well:ClearAllPoints()
-    acc.well:SetPoint("TOPLEFT", bodies.now, "TOPLEFT", 0, -(y + (n > 0 and 36 or 0)))
-    acc.well:SetPoint("RIGHT", bodies.now, "RIGHT", 0, 0)
-    local shown = FillRemind()
-    acc.well:SetHeight(26 + shown * 16)
-    -- (les pastilles de la manette, sur la carte)
-    local pad = hostPad and ns.PadUI() or false
-    for _, b in ipairs({ acc.start, acc.add }) do
-        b.glyph:SetShown(pad)
-        b:GetFontString():ClearAllPoints()
-        if pad then b:GetFontString():SetPoint("LEFT", 28, 0) else b:GetFontString():SetPoint("CENTER") end
-    end
+    acc.well:SetPoint("TOPLEFT", now, "TOPLEFT", 0, -(y + (n > 0 and btnH + 8 or 0)))
+    acc.well:SetPoint("RIGHT", now, "RIGHT", 0, 0)
     -- (Ta route de 1 à 60 : un clic ; à la manette, Menu, dont elle est la
     -- première ligne : plus de pastille ici, View ajoute au chemin)
     acc.linkGlyph:SetShown(false)
@@ -1095,6 +1278,13 @@ local function Fill()
     if tab == "now" then
         if r then FillNow(r) else
             FillXP()
+            -- (le haut et les liens à leur place, en attendant les propositions)
+            local w = math.floor(bodies.now:GetWidth() or 0)
+            if w <= 0 then w = 280 end
+            nowEmpty:ClearAllPoints()
+            nowEmpty:SetPoint("TOPLEFT", 8, -(LayoutTop(bodies.now, w) + 10))
+            nowEmpty:SetPoint("RIGHT", bodies.now, "RIGHT", -8, 0)
+            LayoutLinks(w)
             for _, b in ipairs(cards) do b:Hide() end
             nowEmpty:SetText(L.GUIDE_COMPUTING)
             nowEmpty:Show()
@@ -1552,7 +1742,10 @@ local function Build()
     -- Commencer, Ajouter au chemin, Pourquoi ? ; les rappels ; « Ta route de 1
     -- à 60 › »
     local now = bodies.now
+    -- (2.6.7 : l'Accueil coule, FillNow ; refait quand sa place change)
+    now:SetScript("OnSizeChanged", function() if tab == "now" then Soon() end end)
     acc.who = UI.Text(now, "GameFontHighlightSmall")
+    acc.who:SetWordWrap(false)
     acc.who:SetPoint("TOPLEFT", 0, -4)
     acc.who:SetJustifyH("LEFT")
     xpRight = UI.DimText(now, "")
@@ -1811,6 +2004,8 @@ ns.On("MAP_SHOW", function()
     end)
 end)
 ns.On("MAP_HIDE", function() pendingShow = nil end)
+-- (la taille du texte change : l'Accueil se remet en place, 2.6.7)
+ns.On("TEXT_SIZE", function() Soon() end)
 
 -- La manette dans le Guide, sur la carte (le panneau de droite le montre
 -- quand l'objectif n'est pas « quêtes libres », 1.10.0 ; RT y entre) : la
