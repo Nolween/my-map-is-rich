@@ -6,8 +6,8 @@
 --               (Niveau ; Donjon, Métiers… viendront) ; ta zone ; ×
 --   1 · Ce que tu vises
 --               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
---               Quêtes libres (l'objectif) ; jusqu'au niveau (de 20 à 60) ; le
---               rythme ; le niveau des monstres, de −6 à +3 (levelBelow,
+--               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
+--               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le niveau des monstres, de −6 à +3 (levelBelow,
 --               levelAbove du cœur : la difficulté du Guide) ; les donjons,
 --               les rappels
 --   2 · Ta feuille de route
@@ -56,11 +56,10 @@ local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat
 local win
 local rows = {}
 local sel = 1                -- la ligne choisie de la feuille de route
-local route                  -- la route affichée (Plan.Route), filtrée jusqu'au niveau visé
+local route                  -- la route affichée (Plan.Route), jusqu'au 60
 
 local function Opt() return ns.db and ns.db.options or {} end
 local function Level() return UnitLevel("player") or 1 end
-local function Target() return math.max(20, math.min(60, tonumber(Opt().guideTarget) or 60)) end
 
 ---------------------------------------------------------------------------
 -- Les petites pièces
@@ -186,20 +185,10 @@ local function BuildAim(s)
     local well = UI.Well(s)
     well:SetPoint("TOPLEFT", 10, -226)
     well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
-    well:SetHeight(300)
+    well:SetHeight(270)
     s.well = well
-    well.targetLabel = UI.Text(well, "GameFontHighlight", L.LEVEL_TARGET)
-    well.targetLabel:SetPoint("TOPLEFT", 12, -12)
-    well.target = Stepper(well, function()
-        Opt().guideTarget = math.max(20, Target() - 5)
-        Changed()
-    end, function()
-        Opt().guideTarget = math.min(60, Target() + 5)
-        Changed()
-    end)
-    well.target:SetPoint("TOPRIGHT", -12, -10)
     well.paceLabel = UI.DimText(well, L.GUIDE_PACE_LABEL)
-    well.paceLabel:SetPoint("TOPLEFT", 12, -42)
+    well.paceLabel:SetPoint("TOPLEFT", 12, -12)
     well.paces = {}
     local pw = math.floor((COL1 - 20 - 24 - 6) / 3)
     for i, pace in ipairs(PACES) do
@@ -209,24 +198,24 @@ local function BuildAim(s)
         end)
         b.pace = pace
         b:SetWidth(pw)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * (pw + 3), -58)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * (pw + 3), -28)
         well.paces[i] = b
     end
     well.paceHelp = UI.Text(well, "GameFontDisableSmall")
-    well.paceHelp:SetPoint("TOPLEFT", 12, -86)
+    well.paceHelp:SetPoint("TOPLEFT", 12, -56)
     well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
     well.paceHelp:SetJustifyH("LEFT")
     -- (le niveau des monstres : dix cases de −6 à +3, la fourchette allumée)
     well.mobLabel = UI.DimText(well, L.LEVEL_MOBS)
-    well.mobLabel:SetPoint("TOPLEFT", 12, -114)
+    well.mobLabel:SetPoint("TOPLEFT", 12, -84)
     well.mobAbs = UI.Text(well, "GameFontHighlightSmall")
-    well.mobAbs:SetPoint("TOPRIGHT", -12, -114)
+    well.mobAbs:SetPoint("TOPRIGHT", -12, -84)
     well.cells = {}
     local cw = math.floor((COL1 - 20 - 24 - 9 * 2) / 10)
     for i = 1, 10 do
         local c = CreateFrame("Frame", nil, well)
         c:SetSize(cw, 16)
-        c:SetPoint("TOPLEFT", 12 + (i - 1) * (cw + 2), -132)
+        c:SetPoint("TOPLEFT", 12 + (i - 1) * (cw + 2), -102)
         c.bg = c:CreateTexture(nil, "BACKGROUND")
         c.bg:SetAllPoints()
         c.edge = UI.Border(c, 1, 1, 1, 0.12)
@@ -237,7 +226,7 @@ local function BuildAim(s)
         well.cells[i] = c
     end
     well.fromLabel = UI.DimText(well, L.LEVEL_FROM)
-    well.fromLabel:SetPoint("TOPLEFT", 12, -160)
+    well.fromLabel:SetPoint("TOPLEFT", 12, -130)
     well.min = Stepper(well, function()
         Opt().levelBelow = math.min(6, (tonumber(Opt().levelBelow) or 6) + 1)
         Changed()
@@ -257,18 +246,21 @@ local function BuildAim(s)
     end)
     well.max:SetPoint("LEFT", well.toLabel, "RIGHT", 6, 0)
     well.mobHelp = UI.Text(well, "GameFontDisableSmall")
-    well.mobHelp:SetPoint("TOPLEFT", 12, -188)
+    well.mobHelp:SetPoint("TOPLEFT", 12, -158)
     well.mobHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
     well.mobHelp:SetJustifyH("LEFT")
     -- (les donjons, les rappels)
     well.dungeons = UI.Check(well, L.LEVEL_OPT_DUNGEONS, "GameFontHighlightSmall", 20)
-    well.dungeons:SetPoint("TOPLEFT", 8, -226)
+    well.dungeons:SetPoint("TOPLEFT", 8, -196)
     well.dungeons:SetScript("OnClick", function(self)
         Opt().guideDungeons = self:GetChecked() and true or false
+        -- (2.6.1 : plus de donjon, le circuit d'un donjon en cours s'arrête)
+        local c = not Opt().guideDungeons and mod.Circuit and mod.Circuit.Active()
+        if c and c.kind == "dungeon" then mod.Circuit.Stop() end
         Changed()
     end)
     well.reminders = UI.Check(well, L.LEVEL_OPT_REMINDERS, "GameFontHighlightSmall", 20)
-    well.reminders:SetPoint("TOPLEFT", 8, -252)
+    well.reminders:SetPoint("TOPLEFT", 8, -222)
     well.reminders:SetScript("OnClick", function(self)
         Opt().guideReminders = self:GetChecked() and true or false
         Changed()
@@ -304,7 +296,6 @@ local function FillAim(s)
     end
     local well = s.well
     well:SetAlpha(guided and 1 or 0.45)
-    well.target.value:SetText(tostring(Target()))
     local pace = Opt().guidePace or "balanced"
     for _, b in ipairs(well.paces) do b:SetSelected(b.pace == pace) end
     well.paceHelp:SetText(L[PACE_HELP[pace] or "LEVEL_PACE_BALANCED"])
@@ -441,6 +432,46 @@ local function ZonePoint(mapID)
     return p
 end
 
+-- (2.6.1) Choisir une zone, n'importe laquelle, c'est la faire : A lance son
+-- circuit, qui remplace celui d'ailleurs (un donjon, une autre zone).
+-- Le circuit en cours est-il celui de cette zone ?
+local function CircuitOf(step)
+    local c = mod.Circuit and mod.Circuit.Active()
+    return c ~= nil and c.kind ~= "dungeon" and c.zone == step.zone
+end
+
+-- La proposition du Guide pour cette zone (Suggest.lua : S.CardFor), ou nil ;
+-- puis faux tant que le calcul du Guide n'est pas fait
+local function CardOf(step)
+    if not S.Ready() then return nil, false end
+    return S.CardFor and S.CardFor(step.zone) or nil, true
+end
+
+-- Ce que fait A : "resume" (ton chemin est déjà celui de cette zone), "start"
+-- (lancer son circuit ; aussi pendant le calcul, il partira à la fin), "path"
+-- (une autre zone, rien à y faire dans ta difficulté : son milieu au chemin),
+-- nil (ta zone, rien à y faire)
+local function GoKind(step)
+    if CircuitOf(step) then return "resume" end
+    local card, ready = CardOf(step)
+    if card or not ready then return "start" end
+    if step.here then return nil end
+    return "path"
+end
+local GO_KEYS = { resume = "LEVEL_GO_RESUME", start = "GUIDE_HINT_GO", path = "LEVEL_GO_PATH" }
+
+-- Ses étapes, avant de la lancer (gardées pour la même proposition : C.Build
+-- range tout le circuit)
+local previewCard, previewStops
+local function PreviewStops(card)
+    if card ~= previewCard then
+        previewCard = card
+        local built = mod.Circuit and mod.Circuit.Build(card)
+        previewStops = built and built.stops or {}
+    end
+    return previewStops
+end
+
 -- (le pourquoi d'une zone : celui des propositions pour ta zone ; sinon ce que la route en sait)
 local function Why(step)
     local out = {}
@@ -538,28 +569,33 @@ local function FillZone(s)
     end
     -- (la liste : tes prochaines étapes, ou ce que tu y feras)
     local list = {}
-    local head
-    if here then
-        head = L.LEVEL_LIST_HERE
-        local n = 0
-        if guided and ns.Path then
-            for _, st in ipairs(ns.Path.Steps()) do
-                if st.source ~= "hand" and st.source ~= "travel" then
-                    n = n + 1
-                    if n > 5 then break end
-                    list[#list + 1] = { n = tostring(st.index or n), t = st.label or "", d = "" }
-                end
+    local head = here and L.LEVEL_LIST_HERE or L.LEVEL_LIST_NEXT
+    -- (2.6.1 : les étapes de ton chemin seulement si son circuit est celui de
+    -- cette zone ; sinon celles que le Guide y ferait, quelle que soit la zone)
+    local n = 0
+    if guided and ns.Path and CircuitOf(step) then
+        for _, st in ipairs(ns.Path.Steps()) do
+            if st.source ~= "hand" and st.source ~= "travel" then
+                n = n + 1
+                if n > 5 then break end
+                list[#list + 1] = { n = tostring(st.index or n), t = st.label or "", d = "" }
             end
         end
-        if #list == 0 then
-            local r = S.Ready()
-            for i, c in ipairs(r and r.cards or {}) do
-                if i > 5 then break end
-                list[#list + 1] = { n = tostring(i), t = c.title or "", d = "~ " .. S.Duration(c.secs or 0) }
-            end
+    end
+    if #list == 0 then
+        local card = CardOf(step)
+        for i, st in ipairs(card and PreviewStops(card) or {}) do
+            if i > 5 then break end
+            list[#list + 1] = { n = tostring(i), t = st.label or "", d = "" }
         end
-    else
-        head = L.LEVEL_LIST_NEXT
+    end
+    if #list == 0 and here then
+        local r = S.Ready()
+        for i, c in ipairs(r and r.cards or {}) do
+            if i > 5 then break end
+            list[#list + 1] = { n = tostring(i), t = c.title or "", d = "~ " .. S.Duration(c.secs or 0) }
+        end
+    elseif #list == 0 then
         list = {
             { n = "1", t = L.LEVEL_NEXT_1:format(step.n or 0), d = "" },
             { n = "2", t = L.LEVEL_NEXT_2, d = "" },
@@ -630,8 +666,13 @@ local function FillZone(s)
         end
     end
     -- (en bas : A, Y)
-    s.go:SetText(here and L.LEVEL_GO_RESUME or L.LEVEL_GO_PATH)
-    s.go:Show()
+    local kind = GoKind(step)
+    if kind then
+        s.go:SetText(L[GO_KEYS[kind]])
+        s.go:Show()
+    else
+        s.go:Hide()
+    end
     s.show:Show()
 end
 
@@ -655,24 +696,53 @@ function LV.Swap(i)
     LV.Refresh()
 end
 
--- A : ta zone, le chemin reprend ; une autre, son milieu au chemin
+-- A (2.6.1) : la zone choisie, n'importe laquelle, son circuit remplace celui
+-- d'ailleurs ; ton chemin déjà le sien, il reprend ; rien à y faire, le
+-- circuit d'ailleurs s'arrête et une autre zone a son milieu au chemin
 function LV.Go()
     local step = route and route[sel]
     if not step then return end
-    if step.here then
-        if ns.Path then
-            if ns.Path.SetPaused then ns.Path.SetPaused(false) end
-            ns.Path.Drive(true)
+    local kind = GoKind(step)
+    if not kind then return end
+    local Ci = mod.Circuit
+    local function StopElsewhere()
+        if Ci and Ci.Active() and not CircuitOf(step) then Ci.Stop() end
+    end
+    if kind == "start" then
+        local function Launch()
+            local card = S.CardFor(step.zone)
+            if card and Ci then
+                if ns.Path and ns.Path.SetPaused then ns.Path.SetPaused(false) end
+                if Ci.Start(Ci.Build(card)) then return end
+            end
+            StopElsewhere()
+            if not step.here then LV.AddToPath(step) end
+        end
+        -- (le calcul du Guide pas encore fait : le circuit part à la fin)
+        if S.Ready() then
+            Launch()
+        else
+            ns.Print(L.GUIDE_COMPUTING)
+            S.Get(Launch)
         end
         LV.Close()
         return
     end
-    LV.AddToPath()
+    if kind == "path" then
+        StopElsewhere()
+        LV.AddToPath(step)
+        return
+    end
+    if ns.Path then
+        if ns.Path.SetPaused then ns.Path.SetPaused(false) end
+        ns.Path.Drive(true)
+    end
+    LV.Close()
 end
 
--- View : la zone au chemin
-function LV.AddToPath()
-    local step = route and route[sel]
+-- View : la zone au chemin (step : celle-ci, sinon la ligne choisie)
+function LV.AddToPath(step)
+    step = step or (route and route[sel])
     local T = ns.Travel
     if not (step and T) then return end
     local point = ZonePoint(step.zone)
@@ -831,19 +901,21 @@ function LV.Refresh()
     local OS = ns.ObjectiveScreens
     if OS then OS.Tabs(win.head, "level", OS.MakeTab) end
     FillAim(win.aim)
-    -- (la route, jusqu'au niveau visé)
+    -- (la route, jusqu'au 60)
     if not route then
         local all = Plan.Route(function() LV.Refresh() end)
         if all then
             route = {}
-            local target = Target()
             for _, st in ipairs(all) do
-                if st.from < target then route[#route + 1] = st end
+                if st.from < 60 then route[#route + 1] = st end
             end
             -- (au départ, ta tranche)
             if sel > #route then sel = 1 end
         end
     end
+    -- (2.6.1 : les propositions du Guide, qui disent ce que fait A ; pas encore
+    -- calculées, par exemple en donjon : le calcul part, GUIDE_SUGGEST refait l'écran)
+    if not S.Ready() then S.Get() end
     win.road.intro:SetText(guided and L.LEVEL_ROUTE_INTRO_GUIDED or L.LEVEL_ROUTE_INTRO_FREE)
     FillRoute(win.road)
     FillZone(win.zone)
@@ -908,7 +980,8 @@ P.SetAction("level", "PAD1", function()
 end, function()
     local step = OnRow()
     if not step then return "HINT_SELECT" end
-    return step.here and "LEVEL_GO_RESUME" or "LEVEL_GO_PATH"
+    local kind = GoKind(step)
+    return kind and GO_KEYS[kind] or nil
 end)
 P.SetAction("level", "PADBACK", function() LV.AddToPath() end, "LEVEL_HINT_ADD")
 P.SetAction("level", "PADLTRIGGER", function() LV.Swap() end)
@@ -927,7 +1000,8 @@ if ns.ObjectiveScreens then
 end
 F.WINDOW_CONTEXTS.level = true
 
-for _, e in ipairs({ "GUIDE_ROUTE", "OPTIONS", "GOAL", "QUESTS_CHANGED", "PATH" }) do
+-- (2.6.1 : aussi le calcul du Guide fini et le circuit changé, qui disent ce que fait A)
+for _, e in ipairs({ "GUIDE_ROUTE", "OPTIONS", "GOAL", "QUESTS_CHANGED", "PATH", "GUIDE_SUGGEST", "GUIDE_CIRCUIT" }) do
     ns.On(e, function()
         if e == "GUIDE_ROUTE" or e == "OPTIONS" then Forget() elseif LV.Shown() then LV.Refresh() end
     end)

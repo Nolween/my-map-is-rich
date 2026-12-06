@@ -17,6 +17,8 @@
 -- difficulté, du plus proche au plus loin.
 --   S.Get(done)      { cards, take, level, lo, hi, pace } ; nil tant qu'il se
 --                    calcule (done(result) une fois fait)
+--   S.CardFor(zone)  (2.6.1) la proposition pour une zone, n'importe laquelle
+--                    (nil : pas prêt, ou rien à y faire)
 --   S.ShowOnMap(x)   la carte glisse jusqu'à une proposition ou un donneur
 --   S.GoTo(giver)    l'itinéraire jusqu'à un donneur
 --   S.Explain()      /mmir guide pourquoi : les propositions et leurs raisons
@@ -475,8 +477,9 @@ local function Compute()
         return a.ref < b.ref
     end)
     while #take > TAKE_MAX do table.remove(take) end
+    -- (2.6.1 : les zones gardées, pour la proposition de n'importe laquelle : S.CardFor)
     return { cards = cards, take = take, level = level, lo = lo, hi = hi, pace = pace, routeReady = route ~= nil,
-        here = here }
+        here = here, zones = zones, hereZone = hereZone, nextZone = nextZone, byZone = {} }
 end
 
 -- (« À prendre » dans l'ordre de là où tu es, si tu as bougé depuis le calcul)
@@ -543,6 +546,27 @@ end
 
 -- Le résultat s'il est prêt, sans rien lancer (la pastille « 3 idées »)
 function S.Ready() return result end
+
+-- (2.6.1) La proposition pour une zone, n'importe laquelle (l'écran Niveau :
+-- choisir une zone lance son circuit, Level.lua) : celle des propositions si
+-- elle y est, sinon faite pour elle, gardée jusqu'au prochain calcul. nil : le
+-- calcul n'est pas prêt, ou rien à y faire dans ta difficulté
+function S.CardFor(zone)
+    local r = result
+    if not (r and zone) then return end
+    for _, c in ipairs(r.cards) do
+        if c.zone == zone and c.kind ~= "dungeon" then return c end
+    end
+    local kept = r.byZone and r.byZone[zone]
+    if kept ~= nil then return kept or nil end
+    local b = r.zones and r.zones[zone]
+    local card = false
+    if b and b.n and b.n + b.nLog > 0 then
+        card = ZoneCard(zone == r.hereZone and "here" or "zone", b, r.level, r.nextZone)
+    end
+    if r.byZone then r.byZone[zone] = card end
+    return card or nil
+end
 
 function S.Forget()
     result = nil

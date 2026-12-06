@@ -23,6 +23,10 @@
 --   Offers.Check(id)   -> nil si tu peux la prendre, sinon la règle qui s'y
 --                         oppose (une clé WHY_Q_ des Locales) et ce qu'elle vise
 --   Offers.Why(id)     -> la même raison, en toutes lettres (/mmir pourquoi)
+--   Offers.Gone(id, inLog) -> (2.6.1) vrai si la quête ne se prendra plus jamais :
+--                         faite, ou fermée par une autre (sa suite, une exclusive,
+--                         la quête où elle mène) ; sans les règles de niveau ni de
+--                         prérequis (la route de zones du Guide, Plan.lua)
 -- Les quêtes que le joueur a cachées de la carte (la fiche d'un marqueur),
 -- par personnage, dans ns.char.hiddenQuests : Offers.Hidden(id),
 -- Offers.Hide({ id, ... }), Offers.Unhide(), Offers.NumHidden().
@@ -101,6 +105,17 @@ local function GroupDone(id)
     return false
 end
 
+-- Ce qui la ferme pour de bon (sa suite, une exclusive, la quête où elle mène,
+-- celle qui la retire), sinon nil : la clé de la règle, et la quête qu'elle vise
+local function Shut(q, inLog)
+    if q.nextInChain and (inLog[q.nextInChain] or Log.Done(q.nextInChain)) then return "WHY_Q_LATER", q.nextInChain end
+    for _, id in ipairs(q.exclusive) do
+        if inLog[id] or Log.Done(id) then return "WHY_Q_EXCLUSIVE", id end
+    end
+    if q.breadcrumb and (inLog[q.breadcrumb] or Log.Done(q.breadcrumb)) then return "WHY_Q_BREADCRUMB", q.breadcrumb end
+    if q.untilDone and Log.Done(q.untilDone) then return "WHY_Q_UNTIL", q.untilDone end
+end
+
 -- Ce qui ferme la quête (ses prérequis, ses voisines), sinon nil : la clé de
 -- la règle, et la quête qu'elle vise (l'id ; nil : à retrouver dans Why)
 local function Closed(q, inLog)
@@ -120,16 +135,12 @@ local function Closed(q, inLog)
         end
     end
     if q.parent and not inLog[q.parent] then return "WHY_Q_PARENT", q.parent end
-    if q.nextInChain and (inLog[q.nextInChain] or Log.Done(q.nextInChain)) then return "WHY_Q_LATER", q.nextInChain end
-    for _, id in ipairs(q.exclusive) do
-        if inLog[id] or Log.Done(id) then return "WHY_Q_EXCLUSIVE", id end
-    end
-    if q.breadcrumb and (inLog[q.breadcrumb] or Log.Done(q.breadcrumb)) then return "WHY_Q_BREADCRUMB", q.breadcrumb end
+    local key, arg = Shut(q, inLog)
+    if key then return key, arg end
     for _, id in ipairs(q.breadcrumbs) do
         if inLog[id] then return "WHY_Q_LEADS", id end
     end
     if q.disabledBy and inLog[q.disabledBy] then return "WHY_Q_BLOCKED", q.disabledBy end
-    if q.untilDone and Log.Done(q.untilDone) then return "WHY_Q_UNTIL", q.untilDone end
     if q.startWith and not (inLog[q.startWith] or Log.Done(q.startWith)) then return "WHY_Q_START_WITH", q.startWith end
 end
 
@@ -204,6 +215,15 @@ function Offers.Check(id)
     local t = GetTime()
     if meAt ~= t then meNow, meAt = Me(), t end
     return Check(id, meNow)
+end
+
+-- (2.6.1) Ne se prendra plus jamais : faite, ou fermée par une autre. Sans le
+-- niveau ni les prérequis : la route de zones du Guide prévoit la suite (Plan.lua)
+function Offers.Gone(id, inLog)
+    local q = Db.Quest(id)
+    if not q then return false end
+    if not q.repeatable and Log.Done(id) then return true end
+    return Shut(q, inLog or Log.Quests()) ~= nil
 end
 
 -- Les quêtes bientôt prêtes : à SOON niveaux au plus de toi (tout le reste

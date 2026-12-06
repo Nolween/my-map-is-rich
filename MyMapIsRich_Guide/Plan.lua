@@ -4,8 +4,8 @@
 --
 -- La route est calculée, pas écrite : depuis ta zone et ton niveau, on prend
 -- la zone qui te ferait gagner le plus d'XP avec les quêtes qui te restent
--- (celles de ta faction, de ta race et de ta classe, pas encore faites ; sans
--- celles de donjon ni les répétables), un peu moins si elle est loin ou sur un
+-- (celles de ta faction, de ta race et de ta classe, pas encore faites ni
+-- fermées par une autre ; sans celles de donjon ni les répétables), un peu moins si elle est loin ou sur un
 -- autre continent ; on y fait ses quêtes dans l'ordre de leur niveau, tant
 -- qu'elles sont dans ta difficulté, et on recommence depuis le niveau atteint.
 -- La deuxième zone de chaque étape est l'autre choix. Une quête faite, un
@@ -184,7 +184,9 @@ end
 
 -- Une quête pour ce personnage, pas encore faite : sa race, sa classe, un
 -- donneur de sa faction ; ni de donjon, ni répétable, ni de métier, ni de
--- celles que l'addon ne propose jamais
+-- celles que l'addon ne propose jamais ; ni fermée par une autre (2.6.1 : sa
+-- suite, une exclusive, la quête où elle mène, faites ou dans ton journal)
+local Offers = ns.Quests.Offers
 function Plan.Mine(id, me)
     local q = Db.Quest(id)
     if not q or q.hidden or q.skill or q.repeatable or #q.starts == 0 then return false end
@@ -198,6 +200,7 @@ function Plan.Mine(id, me)
         end
     end
     if not friendly then return false end
+    if Offers and Offers.Gone then return not Offers.Gone(id, me.inLog) end
     return not Log.Done(id)
 end
 
@@ -391,7 +394,9 @@ ns.On("QUESTS_CHANGED", function(sigChanged)
     local ids = {}
     for id in pairs(Log.Quests()) do ids[#ids + 1] = id end
     table.sort(ids)
-    local sig = Level() .. ":" .. table.concat(ids, ",")
+    -- (2.6.1 : la liste des quêtes faites, arrivée après la connexion, la change aussi)
+    local epoch = Log.DoneEpoch and Log.DoneEpoch() or 0
+    local sig = Level() .. ":" .. epoch .. ":" .. table.concat(ids, ",")
     if sig == signature then return end
     signature = sig
     Plan.Forget()

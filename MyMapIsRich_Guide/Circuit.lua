@@ -25,6 +25,8 @@
 --   C.Skip(), C.Jump(i), C.Stop()
 --   C.Remaining()  le temps qu'il reste (s), depuis l'étape en cours
 --   C.Progress(s)  où on en est dans une étape (le texte des objectifs du jeu)
+--   C.Who(s), C.Why(c, i), C.LevelAt(c)  (2.6.1) qui l'on va voir, pourquoi
+--                  l'étape, le niveau suivant et l'étape où il vient
 -- Tout s'enchaîne : une étape réussie sonne et vibre (le signal d'une étape du
 -- trajet), et le trajet part vers la suivante ; après un /reload, le circuit
 -- repart vers l'étape en cours si le trajet ne l'a pas gardé.
@@ -339,12 +341,95 @@ end
 ---------------------------------------------------------------------------
 -- Le circuit d'une proposition
 ---------------------------------------------------------------------------
+-- (2.6.1 : une étape se dit en phrase, celle de la maquette « Suivi » : la
+-- quête à prendre ou à rendre plutôt que le nom du PNJ, qui ne disait rien ;
+-- « Rendre 3 quêtes à Saule » ; l'objet à ramasser plutôt que le monstre)
+local function ItemName(item)
+    local name = item and ns.Item and ns.Item.Info and ns.Item.Info(item)
+    if type(name) == "string" and name ~= "" then return name end
+end
+
 local function Label(s)
-    local kind = L["GUIDE_STEP_" .. s.kind:upper()] or s.kind
     local name = s.name or (s.ref and Db.Name(s.ref)) or ""
+    local quests = s.quests or {}
+    if s.kind == "take" or s.kind == "turnin" then
+        local up = s.kind:upper()
+        if #quests == 1 and Db.Title(quests[1]) then return L["GUIDE_DO_" .. up .. "_ONE"]:format(Db.Title(quests[1])) end
+        if #quests > 1 and name ~= "" then return L["GUIDE_DO_" .. up .. "_N"]:format(#quests, name) end
+    elseif s.kind == "loot" then
+        local chk = s.checks and s.checks[1]
+        local item = chk and ItemName(chk.item)
+        if item then return L.GUIDE_STEP_LOOT .. " · " .. item end
+    end
+    local kind = L["GUIDE_STEP_" .. s.kind:upper()] or s.kind
     return name ~= "" and (kind .. " · " .. name) or kind
 end
 C.Label = Label
+
+-- Qui l'on va voir, quand la phrase ne le dit pas (une seule quête à prendre
+-- ou à rendre, un objet à ramasser) : le nom du PNJ ou du monstre, ou nil
+function C.Who(s)
+    if not (s and s.ref) then return end
+    local n = #(s.quests or {})
+    local chk = s.checks and s.checks[1]
+    if ((s.kind == "take" or s.kind == "turnin") and n == 1) or (s.kind == "loot" and chk and ItemName(chk.item)) then
+        local who = Db.Name(s.ref)
+        if who and who ~= "" then return who end
+    end
+end
+
+-- L'XP des quêtes d'une étape, à ton niveau
+local function StepXP(s)
+    local level = UnitLevel and UnitLevel("player") or 1
+    local sum = 0
+    for _, id in ipairs(s.quests or {}) do sum = sum + (Db.XP(id, level) or 0) end
+    return sum
+end
+
+-- Le niveau suivant, et l'étape où il vient (l'XP des quêtes rendues d'ici là)
+function C.LevelAt(c)
+    if not (c and UnitXP and UnitXPMax) then return end
+    local need = (UnitXPMax("player") or 0) - (UnitXP("player") or 0)
+    if need <= 0 then return end
+    local level = UnitLevel and UnitLevel("player") or 1
+    local sum = 0
+    for i = c.at, #c.stops do
+        local s = c.stops[i]
+        if s.kind == "turnin" then
+            sum = sum + StepXP(s)
+            if sum >= need then return level + 1, i end
+        end
+    end
+end
+
+-- (2.6.1) Pourquoi l'étape i : une phrase, sous la Boussole (maquette « Suivi »,
+-- la ligne « pourquoi ») ; nil si rien à dire
+function C.Why(c, i)
+    local s = c and c.stops[i]
+    if not s then return end
+    local quests = s.quests or {}
+    local function XP()
+        local xp = StepXP(s)
+        if xp > 0 then
+            local n = _G.BreakUpLargeNumbers and _G.BreakUpLargeNumbers(xp) or tostring(xp)
+            return L.GUIDE_WHY_STEP_XP:format(L.QUESTS_XP_SHORT:format(n))
+        end
+    end
+    if s.kind == "go" then return L.GUIDE_WHY_STEP_GO end
+    if s.kind == "turnin" then
+        local lvl, at = C.LevelAt(c)
+        if at == i then return L.PATH_WHY_LEVEL:format(lvl) end
+        if #quests > 1 then return L.PATH_WHY_TURNIN:format(#quests) end
+        return XP()
+    end
+    if s.kind == "take" then
+        if c.kind == "dungeon" and c.title then return L.GUIDE_WHY_STEP_DUNGEON:format(c.title) end
+        if #quests > 1 then return L.PATH_WHY_TAKE:format(#quests) end
+        return XP()
+    end
+    if #quests > 1 then return L.PATH_WHY_SAME:format(#quests) end
+    if quests[1] and Db.Title(quests[1]) then return L.GUIDE_WHY_STEP_FOR:format(Db.Title(quests[1])) end
+end
 
 function C.Build(card)
     if not card then return end
@@ -579,7 +664,13 @@ function C.Active()
     if not restored and ns.char then
         restored = true
         local saved = ns.char.guideCircuit
-        if type(saved) == "table" and type(saved.stops) == "table" and #saved.stops > 0 then active = saved end
+        if type(saved) == "table" and type(saved.stops) == "table" and #saved.stops > 0 then
+            active = saved
+            -- (2.6.1 : les phrases redites, un circuit gardé d'avant avait « Prendre · PNJ »)
+            for _, s in ipairs(saved.stops) do
+                if type(s) == "table" and s.kind then s.label = Label(s) end
+            end
+        end
     end
     return active
 end
@@ -603,6 +694,8 @@ local function Advance(go, force)
         Done()
         return
     end
+    -- (le nom d'un objet arrive du jeu après coup : la phrase redite)
+    s.label = Label(s)
     local point = s.point or (Pl() and Pl().PointAtUV(s.u, s.v))
     if point then
         point.name = s.label

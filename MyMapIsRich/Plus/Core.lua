@@ -63,7 +63,6 @@ local DEFAULTS = {
                            -- les monstres sont dans cette fourchette)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
-    guideTarget = 60,      -- ... jusqu'au niveau (l'écran Niveau, 1.14.0) : la feuille de route s'y arrête
     guideReminders = true, -- ... les rappels (les vols pas encore appris près de toi)
     questsGuide = false,   -- (avant la 1.10.0 : le Guide à la place des quêtes ; lu une fois, pour l'objectif
                            -- de chaque personnage : Goals/Goals.lua)
@@ -97,7 +96,8 @@ local DEFAULTS = {
 
 -- (2.4.0 : les réglages qui ne se règlent plus ; leur valeur est dans le code)
 local REMOVED_OPTIONS = { "magnetRadius", "keyboard", "travelSpeed", "travelTerrain", "travelShareChat",
-    "trackerAlpha", "trackerScale", "trackerItemsSide", "trackerLock" }
+    "trackerAlpha", "trackerScale", "trackerItemsSide", "trackerLock",
+    "guideTarget" }   -- (2.6.1 : plus de « Jusqu'au niveau », la route du Guide va jusqu'au 60)
 
 local function Fill(into, from)
     for k, v in pairs(from) do

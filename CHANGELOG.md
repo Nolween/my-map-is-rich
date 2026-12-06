@@ -1,5 +1,26 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.1
+
+**La montée guidée oublie vraiment tes quêtes faites.** Un `/reload` suffit.
+
+- **Tes zones, de 1 à 60** (l'écran Niveau, et le panneau du Guide sur la carte) : la route ne compte plus les quêtes que tu as déjà rendues quand le jeu en envoie la liste, un peu après la connexion. Avant, elle les comptait jusqu'à ton prochain niveau ou ta prochaine quête prise ou rendue.
+- Elle ne compte plus non plus les quêtes qu'une autre a fermées : l'autre choix d'une paire, l'approche d'une quête déjà faite, une étape d'une chaîne que tu as dépassée. Le nombre de quêtes et l'XP de chaque zone sont plus justes, et la zone choisie aussi.
+- Les idées du Guide et le circuit les écartaient déjà : rien n'y change.
+- **Choisir une zone dans l'écran Niveau, c'est la faire**, la tienne ou une autre de tes zones de 1 à 60. Le bouton dit **Y aller** : le circuit de cette zone remplace celui d'un donjon ou d'ailleurs (par exemple Maraudon alors que tu as choisi Azshara). Ton chemin t'y emmène, puis enchaîne ses quêtes. La liste montre ce que le Guide fera dans la zone choisie, pas le chemin d'ailleurs.
+  - « Reprendre le chemin » ne revient que si ton chemin est déjà celui de cette zone.
+  - Si le Guide calcule encore, le circuit part dès que le calcul est fini.
+  - S'il n'y a rien à faire dans ta difficulté : pour une autre zone, le bouton redevient « Mettre au chemin » (son milieu) ; pour ta zone, il n'apparaît pas. Dans les deux cas, le circuit d'ailleurs s'arrête.
+- **Décocher « Proposer les donjons de ton niveau » arrête le circuit d'un donjon en cours.**
+- **Le suivi de la montée guidée dit enfin quoi faire** (sous la minimap, comme la maquette « Suivi ») :
+  - **les étapes se disent en phrases** : « Prendre « Fragments d'Ombréclat » », « Rendre 3 quêtes à Saule », « Ramasser · Bandeau rouge ». Avant, on lisait « Prendre · Archimage Tervosh » sans savoir quelle quête. Partout où une étape s'écrit : le suivi, la Boussole, le panneau de la carte, Ta route ;
+  - **la Boussole dit chez qui aller** quand la phrase ne le dit pas : « Archimage Tervosh · Marécage d'Âprefang, au sud-est » ;
+  - **sous la Boussole, pourquoi l'étape** (« Pour Maraudon : à prendre avant d'entrer. », « Tu passes niveau 53 en rendant ici. », « À la clé : 3 000 XP. ») **et ce qu'il y a à y faire**, coché à mesure : les quêtes à prendre ou à rendre chez ce PNJ, les objectifs du jeu (« Voleurs défias tués : 4/15 »). Avant, cette liste n'apparaissait que la Boussole coupée ;
+  - **le titre dit le but** : « Préparer Maraudon », « Quêtes · Désolace », au lieu d'un nom seul ;
+  - **« La suite »** : les temps à la minute (« ~ 12 min », plus « 11 min 58 ») ; la souris sur une étape montre chez qui, où, et ses quêtes ;
+  - **« Ensuite »** dit la zone d'après sur ta route, avec tes niveaux (« Féralas, niveaux 53 à 55 »), et plus la zone de la dernière étape ;
+  - l'étiquette « Niveau · montée guidée » ne passe plus sous le bouton Objectif quand le texte est grand.
+
 ## 2.6.0
 
 **La carte réduite devient une vraie fenêtre, et ton chemin reste propre.** Après la mise à jour, **relance le jeu** : deux fichiers s'ajoutent, un `/reload` ne les charge pas.

@@ -869,6 +869,15 @@ end
 -- (un composant d'une recette, mode Métiers, 2.3.3 : un clic lance le chemin
 -- vers le plus proche endroit où l'avoir ; la souris dessus, l'objet du jeu)
 local function StepTip(self)
+    -- (2.6.1 : une étape de la montée guidée : la phrase, qui et où, ses quêtes)
+    if self.tip then
+        GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.tip.label or "", 1, 0.82, 0, 1, true)
+        if self.tip.where and self.tip.where ~= "" then GameTooltip:AddLine(self.tip.where, 0.75, 0.75, 0.75, true) end
+        for _, id in ipairs(self.tip.quests or {}) do GameTooltip:AddLine(Db.Title(id), 1, 1, 1, true) end
+        GameTooltip:Show()
+        return
+    end
     -- (2.3.4 : un arrêt de la tournée : ce qu'on y prend)
     if self.stop then
         GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
@@ -919,7 +928,8 @@ local function FillStep(r, row)
     r:SetWidth(ContentWidth())
     r.item = row.item
     r.stop = row.stop
-    r:EnableMouse(row.item ~= nil or row.stop ~= nil)
+    r.tip = row.tip
+    r:EnableMouse(row.item ~= nil or row.stop ~= nil or row.tip ~= nil)
     r.num:SetText((row.ok and not row.sub) and MARK_OK or row.num or "")
     if row.dim then r.num:SetTextColor(UI.RGB("textDim"))
     elseif row.numColor then r.num:SetTextColor(row.numColor[1], row.numColor[2], row.numColor[3])
@@ -945,13 +955,22 @@ end
 -- « La suite » de la montée guidée (maquette « Suivi », dépliée) : les étapes
 -- du circuit après celle en cours, puis « Ensuite » (la zone d'après) ; rend
 -- les lignes, et le nombre d'étapes qui restent après celle en cours
+-- (2.6.1 : un temps du Guide, à la minute : « ~ 12 min », pas « 11 min 58 » ;
+-- c'est une estimation)
+local function Minutes(secs)
+    secs = secs or 0
+    if secs < 60 then return L.TIME_SEC:format(math.floor(secs + 0.5)) end
+    if secs >= 3600 then return Duration(secs) end
+    return L.TIME_MIN:format(math.floor(secs / 60 + 0.5))
+end
+
 local function NextRows()
     local G = ns.Goals
     local rows = {}
     local at, total = G.Call("Place")
     local left = (at and total) and math.max(0, total - at) or 0
     local secs = G.Call("Remaining")
-    rows[1] = { head = L.TRACKER_NEXT_HEAD, side = (secs and secs > 0) and ("≈ " .. Duration(secs)) or nil }
+    rows[1] = { head = L.TRACKER_NEXT_HEAD, side = (secs and secs > 0) and ("≈ " .. Minutes(secs)) or nil }
     local cur = G.Call("Current")
     local lvl, lvlAt = G.Call("LevelAt")
     local n = 0
@@ -965,9 +984,13 @@ local function NextRows()
             elseif cur and cur.point and s.point and cur.point.x == s.point.x and cur.point.y == s.point.y then
                 right = L.TRACKER_HERE_TOO
             elseif s.secs and s.secs > 0 then
-                right = "~ " .. Duration(s.secs)
+                right = "~ " .. Minutes(s.secs)
             end
-            rows[#rows + 1] = { step = true, num = tostring(s.index), text = s.label, right = right }
+            -- (la souris dessus : qui, où, et ses quêtes)
+            local zone = s.point and ns.TravelPlanner and ns.TravelPlanner.ZoneName(s.point)
+            local where = s.who and (zone and (s.who .. " · " .. zone) or s.who) or zone
+            rows[#rows + 1] = { step = true, num = tostring(s.index), text = s.label, right = right,
+                tip = { label = s.label, where = where, quests = s.quests } }
         end
     end
     local zone = G.Call("NextZone")
@@ -1158,7 +1181,7 @@ end
 -- (les modes Équipement, Métiers et Raid d'un seul tenant : la fonction qui
 -- dessine le suivi touche déjà près de 60 valeurs du dehors, la limite de Lua 5.1)
 local Modes = { Gear = GearMode, Craft = CraftMode, Raid = RaidMode, GearRows = GearRows, CraftRows = CraftRows,
-    RaidRows = RaidRows }
+    RaidRows = RaidRows, Minutes = Minutes }   -- (et Detail, plus bas)
 
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
 -- en or, les autres sombres au texte d'or ; Donjon s'ajoute dans un donjon)
@@ -1480,6 +1503,7 @@ local function Build()
     chip.edge = UI.Border(chip, 1, 0.82, 0, 1)
     chip.text = UI.Text(chip, "GameFontNormalSmall")
     chip.text:SetPoint("CENTER", 0, 0)
+    chip.text:SetWordWrap(false)
     f.chip = chip
     -- (le bouton rouge : la fenêtre Tes objectifs, UI/GoalPicker.lua ; la
     -- police n'a pas « ⇄ » : une icône à sa place)
@@ -1615,6 +1639,18 @@ local function Build()
     card:Hide()
     f.card = card
 
+    -- (2.6.1, montée guidée, sous la Boussole : pourquoi cette étape, et ce
+    -- qu'il y a à y faire, coché à mesure : la maquette « Suivi », sa ligne
+    -- « pourquoi » ; sans elle, on ne savait pas quelles quêtes prendre)
+    local detail = CreateFrame("Frame", nil, f)
+    detail:SetHeight(10)
+    detail.why = UI.DimText(detail, "")
+    detail.why:SetPoint("TOPLEFT", 0, 0)
+    detail.why:SetJustifyH("LEFT")
+    detail.lines = {}
+    detail:Hide()
+    f.detail = detail
+
     -- (la liste : un dégradé sombre ; le Guide s'y loge aussi, sans circuit)
     local box = CreateFrame("Frame", nil, f)
     box.bg = box:CreateTexture(nil, "BACKGROUND")
@@ -1738,9 +1774,12 @@ local function DrawCard(here)
         local d = math.sqrt((here.x - step.point.x) ^ 2 + (here.y - step.point.y) ^ 2)
         parts[#parts + 1] = ns.RouteHud.Yards(d)
     end
+    -- (2.6.1 : qui l'on va voir, et pourquoi, dessous)
+    if step.who then parts[#parts + 1] = step.who end
     local zone = ns.TravelPlanner and ns.TravelPlanner.ZoneName(step.point)
     if zone then parts[#parts + 1] = zone end
-    card.where:SetText(table.concat(parts, " · "))
+    local why = G.Call("Why")
+    card.where:SetText(table.concat(parts, " · ") .. ((type(why) == "string" and why ~= "") and ("\n" .. why) or ""))
     local h = card.label:GetStringHeight() + 4 + card.title:GetStringHeight() + 3 + card.where:GetStringHeight()
     local progress = G.Call("Progress")
     local n = 0
@@ -1773,6 +1812,69 @@ local function DrawCard(here)
     card:Show()
     return h
 end
+
+-- (2.6.1) Sous la Boussole, en montée guidée : pourquoi l'étape (« Pour
+-- Maraudon : à prendre avant d'entrer. »), puis ce qu'il y a à y faire, coché
+-- à mesure (les quêtes à prendre ou à rendre chez ce PNJ, les objectifs du
+-- jeu). Une seule quête à prendre ou à rendre : la phrase de l'étape la dit
+-- déjà. En combat, sa place reste, vide (rien ne bouge dessous). Rend sa hauteur
+local function DrawDetail(y, alpha)
+    local d = frame.detail
+    local G = ns.Goals
+    local w = BoxWidth() - 12
+    local why = G and G.Call("Why")
+    local step = G and G.Call("Current")
+    local progress = G and G.Call("Progress")
+    d:ClearAllPoints()
+    d:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDE + 6, -y)
+    d:SetWidth(w)
+    local h = 0
+    if type(why) == "string" and why ~= "" then
+        d.why:SetWidth(w)
+        d.why:SetText(why)
+        d.why:Show()
+        h = math.ceil(d.why:GetStringHeight())
+    else
+        d.why:SetText("")
+        d.why:Hide()
+    end
+    local n = 0
+    local single = type(step) == "table" and (step.kind == "take" or step.kind == "turnin") and #(step.quests or {}) <= 1
+    if type(progress) == "table" and not single then
+        for _, line in ipairs(progress) do
+            if n >= MAX_LINES then break end
+            n = n + 1
+            local fs = d.lines[n]
+            if not fs then
+                fs = UI.Text(d, "GameFontHighlightSmall")
+                fs:SetJustifyH("LEFT")
+                d.lines[n] = fs
+            end
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -(h + (h > 0 and 3 or 0)))
+            fs:SetWidth(w)
+            if line.done or line.ready then
+                fs:SetText(CHECK .. (line.text or ""))
+                fs:SetTextColor(0.25, 1, 0.25)
+            else
+                fs:SetText("· " .. (line.text or ""))
+                fs:SetTextColor(1, 1, 1)
+            end
+            fs:Show()
+            h = h + (h > 0 and 3 or 0) + math.ceil(fs:GetStringHeight())
+        end
+    end
+    for i = n + 1, #d.lines do d.lines[i]:Hide() end
+    if h == 0 then
+        d:Hide()
+        return 0
+    end
+    d:SetHeight(h)
+    d:SetAlpha(alpha)
+    d:Show()
+    return h
+end
+Modes.Detail = DrawDetail
 
 function TR.Refresh()
     Draw()
@@ -1850,7 +1952,12 @@ Draw = function()
     f.chip.text:SetText(Gl and Gl.Name() or L.TRACKER_TITLE)
     f.chip.text:SetTextColor(r, g, b)
     f.chip.edge:SetColor(r, g, b, 1)
-    f.chip:SetWidth(math.ceil(f.chip.text:GetStringWidth()) + 12)
+    -- (2.6.1 : l'étiquette s'arrête avant « Objectif » : « Niveau · montée
+    -- guidée » passait dessous, en grand texte)
+    f.chip.text:SetWidth(0)
+    local chipW = math.min(math.ceil(f.chip.text:GetStringWidth()), BoxWidth() - f.goal:GetWidth() - 6 - 12)
+    f.chip.text:SetWidth(chipW)
+    f.chip:SetWidth(chipW + 12)
     local side, title
     local ready, nReady
     if mode == "dungeon" then
@@ -2004,6 +2111,13 @@ Draw = function()
         bandH = CO.Height()
     end
     if bandH > 0 then y = y + bandH + GAP end
+    -- (2.6.1 : sous elle, en montée guidée, pourquoi l'étape et ce qu'il y a à y faire)
+    if mode == "circuit" and bandH > 0 and not (fight and not ghost) then
+        local dh = Modes.Detail(y + 2, fade)
+        if dh > 0 then y = y + 2 + dh + GAP + 2 end
+    else
+        f.detail:Hide()
+    end
     -- (la Boussole coupée, en montée guidée : la carte « où aller »)
     f.card:Hide()
     if (mode == "circuit" or mode == "dungeon" or mode == "gear" or mode == "craft" or mode == "raid") and bandH == 0 then
@@ -2171,7 +2285,7 @@ Draw = function()
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.TRACKER_NEXT_N:format(left))
         local secs = Gl.Call("Remaining")
-        foot.side:SetText((not open and secs and secs > 0) and ("≈ " .. Duration(secs)) or "")
+        foot.side:SetText((not open and secs and secs > 0) and ("≈ " .. Modes.Minutes(secs)) or "")
         if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
         foot.arrow:SetRotation(open and 0 or (math.pi / 2))
     else
@@ -2377,6 +2491,8 @@ ns.On("QUESTS_CHANGED", Dirty)
 ns.On("QUESTS_GUIDE", Dirty)
 ns.On("GOAL", Dirty)
 ns.On("GOAL_STEPS", Dirty)
+-- (2.6.1 : la route de zones du Guide refaite, « Ensuite » la dit)
+ns.On("GUIDE_ROUTE", Dirty)
 -- (l'Équipement : ta liste, tes objets, ceux que le serveur envoie)
 ns.On("GEAR", function() if GearMode() then Dirty() end end)
 ns.On("GEAR_ITEMS", function() if GearMode() then Dirty() end end)

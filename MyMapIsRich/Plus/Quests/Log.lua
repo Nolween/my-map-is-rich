@@ -8,6 +8,8 @@
 --                                       et objets < 0 à viser), item (l'objet à trouver) ou explore
 --                                       (un lieu à explorer)
 --   Log.Done(questID)                   la quête est-elle déjà faite (rendue) ?
+--   Log.DoneEpoch()                     (2.6.1) un nombre qui change quand la liste des quêtes
+--                                       faites change (arrivée après la connexion, une quête rendue)
 --   Log.IsWatched(questID, index)       la quête est-elle suivie (la liste de suivi du jeu) ?
 --   Log.Focus(questID), Log.Unfocus     la quête mise en avant pour le jeu (C_SuperTrack), ou plus
 -- Un objectif du jeu se relie d'abord par le nom (son texte, dans ta langue,
@@ -311,6 +313,9 @@ function Log.QuestSig(id)
     Log.Sig()
     return questSig[id]
 end
+
+-- (2.6.1 : la route de zones du Guide se refait quand il change, Plan.lua)
+function Log.DoneEpoch() return doneEpoch end
 
 ---------------------------------------------------------------------------
 -- Les changements : « QUESTS_CHANGED » (signature changée ?) une fois le

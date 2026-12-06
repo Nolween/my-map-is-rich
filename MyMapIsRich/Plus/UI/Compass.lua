@@ -283,6 +283,14 @@ local function GoalCount()
     return ""
 end
 
+-- (2.6.1 : qui l'on va voir, quand la ligne ne le dit pas, « Archimage Tervosh · »,
+-- devant le lieu : la ligne dit la quête à prendre, pas à qui)
+local function Who(step)
+    local who = type(step) == "table" and step.who
+    if type(who) == "string" and who ~= "" then return who .. " · " end
+    return ""
+end
+
 -- (hors du chemin : la distance à l'étape qui grandit depuis un moment)
 local function Away(d, p)
     local now = GetTime()
@@ -353,7 +361,7 @@ local function Compute()
         local target = T.Target()
         local d = Dist(here, g)
         return { kind = "route", line = (g.path == "goal" and step and step.label) or T.GoalName(g),
-            sub = (g.path == "goal" and GoalCount() or "") .. Where(here, g), dist = d and Yards(d) or "", target = target, accent = accent, dots = PathDots() }
+            sub = (g.path == "goal" and (Who(step) .. GoalCount()) or "") .. Where(here, g), dist = d and Yards(d) or "", target = target, accent = accent, dots = PathDots() }
     end
     -- (la prochaine étape du chemin, sans trajet)
     local first = ns.Path and ns.Path.Steps()[1]
@@ -383,7 +391,7 @@ local function Compute()
                 target = first.point, accent = WARN, edge = WARN, dots = at }
         end
         return { kind = "path", line = first.label or "",
-            sub = (first.source ~= "hand" and first.source ~= "travel" and GoalCount() or "") .. Where(here, first.point),
+            sub = (first.source ~= "hand" and first.source ~= "travel" and (Who(first) .. GoalCount()) or "") .. Where(here, first.point),
             dist = d and Yards(d) or "", target = first.point, accent = accent, dots = PathDots() }
     end
     -- (2.3.5 : l'objectif fini reste choisi et le dit, « C'est fait » ; un autre

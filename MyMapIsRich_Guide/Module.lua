@@ -69,9 +69,11 @@ end
 -- circuit, pas d'étapes : le Guide propose quoi faire (1.10.0)
 local C = mod.Circuit
 
+-- (2.6.1 : who, le PNJ quand la phrase ne le dit pas : la Boussole l'écrit
+-- devant le lieu)
 local function Step(s, i, at)
     return { kind = s.kind, label = s.label, point = s.point, index = i, current = i == at, quests = s.quests,
-        secs = s.secs }
+        secs = s.secs, who = C.Who(s) }
 end
 
 local Goal = {
@@ -199,10 +201,19 @@ local Goal = {
         end
         return { count = count, why = why, quests = s.quests }
     end,
-    -- (1.12.0 : le nom du circuit ; le titre du suivi)
+    -- (1.12.0 : le nom du circuit ; le titre du suivi. 2.6.1 : ce qu'il fait,
+    -- « Préparer Maraudon », « Quêtes · Désolace », plutôt qu'un nom seul)
     Title = function()
         local c = C.Active()
-        return c and c.title or nil
+        if not (c and c.title) then return nil end
+        if c.kind == "dungeon" then return L.GUIDE_TITLE_DUNGEON:format(c.title) end
+        if c.zone and c.kind ~= "road" then return L.GUIDE_TITLE_ZONE:format(c.title) end
+        return c.title
+    end,
+    -- (2.6.1 : pourquoi l'étape en cours, une phrase ; le suivi l'écrit sous la Boussole)
+    Why = function()
+        local c = C.Active()
+        if c then return C.Why(c, c.at) end
     end,
     -- (1.12.0 : le temps qu'il reste au circuit, en secondes ; le suivi, « La suite »)
     Remaining = function()
@@ -211,25 +222,26 @@ local Goal = {
     -- (1.12.0 : le niveau suivant, et l'étape où il vient : l'XP des quêtes
     -- rendues d'ici là, au niveau d'aujourd'hui ; le suivi, sous sa barre d'XP)
     LevelAt = function()
-        local c = C.Active()
-        local Db = ns.Quests and ns.Quests.Db
-        if not (c and Db and UnitXP and UnitXPMax) then return end
-        local need = (UnitXPMax("player") or 0) - (UnitXP("player") or 0)
-        if need <= 0 then return end
-        local level = UnitLevel and UnitLevel("player") or 1
-        local sum = 0
-        for i = c.at, #c.stops do
-            local s = c.stops[i]
-            if s.kind == "turnin" then
-                for _, id in ipairs(s.quests or {}) do sum = sum + (Db.XP(id, level) or 0) end
-                if sum >= need then return level + 1, i end
-            end
-        end
+        return C.LevelAt(C.Active())
     end,
-    -- (1.12.0 : la zone de la dernière étape, si le circuit en change ; « Ensuite »)
+    -- (« Ensuite » du suivi. 2.6.1 : la zone d'après sur ta route (Plan.lua),
+    -- avec les niveaux que tu y feras, comme la maquette « Suivi » ; la route
+    -- pas encore calculée, la zone de la dernière étape, si le circuit en change)
     NextZone = function()
         local c = C.Active()
-        local last = c and c.stops[#c.stops]
+        if not c then return end
+        local route = Plan.Route()
+        if type(route) == "table" then
+            local hereZone = Plan.HereZone()
+            for _, st in ipairs(route) do
+                if st.zone ~= c.zone and st.zone ~= hereZone then
+                    local from, to = math.floor(st.from or 0), math.floor(st.to or 0)
+                    if to > from then return L.GUIDE_THEN_ZONE:format(S.ZoneName(st.zone), from, to) end
+                    return S.ZoneName(st.zone) .. ", " .. L.TRACKER_LEVEL_N:format(from)
+                end
+            end
+        end
+        local last = c.stops[#c.stops]
         local Pl = ns.TravelPlanner
         if not (last and last.point and Pl) then return end
         local here = Pl.PlayerPoint and Pl.PlayerPoint()
