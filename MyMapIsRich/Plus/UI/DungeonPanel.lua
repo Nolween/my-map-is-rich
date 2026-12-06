@@ -12,7 +12,7 @@
 --                 la distance ou la zone), puis l'entrée (la flèche, le temps) ;
 --                 la croix ou la souris en choisit un
 --   le butin      un bouton violet : la carte du donjon, à son onglet Butin
---                 (NeedRoll y garde le butin jusqu'à la 2.1)
+--                 (ce que lâche chaque boss, depuis la 2.5.0)
 --   les boutons   Reprendre le chemin (le chemin en pause) ou Passer l'étape
 --                 (View), Itinéraire (Y) vers le PNJ choisi
 -- Aucun donjon choisi : « Choisis un donjon » et un bouton vers l'écran Donjon.
@@ -22,7 +22,7 @@
 -- Écarts : « Tout ajouter au chemin » de la maquette est fait d'office (les
 -- étapes de l'objectif sont dans ton chemin) : le bouton reprend le chemin ou
 -- passe l'étape ; les vols à apprendre ne sont pas dans « Avant d'entrer » ;
--- le butin n'a pas sa liste ici (NeedRoll, 2.1) ; « ⚔ » et « ▼ » sont absents
+-- le butin n'a pas sa liste ici (elle est dans la carte du donjon) ; « ⚔ » et « ▼ » sont absents
 -- des polices (la flèche est une texture).
 local _, root = ...
 local ns = root.Plus

@@ -14,7 +14,9 @@
 --                         combat ; une touche du jeu demande « Remplacer »)
 --   7 C'est parti         le récapitulatif ; le suivi des quêtes, et les
 --                         addons qui font la même chose à couper (le jeu les
---                         coupe pour ce personnage, puis l'interface recharge)
+--                         coupe pour ce personnage, puis l'interface recharge) ;
+--                         « Faire la visite » finit et ouvre la visite (2.5.0,
+--                         UI/Tour.lua)
 -- Rouvert par /mmir tuto et le bouton « Revoir le tutoriel » de l'onglet
 -- Aide. Il s'ouvre aussi en veille (OpenMap chargé) : il propose de le couper.
 --
@@ -216,6 +218,9 @@ local function Card(parent, x, y, w, h, onClick)
     end
     return b
 end
+
+-- (les mêmes dessins pour Bienvenue dans la 2 et la visite, UI/Tour.lua)
+T.Art = { Line = Line, Dot = Dot, Path = Path, Caption = Caption, Card = Card }
 
 local function ArtWelcome(a)
     Path(a, { { 210, 110 }, { 150, 230 }, { 300, 330 } })
@@ -655,7 +660,7 @@ local function Elements()
         end
         if step.extraFrame then Add(step.extraFrame.focus) end
     end
-    Add({ frame.back, frame.next })
+    Add({ frame.tour, frame.back, frame.next })
     return out
 end
 
@@ -797,7 +802,8 @@ end
 ---------------------------------------------------------------------------
 -- La fenêtre
 ---------------------------------------------------------------------------
-local function Finish()
+-- thenTour : « Faire la visite » (l'étape 7) ouvre la visite au lieu de la carte
+local function Finish(thenTour)
     finished = true
     Mark()
     -- (les addons cochés : coupés pour ce personnage, puis l'interface recharge)
@@ -811,7 +817,13 @@ local function Finish()
     frame:Hide()
     if any and not InCombatLockdown() then
         reloading = true
+        -- (la visite attendra le rechargement : Core.lua, ns.Tour.MaybeShowTour)
+        if thenTour then ns.db.tourAfterReload = true end
         ReloadUI()
+        return
+    end
+    if thenTour and ns.Tour then
+        ns.Tour.Open("TOUR", 1)
         return
     end
     -- (la carte ouverte, sauf en veille ou en combat ; un geste noté, ns.Risky)
@@ -904,6 +916,7 @@ function Show(i)
     frame.layoutDots()
     frame.count:SetText(("%d / %d"):format(current, #STEPS))
     frame.back:SetShown(current > 1)
+    frame.tour:SetShown(current == #STEPS and ns.Tour ~= nil)
     frame.next:SetText(L[step.next or "TUTO_NEXT"])
     T.Refresh()
     if OwnPad() then SetFocus(frame.next) else SetFocus(nil) end
@@ -1005,6 +1018,11 @@ local function Build()
     f.back = UI.Button(f, L.TUTO_BACK, 150, 30, "grey")
     f.back:SetPoint("RIGHT", f.next, "LEFT", -10, 0)
     f.back:SetScript("OnClick", Back)
+    -- (2.5.0, l'étape 7 seulement : finir et faire la visite, UI/Tour.lua)
+    f.tour = UI.Button(f, L.TUTO_TOUR, 170, 30, "grey")
+    f.tour:SetPoint("RIGHT", f.back, "LEFT", -10, 0)
+    f.tour:SetScript("OnClick", function() Finish(true) end)
+    f.tour:Hide()
     PadGlyph(f.next, "PAD1")
     PadGlyph(f.back, "PAD2")
     f.skipNote = UI.DimText(f, "")

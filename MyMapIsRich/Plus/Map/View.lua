@@ -15,7 +15,7 @@
 -- combat ; ni SetMovable, ni script posé sur elle, aucun de ses scripts ne
 -- tourne. La place que le jeu lui donnait lui est rendue par « /mmir carte
 -- replacer » (V.ResetPlace).
--- Depuis la 2.3.6, sa taille aussi : la carte réduite réglée de 70 à 130 %
+-- Depuis la 2.3.6, sa taille aussi : la carte réduite réglée de 70 à 200 %
 -- (Réglages › Carte) change l'échelle de cette fenêtre (SetScale), carte
 -- réduite et hors combat ; nos cadres posés sur elle prennent l'échelle
 -- inverse, leurs textes gardent leur taille. En plein écran, hors de nos
@@ -625,9 +625,10 @@ local function Extents(cx, cy)
 end
 
 -- Le centre voulu, gardé dans l'écran : la carte et la liste n'en sortent pas
+-- (plus grandes que lui : son bord gauche et son haut, le titre, restent dedans)
 local function OnScreen(x, y, l, r, b, t)
     local W, H = UIParent:GetWidth(), UIParent:GetHeight()
-    return math.max(l, math.min(x, W - r)), math.max(b, math.min(y, H - t))
+    return math.max(l, math.min(x, W - r)), math.min(H - t, math.max(y, b))
 end
 
 local function Near(a, b) return a and b and math.abs(a - b) < 0.5 end
@@ -1114,18 +1115,37 @@ end
 -- combat seulement : en combat, le changement attend la fin du combat. Le
 -- jeu qui change l'échelle de sa fenêtre : la sienne devient la base
 ---------------------------------------------------------------------------
-local SCALE_MIN, SCALE_MAX = 0.7, 1.3
+local SCALE_MIN, SCALE_MAX = 0.7, 2   -- (2.5.0 : jusqu'à 200 %, 130 % avant)
 
 local function SmallScale()
     return Clamp(tonumber(S.Get("smallScale")) or 1, SCALE_MIN, SCALE_MAX)
 end
 
+-- (la plus grande taille qui tient dans l'écran, la liste des quêtes à côté :
+-- au-delà de 100 %, la carte grandit jusque-là et pas plus ; scaleBase posée)
+local function Fit()
+    local w, h = map:GetWidth(), map:GetHeight()
+    local mk = map:GetScale()
+    if not (w and h and w > 0 and h > 0 and mk and mk > 0 and scaleBase) then return SCALE_MAX end
+    local ue = UIParent:GetEffectiveScale()
+    local unit = map:GetEffectiveScale() / mk * scaleBase / ue
+    local W, H = UIParent:GetWidth() * 0.98, UIParent:GetHeight() * 0.98
+    if grip and grip:IsShown() then
+        local gw = (grip:GetWidth() or 0) * grip:GetEffectiveScale() / ue
+        W = W - gw
+    end
+    local k = math.min(W / (w * unit), H / (h * unit))
+    return math.max(1, math.floor(k * 100) / 100)
+end
+
 -- (la taille voulue maintenant : 1 en plein écran, hors de nos continents,
--- la carte du jeu agrandie)
+-- la carte du jeu agrandie ; jamais plus grande que l'écran)
 local function Wanted()
     if not (view and small) or away then return 1 end
     if map.IsMaximized and map:IsMaximized() then return 1 end
-    return SmallScale()
+    local k = SmallScale()
+    if k > 1 then k = math.min(k, Fit()) end
+    return k
 end
 
 ApplyScale = function()
@@ -1135,9 +1155,9 @@ ApplyScale = function()
         return
     end
     scaleWait = false
-    local k = Wanted()
     local cur = map:GetScale()
     if not (scaleSet and math.abs(cur - scaleSet) < 0.001) then scaleBase, scaleSet = cur, nil end
+    local k = Wanted()       -- (après scaleBase : Fit la mesure)
     if k == 1 then
         if scaleNow == 1 then return end
         if scaleSet then map:SetScale(scaleBase) end
@@ -1412,7 +1432,7 @@ function V.SetSmall(on)
     PlaceView()
 end
 function V.Small() return small end
--- La taille de la carte réduite (0,7 à 1,3, par pas de 5 %) : réglée, posée
+-- La taille de la carte réduite (0,7 à 2, par pas de 5 %) : réglée, posée
 -- tout de suite (après le combat, en combat) ; celle posée maintenant (1 : aucune)
 function V.SetSmallScale(k)
     k = Clamp(math.floor((tonumber(k) or 1) * 20 + 0.5) / 20, SCALE_MIN, SCALE_MAX)

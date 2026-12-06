@@ -65,6 +65,45 @@ local sortBy = "zone"        -- "near" (proches), "watched" (suivies), "zone", "
 local SORTS = { "near", "watched", "zone", "all" }
 local SORT_LABELS = { near = "TRACKER_FILTER_NEAR", watched = "TRACKER_FILTER_WATCHED", zone = "QUESTS_BY_ZONE",
     all = "TRACKER_FILTER_ALL" }
+
+-- La largeur d'un texte entier, même quand il est coupé par « … » (2.5.0)
+local function TextW(fs)
+    return math.ceil(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth())
+end
+
+-- (un onglet des tris : 12 px de part et d'autre de son nom, 2 de marge)
+local TAB_TEXT_LEFT = 12
+local TAB_PAD = TAB_TEXT_LEFT + 12 + 2
+
+-- Les tris tiennent dans la largeur du panneau (2.5.0) : chaque onglet à la
+-- largeur de son nom ; si la ligne dépasse (le texte agrandi, l'allemand), tous
+-- rapetissent d'autant et leur nom finit par « … ». Sans manette, LB n'est
+-- pas montré et Proches part du bord
+local function FitTabs()
+    if not (panel and panel.tabs) then return end
+    local gap = 4
+    local avail = WIDTH - 24
+    local first = panel.tabs[SORTS[1]]
+    first:ClearAllPoints()
+    if panel.lb:IsShown() then
+        first:SetPoint("LEFT", panel.lb, "RIGHT", gap, 0)
+        avail = avail - panel.lb:GetWidth() - gap
+    else
+        first:SetPoint("LEFT", panel.sortRow, "LEFT", 0, 0)
+    end
+    if panel.rb:IsShown() then avail = avail - panel.rb:GetWidth() - gap end
+    avail = avail - gap * (#SORTS - 1)
+    local want, total = {}, 0
+    for i, key in ipairs(SORTS) do
+        want[i] = TextW(panel.tabs[key].text) + TAB_PAD
+        total = total + want[i]
+    end
+    local k = total > avail and avail / total or 1
+    for i, key in ipairs(SORTS) do
+        panel.tabs[key]:SetWidth(math.max(30, math.floor(want[i] * k)))
+    end
+end
+
 local selected               -- le questID choisi
 local view = "list"          -- "list", "quest" (la fiche de la quête choisie), "guide" (le Guide à la place de la liste)
                              -- ou "route" (« Ta route », UI/PathView.lua, 1.13.1),
@@ -784,12 +823,12 @@ local function FillHead()
     local wt = panel.tabs.watched
     if wt then
         wt.text:SetText(L[SORT_LABELS.watched] .. " " .. UI.Hex("textDim") .. nWatched .. "|r")
-        wt:SetWidth(math.ceil(wt.text:GetStringWidth()) + 40)   -- (TAB_PAD, déclaré plus bas)
     end
     local pad = ns.PadUI()
     local isList = view == "list"
     panel.lb:SetShown(pad and isList)
     panel.rb:SetShown(pad and isList)
+    FitTabs()
     panel.goalButton.glyph:SetShown(pad)
     for _, b in ipairs(page.actions) do if b.glyph then b.glyph:SetShown(pad) end end
     -- (Partager et Abandonner : à la souris ; à la manette, le menu de la quête)
@@ -839,6 +878,13 @@ local function FillHead()
     -- ses étapes : le lien n'y paraît que pour les tiennes, ajoutées à la main)
     local own = view == "dungeon" or view == "gear" or view == "craft" or view == "raid"
     local mine = own and ns.Path and ns.Path.Mine and ns.Path.Mine() or 0
+    -- (« Objectif » : la pastille LT à la manette, l'icône à la souris)
+    local b = panel.goalButton
+    b.icon:ClearAllPoints()
+    b.icon:SetPoint("LEFT", pad and 28 or 8, 0)
+    b:GetFontString():ClearAllPoints()
+    b:GetFontString():SetPoint("LEFT", b.icon, "RIGHT", 5, 0)
+    b:SetWidth((pad and 28 or 8) + 12 + 5 + TextW(b:GetFontString()) + 10)
     local link = panel.pathLink
     link:SetShown(ns.PathView ~= nil and ((isList and steps > 0) or mine > 0))
     if link:IsShown() then
@@ -846,19 +892,21 @@ local function FillHead()
         -- (Menu l'ouvre, sauf en Donjon où Menu montre le butin)
         link.glyph:SetShown(pad and view ~= "dungeon")
         local fs = link:GetFontString()
+        local left = pad and 26 or 8
         fs:ClearAllPoints()
-        fs:SetPoint("LEFT", pad and 26 or 8, 0)
-        link:SetWidth((pad and 26 or 8) + math.ceil(fs:GetStringWidth()) + 8)
+        fs:SetPoint("LEFT", left, 0)
+        fs:SetPoint("RIGHT", -6, 0)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
+        -- (2.5.0 : le nom de l'objectif passe d'abord ; le lien prend ce qui
+        -- reste entre lui et « Objectif », et se coupe par « … » s'il le faut.
+        -- La ligne : 12 px, le nom, 8, le lien, 8, Objectif, 8, ×, 10)
+        local room = WIDTH - 2 - 12 - 8 - 8 - b:GetWidth() - 8 - 22 - 10
+        local want = left + TextW(fs) + 8
+        link:SetWidth(math.max(left + 40, math.min(want, room - TextW(panel.goalName))))
     end
     -- (le nom de l'objectif s'arrête avant le lien, ou avant « Objectif »)
     panel.goalName:SetPoint("RIGHT", link:IsShown() and link or panel.goalButton, "LEFT", -8, 0)
-    -- (« Objectif » : la pastille LT à la manette, l'icône à la souris)
-    local b = panel.goalButton
-    b.icon:ClearAllPoints()
-    b.icon:SetPoint("LEFT", pad and 28 or 8, 0)
-    b:GetFontString():ClearAllPoints()
-    b:GetFontString():SetPoint("LEFT", b.icon, "RIGHT", 5, 0)
-    b:SetWidth((pad and 28 or 8) + 12 + 5 + math.ceil(b:GetFontString():GetStringWidth()) + 10)
 end
 
 local ShowView               -- (plus bas)
@@ -1839,10 +1887,6 @@ local function Button(parent, text, w, h, style, key)
     return b
 end
 
--- (la place du texte dans un bouton de niveau 2 : 24 px avant, 12 px après,
--- jusqu'au compte vide ; avec moins, le nom était coupé à deux lettres)
-local TAB_PAD = 24 + 12 + 4
-
 -- La carte réduite se tire par la liste (son fond, son en-tête, ses lignes) :
 -- tenir le clic gauche et glisser la déplace, hors combat (Map/View.lua). Une
 -- ligne tirée ne s'ouvre pas : dragged, lu par son clic. En plein écran,
@@ -1862,8 +1906,9 @@ end
 local function Tab(parent, text, key)
     local b = UI.NavButton(parent, 22)
     b:SetLevel(2)
+    b:SetTextLeft(TAB_TEXT_LEFT)
     b.text:SetText(text)
-    b:SetWidth(math.ceil(b.text:GetStringWidth()) + TAB_PAD)
+    b:SetWidth(TextW(b.text) + TAB_PAD)   -- (FitTabs la reprend)
     b:SetScript("OnClick", function() Sort(key) end)
     return b
 end
@@ -2119,10 +2164,8 @@ local function LayoutHead()
     panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, sortY)
     panel.sortRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, sortY)
     panel.sortRow:SetHeight(sortH)
-    for _, t in pairs(panel.tabs) do
-        t:SetHeight(sortH)
-        t:SetWidth(math.ceil(t.text:GetStringWidth()) + TAB_PAD)
-    end
+    for _, t in pairs(panel.tabs) do t:SetHeight(sortH) end
+    FitTabs()
     search:ClearAllPoints()
     search:SetHeight(sortH)
     search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, sortY - sortH - 6)

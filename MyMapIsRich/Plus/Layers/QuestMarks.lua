@@ -522,7 +522,6 @@ local function Fade(pin) pin.Icon:SetAlpha(QM.Alpha(pin.data)) end
 local entries
 local entriesJob, entriesGen = nil, 0
 local waitEntries = false       -- (les icônes de la carte attendent les marqueurs : QM.Refresh)
-local ZonesOf
 
 local function BuildEntries()
     local out = { goal = {}, ["end"] = {}, offer = {} }
@@ -533,8 +532,6 @@ local function BuildEntries()
         out[what] = into.list
         ns.Slice()
     end
-    -- (les quêtes à prendre par zone, faites une fois avec eux : QM.OffersByZone)
-    out.zones, out.order = ZonesOf(out)
     return out
 end
 
@@ -570,46 +567,6 @@ function QM.EntriesSoon(first)
             if ns.Map.IsBuilt() then QM.Refresh() end
         end
     end, first)
-end
-
--- Les quêtes à prendre par zone (sans les grises ni celles bientôt prêtes) :
--- { [mapID] = { mapID, n, best, ref } } et ces zones en liste ; best : le
--- point où un donneur en a le plus, ref : ce donneur. Pour « Où aller »
--- (UI/Places.lua) et les zones à ton niveau (Layers/LevelSpots.lua). Chaque
--- point demande sa zone au jeu : fait une fois par jeu de marqueurs, par tranches
-function ZonesOf(list)
-    local zones, order = {}, {}
-    for _, e in ipairs(list.offer or {}) do
-        ns.Slice()
-        if not (e.trivial or e.soon) then
-            for _, p in ipairs((QM.Spots(e))) do
-                local mapID = not p.inside and K.ZoneAt(p[1], p[2])
-                if mapID then
-                    local z = zones[mapID]
-                    if not z then
-                        z = { mapID = mapID, quests = {}, n = 0, bestN = 0 }
-                        zones[mapID] = z
-                        order[#order + 1] = z
-                    end
-                    for _, line in ipairs(e.lines) do
-                        if not z.quests[line.quest] then
-                            z.quests[line.quest] = true
-                            z.n = z.n + 1
-                        end
-                    end
-                    if #e.lines > z.bestN then z.best, z.bestN, z.ref = p, #e.lines, e.ref end
-                end
-            end
-        end
-    end
-    return zones, order
-end
-
-function QM.OffersByZone(list)
-    if list then return ZonesOf(list) end
-    local all = QM.Entries()
-    if not all.zones then all.zones, all.order = ZonesOf(all) end
-    return all.zones, all.order
 end
 
 -- (ce qu'il faut marquer a changé : à refaire, le travail en cours abandonné)

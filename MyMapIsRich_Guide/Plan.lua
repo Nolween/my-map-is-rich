@@ -12,7 +12,7 @@
 -- niveau pris, une difficulté changée : la route se refait.
 --   Plan.Window(level)    la difficulté : lo, hi, les niveaux des monstres que tu
 --                         veux combattre (le réglage levelBelow / levelAbove du
---                         cœur, celui du calque « À ton niveau »)
+--                         cœur, réglé dans l'écran Niveau)
 --   Plan.Fit(id, lo, hi)  une quête dans la difficulté : "ok", "easy" (trop
 --                         facile, ou grise) ou "hard" (ses monstres trop hauts)
 --   Plan.MobLevel(id)     le niveau du plus haut des monstres à tuer, ou nil

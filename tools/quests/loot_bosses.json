@@ -1,0 +1,30 @@
+{
+  "_comment": "Le butin des boss (Plus/Data/Loot.lua) : les boss de Data/Map/Places.lua dont le nom n'est pas celui d'un PNJ de QuestieDB. « names » : [instance] -> { boss -> [noms anglais des PNJ de la rencontre] } ; « none » : [instance] -> les boss qu'on sait sans PNJ à eux (un doublon, une salle, une rencontre que QuestieDB n'a pas). build_quests.py affiche les boss qui ne sont dans aucun des deux.",
+  "names": {
+    "48": { "Geilhast": [] },
+    "70": { "The Lost Dwarves": ["Baelog", "Eric \"The Swift\"", "Olaf"] },
+    "109": {
+      "Dreamscythe and Weaver": ["Dreamscythe", "Weaver"],
+      "Jammal'an and Ogom": ["Jammal'an the Prophet", "Ogom the Wretched"],
+      "Morphaz and Hazzas": ["Morphaz", "Hazzas"],
+      "Atal'ai Defenders": ["Gasher", "Loro", "Hukku", "Zolo", "Mijan", "Zul'Lor"]
+    },
+    "230": {
+      "Ring of Law": ["Gorosh the Dervish", "Grizzle", "Eviscerator", "Ok'thor the Breaker", "Anub'shiah", "Hedrum the Creeper"],
+      "The Seven": ["Anger'rel", "Seeth'rel", "Dope'rel", "Gloom'rel", "Vile'rel", "Hate'rel", "Doom'rel"]
+    },
+    "289": { "Kirtonos": ["Kirtonos the Herald"], "Ras Frostwhisperer": ["Ras Frostwhisper"] },
+    "309": { "Edge of Madness": ["Gri'lek", "Hazza'rah", "Renataki", "Wushoolay"] },
+    "531": {
+      "Silithid Royalty": ["Lord Kri", "Princess Yauj", "Vem"],
+      "Twin Emperors": ["Emperor Vek'lor", "Emperor Vek'nilash"],
+      "C'thun": ["C'Thun"]
+    },
+    "3039": { "Handler Ashka": ["War Handler Ashka"] }
+  },
+  "none": {
+    "90": ["Mechanical Menagerie"],
+    "230": ["The Vault"],
+    "409": ["The Molten Core"]
+  }
+}

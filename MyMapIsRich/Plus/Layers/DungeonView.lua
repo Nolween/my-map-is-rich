@@ -11,8 +11,13 @@
 --   Pour toi     « Ce qui t'intéresse ici » : tes quêtes du donjon (celles de
 --                ton journal, à finir dedans ; celles à prendre avant d'entrer,
 --                et après une chaîne), le groupe et les niveaux ; « Préparer ce
---                donjon » ouvre l'écran Donjon (UI/DungeonScreen.lua).
---                Ton équipement et tes métiers viendront avec leurs objectifs (2.1).
+--                donjon » ouvre l'écran Donjon (UI/DungeonScreen.lua) ; ta
+--                meilleure amélioration dans son butin.
+--   Boss         un clic (A) : son butin ; sur la carte aussi.
+--   Butin        (2.5.0) ce que lâche chaque boss (Data/Loot.lua, DN.Loot),
+--                par boss puis par qualité ; en vert, une amélioration pour
+--                ta spé (Goals/Gear.lua) ; un clic (A), dans ta liste ★ ou
+--                hors d'elle ; Maj+clic, le lien ; Ctrl+clic, l'essayer.
 -- Sans carte de ce donjon dans le jeu, une page grise le dit ; le panneau reste.
 -- Souris : la molette zoome autour du curseur, tirer déplace, un clic droit
 -- revient au monde. Manette : Pad/Dungeon.lua, par ns.Map.Dungeons.
@@ -370,7 +375,8 @@ local function BossTip(pin)
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:AddLine(("%d. %s"):format(pin.index, pin.name), 1, 0.82, 0)
     if pin.mine then GameTooltip:AddLine(L.DUNGEON_BOSS_MINE, 0.6, 0.6, 0.6) end
-    if DN.NeedRoll() then GameTooltip:AddLine(L.DUNGEON_NR_LOOT, 0.6, 0.6, 0.6) end
+    GameTooltip:AddLine(L.DUNGEON_BOSS_LOOT, 0.6, 0.6, 0.6)
+    if _G.NeedRoll_ShowMap then GameTooltip:AddLine(L.DUNGEON_NR_MAP, 0.6, 0.6, 0.6) end
     GameTooltip:Show()
 end
 
@@ -389,9 +395,7 @@ local function MakePin(i)
     pin.num:SetShadowOffset(1, -1)
     pin:SetScript("OnEnter", BossTip)
     pin:SetScript("OnLeave", GameTooltip_Hide)
-    pin:SetScript("OnClick", function(self)
-        if DN.NeedRoll() then DN.OpenNeedRoll(view.inst, self.name, IsShiftKeyDown() and "map" or nil) end
-    end)
+    pin:SetScript("OnClick", function(self) DV.BossLoot(self.name) end)
     view.bossPins[i] = pin
     return pin
 end
@@ -443,10 +447,23 @@ local function CurrentTab(shown)
     return tab
 end
 
-local function SelectTab(key)
+-- (boss : l'onglet Butin, le sien seul ; sans, tout le donjon)
+local function SelectTab(key, boss)
     if Get("dungeonTab") ~= key then Sound("IG_CHARACTER_INFO_TAB") end
     Settings.Set("dungeonTab", key)
+    view.lootBoss = key == "loot" and boss or nil
     Fill()
+end
+
+-- Le butin d'un boss (un clic sur lui, dans l'onglet Boss ou sur la carte) ;
+-- Maj+clic : sa place sur la carte de NeedRoll, s'il est installé
+function DV.BossLoot(name)
+    if not Shown() then return end
+    if IsShiftKeyDown() and _G.NeedRoll_ShowMap then
+        DN.OpenNeedRoll(view.inst, name, "map")
+        return
+    end
+    SelectTab("loot", name)
 end
 
 local function NewItem(kind)
@@ -456,6 +473,11 @@ local function NewItem(kind)
         w = CreateFrame("Button", nil, side.child)
         w:SetHeight(ROW_H)
         UI.RowBackground(w)
+        -- (une amélioration pour ta spé : un fond vert pâle, maquette « Carte-Donjon »)
+        w.tint = w:CreateTexture(nil, "BACKGROUND", nil, 2)
+        w.tint:SetAllPoints()
+        w.tint:SetColorTexture(0.25, 1, 0.25, 0.06)
+        w.tint:Hide()
         local hl = w:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
         hl:SetColorTexture(1, 0.82, 0, 0.09)
@@ -466,6 +488,7 @@ local function NewItem(kind)
         w.left:SetPoint("RIGHT", w.right, "LEFT", -6, 0)
         w.left:SetJustifyH("LEFT")
         w.left:SetWordWrap(false)
+        w.right:SetWordWrap(false)
         w:SetScript("OnEnter", function(self) if self.item.tip then self.item.tip(self) end end)
         w:SetScript("OnLeave", GameTooltip_Hide)
         w:SetScript("OnClick", function(self) if self.item.click then self.item.click() end end)
@@ -479,7 +502,7 @@ local function NewItem(kind)
         -- (la pastille de sa touche, à la manette, si le bouton en a une : it.key)
         w.glyph = UI.CreateGlyph(w, 16)
         w.glyph:SetPoint("LEFT", 6, 0)
-    elseif kind == "well" then
+    else
         -- (une case en retrait : un titre, une phrase grise dessous ; maquette « Carte-Donjon »)
         w = UI.Well(side.child)
         w.title = UI.Text(w, "GameFontNormal")
@@ -491,21 +514,6 @@ local function NewItem(kind)
         w.text:SetPoint("RIGHT", w, "RIGHT", -10, 0)
         w.text:SetJustifyH("LEFT")
         w.text:SetSpacing(2)
-    else
-        -- (un lien à copier : un champ qui garde son texte, tout choisi)
-        w = CreateFrame("EditBox", nil, side.child, "InputBoxTemplate")
-        w:SetHeight(22)
-        w:SetAutoFocus(false)
-        w:SetFontObject(UI.InputFont("GameFontHighlightSmall", w))
-        UI.SkinInput(w)
-        w:SetScript("OnTextChanged", function(self, user)
-            if user then
-                self:SetText(self.item[1])
-                self:HighlightText()
-            end
-        end)
-        w:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-        w:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     end
     return w
 end
@@ -519,7 +527,121 @@ local function DungeonOf(inst)
     return D and inst and inst[1] and D.Find(inst[1]) or nil
 end
 
--- Ce que montre chaque onglet : { kind = "row" | "text" | "button" | "link" | "well", ... }
+---------------------------------------------------------------------------
+-- Le butin (2.5.0) : DN.Loot, et ce que l'objectif Équipement en dit
+-- (Goals/Gear.lua : ta spé, le gain, ta liste ★)
+---------------------------------------------------------------------------
+local GetItemInfo = ns.Item.Info
+
+-- Un objet du butin : { e, name, quality, link, gear, gain, up, wish, owned } ;
+-- name nil : pas encore chargé (il est demandé, GET_ITEM_INFO_RECEIVED redessine)
+local function LootLine(e)
+    local GG = ns.GearGoal
+    local name, quality, link
+    if GG then
+        local _
+        name, quality, _, link = GG.Info(e.id)
+    else
+        local _
+        name, link, quality = GetItemInfo(e.id)
+    end
+    local x = { e = e, name = name, quality = quality or 1, link = link }
+    if not name then
+        view.waiting = view.waiting or {}
+        view.waiting[e.id] = true
+        return x
+    end
+    local slot = GG and GG.SlotOf(e.id)
+    local r = slot and GG.Record(e.id)
+    if r then
+        x.gear = true
+        x.wish = GG.InWish(e.id)
+        x.owned = GG.Owned(e.id)
+        local _, class = UnitClass("player")
+        local level = UnitLevel("player") or 1
+        local W = ns.GearWeights
+        -- (une amélioration : que ta classe porte, à ta portée, plus forte que ce que tu as)
+        if W and W.CanWear(class, r.cls, r.sub, math.max(level, r.req)) then
+            x.gain = GG.Gain(e.id, slot)
+            x.up = x.gain and x.gain > GG.SMALL and r.req <= level + 3 and not x.owned or false
+        end
+    end
+    return x
+end
+
+-- Les lignes du butin, par boss, puis de la meilleure qualité à la moindre
+local function LootLines(inst, boss)
+    local out = {}
+    for _, e in ipairs(DN.Loot(inst, boss)) do out[#out + 1] = LootLine(e) end
+    table.sort(out, function(a, b)
+        if a.e.index ~= b.e.index then return a.e.index < b.e.index end
+        if a.quality ~= b.quality then return a.quality > b.quality end
+        if (a.name ~= nil) ~= (b.name ~= nil) then return a.name ~= nil end
+        if a.name and b.name and a.name ~= b.name then return a.name < b.name end
+        return a.e.id < b.e.id
+    end)
+    return out
+end
+
+-- Le clic sur un objet : Maj, son lien dans la discussion ; Ctrl, l'essayer ;
+-- sinon (A à la manette), un équipement entre dans ta liste ★ ou en sort
+local function LootClick(x)
+    local _, link = GetItemInfo(x.e.id)
+    if IsShiftKeyDown() then
+        local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+        if link and type(insert) == "function" then pcall(insert, link) end
+        return
+    end
+    if IsControlKeyDown() then
+        if link and type(_G.DressUpItemLink) == "function" then pcall(_G.DressUpItemLink, link) end
+        return
+    end
+    if x.gear and ns.GearGoal then
+        ns.GearGoal.ToggleWish(x.e.id)
+        Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
+        Fill(true)
+    end
+end
+
+local function LootTip(owner, x)
+    GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+    local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, x.e.id)
+    if not ok then GameTooltip:SetText(x.name or ("item " .. x.e.id), UI.QualityColor(x.quality)) end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.DUNGEON_LOOT_FROM:format(x.e.index, x.e.boss), 1, 0.82, 0)
+    if x.gain then
+        local r, g, b = 0.6, 0.6, 0.6
+        if x.up then r, g, b = 0.25, 1, 0.25 end
+        GameTooltip:AddLine(L.DUNGEON_LOOT_GAIN:format(ns.GearGoal.Pct(x.gain)), r, g, b)
+    end
+    if x.owned then GameTooltip:AddLine(L.DUNGEON_LOOT_OWNED, 0.25, 1, 0.25) end
+    if x.gear then
+        GameTooltip:AddLine(x.wish and L.DUNGEON_LOOT_UNWISH or L.DUNGEON_LOOT_WISH, 0.6, 0.6, 0.6, true)
+    end
+    GameTooltip:AddLine(L.DUNGEON_LOOT_SHIFT, 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(L.DUNGEON_LOOT_CTRL, 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
+
+-- La ligne d'un objet : son nom dans sa couleur ; à droite l'étoile (ta
+-- liste), la coche (tu l'as), le boss (tout le donjon) ou le gain (un seul
+-- boss), en vert pour une amélioration. (Les polices n'ont ni « ★ » ni « ✓ » :
+-- des icônes du jeu, comme l'écran Équipement et le suivi.)
+local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t"
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
+local function LootRow(x, one)
+    local r, g, b = UI.QualityColor(x.quality)
+    local left = x.name and ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, x.name) or Dim("…")
+    local right = {}
+    if x.wish then right[#right + 1] = STAR end
+    if x.owned then right[#right + 1] = CHECK end
+    local what = one and (x.gain and ns.GearGoal.Pct(x.gain) or "") or x.e.boss
+    if what ~= "" then right[#right + 1] = x.up and ("|cff40ff40" .. what .. "|r") or what end
+    return { kind = "row", left, right = table.concat(right, " "), good = x.up,
+        click = function() LootClick(x) end, tip = function(owner) LootTip(owner, x) end }
+end
+
+-- Ce que montre chaque onglet : { kind = "row" | "text" | "button" | "well", ... }
 local function Items(tab, inst)
     local items = {}
     local function Text(t) items[#items + 1] = { kind = "text", t } end
@@ -547,6 +669,19 @@ local function Items(tab, inst)
             end
             items[#items + 1] = { kind = "well", title, text = table.concat(parts, " ") }
         end
+        -- (ta meilleure amélioration dans son butin, s'il y en a une)
+        local best
+        for _, e in ipairs(DN.Loot(inst)) do
+            local x = LootLine(e)
+            if x.up and (not best or x.gain > best.gain) then best = x end
+        end
+        if best then
+            local r, g, b = UI.QualityColor(best.quality)
+            local text = L.DUNGEON_FOR_LOOT:format(ns.GearGoal.Pct(best.gain), best.e.boss)
+            if best.wish then text = L.GEAR_STAR_IN .. " · " .. text end
+            items[#items + 1] = { kind = "well", ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, best.name),
+                text = text }
+        end
         local range = DN.Range(inst)
         if range then Text(Dim((inst[3] and L.DUNGEON_FOR_RAID or L.DUNGEON_FOR_GROUP):format(range))) end
         -- (préparer ce donjon : l'écran Donjon ; pas pour un raid, son objectif viendra en 2.1)
@@ -556,14 +691,14 @@ local function Items(tab, inst)
         end
     elseif tab == "bosses" then
         local bosses = (DN.Places().bosses or {})[inst[1]] or {}
-        local nr = DN.NeedRoll()
+        -- (un clic, ou A : son butin)
         for i, name in ipairs(bosses) do
             items[#items + 1] = { kind = "row", Dim(i .. ".") .. "  " .. name,
-                click = nr and function() DN.OpenNeedRoll(inst, name, IsShiftKeyDown() and "map" or nil) end,
+                click = function() DV.BossLoot(name) end,
                 tip = function(owner)
                     GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
                     GameTooltip:AddLine(name, 1, 0.82, 0)
-                    GameTooltip:AddLine(nr and L.DUNGEON_NR_LOOT or L.DUNGEON_SEE_LOOT, 0.6, 0.6, 0.6)
+                    GameTooltip:AddLine(L.DUNGEON_BOSS_LOOT, 0.6, 0.6, 0.6)
                     if _G.NeedRoll_ShowMap then GameTooltip:AddLine(L.DUNGEON_NR_MAP, 0.6, 0.6, 0.6) end
                     GameTooltip:Show()
                 end }
@@ -647,21 +782,35 @@ local function Items(tab, inst)
             end
         end
     else
-        if DN.NeedRoll() then
-            Text(L.DUNGEON_NR_LOOT_TEXT)
-            Button(L.DUNGEON_OPEN_NR, function() DN.OpenNeedRoll(inst) end)
-        else
-            Text(L.DUNGEON_NR_RECOMMEND)
-            Text(Dim(L.DUNGEON_NR_GET))
-            items[#items + 1] = { kind = "link", DN.NEEDROLL_URL }
+        -- (le butin, 2.5.0 : celui d'un boss choisi dans l'onglet Boss ou sur
+        -- la carte, sinon celui de tout le donjon ; maquette « Carte-Donjon »)
+        local boss = view.lootBoss
+        if boss then
+            Button(L.DUNGEON_LOOT_ALL, function() SelectTab("loot") end)
+            items[#items + 1] = { kind = "text", "|cffffd100" .. boss .. "|r", small = true }
         end
+        local lines = LootLines(inst, boss)
+        local gear = false
+        for _, x in ipairs(lines) do
+            items[#items + 1] = LootRow(x, boss ~= nil)
+            gear = gear or x.gear
+        end
+        if #lines == 0 then
+            Text(Dim(boss and L.DUNGEON_LOOT_NONE_BOSS or L.DUNGEON_LOOT_NONE))
+        elseif gear then
+            Text(UI.Hex("textFaint") .. L.DUNGEON_LOOT_UPGRADE_NOTE .. "|r")
+        end
+        if DN.NeedRoll() then Button(L.DUNGEON_OPEN_NR, function() DN.OpenNeedRoll(inst, boss) end) end
     end
     return items
 end
 
-Fill = function()
+-- (keep : garder la place dans la liste, quand seule une ligne a changé)
+Fill = function(keep)
     if not Shown() then return end
     local side, inst = view.side, view.inst
+    local offset = keep and side.scroll:GetVerticalScroll() or 0
+    view.waiting = nil
     side.title:SetText(K.InstanceName(inst) or "")
     local sub = {}
     if DN.Range(inst) then sub[#sub + 1] = (LEVEL or "Level") .. " " .. DN.Range(inst) end
@@ -688,7 +837,7 @@ Fill = function()
     for _, pool in pairs(side.pool) do
         for _, w in ipairs(pool) do w:Hide() end
     end
-    local used = { row = 0, text = 0, button = 0, link = 0, well = 0 }
+    local used = { row = 0, text = 0, button = 0, well = 0 }
     local pad = ns.PadUI and ns.PadUI()
     local width = math.max(100, (side.scroll:GetWidth() or 0) - 2)
     if width <= 100 then width = SIDE_W - 40 end
@@ -708,7 +857,11 @@ Fill = function()
             w:SetWidth(width)
             w.stripe:SetShown(used.row % 2 == 0)
             w.left:SetText(it[1])
+            w.right:SetWidth(0)
             w.right:SetText(it.right or "")
+            -- (un nom de boss trop long à droite finit par « … » : l'objet garde sa place)
+            if TextWidth(w.right) > width * 0.45 then w.right:SetWidth(width * 0.45) end
+            w.tint:SetShown(it.good and true or false)
             w:EnableMouse(true)
             y = y + ROW_H
         elseif it.kind == "text" then
@@ -727,7 +880,7 @@ Fill = function()
             if key then fs:SetPoint("LEFT", 28, 0) else fs:SetPoint("CENTER") end
             w:SetWidth(math.min(width - 8, math.max(170, TextWidth(fs) + 24 + (key and 24 or 0))))
             y = y + 34
-        elseif it.kind == "well" then
+        else
             w:SetPoint("TOPLEFT", 0, -y)
             w:SetWidth(width)
             w.title:SetText(it[1])
@@ -735,17 +888,12 @@ Fill = function()
             local h = 8 + math.ceil(w.title:GetStringHeight() or 14) + 4 + math.ceil(w.text:GetStringHeight() or 12) + 8
             w:SetHeight(h)
             y = y + h + 6
-        else
-            w:SetPoint("TOPLEFT", 10, -y - 2)
-            w:SetWidth(width - 16)
-            w:SetText(it[1])
-            w:SetCursorPosition(0)
-            y = y + 30
         end
         w:Show()
     end
     side.child:SetHeight(math.max(1, y))
     side.scroll:ToTop()
+    if offset > 0 then side.scroll:SetVerticalScroll(math.min(offset, math.max(0, y - (side.scroll:GetHeight() or 0)))) end
 end
 
 ---------------------------------------------------------------------------
@@ -867,7 +1015,7 @@ local function BuildSide()
     side.child:SetSize(SIDE_W - 40, 1)
     side.scroll:SetPoint("TOPLEFT", 12, -(56 + TAB_H + 16))
     side.scroll:SetPoint("BOTTOMRIGHT", -22, 12)
-    side.pool = { row = {}, text = {}, button = {}, link = {}, well = {} }
+    side.pool = { row = {}, text = {}, button = {}, well = {} }
     view.side = side
 end
 
@@ -964,6 +1112,7 @@ function DV.Open(inst, pin, inside)
     if ns.PointCard and ns.PointCard.Shown() then ns.PointCard.Close() end
     UI.HideMenu()
     view.inst, view.floors, view.source = inst, floors, source
+    view.lootBoss = nil
     view.inside = inside and true or false
     view.fromU, view.fromV = pin and pin.u, pin and pin.v
     -- le retour : la zone de l'entrée
@@ -1085,4 +1234,18 @@ local questEvents = CreateFrame("Frame")
 for _, e in ipairs({ "QUEST_TURNED_IN", "QUEST_ACCEPTED" }) do pcall(questEvents.RegisterEvent, questEvents, e) end
 questEvents:SetScript("OnEvent", function()
     if Shown() then C_Timer.After(0.5, function() if Shown() then Fill() end end) end
+end)
+
+-- (un objet du butin arrivé du serveur, la carte d'un donjon ouverte : ses
+-- lignes se redessinent une fois, à leur place ; view.waiting : ceux attendus)
+local itemEvents = CreateFrame("Frame")
+local itemSoon = false
+pcall(itemEvents.RegisterEvent, itemEvents, "GET_ITEM_INFO_RECEIVED")
+itemEvents:SetScript("OnEvent", function(_, _, id)
+    if itemSoon or not (Shown() and view.waiting and view.waiting[id]) then return end
+    itemSoon = true
+    C_Timer.After(0.3, function()
+        itemSoon = false
+        if Shown() then Fill(true) end
+    end)
 end)

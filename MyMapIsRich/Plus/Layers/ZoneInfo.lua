@@ -30,7 +30,6 @@ local function MapName(mapID)
 end
 
 -- Une tranche de niveaux dans les couleurs des quêtes du jeu pour toi : r, g, b
--- (aussi pour la teinte des zones à ton niveau, Layers/LevelSpots.lua)
 function ZI.LevelRGB(lo, hi)
     hi = hi or lo
     local level = Plain(UnitLevel("player")) or 1

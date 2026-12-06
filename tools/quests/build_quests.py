@@ -30,6 +30,8 @@ Et, depuis la 2.1.0, l'équipement (MyMapIsRich/Plus/Data/Gear.lua, l'objectif
 quête), avec leur niveau requis, leur niveau d'objet, leur classe et sous-classe ;
 leurs PNJ et objets du monde sont gardés dans la base des quêtes. L'emplacement
 et les caractéristiques viennent du jeu (GetItemInfoInstant, GetItemStats).
+Depuis la 2.5.0, le butin des boss des donjons (MyMapIsRich/Plus/Data/Loot.lua, l'onglet
+Butin de la carte d'un donjon) : write_loot, avec loot_bosses.json.
 S'y ajoute la liste des quêtes que Questie ne propose jamais sur Forever (sa liste
 noire et ses fêtes), et les étiquettes qu'il corrige (élite, donjon, raid : là où le
 jeu se trompe), lues comme des données : questie_hidden.py.
@@ -293,6 +295,104 @@ def write_gear(db, gear, npcs, objects, quests):
         f.write(body)
     print(GEAR_OUT)
     print("  %d armes et armures, %.0f Ko" % (n, len(body.encode("utf-8")) / 1024))
+
+
+LOOT_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Loot.lua")
+PLACES = os.path.join(ROOT, "MyMapIsRich", "Data", "Map", "Places.lua")
+LOOT_DROPS = 12               # lâché par plus de PNJ : un butin du monde, pas celui du boss
+
+
+def write_loot(db, area_inst):
+    """Plus/Data/Loot.lua (2.5.0) : ce que lâche chaque boss des donjons (l'onglet Butin de la carte
+    d'un donjon, Plus/Layers/DungeonView.lua). Les boss sont ceux de Data/Map/Places.lua (bosses,
+    dans l'ordre du jeu) ; un boss est le PNJ de QuestieDB qui porte son nom (celui qui apparaît
+    dans l'instance, sinon celui qui lâche le plus), ou les PNJ de sa rencontre (loot_bosses.json).
+    Tous les objets qu'il lâche, de toute sorte, sauf le butin du monde."""
+    with open(PLACES, "r", encoding="utf-8") as f:
+        text = f.read()
+    block = text[text.index("\tbosses = {"):]
+    block = block[:block.index("\n\t},")]
+    bosses = {}
+    for m in re.finditer(r"\[(\d+)\] = \{(.*)\},", block):
+        bosses[int(m.group(1))] = [re.sub(r"\\(.)", r"\1", s) for s in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(2))]
+    with open(os.path.join(HERE, "loot_bosses.json"), "r", encoding="utf-8") as f:
+        fix = json.load(f)
+    names = {int(k): v for k, v in fix.get("names", {}).items()}
+    none = {int(k): set(v) for k, v in fix.get("none", {}).items()}
+
+    by_name = defaultdict(list)
+    for e in db.ids("Npc"):
+        r = db.row("Npc", e)
+        if r and r.get(1):
+            by_name[r.get(1)].append(e)
+    drops = defaultdict(list)
+    for it in db.ids("Item"):
+        r = db.row("Item", it)
+        if not r:
+            continue
+        who = ids(r.get(2))
+        if len(who) > LOOT_DROPS:
+            continue
+        for n in who:
+            drops[n].append((0 if r.get(12) in (2, 4) else 1, it))
+
+    def inside(e, inst):
+        r = db.row("Npc", e)
+        return any(area_inst.get(area) == inst for area in as_map(r.get(7) if r else None))
+
+    def npc(name, inst):
+        cands = by_name.get(name, [])
+        here = [c for c in cands if inside(c, inst)]
+        cands = sorted(here or cands, key=lambda c: (-len(drops.get(c, [])), c))
+        return cands[:1]
+
+    out = [
+        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).",
+        "-- Le butin des boss des donjons (Plus/Layers/DungeonView.lua, l'onglet Butin de la carte d'un donjon).",
+        "-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]),
+        "-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.",
+        "--   [mapID de l'instance] = { [nom anglais du boss, celui de Data/Map/Places.lua] = \"objet,objet,...\" }",
+        "--   tout ce qu'il lâche (l'équipement d'abord), sauf le butin du monde (plus de %d PNJ) ;" % LOOT_DROPS,
+        "--   un boss absent : QuestieDB ne connaît pas encore son butin sur Forever (les raids pas encore ouverts).",
+        "--   Les chances de butin ne sont pas connues ; le nom et la qualité viennent du jeu (GetItemInfo).",
+        "local _, root = ...",
+        "local ns = root.Plus",
+        "",
+        "ns.LootData = {",
+    ]
+    lost, empty, n_boss, n_items = [], 0, 0, 0
+    for inst in sorted(bosses):
+        rows = []
+        for boss in bosses[inst]:
+            if boss in none.get(inst, ()):
+                continue
+            who = names.get(inst, {}).get(boss)
+            if who is None:
+                who = [boss]
+            found = [e for name in who for e in npc(name, inst)]
+            if who and not found:
+                lost.append("%d %s" % (inst, boss))
+                continue
+            items = sorted(set(x for e in found for x in drops.get(e, [])))
+            if not items:
+                empty += 1
+                continue
+            n_boss += 1
+            n_items += len(items)
+            rows.append("\t\t[%s] = \"%s\"," % (lstr(boss), ",".join(str(it) for _, it in items)))
+        if rows:
+            out.append("\t[%d] = {" % inst)
+            out.extend(rows)
+            out.append("\t},")
+    out.append("}")
+    body = "\n".join(out) + "\n"
+    with open(LOOT_OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    print(LOOT_OUT)
+    print("  %d boss, %d objets, %d boss sans butin connu, %.0f Ko"
+          % (n_boss, n_items, empty, len(body.encode("utf-8")) / 1024))
+    for x in lost:
+        print("  boss non trouvé (loot_bosses.json) : %s" % x)
 
 
 CRAFTS_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Crafts.lua")
@@ -750,6 +850,7 @@ def main():
         print("  contrôle : quête 7 %r, cibles %s" % (quests[7]["rec"][0], quests[7]["rec"][9]))
     write_gear(db, gear, npcs, objects, quests)
     write_crafts(db, crafts, npcs, objects)
+    write_loot(db, area_inst)
     # (la date de la dernière synchronisation avec GitHub : le crochet de fin de tâche de Claude Code
     # la regarde, .claude/settings.local.json)
     if "--fetch" in sys.argv:

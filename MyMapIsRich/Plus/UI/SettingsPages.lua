@@ -485,7 +485,6 @@ local function ResetAll(ctx)
     if ns.Layers and ns.Layers.SetStyle then ns.Layers.SetStyle("balanced") end
     UI.SetTheme(ns.db.options.theme, true)
     if UI.SetTextScale then UI.SetTextScale(ns.db.options.textScale or 1) end
-    if ns.Map.LevelSpots then ns.Map.LevelSpots.Refresh() end
     K.Changed(ctx)
 end
 

@@ -8,8 +8,8 @@
 --               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
 --               Quêtes libres (l'objectif) ; jusqu'au niveau (de 20 à 60) ; le
 --               rythme ; le niveau des monstres, de −6 à +3 (levelBelow,
---               levelAbove du cœur : la difficulté du Guide et du calque « À ton
---               niveau ») ; les donjons, les rappels
+--               levelAbove du cœur : la difficulté du Guide) ; les donjons,
+--               les rappels
 --   2 · Ta feuille de route
 --               une ligne par tranche de niveaux (Plan.Route) : la tranche, la
 --               zone, ses quêtes ; ⇄ prend l'autre zone (Plan.Swap) et la suite

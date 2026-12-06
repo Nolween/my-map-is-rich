@@ -22,12 +22,13 @@ ns.WhatsNew = W
 -- ancienne (clé du texte dans les Locales). À chaque version : on l'ajoute en
 -- tête, et au-delà de 5, on retire la dernière.
 local NOTES = {
+    { version = "2.5.0", text = "WHATSNEW_MMIR_2_5_0" },
     { version = "2.4.0", text = "WHATSNEW_MMIR_2_4_0" },
     { version = "2.3.6", text = "WHATSNEW_MMIR_2_3_6" },
     { version = "2.3.5", text = "WHATSNEW_MMIR_2_3_5" },
     { version = "2.3.4", text = "WHATSNEW_MMIR_2_3_4" },
-    { version = "2.3.3", text = "WHATSNEW_MMIR_2_3_3" },
 }
+-- (qui vient d'avant la 2.0 voit à la place Bienvenue dans la 2, UI/Tour.lua)
 
 
 -- (la version d'avant celle qui a introduit cette fenêtre : ce qu'on
@@ -276,5 +277,7 @@ function W.MaybeShow()
         if ns.freshInstall then return end
         last = BEFORE
     end
+    -- (pas par-dessus Bienvenue dans la 2 ou la visite, UI/Tour.lua)
+    if ns.Tour and ns.Tour.Shown() then return end
     if Newer(current, last) and W.Enabled() then W.Open(last) end
 end

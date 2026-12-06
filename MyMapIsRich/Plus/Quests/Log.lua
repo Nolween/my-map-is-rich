@@ -232,6 +232,21 @@ end
 local done = nil
 local turnedIn = {}             -- (les quêtes rendues pendant la partie, avant que le jeu les compte faites)
 
+-- Combien de quêtes le jeu compte faites (sa liste ; nil : il ne la donne pas
+-- encore). À la connexion, elle arrive après les premiers calculs : quand ce
+-- nombre change, la signature change aussi (2.5.0), et les écrans qui gardent
+-- leurs listes (l'objectif Donjon, les « ! », le Guide) les refont.
+local function DoneCount()
+    local all = C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs and Call(C_QuestLog.GetAllCompletedQuestIDs)
+    if type(all) == "table" and #all > 0 then return #all end
+    local legacy = Call(_G.GetQuestsCompleted)
+    if type(legacy) == "table" and next(legacy) then
+        local n = 0
+        for _, v in pairs(legacy) do if v then n = n + 1 end end
+        return n
+    end
+end
+
 function Log.Done(questID)
     if not done then
         done = {}
@@ -268,6 +283,7 @@ end
 ---------------------------------------------------------------------------
 local sig, questSig = nil, {}
 local doneEpoch = 0             -- (une quête de plus comptée rendue : les « ! » d'après changent)
+local doneSeen                  -- (le nombre de quêtes faites à la dernière signature : DoneCount)
 
 local function MakeSig()
     wipe(questSig)
@@ -315,6 +331,13 @@ local function Settle()
     cache = nil
     wipe(goals)
     done = nil                  -- (sur Forever, QUEST_TURNED_IN arrive parfois tard, ou pas)
+    -- (la liste des quêtes faites a changé, arrivée après la connexion ou
+    -- complétée par le jeu : tout ce qui en dépend se refait)
+    local count = DoneCount()
+    if count and count ~= doneSeen then
+        if doneSeen ~= nil or count > 0 then doneEpoch = doneEpoch + 1 end
+        doneSeen = count
+    end
     local before = sig
     sig = nil
     local ok, fresh = pcall(Log.Sig)
@@ -357,10 +380,17 @@ events:SetScript("OnEvent", function(_, event, arg)
     if event == "QUEST_TURNED_IN" or event == "QUEST_REMOVED" or event == "QUEST_ACCEPTED" or event == "PLAYER_LEVEL_UP" then
         done = nil
     end
+    -- (à l'entrée dans le monde : la liste des quêtes faites se relit un peu
+    -- plus tard, quand le jeu l'a reçue)
+    if event == "PLAYER_ENTERING_WORLD" then
+        C_Timer.After(5, Changed)
+        C_Timer.After(20, Changed)
+        return
+    end
     Changed()
 end)
 for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN",
-    "UNIT_QUEST_LOG_CHANGED", "PLAYER_LEVEL_UP" }) do
+    "UNIT_QUEST_LOG_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
     pcall(events.RegisterEvent, events, e)
 end
 

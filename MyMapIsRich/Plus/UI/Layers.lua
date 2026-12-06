@@ -80,13 +80,6 @@ local LAYERS = {
                 end },
             { "LAYER_D_QUESTIE", questie = true },
         } },
-    -- (les zones et les monstres à ton niveau : Layers/LevelSpots.lua)
-    { id = "levels", label = "LAYER_LEVELS", texture = Icon("Ability_Hunter_SniperShot"),
-        keys = { "levelSpots" },
-        details = {
-            { "LAYER_D_LEVEL_TINT", "levelTint" },
-            { "LAYER_D_LEVEL_MOBS", "levelMobs", base = true },
-        } },
     -- (les filons et les plantes, quand l'objectif Métiers est actif : Layers/Gathering.lua, 2.2.1)
     { id = "gather", label = "LAYER_GATHER", texture = Icon("Trade_Mining"),
         keys = { "gatherShown" },
@@ -282,9 +275,9 @@ end
 ---------------------------------------------------------------------------
 LY.STYLES = { "clean", "balanced", "full" }
 local STYLE_LAYERS = {
-    clean = { dungeons = false, boats = false, levels = false, townsfolk = "off", quests = "mine" },
-    balanced = { dungeons = true, boats = true, levels = true, townsfolk = "start", quests = "offers" },
-    full = { dungeons = true, boats = true, levels = true, townsfolk = "all", quests = "all" },
+    clean = { dungeons = false, boats = false, townsfolk = "off", quests = "mine" },
+    balanced = { dungeons = true, boats = true, townsfolk = "start", quests = "offers" },
+    full = { dungeons = true, boats = true, townsfolk = "all", quests = "all" },
 }
 
 -- Les citadins : éteints, ceux d'origine, ou tous
@@ -303,7 +296,7 @@ function LY.Style()
     for _, id in ipairs(LY.STYLES) do
         local s = STYLE_LAYERS[id]
         local same = IsOn(LayerById("path")) and IsOn(LayerById("flights")) and LY.QuestLevel() == s.quests
-        for _, lid in ipairs({ "dungeons", "boats", "levels" }) do
+        for _, lid in ipairs({ "dungeons", "boats" }) do
             if IsOn(LayerById(lid)) ~= s[lid] then same = false end
         end
         local folk = LayerById("townsfolk")
@@ -321,7 +314,7 @@ function LY.SetStyle(id)
     local ok, err = pcall(function()
         LY.Set(LayerById("path"), true)
         LY.Set(LayerById("flights"), true)
-        for _, lid in ipairs({ "dungeons", "boats", "levels" }) do
+        for _, lid in ipairs({ "dungeons", "boats" }) do
             -- (un calque déjà dans le bon état n'est pas touché : sa mémoire reste)
             local layer = LayerById(lid)
             if IsOn(layer) ~= s[lid] then LY.Set(layer, s[lid]) end

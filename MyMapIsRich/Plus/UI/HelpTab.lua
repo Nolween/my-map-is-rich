@@ -86,14 +86,21 @@ end
 -- L'onglet Aide de la fenêtre (UI/MainFrame.lua). height : la hauteur de la
 -- page (la fenêtre n'est pas encore affichée quand on la construit).
 function UI.BuildHelpPage(page, height)
-    UI.PageIntro(page, L.HELP_INTRO, 370)
-    -- (le tutoriel du premier lancement : UI/Tutorial.lua ; les nouveautés : UI/WhatsNew.lua)
+    UI.PageIntro(page, L.HELP_INTRO, 650)
+    -- (le tutoriel du premier lancement : UI/Tutorial.lua ; les nouveautés :
+    -- UI/WhatsNew.lua ; la visite et Bienvenue dans la 2 : UI/Tour.lua)
     local tuto = UI.PageButton(page, L.TUTO_REPLAY, 180, nil, "red")
     tuto:SetScript("OnClick", function() if ns.Tutorial then ns.Tutorial.Open(1) end end)
     UI.Tip(tuto, L.TUTO_REPLAY, L.TUTO_REPLAY_TIP)
-    local news = UI.PageButton(page, L.WHATSNEW_BUTTON, 160, tuto)
+    local tour = UI.PageButton(page, L.TOUR_BUTTON, 140, tuto)
+    tour:SetScript("OnClick", function() if ns.Tour then ns.Tour.Open("TOUR", 1) end end)
+    UI.Tip(tour, L.TOUR_BUTTON, L.TOUR_BUTTON_TIP)
+    local news = UI.PageButton(page, L.WHATSNEW_BUTTON, 150, tour)
     news:SetScript("OnClick", function() if ns.WhatsNew then ns.WhatsNew.Open() end end)
     UI.Tip(news, L.WHATSNEW_BUTTON, L.WHATSNEW_BUTTON_TIP)
+    local v2 = UI.PageButton(page, L.WHATSNEW_V2_BUTTON, 150, news)
+    v2:SetScript("OnClick", function() if ns.Tour then ns.Tour.Open("CHANGES", 1) end end)
+    UI.Tip(v2, L.WHATSNEW_V2_BUTTON, L.WHATSNEW_V2_BUTTON_TIP)
 
     local h = (height and height > 0) and (height + UI.PAGE_TOP) or 520
 

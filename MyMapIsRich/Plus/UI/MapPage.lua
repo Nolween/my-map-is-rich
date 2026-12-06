@@ -89,9 +89,10 @@ K.Rubric({ id = "map", order = 1, label = "SET_MAP_RUBRIC", intro = "SET_MAP_DES
         local go, so = K.Opt("centerOnOpen")
         K.Stepper(c, L.OPT_OPEN_AT, { { true, L.OPT_OPEN_ME }, { false, L.OPT_OPEN_LEFT } },
             function() return go() and true or false end, so, { labelW = LABEL_W, tip = L.OPT_CENTER_OPEN_TIP })
-        -- (2.3.6 : la taille de la carte réduite, de 70 à 130 % ; ses textes ne
-        -- changent pas, la liste des quêtes suit sa hauteur : Map/View.lua)
-        local mapSize = K.Slider(c, L.OPT_MAP_SMALL_SCALE, 0.7, 1.3, 0.05, Percent, ns.Map.SmallScale, ns.Map.SetSmallScale,
+        -- (2.3.6 : la taille de la carte réduite, de 70 à 200 % depuis la 2.5.0 ;
+        -- ses textes ne changent pas, la liste des quêtes suit sa hauteur, et elle
+        -- ne dépasse jamais de l'écran : Map/View.lua)
+        local mapSize = K.Slider(c, L.OPT_MAP_SMALL_SCALE, 0.7, 2, 0.05, Percent, ns.Map.SmallScale, ns.Map.SetSmallScale,
             { labelW = LABEL_W, barW = 240 })
         if mapSize then UI.Tip(mapSize, L.OPT_MAP_SMALL_SCALE, L.OPT_MAP_SMALL_SCALE_TIP) end
         Slider(c, "maxZoom", L.OPT_MAP_MAX_ZOOM, Times, { tip = L.OPT_MAP_MAX_ZOOM_TIP, set = function(v) Look.SetMaxZoom(v) end })

@@ -19,8 +19,8 @@
 --   Db.SubName(id)            le sous-titre d'un PNJ de service
 --   Db.Rares(), Db.Mailboxes() les monstres rares, les boîtes aux lettres
 -- Les points se décodent à la demande et sont gardés (sauf ceux demandés en
--- passant : Db.Places(ref, true), le calque « À ton niveau » qui passe en
--- revue des milliers de monstres). Pas de cache faible : une vingtaine
+-- passant : Db.Places(ref, true), pour qui passe en revue des milliers de
+-- monstres). Pas de cache faible : une vingtaine
 -- d'endroits les demandent sans les garder, et chaque nettoyage de la mémoire
 -- les faisait redécoder (la mémoire et le processeur montaient). Les
 -- noms traduits : ceux de ta langue seulement, décodés au chargement (les
@@ -454,13 +454,6 @@ function Db.Npc(id)
     local r = data and data.npcs[id]
     if not r then return end
     return { id = id, name = r[1], minLevel = r[2], maxLevel = r[3], rank = r[4], react = r[5] or 0, inst = r[7] }
-end
-
--- Tous les PNJ de la base : fn(id, niveau mini, niveau maxi, rang, réaction)
--- (les monstres à ton niveau : Layers/LevelSpots.lua)
-function Db.EachNpc(fn)
-    if not data then return end
-    for id, r in pairs(data.npcs) do fn(id, r[2], r[3], r[4], r[5] or 0) end
 end
 
 function Db.Object(id)

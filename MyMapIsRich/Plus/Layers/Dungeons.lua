@@ -12,7 +12,8 @@
 -- Les quêtes d'un donjon viennent de la base des quêtes de l'addon (d'abord :
 -- Quests/Db.lua, DN.BaseQuests ; son entrée dit combien sont à prendre), de
 -- Questie (lues une fois, en tâche de fond), ou de Dungeon Journal et NeedRoll
--- (ouverts à sa page) : DN.QuestSource.
+-- (ouverts à sa page) : DN.QuestSource. Le butin de ses boss vient de
+-- Data/Loot.lua (2.5.0, la base Forever de QuestieDB) : DN.Loot.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -51,8 +52,6 @@ local WING_FLOORS = {
     ["Scarlet Monastery - Armory"] = "Armory", ["Scarlet Monastery - Cathedral"] = "Cathedral",
 }
 DN.WING_FLOORS = WING_FLOORS
-local NEEDROLL_URL = "https://www.curseforge.com/wow/addons/needroll"
-DN.NEEDROLL_URL = NEEDROLL_URL
 
 local function Plain(v)
     if issecretvalue and issecretvalue(v) then return nil end
@@ -203,6 +202,41 @@ function DN.OpenNeedRoll(inst, boss, what, quest)
     end
     local open = DN.NeedRoll()
     if open then pcall(open, "") end
+end
+
+---------------------------------------------------------------------------
+-- Le butin des boss (2.5.0) : Data/Loot.lua, tiré de la base Forever de
+-- QuestieDB (tools/quests/build_quests.py). Un boss absent : son butin n'est
+-- pas encore connu sur Forever (les raids pas encore ouverts)
+---------------------------------------------------------------------------
+local loot = {}             -- mapID -> { { id, boss, index } }, gardée
+
+-- Le butin d'un donjon : { { id = objet, boss = nom anglais, index = son
+-- numéro (celui de l'onglet Boss) } }, dans l'ordre des boss ; boss : le sien seul
+function DN.Loot(inst, boss)
+    local key = inst and inst[1]
+    if not key then return {} end
+    local all = loot[key]
+    if not all then
+        all = {}
+        local data = ns.LootData and ns.LootData[key] or {}
+        local seen, index = {}, 0
+        for _, name in ipairs((Places().bosses or {})[key] or {}) do
+            if not seen[name] then
+                seen[name], index = true, index + 1
+                for id in (data[name] or ""):gmatch("%d+") do
+                    all[#all + 1] = { id = tonumber(id), boss = name, index = index }
+                end
+            end
+        end
+        loot[key] = all
+    end
+    if not boss then return all end
+    local out = {}
+    for _, e in ipairs(all) do
+        if e.boss == boss then out[#out + 1] = e end
+    end
+    return out
 end
 
 ---------------------------------------------------------------------------

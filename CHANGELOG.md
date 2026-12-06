@@ -1,5 +1,28 @@
 # Journal des versions — My Map Is Rich
 
+## 2.5.0
+
+**Bienvenue dans la 2, et la visite de tout l'addon.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.
+
+- **Bienvenue dans la 2** : si tu jouais avec une version d'avant la 2.0 (la dernière publiée était la 1.7.2), une fenêtre te montre, une fois, tout ce qui a changé, en huit pages : un objectif et un chemin ; les six objectifs ; le suivi et la Boussole ; la carte rangée autrement (le style des calques, le calque Quêtes en trois niveaux, Aller à… en quatre onglets) ; ce qui a bougé sous tes doigts (Ctrl+clic au chemin, Alt+clic pour une épingle, A, Y, View, X, LT) ; tes réglages et ton allure. Sa dernière page, « Régler mon addon », ouvre le tutoriel ; si tu la fermes, le tutoriel vient quand même ensuite. Tes épingles, tes dessins et tes vols appris sont gardés.
+- **La visite** : tout l'addon en dix pages, pour qui débute ou veut tout revoir : la carte et la fiche d'un point, les calques, Aller à…, les itinéraires, ton objectif et ton chemin, les objectifs en détail, le suivi en jeu, ton groupe et tes épingles, tes réglages et l'Aide. Chaque page renvoie à son sujet de l'Aide.
+- **Le tutoriel** propose la visite à sa dernière étape : **Faire la visite**, à côté de Précédent. Si tu as coché des addons à couper, la visite s'ouvre après le rechargement.
+- Les deux fenêtres ont la forme du tutoriel (l'image à gauche, le texte à droite, Précédent et Suivant) et se jouent à la manette : la croix va d'un bouton à l'autre, A appuie, B revient d'une page.
+- **Les revoir** : `/mmir visite` et `/mmir changements`, ou les boutons **La visite** et **Depuis la 1.7…** en haut de l'onglet Aide. Les commandes de l'Aide et `/mmir aide` les citent.
+- Qui vient d'avant la 2.0 voit Bienvenue dans la 2 à la place des Nouveautés : elles ne s'y ajoutent pas.
+- **Le butin des donjons, dans l'addon** : sur la carte d'un donjon, l'onglet **Butin** dit ce que lâche chaque boss, sans rien installer : armes et armures, mais aussi recettes et objets de quête. Les objets sont rangés par boss, puis du meilleur au moindre, dans la couleur de leur qualité. **En vert**, une amélioration pour ta spé (le même calcul que l'objectif Équipement). L'étoile dit qu'il est dans ta liste, la coche que tu l'as déjà.
+  - Un clic (ou A) sur une arme ou une armure l'ajoute à ta liste de l'Équipement, ou l'en retire. Maj+clic met son lien dans la discussion, Ctrl+clic l'essaie.
+  - Un clic sur un boss, dans l'onglet Boss ou sur la carte, ne montre que son butin ; « < Tous les boss » revient au donjon entier.
+  - L'onglet **Pour toi** montre ta meilleure amélioration du donjon et le boss qui la lâche.
+  - Le butin vient de la base Forever de QuestieDB, que l'addon copie déjà pour les quêtes. Les raids ne sont pas encore ouverts sur WoW Forever : leur butin viendra quand QuestieDB le relèvera. En attendant, l'onglet dit qu'il n'est pas encore connu.
+  - NeedRoll n'est plus recommandé. S'il est installé, le bouton « Ouvrir NeedRoll » reste, et Maj+clic sur un boss montre encore sa place sur la carte de NeedRoll.
+- **Le calque À ton niveau s'en va** : plus de zones teintées selon ton niveau (ni assombries, ni le nombre de quêtes au milieu), plus de taches où vivent les monstres de ton niveau. Il chargeait la carte pour rien : tes objectifs (Niveau, le Guide) disent déjà où aller. Le style de la carte ne le compte plus. Le niveau des monstres que tu acceptes (de −6 à +3) reste dans l'écran Niveau : c'est la difficulté du Guide.
+- La carte calcule un peu moins en refaisant les repères des quêtes : le compte des quêtes à prendre par zone ne servait plus qu'à ce calque.
+- **Les quêtes déjà faites ne restent plus « à prendre »** : à la connexion, le jeu envoie la liste de tes quêtes rendues un peu après que l'addon a fait ses calculs. L'écran Donjon (et les « ! » de la carte, le Guide) gardait alors ses premières réponses tant que ton journal ne bougeait pas. Maintenant, quand cette liste arrive ou change, tout se refait.
+- **La taille de la carte réduite va jusqu'à 200 %** (130 % avant) : Réglages › Carte. La carte ne dépasse jamais de l'écran : si elle n'y tient pas à la taille choisie, elle s'arrête à la plus grande qui y tient, sa liste des quêtes à côté. Ses textes et ses boutons gardent leur taille.
+- **La liste des quêtes de la carte ne déborde plus** : les tris (Proches, Suivies, Par zone, Tout, entre LB et RB) tiennent dans le panneau, même avec le texte agrandi ou en allemand. Ils rapetissent ensemble, et un nom trop long finit par « … ». Dans l'en-tête, le nom de l'objectif passe avant le lien « Ton chemin », qui se raccourcit à son tour.
+- **Carte réduite, le stick droit tourne la caméra sur tout le panneau de droite** : plus seulement sur tes quêtes, aussi quand il montre Ta route, le Guide, le Donjon, l'Équipement, les Métiers ou le Raid.
+
 ## 2.4.0
 
 **Des réglages simples : L'essentiel d'abord, le reste bien rangé.** Un `/reload` suffit.

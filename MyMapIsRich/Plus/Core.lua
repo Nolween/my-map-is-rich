@@ -58,9 +58,9 @@ local DEFAULTS = {
     mapCameraInvert = false, -- ... l'axe vertical inversé
     glyphs = "auto",       -- icônes des boutons : auto, xbox, ps
     distances = "yards",   -- les distances écrites : yards (l'unité du jeu) ou meters (UI/RouteHud.lua : H.Yards)
-    levelBelow = 6,        -- la fourchette des zones et des monstres à ton niveau : tant de niveaux en dessous,
-    levelAbove = 3,        -- ... et au-dessus (Layers/LevelSpots.lua) ; c'est aussi la difficulté du guide
-                           -- (MyMapIsRich_Guide : les quêtes dont les monstres sont dans cette fourchette)
+    levelBelow = 6,        -- la difficulté du guide, le niveau des monstres : tant de niveaux en dessous,
+    levelAbove = 3,        -- ... et au-dessus (l'écran Niveau, MyMapIsRich_Guide : les quêtes dont
+                           -- les monstres sont dans cette fourchette)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     guideTarget = 60,      -- ... jusqu'au niveau (l'écran Niveau, 1.14.0) : la feuille de route s'y arrête
@@ -601,6 +601,11 @@ events:SetScript("OnEvent", function(_, event, arg)
         -- (1.4.0 : l'auberge de la pierre de foyer ne sert plus aux itinéraires)
         ns.char.hearth = nil
         ns.Map.InitDB()
+        -- (2.5.0 : le calque « À ton niveau » est parti ; ses réglages aussi)
+        for _, k in ipairs({ "levelSpots", "levelTint", "levelMobs" }) do
+            if ns.db.map and ns.db.map.settings then ns.db.map.settings[k] = nil end
+            if ns.char.map and ns.char.map.settings then ns.char.map.settings[k] = nil end
+        end
         -- (2.4.0, « Réglages simples » : les réglages retirés de /mmir partent
         -- de la sauvegarde ; ceux de la carte reprennent, une fois, leur valeur
         -- d'origine (UI/MapPage.lua : K.MAP_FIXED), sinon un joueur qui les
@@ -629,11 +634,16 @@ events:SetScript("OnEvent", function(_, event, arg)
             C_Timer.After(6, function() if ns.Tutorial then ns.Tutorial.MaybeShow() end end)
             return
         end
-        -- (l'écran de chargement passé : le tutoriel au premier lancement,
-        -- UI/Tutorial.lua ; sinon, après une mise à jour, les nouveautés,
-        -- UI/WhatsNew.lua. Le tutoriel fermé, les nouveautés suivent.)
+        -- (l'écran de chargement passé : la visite demandée avant un
+        -- rechargement, ou Bienvenue dans la 2 pour qui venait d'avant la
+        -- 2.0, UI/Tour.lua, puis le tutoriel à sa fermeture ; sinon le
+        -- tutoriel au premier lancement, UI/Tutorial.lua ; sinon, après une
+        -- mise à jour, les nouveautés, UI/WhatsNew.lua. Le tutoriel fermé,
+        -- les nouveautés suivent.)
         C_Timer.After(6, function()
-            if ns.Tutorial and ns.Tutorial.Pending() then
+            if ns.Tour and (ns.Tour.MaybeShowTour() or ns.Tour.MaybeShowChanges()) then
+                return
+            elseif ns.Tutorial and ns.Tutorial.Pending() then
                 ns.Tutorial.MaybeShow()
             elseif ns.WhatsNew then
                 ns.WhatsNew.MaybeShow()
@@ -820,6 +830,12 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif cmd == "news" or cmd == "nouveautes" or cmd == "nouveautés" then
         -- (les nouveautés des dernières versions : UI/WhatsNew.lua)
         if ns.WhatsNew then ns.WhatsNew.Open() end
+    elseif cmd == "visite" or cmd == "tour" then
+        -- (la visite de tout l'addon : UI/Tour.lua)
+        if ns.Tour then ns.Tour.Open("TOUR", 1) end
+    elseif cmd == "changements" or cmd == "changes" or cmd == "v2" then
+        -- (Bienvenue dans la 2 : ce qui a changé depuis la 1.7, UI/Tour.lua)
+        if ns.Tour then ns.Tour.Open("CHANGES", 1) end
     elseif cmd == "trajet" or cmd == "route" then
         if ns.Travel then ns.Travel.Report() end
     elseif cmd == "trajet passer" or cmd == "route skip" then

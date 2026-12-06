@@ -19,6 +19,7 @@ La base des quêtes de My Map Is Rich (`MyMapIsRich/Plus/Data/Quests.lua`) est u
    - les points hors des cartes connues ;
    - la taille du fichier ;
    - le nombre de cartes et la vérification de la quête 7.
+   Il écrit ensuite `Plus/Data/Gear.lua`, `Plus/Data/Crafts.lua` et `Plus/Data/Loot.lua` (le butin des boss, 2.5.0 : environ 270 boss et 1 800 objets avec la 1.1.10). Il affiche les boss qu'il ne trouve pas : un nom changé se corrige dans `tools/quests/loot_bosses.json`. Les boss des donjons propres à Forever que QuestieDB n'a pas encore restent dans cette liste, c'est normal.
 
    Si la version est déjà là, l'outil le dit et régénère quand même : `forever_fixes.json` a pu changer.
    Une fois la génération réussie, l'outil écrit la date du jour dans `tools/quests/source/last_sync.txt`. Le crochet de fin de tâche (`.claude/hooks/check-quests-sync.sh`) s'en sert pour relancer cette commande une fois par jour.

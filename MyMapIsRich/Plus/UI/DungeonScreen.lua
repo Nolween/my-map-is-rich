@@ -16,7 +16,7 @@
 --                            chemin (Menu) en fait ton objectif Donjon, dont le
 --                            chemin suit les étapes (la chaîne, les quêtes à
 --                            prendre, l'entrée)
--- Le butin reste chez NeedRoll jusqu'à la 2.1 ; l'addon ne monte pas ton groupe.
+-- Le butin est dans la carte du donjon (onglet Butin, 2.5.0) ; l'addon ne monte pas ton groupe.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L

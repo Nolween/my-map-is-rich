@@ -25,6 +25,15 @@ local RESEND = 0.08          -- un changement de vitesse plus petit n'est pas re
 
 local blocked = false
 
+-- Les contextes du panneau de droite de la carte réduite où le stick droit
+-- tourne la caméra : la liste des quêtes et sa fiche (UI/QuestPanel.lua), et
+-- ce que l'objectif y montre à la place (Ta route, le Guide, le Donjon,
+-- l'Équipement, les Métiers, le Raid). Aucun ne se sert du stick droit
+local SMALL_PANEL = {
+    quests = true, questpage = true, route = true, guide = true,
+    dungeonpanel = true, gearpanel = true, craftpanel = true, raidpanel = true,
+}
+
 local function Plain(v)
     if issecretvalue and issecretvalue(v) then return nil end
     return v
@@ -72,8 +81,9 @@ local function Wanted()
     -- surtout : posée sous le curseur, il n'est plus « sur la carte », et la
     -- caméra tournait pendant qu'on choisissait)
     local current = ns.Pad and ns.Pad.current
-    -- (la carte réduite de l'addon : aussi sur sa liste de quêtes, UI/QuestPanel.lua)
-    local ours = ns.MapSmall() and (current == "quests" or current == "questpage")
+    -- (la carte réduite de l'addon : aussi sur son panneau de droite, quel que
+    -- soit ce qu'il montre)
+    local ours = ns.MapSmall() and current ~= nil and SMALL_PANEL[current] == true
     if current and current ~= "questlog" and not ours then return false end
     if ns.ActionBar and ns.ActionBar.Shown() then return false end
     -- (le curseur sur la carte : le stick y zoome, Map/View.lua ; Pad/MapNav.lua)

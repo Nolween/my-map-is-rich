@@ -435,10 +435,12 @@ function P.Refresh(now)
 end
 
 -- L'addon a la manette (lu par My Gamepad Is Rich, qui s'efface alors) :
--- la carte, ou le tutoriel carte fermée (UI/Tutorial.lua)
+-- la carte, ou le tutoriel et les fenêtres à pages carte fermée
+-- (UI/Tutorial.lua, UI/Tour.lua)
 function P.Active() return P.current ~= nil end
 function ns.Active()
     if P.current ~= nil then return true end
+    if ns.Tour and ns.Tour.HasPad and ns.Tour.HasPad() then return true end
     return ns.Tutorial and ns.Tutorial.HasPad and ns.Tutorial.HasPad() or false
 end
 
