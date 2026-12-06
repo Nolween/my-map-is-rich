@@ -1,5 +1,18 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.5
+
+**Un circuit plus court, refait en route.** Un `/reload` suffit.
+
+- **Moins d'allers-retours.** La montée guidée range maintenant son circuit geste par geste : prendre une quête, chacun de ses objectifs, la rendre. Chaque geste vient après ce qu'il demande, et l'ordre est cherché au plus court.
+  - **Une quête se rend au passage**, sans attendre que toutes celles du même PNJ soient finies : sa suite se prend tout de suite, et ses objectifs se font avec ceux d'à côté.
+  - **Un monstre, un objet, un PNJ qui est à plusieurs endroits** : le circuit va à l'endroit qui est sur ton chemin, plus à celui qui est près du donneur.
+  - Les gestes qui se suivent chez le même PNJ font toujours une seule étape (« Rendre 2 quêtes à… »).
+- **Refait à chaque quête qui bouge** : prise, un objectif rempli, finie, rendue, abandonnée, ou un niveau pris. Le circuit est recalculé depuis là où tu es. L'étape vers laquelle tu vas ne change que si le nouvel ordre fait gagner au moins une minute ; la discussion le dit alors (« Guide : circuit remis en ordre, bien plus court. Maintenant : … »). Une étape finie laisse le circuit choisir librement la suivante.
+- **Les suites de chaîne de la zone sont prévues** dès le lancement, si leur niveau sera le tien : le circuit garde pour après les objectifs qui sont près d'elles. Dans le suivi, elles sont pâles, « Prendre chez… », jusqu'à ce que la quête d'avant soit rendue. Une suite qui ne vient pas (un niveau qui manque) est laissée.
+- **Au rythme Le plus rapide**, une quête de la zone laissée parce qu'elle rapporte peu entre dans le circuit si elle allonge le trajet de moins d'une minute.
+- Les circuits de donjon et les feuilles de route de l'onglet Donjons ne changent pas.
+
 ## 2.6.4
 
 **Les quêtes prises en route entrent dans ton circuit.** Un `/reload` suffit.

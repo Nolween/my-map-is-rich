@@ -11,6 +11,9 @@
 -- faire les objectifs, et en les faisant avant de la rendre ; puis chaque étape
 -- est essayée ailleurs dans la suite, tant que le circuit raccourcit et que cet
 -- ordre tient. Les quêtes de ton journal y sont, là où il reste à faire.
+-- (2.6.5) Le circuit d'une zone se range par gestes, au plus court, prévoit
+-- les suites de chaîne et se refait à chaque quête qui bouge : « Le circuit
+-- d'une zone au plus court », plus bas (BuildZone, C.Reoptimize).
 -- Le trajet va à l'étape en cours (Travel/Guide.lua : T.Go) ; le circuit passe à
 -- la suivante quand elle est faite, pas quand on y arrive : la quête prise, son
 -- objectif rempli (le journal du jeu, relié à la base : Quests/Log.lua,
@@ -220,7 +223,11 @@ local function StopDone(s)
         for _, id in ipairs(s.quests) do
             -- (prise, faite, ou plus proposée : rien à prendre ici ; 2.6.3 : une
             -- élite que le joueur a écartée en route n'est plus à prendre)
-            if not (inLog[id] or Log.Done(id) or Offers.Check(id) ~= nil
+            -- (2.6.5 : une suite de chaîne prévue n'est pas encore proposée tant que la
+            -- quête d'avant n'est pas comptée rendue : elle attend, pas passée)
+            local before = active and active.pred and active.pred[id]
+            local waits = before ~= nil and not Log.Done(before)
+            if not (inLog[id] or Log.Done(id) or (Offers.Check(id) ~= nil and not waits)
                 or (Offers.EliteOut and Offers.EliteOut(id))) then return false end
         end
         return true
@@ -436,95 +443,621 @@ function C.Why(c, i)
     if quests[1] and Db.Title(quests[1]) then return L.GUIDE_WHY_STEP_FOR:format(Db.Title(quests[1])) end
 end
 
+---------------------------------------------------------------------------
+-- (2.6.5, demandé par le joueur) Le circuit d'une zone au plus court, refait en route
+---------------------------------------------------------------------------
+-- Le circuit d'une zone se range par gestes : prendre une quête chez son
+-- donneur, chacun de ses objectifs (un monstre, un objet, un lieu), la rendre
+-- chez son preneur. Chaque geste vient après ce qu'il demande : la quête prise
+-- avant ses objectifs, ses objectifs avant de la rendre, la quête d'avant
+-- (ses prérequis, le maillon d'avant d'une chaîne) rendue avant de prendre la
+-- suivante. L'ordre : le plus proche d'abord, puis des morceaux retournés et
+-- des tronçons de 1 à SEG_MAX gestes déplacés, tant que le trajet raccourcit ;
+-- un monstre, un objet, un PNJ qui est à plusieurs endroits : l'endroit le plus
+-- sur le chemin. Puis les gestes qui se suivent chez le même PNJ, ou pour le
+-- même monstre, font une étape (« Rendre 2 quêtes à… »). Une quête se rend
+-- donc au passage, pas forcément avec toutes celles du même PNJ : sa suite se
+-- prend tout de suite.
+-- Le circuit est refait (C.Reoptimize) depuis là où tu es chaque fois qu'une
+-- quête bouge (Log.Sig : prise, un objectif rempli, finie, rendue, abandonnée,
+-- un niveau) ; l'étape en cours ne change que si le nouvel ordre fait gagner
+-- au moins SWITCH_SECS, ou qu'elle est faite.
+-- Les suites de chaîne de la zone sont prévues (c.pred : la suite -> la quête
+-- d'avant), si leur niveau sera le tien ; une suite qui ne vient pas, ses
+-- gestes sont laissés au prochain calcul.
+-- Au rythme le plus rapide, une quête de la zone laissée parce qu'elle
+-- rapporte peu entre si elle allonge le trajet de moins de ONWAY_SECS.
+local SWITCH_SECS = 60       -- s : l'étape en cours ne change que pour en gagner autant
+local ONWAY_SECS = 60        -- s : une quête laissée par le rythme entre si son détour est plus court
+local OPT_PASSES = 8
+local SEG_MAX = 3
+local MOVES_MAX = 400        -- (les déplacements d'un calcul, au plus : une sûreté)
+local CANDS_MAX = 24         -- les endroits d'un monstre ou d'un PNJ essayés, au plus
+local PREDICT_DEPTH = 3      -- maillons d'une chaîne prévus d'avance
+local EPS = 1e-9
+
+local function Insertable(c) return c and (c.kind == "here" or c.kind == "zone") end
+
+-- (2.6.4) Les quêtes que le circuit a déjà vues (C.TakeNew)
+local function Known(c)
+    if c.known then return c.known end
+    c.known = {}
+    for id in pairs(Log.Quests()) do c.known[id] = true end
+    for _, s in ipairs(c.stops or {}) do
+        for _, id in ipairs(s.quests or {}) do c.known[id] = true end
+    end
+    return c.known
+end
+C.Known = Known
+
+local function Join(s, id, check)
+    local has = false
+    for _, q in ipairs(s.quests) do if q == id then has = true end end
+    if not has then s.quests[#s.quests + 1] = id end
+    if check then
+        s.checks = s.checks or {}
+        s.checks[#s.checks + 1] = check
+    end
+end
+
+-- (la quête est-elle de la zone du circuit : l'un de ces points y est)
+local function InZone(c, spots)
+    local Plan, K = mod.Plan, ns.Map.Coords
+    if not (c.zone and Plan and K and K.ZoneAt) then return true end
+    for _, p in ipairs(spots) do
+        if not p.inside and Plan.ZoneOf((K.ZoneAt(p[1], p[2]))) == c.zone then return true end
+    end
+    return false
+end
+
+-- Les donneurs d'une quête qui te sont amicaux
+local function Givers(id)
+    local q = Db.Quest(id)
+    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    local out = {}
+    for _, ref in ipairs(q and q.starts or {}) do
+        if bit.band(Db.React(ref), side) ~= 0 then out[#out + 1] = ref end
+    end
+    return out
+end
+
+-- (une distance du monde en secondes de marche ; nil si le jeu ne dit pas l'échelle)
+local unitsPerYard = {}
+local function Secs(d, here)
+    local cont = here and here.cont or 0
+    local upy = unitsPerYard[cont]
+    if upy == nil then
+        upy = false
+        local K = ns.Map.Coords
+        if K and K.FromYards then
+            local x0, y0 = K.FromYards(cont, 0, 0)
+            local x1, y1 = K.FromYards(cont, 1000, 0)
+            if x0 and x1 then
+                local per = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2) / 1000
+                if per > 0 then upy = per end
+            end
+        end
+        unitsPerYard[cont] = upy
+    end
+    if not upy then return end
+    local speed = Pl() and Pl().Speed() or 7
+    return d / upy * DETOUR / speed
+end
+
+local function D(a, b)
+    if not (a and b) then return 0 end
+    return Dist(a, b)
+end
+
+local function Atom(kind, ref, spot, id, check)
+    local a = { kind = kind, ref = ref, u = spot[1], v = spot[2], quests = {}, checks = {} }
+    Join(a, id, check)
+    return a
+end
+
+-- Les gestes d'une quête, ajoutés à atoms : la prendre (giver, gspot : chez
+-- qui, où ; nil si elle est au journal), ses objectifs, la rendre
+local function QuestAtoms(atoms, id, giver, gspot, u, v)
+    if giver and gspot then
+        atoms[#atoms + 1] = Atom("take", giver, gspot, id)
+        u, v = gspot[1], gspot[2]
+    end
+    for _, o in ipairs(Objectives(id, u, v)) do atoms[#atoms + 1] = Atom(o.kind, o.ref, o.spot, id, o.check) end
+    local ref, spot = Taker(id, u, v)
+    if ref then atoms[#atoms + 1] = Atom("turnin", ref, spot, id) end
+end
+
+-- Ce que chaque geste demande (a.needs : les gestes d'avant), refait à chaque
+-- calcul (rien n'est gardé : les étapes sauvées n'ont pas de liens entre elles)
+local function Link(atoms, pred)
+    local takeOf, turnOf, goalsOf = {}, {}, {}
+    for _, a in ipairs(atoms) do
+        a.needs = {}
+        for _, id in ipairs(a.quests) do
+            if a.kind == "take" then
+                takeOf[id] = a
+            elseif a.kind == "turnin" then
+                turnOf[id] = a
+            else
+                goalsOf[id] = goalsOf[id] or {}
+                goalsOf[id][#goalsOf[id] + 1] = a
+            end
+        end
+    end
+    for _, a in ipairs(atoms) do
+        for _, id in ipairs(a.quests) do
+            if a.kind == "take" then
+                local q = Db.Quest(id)
+                for _, p in ipairs(q and q.preAll or {}) do
+                    local t = turnOf[math.abs(p)]
+                    if t then a.needs[t] = true end
+                end
+                local before = pred and pred[id]
+                if before and turnOf[before] then a.needs[turnOf[before]] = true end
+            else
+                if takeOf[id] then a.needs[takeOf[id]] = true end
+                if a.kind == "turnin" then
+                    for _, g in ipairs(goalsOf[id] or {}) do a.needs[g] = true end
+                end
+            end
+        end
+        a.needs[a] = nil
+    end
+end
+
+-- Le plus proche d'abord, parmi les gestes dont tout ce qu'ils demandent est
+-- fait ; les pinned premiers restent en tête
+local function Greedy(start, atoms, pinned)
+    local order, placed, at = {}, {}, start
+    for i = 1, pinned do
+        order[i] = atoms[i]
+        placed[atoms[i]] = true
+        at = atoms[i]
+    end
+    local left = {}
+    for i = pinned + 1, #atoms do left[#left + 1] = atoms[i] end
+    while #left > 0 do
+        local best, bestD
+        for i, a in ipairs(left) do
+            local ready = true
+            for need in pairs(a.needs) do
+                if not placed[need] then
+                    ready = false
+                    break
+                end
+            end
+            if ready then
+                local d = Dist(at, a)
+                if not bestD or d < bestD then best, bestD = i, d end
+            end
+        end
+        if not best then
+            -- (des demandes en boucle, une erreur des données : le reste dans l'ordre d'avant)
+            for _, a in ipairs(left) do order[#order + 1] = a end
+            break
+        end
+        at = table.remove(left, best)
+        placed[at] = true
+        order[#order + 1] = at
+    end
+    return order
+end
+
+local function Reverse(t, i, j)
+    while i < j do
+        t[i], t[j] = t[j], t[i]
+        i, j = i + 1, j - 1
+    end
+end
+
+-- Raccourcir : des morceaux retournés, des tronçons de 1 à SEG_MAX gestes
+-- déplacés (à l'endroit ou à l'envers), tant que le trajet raccourcit et que
+-- chaque geste reste après ce qu'il demande ; les pinned premiers ne bougent pas
+local function Improve(start, order, pinned)
+    local function P(i)
+        if i <= 0 then return start end
+        return order[i]
+    end
+    local moves = 0
+    for _ = 1, OPT_PASSES do
+        local better = false
+        local n = #order
+        for i = pinned + 1, n - 1 do
+            for j = i + 1, n do
+                local delta = D(P(i - 1), order[j]) + D(order[i], order[j + 1]) - D(P(i - 1), order[i]) - D(order[j], order[j + 1])
+                if delta < -EPS then
+                    Reverse(order, i, j)
+                    if Valid(order) then better = true else Reverse(order, i, j) end
+                end
+            end
+        end
+        for L = 1, SEG_MAX do
+            local i = pinned + 1
+            while i + L - 1 <= #order and moves < MOVES_MAX do
+                local prev, nxt = P(i - 1), order[i + L]
+                local gain = D(prev, order[i]) + D(order[i + L - 1], nxt) - D(prev, nxt)
+                local moved = false
+                if gain > EPS then
+                    local seg = {}
+                    for k = 1, L do seg[k] = table.remove(order, i) end
+                    local tries = {}
+                    for j = pinned + 1, #order + 1 do
+                        local p, q = P(j - 1), order[j]
+                        local add = D(p, seg[1]) + D(seg[L], q) - D(p, q)
+                        if add < gain - EPS then tries[#tries + 1] = { j, add, false } end
+                        if L > 1 then
+                            local addR = D(p, seg[L]) + D(seg[1], q) - D(p, q)
+                            if addR < gain - EPS then tries[#tries + 1] = { j, addR, true } end
+                        end
+                    end
+                    table.sort(tries, function(a, b) return a[2] < b[2] end)
+                    for _, t in ipairs(tries) do
+                        local j, rev = t[1], t[3]
+                        for k = 1, L do table.insert(order, j + k - 1, rev and seg[L - k + 1] or seg[k]) end
+                        if Valid(order) then
+                            moved = true
+                            break
+                        end
+                        for _ = 1, L do table.remove(order, j) end
+                    end
+                    if not moved then
+                        for k = 1, L do table.insert(order, i + k - 1, seg[k]) end
+                    end
+                end
+                if moved then
+                    better = true
+                    moves = moves + 1
+                else
+                    i = i + 1
+                end
+            end
+        end
+        if not better then break end
+    end
+end
+
+-- Les endroits possibles d'un geste : tous ceux du PNJ, du monstre, de l'objet
+-- (et des autres monstres qui remplissent le même objectif) ; les CANDS_MAX
+-- plus proches de là où il est, pas dans une instance s'il y a mieux
+local function Cands(a)
+    if a.cands then return a.cands end
+    local list = {}
+    local function Add(ref)
+        for _, p in ipairs(Db.Places(ref)) do list[#list + 1] = { u = p[1], v = p[2], ref = ref, inside = p.inside } end
+    end
+    local chk = a.checks[1]
+    if a.kind == "turnin" then
+        local q = Db.Quest(a.quests[1])
+        for _, ref in ipairs(q and q.ends or {}) do Add(ref) end
+    elseif a.kind == "explore" then
+        for _, p in ipairs(chk and Db.Explore(chk.quest) or {}) do list[#list + 1] = { u = p[1], v = p[2] } end
+    elseif a.kind ~= "take" and #a.checks == 1 and chk and chk.refs then
+        for _, ref in ipairs(chk.refs) do Add(ref) end
+    elseif a.kind == "loot" and #a.checks == 1 and chk and chk.item then
+        for _, s in ipairs(Db.Sources(chk.item)) do
+            if not s.vendor then Add(s[1]) end
+        end
+    elseif a.ref then
+        Add(a.ref)
+    end
+    local outside = {}
+    for _, p in ipairs(list) do
+        if not p.inside then outside[#outside + 1] = p end
+    end
+    if #outside > 0 then list = outside end
+    for _, p in ipairs(list) do p.d = Dist(a, p) end
+    table.sort(list, function(x, y) return x.d < y.d end)
+    while #list > CANDS_MAX do table.remove(list) end
+    a.cands = list
+    return list
+end
+
+-- Chaque geste à l'endroit le plus sur le chemin, entre le précédent et le suivant
+local function Spots(start, order, pinned)
+    for i = pinned + 1, #order do
+        local a = order[i]
+        local cands = Cands(a)
+        if #cands > 1 then
+            local prev, nxt = i > 1 and order[i - 1] or start, order[i + 1]
+            local best, bestC
+            for _, p in ipairs(cands) do
+                local cost = D(prev, p) + D(p, nxt)
+                if not bestC or cost < bestC then best, bestC = p, cost end
+            end
+            if best.u ~= a.u or best.v ~= a.v then
+                a.u, a.v = best.u, best.v
+                if best.ref then a.ref = best.ref end
+            end
+        end
+    end
+end
+
+local function Polish(start, order, pinned, pred)
+    Link(order, pred)
+    Improve(start, order, pinned)
+    Spots(start, order, pinned)
+    Improve(start, order, pinned)
+end
+
+local function Solve(start, atoms, pinned, pred)
+    Link(atoms, pred)
+    local order = Greedy(start, atoms, pinned)
+    Polish(start, order, pinned, pred)
+    return order, Length(start, order)
+end
+
+-- Les gestes en étapes : ceux qui se suivent chez le même PNJ, ou pour le
+-- même monstre, n'en font qu'une ; leur point du monde, leur phrase
+local function Merge(order)
+    local out = {}
+    for _, a in ipairs(order) do
+        local last = out[#out]
+        if last and last.ref ~= nil and last.kind == a.kind and last.ref == a.ref then
+            for _, id in ipairs(a.quests) do Join(last, id) end
+            for _, chk in ipairs(a.checks) do last.checks[#last.checks + 1] = chk end
+        else
+            local s = { kind = a.kind, ref = a.ref, u = a.u, v = a.v, quests = {}, checks = {} }
+            for _, id in ipairs(a.quests) do Join(s, id) end
+            for _, chk in ipairs(a.checks) do s.checks[#s.checks + 1] = chk end
+            out[#out + 1] = s
+        end
+    end
+    for _, s in ipairs(out) do
+        s.point = Pl() and Pl().PointAtUV(s.u, s.v)
+        s.label = Label(s)
+        if s.point then
+            s.point.name = s.label
+            if s.ref then s.point.spawn = true end
+        end
+    end
+    return out
+end
+
+-- (une suite prévue dont la quête d'avant n'est pas encore rendue : elle attend)
+local function Waits(c, id)
+    local before = c and c.pred and c.pred[id]
+    return before ~= nil and not Log.Done(before)
+end
+
+-- Ce qui reste à faire, de l'étape en cours à la fin, en gestes, dans l'ordre
+-- d'avant (a.from : l'étape d'où il vient ; a.u0, a.v0, a.ref0 : où elle était)
+local function Atomize(c)
+    local inLog = Log.Quests()
+    local atoms, planned = {}, {}
+    local function Keep(a, i)
+        a.from, a.u0, a.v0, a.ref0 = i, a.u, a.v, a.ref
+        atoms[#atoms + 1] = a
+    end
+    for i = c.at, #c.stops do
+        local s = c.stops[i]
+        if s.kind == "take" then
+            for _, id in ipairs(s.quests) do
+                local out = Offers.EliteOut and Offers.EliteOut(id)
+                if not (inLog[id] or Log.Done(id) or planned[id] or out)
+                    and (Offers.Check(id) == nil or Waits(c, id)) then
+                    planned[id] = true
+                    Keep(Atom("take", s.ref, { s.u, s.v }, id), i)
+                end
+            end
+        elseif s.kind == "turnin" then
+            for _, id in ipairs(s.quests) do
+                if inLog[id] or planned[id] then Keep(Atom("turnin", s.ref, { s.u, s.v }, id), i) end
+            end
+        elseif s.kind ~= "go" then
+            local byQuest, ids = {}, {}
+            for _, chk in ipairs(s.checks or {}) do
+                local lq = inLog[chk.quest]
+                if (lq and not lq.complete and not GoalDone(chk)) or (not lq and planned[chk.quest]) then
+                    if not byQuest[chk.quest] then
+                        byQuest[chk.quest] = {}
+                        ids[#ids + 1] = chk.quest
+                    end
+                    table.insert(byQuest[chk.quest], chk)
+                end
+            end
+            for _, id in ipairs(ids) do
+                Keep({ kind = s.kind, ref = s.ref, u = s.u, v = s.v, quests = { id }, checks = byQuest[id] }, i)
+            end
+        end
+    end
+    return atoms
+end
+
+-- Les suites de chaîne de la zone, prévues : celle d'une quête du circuit
+-- (Db : nextInChain), pour toi (Plan.Mine), à ton niveau (au plus un de plus),
+-- son donneur ou son preneur dans la zone ; et la suite de la suite
+local function Predict(c, atoms, me)
+    local Plan = mod.Plan
+    if not (Plan and Plan.Mine and me) then return end
+    c.pred = c.pred or {}
+    local inLog = Log.Quests()
+    local has, turnAt = {}, {}
+    for _, a in ipairs(atoms) do
+        for _, id in ipairs(a.quests) do
+            has[id] = true
+            if a.kind == "turnin" then turnAt[id] = a end
+        end
+    end
+    local frontier = {}
+    for id in pairs(turnAt) do frontier[#frontier + 1] = id end
+    table.sort(frontier)
+    for _ = 1, PREDICT_DEPTH do
+        local nextF = {}
+        for _, id in ipairs(frontier) do
+            local q = Db.Quest(id)
+            local nxt = q and q.nextInChain
+            local nq = nxt and Db.Quest(nxt)
+            if nq and not has[nxt] and not inLog[nxt] and not Log.Done(nxt) and Plan.Mine(nxt, me) then
+                local need = (nq.minLevel or 0) > 0 and nq.minLevel or (nq.level or 0)
+                local at = turnAt[id]
+                local gref, gspot = NearestOf(Givers(nxt), at.u, at.v)
+                local _, tspot = Taker(nxt, at.u, at.v)
+                if need <= me.level + 1 and gref and InZone(c, { gspot, tspot or gspot }) then
+                    local mine = {}
+                    QuestAtoms(mine, nxt, gref, gspot)
+                    for _, a in ipairs(mine) do
+                        atoms[#atoms + 1] = a
+                        if a.kind == "turnin" then turnAt[nxt] = a end
+                    end
+                    has[nxt] = true
+                    c.pred[nxt] = id
+                    if c.known then c.known[nxt] = true end
+                    if turnAt[nxt] then nextF[#nextF + 1] = nxt end
+                end
+            end
+        end
+        frontier = nextF
+        if #frontier == 0 then break end
+    end
+end
+
+-- Les quêtes de la zone que le rythme a laissées (elles rapportent peu) :
+-- celles dont le détour (la prendre, ses objectifs, la rendre, chacun à sa
+-- meilleure place) coûte moins de ONWAY_SECS entrent ; le nouvel ordre, et
+-- combien sont entrées
+local function OnWay(c, start, order, b, chosen, here)
+    local added = 0
+    for _, o in ipairs(b.offers or {}) do
+        if not chosen[o.id] and o.ref and o.spot then
+            local mine = {}
+            QuestAtoms(mine, o.id, o.ref, o.spot)
+            if #mine > 0 and mine[1].kind == "take" then
+                local trial = {}
+                for i, a in ipairs(order) do trial[i] = a end
+                local function Put(a, from)
+                    local best, bestC
+                    for p = from, #trial + 1 do
+                        local prev = p > 1 and trial[p - 1] or start
+                        local cost = D(prev, a) + D(a, trial[p]) - D(prev, trial[p])
+                        if not bestC or cost < bestC then best, bestC = p, cost end
+                    end
+                    table.insert(trial, best, a)
+                    return best
+                end
+                local takeAt = Put(mine[1], 1)
+                local last = takeAt
+                for k = 2, #mine do
+                    local a = mine[k]
+                    local p = Put(a, a.kind == "turnin" and last + 1 or takeAt + 1)
+                    if a.kind ~= "turnin" then
+                        if p <= last then last = last + 1 else last = p end
+                    end
+                end
+                Link(trial, c.pred)
+                local secs = Valid(trial) and Secs(Length(start, trial) - Length(start, order), here)
+                if secs and secs <= ONWAY_SECS then
+                    order = trial
+                    added = added + 1
+                end
+            end
+        end
+    end
+    return order, added
+end
+
+-- Le circuit d'une proposition de zone
+local function BuildZone(card, here, hu, hv)
+    local c = { title = card.title, kind = card.kind, zone = card.zone, pred = {} }
+    local atoms, chosen = {}, {}
+    local b = card.bucket or {}
+    for _, o in ipairs(b.chosen or {}) do
+        chosen[o.id] = true
+        QuestAtoms(atoms, o.id, o.ref, o.spot, hu, hv)
+    end
+    for _, e in ipairs(b.log or {}) do QuestAtoms(atoms, e.id, nil, nil, hu, hv) end
+    local Plan = mod.Plan
+    Predict(c, atoms, Plan and Plan.Me and Plan.Me())
+    local first = atoms[1]
+    local start = { u = hu or (first and first.u) or 0, v = hv or (first and first.v) or 0 }
+    local order = Solve(start, atoms, 0, c.pred)
+    local more
+    order, more = OnWay(c, start, order, b, chosen, here)
+    if more > 0 then Polish(start, order, 0, c.pred) end
+    c.stops, c.at = Merge(order), 1
+    c.sig = Log.Sig and Log.Sig()
+    C.Times(c, here)
+    return c
+end
+
+-- Le circuit c refait depuis là où tu es (here), de l'étape en cours à la
+-- fin. free : l'étape en cours est faite, la suivante se choisit librement ;
+-- sinon elle ne change que pour gagner SWITCH_SECS. Vrai si l'étape en cours a
+-- changé
+function C.Reoptimize(c, here, free)
+    if not (Insertable(c) and c.stops[c.at] and here) then return false end
+    local Planner = Pl()
+    if not Planner then return false end
+    local hu, hv = Planner.UV(here)
+    if not hu then return false end
+    local start = { u = hu, v = hv }
+    local cur = c.stops[c.at]
+    local atoms = Atomize(c)
+    local Plan = mod.Plan
+    Predict(c, atoms, Plan and Plan.Me and Plan.Me())
+    if #atoms == 0 then return false end
+    Link(atoms, c.pred)
+    local oldLen, oldValid = Length(start, atoms), Valid(atoms)
+    local function Same(s) return s ~= nil and s.kind == cur.kind and s.ref == cur.ref end
+    local order, len = Solve(start, atoms, 0, c.pred)
+    if not free and not Same(order[1]) then
+        local gain = Secs(oldLen - len, here)
+        local worth = not oldValid or (gain and gain >= SWITCH_SECS) or (not gain and len < oldLen * 0.9)
+        if not worth then
+            -- (l'étape en cours d'abord, là où elle était ; le reste au plus court)
+            local all, rest = {}, {}
+            for _, a in ipairs(atoms) do
+                a.u, a.v, a.cands = a.u0 or a.u, a.v0 or a.v, nil
+                if a.ref0 then a.ref = a.ref0 end
+                if a.from == c.at then all[#all + 1] = a else rest[#rest + 1] = a end
+            end
+            local pinned = #all
+            if pinned > 0 then
+                for _, a in ipairs(rest) do all[#all + 1] = a end
+                order = Solve(start, all, pinned, c.pred)
+            end
+        end
+    end
+    local stops = Merge(order)
+    if #stops == 0 then return false end
+    -- (la même étape en tête : elle garde l'endroit où le trajet va déjà, la
+    -- flèche ne saute pas d'un endroit du même monstre à un autre)
+    if Same(stops[1]) and cur.point then
+        stops[1].u, stops[1].v, stops[1].point = cur.u, cur.v, cur.point
+        cur.point.name = stops[1].label
+    end
+    for i = #c.stops, c.at, -1 do c.stops[i] = nil end
+    for _, s in ipairs(stops) do c.stops[#c.stops + 1] = s end
+    C.Times(c, here)
+    return not Same(stops[1])
+end
+
 function C.Build(card)
     if not card then return end
     local here = Pl() and Pl().PlayerPoint()
     local hu, hv
     if here then hu, hv = Pl().UV(here) end
-    local stops = {}
-    local takeOf, turninOf, goalOf = {}, {}, {}     -- (par ref : les étapes, à fusionner)
-    local takeStopOf, goalsOf = {}, {}               -- (par quête : son étape Prendre, ses objectifs)
-
+    -- (2.6.5 : le circuit d'une zone, au plus court : BuildZone)
+    if card.kind ~= "dungeon" then return BuildZone(card, here, hu, hv) end
+    -- (un donjon : ses donneurs, puis l'entrée)
+    local stops, takeOf = {}, {}
     local function Stop(kind, ref, spot)
         local s = { kind = kind, ref = ref, u = spot[1], v = spot[2], quests = {}, checks = {}, needs = {} }
         stops[#stops + 1] = s
         return s
     end
-    local function AddQuest(s, id)
-        for _, q in ipairs(s.quests) do if q == id then return end end
-        s.quests[#s.quests + 1] = id
-    end
-    -- (une quête : son donneur si elle est à prendre, ses objectifs, son preneur)
-    local function Quest(id, giver, giverSpot)
-        local u, v = hu, hv
-        if giverSpot then
-            u, v = giverSpot[1], giverSpot[2]
-            local s = takeOf[giver]
-            if not s then
-                s = Stop("take", giver, giverSpot)
-                takeOf[giver] = s
-            end
-            AddQuest(s, id)
-            takeStopOf[id] = s
-        end
-        goalsOf[id] = goalsOf[id] or {}
-        for _, o in ipairs(Objectives(id, u, v)) do
-            local key = (o.ref or "x") .. ":" .. o.kind .. (o.ref and "" or (":" .. id))
-            local s = goalOf[key]
-            if not s then
-                s = Stop(o.kind, o.ref, o.spot)
-                goalOf[key] = s
-            end
-            AddQuest(s, id)
-            s.checks[#s.checks + 1] = o.check
-            goalsOf[id][#goalsOf[id] + 1] = s
-        end
-        local ref, spot = Taker(id, u, v)
-        if ref then
-            local s = turninOf[ref]
-            if not s then
-                s = Stop("turnin", ref, spot)
-                turninOf[ref] = s
-            end
-            AddQuest(s, id)
+    for _, g in ipairs(card.givers or {}) do
+        local spot = Nearest(g.ref, hu, hv)
+        if spot and not spot.inside then
+            local s = takeOf[g.ref] or Stop("take", g.ref, spot)
+            takeOf[g.ref] = s
+            Join(s, g.id)
         end
     end
-
-    if card.kind == "dungeon" then
-        for _, g in ipairs(card.givers or {}) do
-            local spot = Nearest(g.ref, hu, hv)
-            if spot and not spot.inside then
-                local s = takeOf[g.ref] or Stop("take", g.ref, spot)
-                takeOf[g.ref] = s
-                AddQuest(s, g.id)
-            end
-        end
-        if card.eu then
-            local s = Stop("go", nil, { card.eu, card.ev })
-            s.name = card.title
-            for _, t in pairs(takeOf) do s.needs[t] = true end
-        end
-    else
-        local b = card.bucket or {}
-        for _, o in ipairs(b.chosen or {}) do Quest(o.id, o.ref, o.spot) end
-        for _, e in ipairs(b.log or {}) do Quest(e.id) end
+    if card.eu then
+        local s = Stop("go", nil, { card.eu, card.ev })
+        s.name = card.title
+        for _, t in pairs(takeOf) do s.needs[t] = true end
     end
-    -- (ce que chaque étape demande : la quête prise avant ses objectifs, ses objectifs avant de la rendre)
-    for _, s in ipairs(stops) do
-        if s.kind ~= "take" and s.kind ~= "go" then
-            for _, id in ipairs(s.quests) do
-                local take = takeStopOf[id]
-                if take and take ~= s then s.needs[take] = true end
-                if s.kind == "turnin" then
-                    for _, g in ipairs(goalsOf[id] or {}) do
-                        if g ~= s then s.needs[g] = true end
-                    end
-                end
-            end
-        end
-    end
-    -- (une étape qui se demande elle-même par une fusion, Prendre et Rendre chez le même PNJ, ne bloque pas)
-    for _, s in ipairs(stops) do s.needs[s] = nil end
     return C.Finish(stops, here, hu, hv, { title = card.title, kind = card.kind, zone = card.zone })
 end
 
@@ -546,17 +1079,6 @@ function C.Finish(stops, here, hu, hv, c)
     c.stops, c.at = order, 1
     C.Times(c, here)
     return c
-end
-
--- Les donneurs d'une quête qui te sont amicaux
-local function Givers(id)
-    local q = Db.Quest(id)
-    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
-    local out = {}
-    for _, ref in ipairs(q and q.starts or {}) do
-        if bit.band(Db.React(ref), side) ~= 0 then out[#out + 1] = ref end
-    end
-    return out
 end
 
 -- Le circuit d'une feuille de route (l'onglet Donjons : Dungeons.lua, D.Road) :
@@ -655,19 +1177,8 @@ end
 -- (pas celui d'un donjon ni d'une feuille de route), une quête de cette zone
 -- (son preneur ou l'un de ses objectifs y est) et pas une quête de donjon.
 -- c.known : les quêtes que le circuit a déjà vues (les siennes, et celles de
--- ton journal à son lancement, qu'il a laissées exprès)
-local function Insertable(c) return c and (c.kind == "here" or c.kind == "zone") end
-
-local function Known(c)
-    if c.known then return c.known end
-    c.known = {}
-    for id in pairs(Log.Quests()) do c.known[id] = true end
-    for _, s in ipairs(c.stops or {}) do
-        for _, id in ipairs(s.quests or {}) do c.known[id] = true end
-    end
-    return c.known
-end
-C.Known = Known
+-- ton journal à son lancement, qu'il a laissées exprès ; Known, Insertable, Join,
+-- InZone : plus haut, avec l'ordre)
 
 -- La place, de from à la fin, où s allonge le moins le trajet (from > c.at :
 -- il y a toujours une étape avant)
@@ -689,26 +1200,6 @@ local function Upcoming(c, from, kind, ref)
         local t = c.stops[i]
         if t.kind == kind and t.ref == ref then return i end
     end
-end
-
-local function Join(s, id, check)
-    local has = false
-    for _, q in ipairs(s.quests) do if q == id then has = true end end
-    if not has then s.quests[#s.quests + 1] = id end
-    if check then
-        s.checks = s.checks or {}
-        s.checks[#s.checks + 1] = check
-    end
-end
-
--- (la quête est-elle de la zone du circuit : son preneur ou un objectif y est)
-local function InZone(c, spots)
-    local Plan, K = mod.Plan, ns.Map.Coords
-    if not (c.zone and Plan and K and K.ZoneAt) then return true end
-    for _, p in ipairs(spots) do
-        if not p.inside and Plan.ZoneOf((K.ZoneAt(p[1], p[2]))) == c.zone then return true end
-    end
-    return false
 end
 
 -- Une quête du journal ajoutée au circuit : vrai si elle y est entrée
@@ -920,19 +1411,34 @@ ns.On("QUESTS_CHANGED", function()
         if not active then return end
         -- (2.6.4 : une quête prise en route entre dans le circuit, avant de
         -- regarder si l'étape est faite : ses étapes viennent après celle-ci)
-        local added = C.TakeNew(active, Pl() and Pl().PlayerPoint())
+        local here = Pl() and Pl().PlayerPoint()
+        local added = C.TakeNew(active, here)
         if #added > 0 then
             Save()
             for _, title in ipairs(added) do ns.Print(L.GUIDE_CIRCUIT_ADDED, title) end
         end
+        -- (2.6.5 : une quête a bougé, Log.Sig : prise, un objectif rempli, finie,
+        -- rendue, abandonnée ; le circuit est refait depuis là où tu es)
+        local sig = Log.Sig and Log.Sig()
+        local moved = #added > 0 or sig ~= active.sig
+        active.sig = sig
         local s = active.stops[active.at]
         if s and StopDone(s) then
-            -- (l'étape réussie : le signal du trajet, son et vibration ; la suivante part toute seule)
+            -- (l'étape réussie : la suivante se choisit librement dans le circuit refait)
+            while active.stops[active.at] and StopDone(active.stops[active.at]) do active.at = active.at + 1 end
+            if active.stops[active.at] then C.Reoptimize(active, here, true) end
+            -- (le signal du trajet, son et vibration ; la suivante part toute seule)
             if T() and T().Feedback then T().Feedback("step") end
             Advance(true)
             local nxt = active and active.stops[active.at]
             if nxt and T() and T().Say then T().Say(L.GUIDE_CIRCUIT_STEP_DONE, nxt.label or "") end
+        elseif moved and C.Reoptimize(active, here, false) then
+            -- (un ordre bien plus court commence ailleurs : on y va, et on le dit)
+            local nxt = active.stops[active.at]
+            ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+            Advance(true)
         else
+            Save()
             Changed()
         end
     end)
