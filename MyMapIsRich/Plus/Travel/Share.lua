@@ -183,7 +183,7 @@ function SH.Propose(point)
     local id = Me() .. "-" .. math.floor(GetTime())
     Send("D1", id, mapID, ("%.4f"):format(mx), ("%.4f"):format(my), name)
     -- (pour ceux qui n'ont pas l'addon : la zone et les coordonnées)
-    if ns.db.options.travelShareChat ~= false and SendChatMessage then
+    if SendChatMessage then
         local zone = Pl.ZoneName(point) or name
         local text = name ~= zone and L.SHARE_CHAT_NAMED:format(name, zone, mx * 100, my * 100)
             or L.SHARE_CHAT:format(zone, mx * 100, my * 100)

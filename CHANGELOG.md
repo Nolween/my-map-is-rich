@@ -1,5 +1,31 @@
 # Journal des versions — My Map Is Rich
 
+## 2.4.0
+
+**Des réglages simples : L'essentiel d'abord, le reste bien rangé.** Un `/reload` suffit.
+
+- **`/mmir` a quatre onglets au lieu de sept** : L'essentiel, Réglages, Aide, Découvrir (LB / RB passent de l'un à l'autre). La fenêtre s'ouvre sur L'essentiel.
+- **L'essentiel** : huit cartes, un seul choix chacune, et « Plus › » qui ouvre la rubrique qui va avec dans Réglages.
+  - Ta carte : le style (Épurée, Équilibrée, Complète ; « Personnalisée » si tu as changé un calque sur la carte).
+  - Itinéraires : la façon de marcher (Équilibrée, Par les routes, La plus rapide).
+  - La Boussole ; le suivi des quêtes (grisé avec l'objectif Aucun) ; Jouer en groupe (tes destinations et tes épingles partent vers ton groupe).
+  - Couleurs (les sept thèmes, en pastilles comme dans les autres addons) ; Taille du texte (de 80 à 150 %).
+  - Manette et clavier : la manette sur la carte, et ta touche Objectif.
+  - En bas, un seul bouton remet tout à l'origine, le style de la carte compris (Équilibrée). Tes épingles et ton chemin restent.
+- **Réglages** : à gauche, huit rubriques (Carte, La minimap, Itinéraires, Le suivi des quêtes, Groupe et partage, Objectifs, Manette, Interface) ; à droite, la rubrique choisie. Chaque réglage n'a qu'une place : plus de doublon d'un onglet à l'autre.
+  - Carte : à l'ouverture, la taille de la carte réduite, le zoom maximal, la taille des icônes, les zones inexplorées, ce qu'elle écrit (niveaux des zones, grottes), Ctrl+clic au chemin, les donjons, les quêtes cachées.
+  - Itinéraires : le son et la vibration ne font plus qu'une case, « Un signal à chaque étape ».
+  - Objectifs : le module Guide, Questie, le choix au démarrage, et tes objectifs avec « Régler › ».
+- **Ce que montre la carte se règle sur la carte**, au rail des calques : l'onglet Carte de `/mmir` est parti. En haut du panneau des calques, **Style : …** règle tous les calques d'un coup ; « Réglages de la carte… » ouvre Réglages › Carte.
+- **Le calque Quêtes en trois niveaux** au lieu de 17 cases : Les miennes (objectifs, où rendre, zones de chasse, camps), Aussi celles à prendre (+ les quêtes à prendre, de donjon, bientôt prêtes), Tout (+ les grises, et celles de toutes les zones). Restent en cases : sur la minimap, dans le monde (info-bulles et plaques de nom), les boutons de la quête (objet et cible), les icônes de Questie.
+- **Près de trente réglages partent pour de bon.** Chez qui les avait changés, ils reprennent une fois leur valeur d'origine :
+  - l'aspect de la carte : icônes à partir de, accord des couleurs, désaturation, force et teinte de l'ombre, ta propre ombre, adoucir, la flèche du joueur (toujours là) ; la minimap mêlée à la carte (mélange, à partir de, profondeur, en ville, dans les trous) ; la minimap qui tourne (c'est un réglage du jeu) ; la source des quêtes des donjons ; « Seulement les suivies » (le tri du suivi le fait) ;
+  - les itinéraires contournent toujours les obstacles et suivent ta vitesse du moment (à pied ou monté) ; une destination envoyée au groupe s'écrit toujours dans sa discussion ; « Essayer une alerte » part ;
+  - le suivi des quêtes : son opacité, sa taille (il suit la taille du texte), le côté de ses objets (vers le centre de l'écran), le verrou (il se déplace toujours) ;
+  - la manette : le rayon de l'aimant (moyen), le clavier AZERTY ou QWERTY (d'après la langue du jeu).
+- L'Aide, les info-bulles et les messages donnent les nouvelles places.
+- Le bouton de la minimap s'appelle comme celui des autres addons « … Is Rich » : dans le tiroir à boutons de My Interface Is Rich, il dit « My Map Is Rich » au lieu de « MyMapIsRichPlus ».
+
 ## 2.3.6
 
 **La taille du texte et de la carte, à ton choix.** Un `/reload` suffit.

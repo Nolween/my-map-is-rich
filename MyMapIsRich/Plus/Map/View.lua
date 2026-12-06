@@ -16,7 +16,7 @@
 -- tourne. La place que le jeu lui donnait lui est rendue par « /mmir carte
 -- replacer » (V.ResetPlace).
 -- Depuis la 2.3.6, sa taille aussi : la carte réduite réglée de 70 à 130 %
--- (onglet Affichage) change l'échelle de cette fenêtre (SetScale), carte
+-- (Réglages › Carte) change l'échelle de cette fenêtre (SetScale), carte
 -- réduite et hors combat ; nos cadres posés sur elle prennent l'échelle
 -- inverse, leurs textes gardent leur taille. En plein écran, hors de nos
 -- continents ou par « /mmir carte replacer », elle retrouve la sienne
@@ -1106,7 +1106,7 @@ local function Hide()
 end
 
 ---------------------------------------------------------------------------
--- La taille de la carte réduite (2.3.6, onglet Affichage) : la fenêtre de la
+-- La taille de la carte réduite (2.3.6, Réglages › Carte) : la fenêtre de la
 -- carte du jeu, sous la vue, prend l'échelle voulue (sa propre échelle fois
 -- la nôtre) ; la vue et le curseur de la manette, posés sur elle, l'échelle
 -- inverse : la carte grandit, ses textes et ses boutons non. La croix

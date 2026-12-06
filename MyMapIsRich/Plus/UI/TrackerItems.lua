@@ -1,15 +1,14 @@
 -- Les objets de quête dans le suivi des quêtes (UI/Tracker.lua) : en face du
 -- titre d'une quête qui a un objet à utiliser (une torche, une fiole...), sa
--- case, sur un bord du suivi (réglage trackerItemsSide : le côté du centre de
--- l'écran, la gauche ou la droite). Un clic l'utilise ; le temps de recharge
--- s'y dessine ; au survol, l'objet et sa quête. Réglage trackerItems, l'onglet
--- Quêtes.
+-- case, sur le bord du suivi du côté du centre de l'écran. Un clic l'utilise ;
+-- le temps de recharge s'y dessine ; au survol, l'objet et sa quête. Réglage
+-- trackerItems, la rubrique Suivi des quêtes de /mmir.
 -- Ce sont des boutons protégés (SecureActionButtonTemplate). Ils ne sont pas
 -- ancrés au suivi : il deviendrait protégé à son tour, et il se refait en
 -- combat. Ils sont posés sur UIParent, aux coordonnées de ses quêtes (TR.Shown),
 -- à chaque fois qu'il se redessine (le message TRACKER_LAYOUT) ou que sa liste
--- défile ; leur support est à la taille du suivi (réglage trackerScale, depuis
--- la 1.7.1), pour que ses coordonnées valent pour elles. Créés, placés,
+-- défile ; leur support est à l'échelle du suivi (TR.Scale), pour que ses
+-- coordonnées valent pour elles. Créés, placés,
 -- montrés ou cachés hors combat seulement : un
 -- changement pendant un combat attend PLAYER_REGEN_ENABLED, et le suivi garde
 -- l'ordre de sa liste tant qu'il y en a (TI.Any). « Masquer en combat » : un
@@ -114,10 +113,8 @@ end
 ---------------------------------------------------------------------------
 -- La mise en place
 ---------------------------------------------------------------------------
--- (de quel côté du suivi : celui du centre de l'écran, ou celui choisi)
+-- (de quel côté du suivi : celui du centre de l'écran)
 local function Side()
-    local side = Opt().trackerItemsSide
-    if side == "left" or side == "right" then return side end
     return ns.Tracker.OnRight() and "left" or "right"
 end
 

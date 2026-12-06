@@ -34,7 +34,7 @@
 -- (Quests/Learn.lua).
 -- Une icône peut être cachée depuis sa fiche (UI/PointCard.lua) : ses quêtes
 -- n'ont plus d'icône pour ce personnage (Quests/Offers.lua : Offers.Hide), et
--- l'onglet Carte de /mmir les rend.
+-- Réglages › Carte de /mmir les rend.
 -- La minimap (Layers/QuestMinimap.lua), les info-bulles et les barres de nom
 -- (Layers/QuestUnits.lua) lisent les mêmes marqueurs : QM.Entries, QM.Spots.
 

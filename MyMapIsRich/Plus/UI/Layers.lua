@@ -61,29 +61,23 @@ local LAYERS = {
     { id = "boats", label = "LAYER_BOATS", atlas = "Ships_CargoShip-Map", texture = Icon("INV_Misc_Spyglass_02"),
         keys = { "boats", "zeppelins" },
         details = { { "LAYER_D_ROUTES", "routes" } } },
+    -- (2.4.0 : trois niveaux au lieu de seize cases, plus quatre cases ;
+    -- un niveau allume ensemble les clés de Layers/QuestMarks.lua : QUEST_LEVELS)
     { id = "quests", label = "LAYER_QUESTS", texture = "Interface\\GossipFrame\\AvailableQuestIcon",
         keys = { "questIcons" },
         details = {
-            { "LAYER_D_ALLQUESTS", "allQuests" },
-            -- (les marqueurs de la base des quêtes : Layers/QuestMarks.lua)
-            { "LAYER_D_GOALS", "questGoals", base = true },
-            { "LAYER_D_ENDS", "questEnds", base = true },
-            { "LAYER_D_OFFERS", "questOffers", base = true },
-            { "LAYER_D_OFFERS_GREY", "questOffersGrey", base = true },
-            { "LAYER_D_OFFERS_DUNGEON", "questOffersDungeon", base = true },
-            { "LAYER_D_SOON", "questOffersSoon", base = true },
-            { "LAYER_D_CAMPS", "questCamps", base = true },
-            { "LAYER_D_AREAS", "questAreas", base = true },
-            { "LAYER_D_TRACKED", "questTracked", base = true },
-            { "LAYER_D_SPOTLIGHT", "questSpotlight", base = true },
-            -- (hors de la carte : Layers/QuestMinimap.lua, Layers/QuestUnits.lua)
+            { "LAYER_D_QLEVEL_MINE", level = "mine", base = true },
+            { "LAYER_D_QLEVEL_OFFERS", level = "offers", base = true },
+            { "LAYER_D_QLEVEL_ALL", level = "all", base = true },
+            -- (hors de la carte : Layers/QuestMinimap.lua, Layers/QuestUnits.lua, UI/QuestButtons.lua)
             { "LAYER_D_MINIMAP", "questMinimap", base = true },
-            { "LAYER_D_TOOLTIPS", "questTooltips", base = true },
-            { "LAYER_D_PLATES", "questPlates", base = true },
-            { "LAYER_D_BUTTONS", "questButtons", base = true },
-            -- (la cible à part depuis la 1.7.2 : UI/QuestButtons.lua)
-            { "LAYER_D_TARGET", base = true, get = function() return ns.QuestButtons.TargetOn() end,
-                set = function(v) ns.Map.Settings.Set("questTarget", v and true or false) end },
+            { "LAYER_D_WORLD", keys = { "questTooltips", "questPlates" }, base = true },
+            { "LAYER_D_QBUTTONS", base = true,
+                get = function() return ns.Map.Settings.Get("questButtons") ~= false or ns.QuestButtons.TargetOn() end,
+                set = function(v)
+                    ns.Map.Settings.Set("questButtons", v and true or false)
+                    ns.Map.Settings.Set("questTarget", v and true or false)
+                end },
             { "LAYER_D_QUESTIE", questie = true },
         } },
     -- (les zones et les monstres à ton niveau : Layers/LevelSpots.lua)
@@ -174,7 +168,10 @@ local function IsOn(layer)
 end
 
 -- Après un changement : la carte (son menu, sa fenêtre de réglages) suit
+-- (une fois à la fin quand le style change plusieurs calques : batching)
+local batching = false
 local function Changed()
+    if batching then return end
     ns.Map.Settings.Refresh()
     LY.Refresh()
 end
@@ -243,10 +240,125 @@ function LY.Toggle(layer)
     LY.Set(layer, not IsOn(layer))
 end
 
+---------------------------------------------------------------------------
+-- Les niveaux du calque Quêtes (2.4.0) : ce que chacun allume ensemble.
+-- « Toutes les zones » (allQuests) reste allumé, « seulement les suivies »
+-- (questTracked) éteint : le tri du suivi le fait (la migration de Core.lua
+-- les y remet).
+---------------------------------------------------------------------------
+local QUEST_LEVELS = {
+    mine = { questGoals = true, questEnds = true, questAreas = true, questCamps = true, questSpotlight = true,
+        questOffers = false, questOffersDungeon = false, questOffersSoon = false, questOffersGrey = false },
+    offers = { questGoals = true, questEnds = true, questAreas = true, questCamps = true, questSpotlight = true,
+        questOffers = true, questOffersDungeon = true, questOffersSoon = true, questOffersGrey = false },
+    all = { questGoals = true, questEnds = true, questAreas = true, questCamps = true, questSpotlight = true,
+        questOffers = true, questOffersDungeon = true, questOffersSoon = true, questOffersGrey = true },
+}
+LY.QUEST_LEVELS = QUEST_LEVELS
+
+-- Le niveau du moment (lu sur les quêtes à prendre et les grises)
+function LY.QuestLevel()
+    local db = DB()
+    if not db then return "offers" end
+    if not db.questOffers then return "mine" end
+    if db.questOffersGrey then return "all" end
+    return "offers"
+end
+
+local function SetQuestLevel(level)
+    local db = DB()
+    local keys = QUEST_LEVELS[level]
+    if not (db and keys) then return end
+    for k, v in pairs(keys) do db[k] = v end
+end
+
+---------------------------------------------------------------------------
+-- Le style de la carte (2.4.0, L'essentiel de /mmir et le panneau des
+-- calques) : Épurée, Équilibrée (celle d'origine), Complète. Il règle les
+-- calques qui changent d'un style à l'autre et le niveau des quêtes ; ton
+-- chemin et les maîtres de vol sont toujours là ; la récolte (l'objectif
+-- Métiers), le groupe, tes épingles et tes dessins ne changent pas.
+-- « custom » : le rail a changé un calque depuis.
+---------------------------------------------------------------------------
+LY.STYLES = { "clean", "balanced", "full" }
+local STYLE_LAYERS = {
+    clean = { dungeons = false, boats = false, levels = false, townsfolk = "off", quests = "mine" },
+    balanced = { dungeons = true, boats = true, levels = true, townsfolk = "start", quests = "offers" },
+    full = { dungeons = true, boats = true, levels = true, townsfolk = "all", quests = "all" },
+}
+
+-- Les citadins : éteints, ceux d'origine, ou tous
+local function FolkState(layer)
+    local folk = (DB() or {}).townsfolk or {}
+    local any, all = false, true
+    for _, k in ipairs(layer.folk) do
+        if folk[k] then any = true else all = false end
+    end
+    if not any then return "off" end
+    return all and "all" or "start"
+end
+
+function LY.Style()
+    if not DB() then return "balanced" end
+    for _, id in ipairs(LY.STYLES) do
+        local s = STYLE_LAYERS[id]
+        local same = IsOn(LayerById("path")) and IsOn(LayerById("flights")) and LY.QuestLevel() == s.quests
+        for _, lid in ipairs({ "dungeons", "boats", "levels" }) do
+            if IsOn(LayerById(lid)) ~= s[lid] then same = false end
+        end
+        local folk = LayerById("townsfolk")
+        if Available(folk) and FolkState(folk) ~= s.townsfolk then same = false end
+        if same then return id end
+    end
+    return "custom"
+end
+
+function LY.SetStyle(id)
+    local s = STYLE_LAYERS[id]
+    local db = DB()
+    if not (s and db) then return end
+    batching = true
+    local ok, err = pcall(function()
+        LY.Set(LayerById("path"), true)
+        LY.Set(LayerById("flights"), true)
+        for _, lid in ipairs({ "dungeons", "boats", "levels" }) do
+            -- (un calque déjà dans le bon état n'est pas touché : sa mémoire reste)
+            local layer = LayerById(lid)
+            if IsOn(layer) ~= s[lid] then LY.Set(layer, s[lid]) end
+        end
+    end)
+    batching = false
+    if not ok and geterrorhandler then geterrorhandler()(err) end
+    local folk = LayerById("townsfolk")
+    if Available(folk) then
+        db.townsfolk = db.townsfolk or {}
+        for _, k in ipairs(folk.folk) do
+            local on = s.townsfolk == "all" or (s.townsfolk == "start" and folk.folkStart[k])
+            db.townsfolk[k] = on and true or false
+        end
+        Memory()[folk.id] = nil
+        ns.Map.Townsfolk.Refresh()
+    end
+    SetQuestLevel(s.quests)
+    Changed()
+end
+
+-- Le nom d'un style, pour l'écrire
+function LY.StyleName(id)
+    return L[({ clean = "MAP_STYLE_CLEAN", balanced = "MAP_STYLE_BALANCED", full = "MAP_STYLE_FULL" })[id] or "MAP_STYLE_CUSTOM"]
+end
+
 -- Un détail : allumé ?
 local function DetailOn(d)
     local db = DB()
     if not db then return false end
+    if d.level then return LY.QuestLevel() == d.level end
+    if d.keys then
+        for _, k in ipairs(d.keys) do
+            if db[k] ~= false then return true end
+        end
+        return false
+    end
     if d.questie then
         local p = QuestieProfile()
         return p and p.enableMapIcons and true or false
@@ -274,7 +386,12 @@ end
 local function SetDetail(d, on)
     local db = DB()
     if not db then return end
-    if d.questie then
+    if d.level then
+        -- (un niveau se choisit : le décocher ne fait rien, il reste choisi)
+        SetQuestLevel(d.level)
+    elseif d.keys then
+        for _, k in ipairs(d.keys) do db[k] = on and true or false end
+    elseif d.questie then
         local p = QuestieProfile()
         local loader = _G.QuestieLoader
         local ok, quests = pcall(function() return loader and loader.ImportModule and loader:ImportModule("QuestieQuest") end)
@@ -293,8 +410,7 @@ local function SetDetail(d, on)
     Changed()
 end
 
--- (pour l'onglet Carte de /mmir, UI/MapPage.lua : les mêmes calques, avec
--- tous leurs détails)
+-- (les calques, pour qui les parcourt)
 function LY.List() return LAYERS end
 LY.IsOn = IsOn
 LY.Available = Available
@@ -307,7 +423,7 @@ LY.SetDetail = SetDetail
 ---------------------------------------------------------------------------
 local rail, toggles, found, settings
 local FOUND = LayerById("flights").details[1]   -- (les maîtres de vol : seulement les lieux découverts)
-local panel, rows, detailBox, detailTitle, detailEmpty, detailChecks, allSettings
+local panel, rows, detailBox, detailTitle, detailEmpty, detailChecks, allSettings, styleBtn
 local chosen = LayerById("flights")   -- (le calque dont le panneau montre les détails)
 
 local function Roots(f) ns.Map.Cursor.AddRoot(f) end
@@ -437,6 +553,8 @@ local function FillDetails()
     panel:SetWidth(w)
     for _, row in ipairs(rows) do row:SetWidth(w - 20) end
     allSettings:SetWidth(w - 20)
+    styleBtn:SetWidth(w - 20)
+    styleBtn:SetText(L.MAP_STYLE_NOW:format(LY.StyleName(LY.Style())))
     local perCol = math.ceil(n / cols)
     local colW = math.floor((w - 20 - 12) / cols)
     for k, d in ipairs(shownDetails) do
@@ -467,7 +585,7 @@ local function FillDetails()
     detailEmpty:SetShown(why ~= nil)
     if why then y = y - 20 end
     detailBox:SetHeight(-y + 6)
-    panel:SetHeight(10 + 26 + #LAYERS * (ROW_H + 3) + 8 + detailBox:GetHeight() + 10 + 24 + 12)
+    panel:SetHeight(10 + 26 + 30 + #LAYERS * (ROW_H + 3) + 8 + detailBox:GetHeight() + 10 + 24 + 12)
 end
 
 local function FillRows()
@@ -495,8 +613,21 @@ local function BuildPanel(chrome)
     title:SetPoint("TOPLEFT", 14, -12)
     local sub = UI.DimText(panel, L.LAYERS_SUB)
     sub:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -14, -28)
+    -- (2.4.0 : le style de la carte, le même que dans L'essentiel de /mmir ;
+    -- un clic, ou A, passe au suivant)
+    styleBtn = UI.Button(panel, "", PANEL_W - 20, 24, "grey")
+    styleBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -36)
+    styleBtn:SetScript("OnClick", function()
+        local now, nextId = LY.Style(), LY.STYLES[1]
+        for i, id in ipairs(LY.STYLES) do
+            if id == now then nextId = LY.STYLES[i % #LY.STYLES + 1] end
+        end
+        LY.SetStyle(nextId)
+        ns.Fire("OPTIONS")
+    end)
+    UI.Tip(styleBtn, L.MAP_STYLE, L.MAP_STYLE_TIP)
     rows = {}
-    local y = -36
+    local y = -66
     for i, layer in ipairs(LAYERS) do
         local row = CreateFrame("Button", nil, panel)
         row:SetSize(PANEL_W - 20, ROW_H)

@@ -42,7 +42,7 @@ E.COLORS = {
 E.MARK = { atlas = "Waypoint-MapPin-Untracked", texture = "Interface\\Minimap\\Ping\\ping5", size = 24 }
 local FOLLOWED = { atlas = "Waypoint-MapPin-Tracked", texture = "Interface\\Minimap\\Ping\\ping5", size = 30 }
 
--- Les réglages repris de la carte d'OpenMap (l'onglet Carte de /mmir, le rail des calques)
+-- Les réglages repris de la carte d'OpenMap (Réglages › Carte et Groupe de /mmir, le rail des calques)
 Settings.Own("pinsShared", true)        -- les épingles des autres arrivent (on te demande d'abord)
 Settings.Own("pinsHidden", false)       -- tes épingles cachées de la carte (la liste les garde)
 Settings.Own("pinsFollowNew", true)     -- une épingle posée est suivie

@@ -564,7 +564,7 @@ end
 Refine = function()
     StopSearch()
     local Nav = ns.TravelNav
-    if not (state and Nav and Nav.Available() and ns.db and ns.db.options.travelTerrain ~= false) then return end
+    if not (state and Nav and Nav.Available()) then return end
     local legs = state.plan.legs
     for i = state.index, #legs do
         local leg = legs[i]
@@ -675,7 +675,7 @@ end
 -- fin. Rend une fonction qui l'arrête (nil : rien à préciser, done est appelé).
 function T.Measure(p, progress, done)
     local Nav = ns.TravelNav
-    local usable = Nav and Nav.Available() and ns.db and ns.db.options.travelTerrain ~= false
+    local usable = Nav and Nav.Available()
     local cancel, stopped = nil, false
     local function Total()
         local total = 0

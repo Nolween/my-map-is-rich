@@ -4,18 +4,16 @@
 -- La fenêtre de l'addon (/mmir, le bouton de la minimap), comme celle de My
 -- Gamepad Is Rich, d'après la charte (CHARTE.md) : portrait rond, onglets
 -- dans la barre de titre, barre d'état en bas ; chaque écran a sa phrase
--- d'accueil à côté du portrait, puis ses panneaux. Depuis la 1.16.0, les
--- sept onglets de la maquette « Chrome » (LB / RB passent de l'un à l'autre) :
---   Carte      les calques et tous leurs détails (UI/MapPage.lua)
---   Affichage  le dessin de la carte, sa fenêtre, la minimap, l'interface (UI/MapPage.lua)
---   Trajets    les itinéraires, le guidage (la Boussole, le suivi des quêtes),
---              le groupe (UI/SettingsPages.lua)
---   Objectifs  le module Guide, Questie, tes objectifs (UI/SettingsPages.lua)
---   Manette et touches  la manette sur la carte, la touche Objectif, les
---              boutons (UI/SettingsPages.lua)
---   Aide       les boutons, carte par carte, et les commandes (UI/HelpTab.lua)
---   Découvrir  UI/DonateTab.lua (mes projets ; don PayPal)
--- Les noms d'onglets d'avant (settings, quests, guide) mènent à leur place.
+-- d'accueil à côté du portrait, puis ses panneaux. Depuis la 2.4.0, quatre
+-- onglets (maquette « Réglages simples » ; LB / RB passent de l'un à l'autre) :
+--   L'essentiel  huit grands choix, chacun avec « Plus › » (UI/SettingsPages.lua)
+--   Réglages     le reste, en rubriques : Carte, Minimap, Trajets, Suivi des
+--                quêtes, Groupe, Objectifs, Manette, Interface
+--                (UI/SettingsPages.lua, UI/MapPage.lua)
+--   Aide         les boutons, carte par carte, et les commandes (UI/HelpTab.lua)
+--   Découvrir    UI/DonateTab.lua (mes projets ; don PayPal)
+-- UI.Show(onglet, rubrique). Les noms d'onglets d'avant (map, display,
+-- travel, goals, pad, quests, guide) mènent à leur rubrique.
 -- Et la page dans Options > AddOns, qui l'ouvre (UI/Options.lua).
 local _, root = ...
 local ns = root.Plus
@@ -27,15 +25,13 @@ local TITLE_H = 40              -- (la barre de titre, liseré compris)
 local TITLE_MID = -21           -- (le milieu de la barre de titre)
 local STATUS_H = 24             -- (la barre d'état, en bas)
 local TAB_H, TAB_GAP = 26, 4
-local TAB_ORDER = { "map", "display", "travel", "goals", "pad", "help", "donate" }
--- (les onglets d'avant la 1.16.0 : où sont passés leurs réglages)
-local ALIAS = { settings = "pad", quests = "travel", guide = "goals" }
+local TAB_ORDER = { "essential", "settings", "help", "donate" }
+-- (les onglets d'avant la 2.4.0 : la rubrique de Réglages où sont passés leurs réglages)
+local ALIAS = { map = "map", display = "map", travel = "travel", quests = "tracker", goals = "goals",
+    guide = "goals", pad = "pad" }
 local ICONS = {
-    map = "Interface\\Icons\\INV_Misc_Spyglass_02",
-    display = "Interface\\Icons\\INV_Misc_Gem_Variety_02",
-    travel = "Interface\\Icons\\INV_Misc_Map_01",
-    goals = "Interface\\Icons\\Ability_Hunter_Pathfinding",
-    pad = "Interface\\Icons\\Trade_Engineering",
+    essential = "Interface\\Icons\\INV_Misc_Gem_Variety_02",
+    settings = "Interface\\Icons\\Trade_Engineering",
     help = "Interface\\Icons\\INV_Misc_Book_08",
     -- (un coffre au trésor : UI/DonateTab.lua, chargé avant)
     donate = UI.DONATE_ICON,
@@ -43,7 +39,7 @@ local ICONS = {
 
 local frame, titleText, status, statusRight
 local pages, tabs = {}, {}
-local currentTab = "map"
+local currentTab = "essential"
 local refreshers = {}
 
 ---------------------------------------------------------------------------
@@ -105,7 +101,7 @@ end
 local function LayoutTabs()
     if not (frame and titleText) then return end
     local x0 = 84 + TextW(titleText) + 29
-    -- (sept onglets : serrés, puis en petit, s'ils ne tiennent pas jusqu'à la croix)
+    -- (les onglets : serrés, puis en petit, s'ils ne tiennent pas jusqu'à la croix)
     local room = WIDTH - 40 - x0
     local pad = 12
     local function Total()
@@ -160,8 +156,8 @@ end
 UI.RefreshAll = RefreshAll
 
 SelectTab = function(name)
-    name = ALIAS[name] or name
-    if not pages[name] then name = "map" end
+    if ALIAS[name] then name = "settings" end
+    if not pages[name] then name = "essential" end
     currentTab = name
     if ns.db then ns.db.options.tab = name end
     for key, page in pairs(pages) do page:SetShown(key == name) end
@@ -177,7 +173,7 @@ local function Build()
     frame = f
     f:SetSize(WIDTH, HEIGHT)
     f:SetPoint("CENTER")
-    -- (au-dessus de la carte plein écran, qui est en HIGH : l'onglet Carte
+    -- (au-dessus de la carte plein écran, qui est en HIGH : Réglages › Carte
     -- s'ouvre aussi depuis la carte)
     f:SetFrameStrata("DIALOG")
     f:SetToplevel(true)
@@ -202,8 +198,7 @@ local function Build()
     c:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -TITLE_H)
     c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
 
-    local labels = { map = L.TAB_MAP, display = L.TAB_DISPLAY, travel = L.TAB_TRAVEL, goals = L.TAB_GOALS,
-        pad = L.TAB_PAD, help = L.TAB_HELP, donate = L.TAB_DONATE }
+    local labels = { essential = L.TAB_ESSENTIAL, settings = L.TAB_SETTINGS, help = L.TAB_HELP, donate = L.TAB_DONATE }
     for _, key in ipairs(TAB_ORDER) do tabs[key] = CategoryTab(f, key, labels[key]) end
     LayoutTabs()
     for _, key in ipairs(TAB_ORDER) do
@@ -231,11 +226,8 @@ local function Build()
     local pageW = WIDTH - 16
     local function Add(fn) refreshers[#refreshers + 1] = fn end
     for _, key in ipairs(TAB_ORDER) do pages[key]:SetHeight(HEIGHT - TITLE_H - 8 - (STATUS_H + 2)) end
-    UI.BuildMapPage(pages.map, pageW, Add)
-    UI.BuildDisplayPage(pages.display, pageW, Add)
-    UI.BuildTravelPage(pages.travel, pageW, Add)
-    UI.BuildGoalsPage(pages.goals, pageW, Add)
-    UI.BuildPadPage(pages.pad, pageW, Add)
+    UI.BuildEssentialPage(pages.essential, pageW, Add)
+    UI.BuildSettingsPage(pages.settings, pageW, Add)
     -- (l'aide, un guide en étapes : UI/HelpTab.lua ; la page fait la hauteur
     -- de la fenêtre, moins la barre de titre, la barre d'état et les marges)
     UI.BuildHelpPage(pages.help, HEIGHT - TITLE_H - 4 - 4 - (STATUS_H + 2))
@@ -265,14 +257,22 @@ local function Build()
     end
 end
 
-function UI.Show(tab)
+-- La fenêtre, sur un onglet (le dernier, sinon) ; rubric : la rubrique de
+-- Réglages à montrer. Un nom d'onglet d'avant la 2.4.0 mène à sa rubrique.
+function UI.Show(tab, rubric)
     if not ns.db then return end
+    if tab and ALIAS[tab] then
+        rubric = rubric or ALIAS[tab]
+        tab = "settings"
+    end
     if not frame then
-        currentTab = ALIAS[ns.db.options.tab] or ns.db.options.tab or "map"
+        local saved = ns.db.options.tab
+        currentTab = (ALIAS[saved] and "settings") or saved or "essential"
         Build()
     end
     frame:Show()
     SelectTab(tab or currentTab)
+    if rubric and UI.SelectRubric then UI.SelectRubric(rubric) end
 end
 
 function UI.Hide()

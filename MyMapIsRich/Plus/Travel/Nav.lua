@@ -1894,7 +1894,7 @@ local function Preload(token)
         return
     end
     local o = ns.db and ns.db.options
-    if not (o and o.travel and o.travelTerrain ~= false) then return end
+    if not (o and o.travel) then return end
     local Pl = ns.TravelPlanner
     local here = Pl and Pl.PlayerPoint and Pl.PlayerPoint()
     if here and NAV_ADDONS[here.cont] then Map(here.cont) end

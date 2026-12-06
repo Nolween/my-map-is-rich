@@ -421,7 +421,7 @@ function F.Tab(dir)
     end
 end
 
--- Y : les réglages de la carte (l'onglet Carte de /mmir) ouverts ou fermés
+-- Y : les réglages de la carte (Réglages › Carte de /mmir) ouverts ou fermés
 function F.ToggleMenu()
     if not ns.Ready() then return end
     ns.Map.Menu.Toggle()

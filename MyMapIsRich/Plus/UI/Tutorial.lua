@@ -125,7 +125,7 @@ local function Disable(name)
 end
 
 ---------------------------------------------------------------------------
--- La touche Objectif (comme l'onglet Manette et touches, UI/SettingsPages.lua)
+-- La touche Objectif (comme la carte Manette et clavier de L'essentiel, UI/SettingsPages.lua)
 ---------------------------------------------------------------------------
 local function GoalKey() return GetBindingKey and GetBindingKey(ACTION) or nil end
 

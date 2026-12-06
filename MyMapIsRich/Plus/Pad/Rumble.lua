@@ -2,7 +2,7 @@
 -- Rich, Rumble.lua) : une impulsion à chaque nouvelle étape, deux à
 -- l'arrivée, une longue quand on quitte le chemin, trois courtes avant
 -- l'atterrissage d'un vol. Seulement si le jeu donne C_GamePad.SetVibration ;
--- réglage « Vibrations » (onglet Trajets), coché par défaut. Rien n'est
+-- réglage « Un signal à chaque étape » (Réglages › Itinéraires), coché par défaut. Rien n'est
 -- protégé : cela marche aussi en combat.
 local _, root = ...
 local ns = root.Plus

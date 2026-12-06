@@ -12,7 +12,7 @@
 ## Notes-zhCN: 一张无缝的全屏世界地图，所有区域拼接在一起，鼠标或手柄皆可。选择一个目标（引导升级、自由任务、专业、地下城、团队副本、装备），它就会画出你的路径：在地图上、侧边面板中和小地图下方的任务追踪里，并配有指南针。任务标记（也显示在小地图、鼠标提示和姓名板上）、决定地图显示内容的图层、适合你等级的区域与怪物、最快路线（三种步行方式、飞行、船只、传送）、可搜索的“前往…”、图钉与绘图、与队伍共享目的地。引导升级是可单独关闭的模块。/mmir
 ## Notes-zhTW: 一張無縫的全螢幕世界地圖，所有區域拼接成一體，滑鼠或手把皆可。選擇一個目標（引導升級、自由任務、專業、地城、團隊副本、裝備），它就會畫出你的路徑：在地圖上、側邊面板中和小地圖下方的任務追蹤裡，並配有指南針。任務標記（也顯示在小地圖、滑鼠提示和名條上）、決定地圖顯示內容的圖層、適合你等級的區域與怪物、最快路線（三種步行方式、飛行、船隻、傳送）、可搜尋的「前往…」、圖釘與繪圖、與隊伍分享目的地。引導升級是可單獨關閉的模組。/mmir
 ## Author: nolwe
-## Version: 2.3.6
+## Version: 2.4.0
 ## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
 ## AddonCompartmentFunc: MyMapIsRich_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: MyMapIsRich_OnAddonCompartmentEnter

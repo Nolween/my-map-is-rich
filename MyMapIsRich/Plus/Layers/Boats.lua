@@ -250,7 +250,7 @@ local function Hover()
     Light(best)
 end
 
--- Les sortes allumées ou éteintes (le rail des calques, l'onglet Carte)
+-- Les sortes allumées ou éteintes (le rail des calques, le style de la carte)
 local function RefreshKinds()
     if set then Pins.SetOn(set, Settings.Get("routes") and true or false) end
     for _, route in ipairs(routes) do

@@ -16,7 +16,7 @@
 --   pause, Path/Path.lua), tes quêtes suivies (quêtes libres), un itinéraire
 --   hors du chemin (blanc : l'étape du trajet et l'arrivée), une destination du
 --   groupe (bleu ; carte ouverte, sa fenêtre répond).
--- Le réglage travelArrow (« Boussole », onglet Trajets) la coupe ; la carte
+-- Le réglage travelArrow (« La Boussole », dans L'essentiel) la coupe ; la carte
 -- plein écran la cache. En combat, sa hauteur ne change pas : les objets de
 -- quête du suivi (protégés) restent en face de leurs quêtes.
 local _, root = ...

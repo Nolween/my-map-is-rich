@@ -60,7 +60,7 @@
 -- n'est touché en veille (ns.Conflict), ni quand un autre suivi est là.
 -- Les autres suivis (TR.Rival) : celui d'EllesmereUI (EllesmereUIQuestTracker
 -- chargé) ou celui de Questie (son réglage « Activer le suivi ») : le nôtre
--- s'efface, ne cache rien, et l'onglet Quêtes de /mmir le dit.
+-- s'efface, ne cache rien, et Réglages › Le suivi des quêtes de /mmir le dit.
 local _, root = ...
 local ns = root.Plus
 local GetItemInfo = ns.Item.Info
@@ -592,13 +592,13 @@ local function GuideHere()
     return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown() and not Circuit()
 end
 
--- Sa taille (le réglage trackerScale, depuis la 1.7.1 : l'onglet Quêtes). Le
--- cadre est à cette échelle : ses coordonnées (GetRight, GetTop...) sont en
--- unités du suivi, celles de l'écran (UIParent) valent k fois plus. Sa place
--- gardée reste en unités de l'écran (la même à toutes les tailles)
+-- Son échelle : 1 depuis la 2.4.0 (le réglage trackerScale est parti, le
+-- suivi grandit avec la taille du texte, UI.LineH et les polices). Le cadre
+-- est à cette échelle : ses coordonnées (GetRight, GetTop...) sont en unités
+-- du suivi, celles de l'écran (UIParent) valent k fois plus. Sa place gardée
+-- reste en unités de l'écran (la même à toutes les tailles)
 local function Scale()
-    local k = tonumber(Opt().trackerScale) or 1
-    return math.max(0.8, math.min(1.5, k))
+    return 1
 end
 TR.Scale = Scale
 
@@ -629,11 +629,10 @@ function TR.ResetPosition()
 end
 
 -- (le fond de la liste : un dégradé sombre vers la droite, comme la maquette ;
--- le réglage trackerAlpha le fonce ou l'éclaircit, 0,7 étant la maquette)
+-- celui de la maquette ; son opacité n'est plus réglable depuis la 2.4.0)
 local function PaintBackground()
     if not frame then return end
-    local k = math.max(0, math.min(1, tonumber(Opt().trackerAlpha) or 0.7)) / 0.7
-    UI.Gradient(frame.box.bg, "HORIZONTAL", 0, 0, 0, math.min(1, 0.25 * k), 0, 0, 0, math.min(1, 0.62 * k))
+    UI.Gradient(frame.box.bg, "HORIZONTAL", 0, 0, 0, 0.25, 0, 0, 0, 0.62)
 end
 TR.Repaint = PaintBackground
 
@@ -644,15 +643,6 @@ local function OnRight()
     return x and x * frame:GetScale() > UIParent:GetWidth() / 2
 end
 TR.OnRight = OnRight
-
--- La taille changée (l'onglet Quêtes) : tout de suite, même en combat (le
--- suivi n'est pas protégé ; ses objets de quête se replacent hors combat)
-function TR.Rescale()
-    if not frame then return end
-    frame:SetScale(Scale())
-    Place()
-    if Dirty then Dirty() end
-end
 
 -- Le menu d'une quête (un clic droit)
 local function Menu(b, q)
@@ -1453,13 +1443,13 @@ local function Build()
     head:EnableMouse(true)
     head:RegisterForDrag("LeftButton")
     head:SetScript("OnDragStart", function()
-        if not Opt().trackerLock then f:StartMoving() end
+        f:StartMoving()
     end)
     head:SetScript("OnDragStop", function()
         f:StopMovingOrSizing()
         SavePos()
     end)
-    UI.Tip(head, L.TRACKER_TITLE, function() return Opt().trackerLock and L.TRACKER_TIP_LOCKED or L.TRACKER_TIP_DRAG end)
+    UI.Tip(head, L.TRACKER_TITLE, L.TRACKER_TIP_DRAG)
     f.head = head
     local chip = CreateFrame("Frame", nil, head)
     chip:SetHeight(16)
@@ -2221,7 +2211,7 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 ---------------------------------------------------------------------------
--- Les gestes (le menu de la carte, l'onglet Quêtes, /mmir suivi)
+-- Les gestes (le menu de la carte, L'essentiel, /mmir suivi)
 ---------------------------------------------------------------------------
 function TR.IsHidden(questID) return Hidden()[questID] and true or false end
 
@@ -2263,7 +2253,7 @@ function TR.Toggle()
     return Opt().tracker
 end
 
--- « Utiliser celui de My Map Is Rich » (l'onglet Quêtes) : EllesmereUI coupé
+-- « Utiliser celui de My Map Is Rich » (Réglages › Le suivi des quêtes) : EllesmereUI coupé
 -- pour ce personnage (rend "reload" : il reste chargé jusqu'au rechargement) ;
 -- Questie, son suivi coupé par son propre réglage (il recharge l'interface)
 function TR.UseOurs()

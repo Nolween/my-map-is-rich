@@ -7,7 +7,7 @@
 --                    pour tout le compte ou ce personnage), l'assombrissement
 --                    et sa teinte, l'harmonie des couleurs, la désaturation ;
 --   le zoom          le plus profond ; ta flèche.
--- Un réglage changé (l'onglet Carte, le rail des calques) passe par
+-- Un réglage changé (Réglages › Carte, le rail des calques) passe par
 -- ns.Map.Settings.Refresh : le dessin suit, la vue se redessine, et
 -- « MAP_REFRESH » prévient les calques de Plus.
 local _, root = ...
@@ -55,7 +55,7 @@ Settings.Own("unexploredChar", nil)
 local SET_KEYS = { dungeons = "icons", boats = "boats", zeppelins = "zeppelins", flight = "flight", routes = "routes" }
 
 ---------------------------------------------------------------------------
--- Pour l'onglet Carte (UI/MapPage.lua)
+-- Pour la rubrique Carte (UI/MapPage.lua)
 ---------------------------------------------------------------------------
 function LK.Range(key)
     local r = RANGES[key]

@@ -77,7 +77,7 @@ end
 local Goal = {
     label = "GOAL_LEVEL",
     color = { 1, 0.82, 0 },
-    -- (1.13.0 : Tes objectifs ; la flèche, ses réglages dans l'onglet Guide de /mmir)
+    -- (1.13.0 : Tes objectifs ; la flèche, ses réglages dans Réglages › Objectifs de /mmir)
     glyph = "arrow",
     settings = "guide",
     -- (1.14.0 : « Régler › » ouvre l'écran Niveau, Level.lua)

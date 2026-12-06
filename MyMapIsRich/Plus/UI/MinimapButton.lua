@@ -65,7 +65,9 @@ local function Click(_, mouse)
 end
 
 local function Build()
-    button = CreateFrame("Button", "MyMapIsRichPlusMinimapButton", Minimap)
+    -- (le nom comme celui des autres addons « … Is Rich » : les tiroirs à
+    -- boutons, comme celui de My Interface Is Rich, en tirent le nom de l'addon)
+    button = CreateFrame("Button", "MyMapIsRichMinimapButton", Minimap)
     button:SetSize(31, 31)
     button:SetFrameStrata("MEDIUM")
     button:SetFrameLevel(8)

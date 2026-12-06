@@ -168,7 +168,7 @@ magnet:SetScript("OnUpdate", function(_, elapsed)
     -- (au-dessus d'une fenêtre de la carte : rien)
     local ctl, blocked = ns.Map.Cursor.ControlAt(x, y)
     if ctl or blocked then return end
-    local radius = ns.db.options.magnetRadius or 24
+    local radius = 24        -- (px autour du curseur ; plus réglable depuis la 2.4.0)
     local best, bestD = nil, radius * radius
     for _, it in ipairs(Icons()) do
         local ax, ay = it[2] - x, it[3] - y

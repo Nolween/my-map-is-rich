@@ -1,4 +1,4 @@
--- Le bouton de voyage (réglage travelButton, onglet Trajets) : pendant un
+-- Le bouton de voyage (réglage travelButton, Réglages › Itinéraires) : pendant un
 -- itinéraire, l'étape qui demande d'agir, à portée d'un clic ou d'une touche.
 --   - Une téléportation de classe (Travel/Planner.lua) : le bouton lance son
 --     sort ; sa recharge s'y voit.

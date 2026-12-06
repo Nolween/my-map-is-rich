@@ -254,7 +254,7 @@ ns.On("MODULES", function(key)
     if G and G.Goal then Goals.Register("level", G.Goal) end
 end)
 
--- Au démarrage (1.16.0, onglet Objectifs) : « Aucun » le veut à chaque
+-- Au démarrage (1.16.0, Réglages › Objectifs) : « Aucun » le veut à chaque
 -- connexion ; sinon, le dernier objectif revient. Une connexion seulement : un
 -- /reload garde l'objectif en cours (PLAYER_ENTERING_WORLD dit lequel des deux)
 local startup = CreateFrame("Frame")

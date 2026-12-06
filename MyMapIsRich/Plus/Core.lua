@@ -51,13 +51,11 @@ local DEFAULTS = {
     mapSmall = false,      -- la carte de l'addon réduite, en fenêtre (sinon en plein écran ; X à la manette, le bouton Taille)
     layerMemory = {},      -- les clés d'un calque à plusieurs clés, allumées quand on l'a éteint (UI/Layers.lua)
     magnet = true,         -- le curseur au repos près d'une icône : la vue s'y recale
-    magnetRadius = 24,     -- px autour du curseur
     hints = true,          -- la barre d'aide en bas de la carte
     centerOnOpen = true,   -- la carte ouverte : recentrée sur le personnage
     whatsNew = true,       -- les nouveautés, une fois, après une mise à jour (UI/WhatsNew.lua)
     mapCamera = true,      -- carte réduite, curseur hors de la carte : le stick droit tourne la caméra (Pad/Camera.lua)
     mapCameraInvert = false, -- ... l'axe vertical inversé
-    keyboard = "auto",     -- disposition du clavier : auto, azerty, qwerty
     glyphs = "auto",       -- icônes des boutons : auto, xbox, ps
     distances = "yards",   -- les distances écrites : yards (l'unité du jeu) ou meters (UI/RouteHud.lua : H.Yards)
     levelBelow = 6,        -- la fourchette des zones et des monstres à ton niveau : tant de niveaux en dessous,
@@ -70,39 +68,36 @@ local DEFAULTS = {
     questsGuide = false,   -- (avant la 1.10.0 : le Guide à la place des quêtes ; lu une fois, pour l'objectif
                            -- de chaque personnage : Goals/Goals.lua)
     questsSort = "zone",   -- le tri de la liste des quêtes de la carte : near, watched, zone, all (UI/QuestPanel.lua)
-    goalStart = "last",   -- au démarrage : last (reprendre le dernier objectif) ou none (aucun ; 1.16.0, onglet Objectifs)
+    goalStart = "last",   -- au démarrage : last (reprendre le dernier objectif) ou none (aucun ; 1.16.0, rubrique Objectifs)
     theme = "brown",       -- un des sept thèmes de Rich UI (UI/Widgets.lua : UI.THEMES)
     richFont = true,       -- la police de Rich UI, Marcellus (sinon celle du jeu ; UI.Font)
     textScale = 1,         -- la taille du texte, de 0.8 à 1.5 (2.3.6 ; UI.TextScale, UI.LineH)
     travel = true,        -- R3 sur la carte : un itinéraire jusqu'au curseur
-    travelSpeed = "auto",  -- la vitesse de marche : auto, walk, slow, fast
     travelPath = "balanced",  -- le style de marche (Travel/Nav.lua : Nav.STYLES) : fastest (le plus rapide),
                               -- balanced (équilibré, recommandé), roads (les routes)
     travelAlerts = true,   -- les alertes des bateaux et des zeppelins (Travel/Transit.lua)
     travelButton = true,   -- le bouton de voyage : la téléportation ou le vol de l'étape (UI/TravelButton.lua)
-    travelTerrain = true,  -- les chemins à pied contournent les obstacles (Travel/Nav.lua)
     travelMinimap = true,  -- l'itinéraire aussi sur la minimap
     travelArrow = true,    -- la Boussole (UI/Compass.lua, 1.11.0)
     travelRumble = true,   -- la manette vibre à chaque étape (Pad/Rumble.lua)
     travelSound = true,    -- un son à chaque étape et à l'arrivée
     travelCorpse = true,   -- en fantôme : l'itinéraire jusqu'au corps
-    travelShare = true,    -- les destinations envoyées par le groupe (Travel/Share.lua)
-    travelShareChat = true, -- envoyer au groupe : aussi une ligne dans la discussion
+    travelShare = true,    -- jouer en groupe : les destinations envoyées et reçues (Travel/Share.lua ; L'essentiel, 2.4.0)
     tracker = true,        -- le suivi des quêtes à droite de l'écran, à la place de celui du jeu (UI/Tracker.lua)
     trackerFilter = "watched", -- ... son tri, en quêtes libres : near (les 7 plus proches), watched (suivies),
                            -- zone (par zone), all (tout) ; 1.12.0, maquette « Suivi »
-    trackerAlpha = 0.7,    -- ... l'opacité de son fond
-    trackerScale = 1,      -- ... sa taille (de 0,8 à 1,5 ; ses objets de quête suivent)
     trackerParty = true,   -- ... l'avancée du groupe sous les quêtes communes (Quests/Party.lua)
     trackerItems = true,   -- ... les objets de quête en face de leur quête (UI/TrackerItems.lua)
-    trackerItemsSide = "center", -- ... de quel côté : center (vers le centre de l'écran), left, right
     trackerCombat = false, -- ... caché en combat (tenu par trackerCombatMode ; lu par UI/TrackerItems.lua)
     trackerCombatMode = "fold", -- ... en combat : show (il reste), fold (replié, 1.11.1 ; pas s'il montre
                            -- des objets de quête), hide (caché)
     trackerNextOpen = false, -- ... en montée guidée : « La suite » dépliée (1.12.0)
-    trackerLock = false,   -- ... verrouillé à sa place
     trackerFolded = false, -- ... replié : l'en-tête seul
 }
+
+-- (2.4.0 : les réglages qui ne se règlent plus ; leur valeur est dans le code)
+local REMOVED_OPTIONS = { "magnetRadius", "keyboard", "travelSpeed", "travelTerrain", "travelShareChat",
+    "trackerAlpha", "trackerScale", "trackerItemsSide", "trackerLock" }
 
 local function Fill(into, from)
     for k, v in pairs(from) do
@@ -606,6 +601,21 @@ events:SetScript("OnEvent", function(_, event, arg)
         -- (1.4.0 : l'auberge de la pierre de foyer ne sert plus aux itinéraires)
         ns.char.hearth = nil
         ns.Map.InitDB()
+        -- (2.4.0, « Réglages simples » : les réglages retirés de /mmir partent
+        -- de la sauvegarde ; ceux de la carte reprennent, une fois, leur valeur
+        -- d'origine (UI/MapPage.lua : K.MAP_FIXED), sinon un joueur qui les
+        -- avait changés resterait sur une valeur qu'il ne voit plus)
+        for _, k in ipairs(REMOVED_OPTIONS) do ns.db.options[k] = nil end
+        if not ns.db.settings240 then
+            local kit = ns.SettingsKit
+            for _, k in ipairs(kit and kit.MAP_FIXED or {}) do ns.db.map.settings[k] = nil end
+            ns.db.settings240 = true
+        end
+        if not ns.char.settings240 then
+            -- (les zones inexplorées propres à un personnage : le même choix pour tous)
+            ns.char.map.settings.unexploredOwn, ns.char.map.settings.unexploredChar = nil, nil
+            ns.char.settings240 = true
+        end
         if ns.UI and ns.UI.SetTheme then ns.UI.SetTheme(ns.db.options.theme, true) end
         if ns.UI and ns.UI.ApplyFont then ns.UI.ApplyFont() end
         ns.Map.Attach()
@@ -683,7 +693,7 @@ SlashCmdList.MYMAPISRICH = function(msg)
     local first, rest = raw:match("^(%S+)%s*(.*)$")
     first = first and first:lower()
     if first == "carte" or first == "map" then
-        -- (seul, ou une commande inconnue : les réglages de la carte, l'onglet Carte)
+        -- (seul, ou une commande inconnue : les réglages de la carte, Réglages › Carte)
         local sub = rest and rest:lower() or ""
         local run = MAP_COMMANDS[sub]
         if sub == "forgetflights" then

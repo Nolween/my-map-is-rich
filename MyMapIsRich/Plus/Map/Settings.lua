@@ -72,7 +72,8 @@ function Settings.Refresh()
     if M.Look and M.Look.Refresh then M.Look.Refresh() end
 end
 
--- La page des réglages de la carte : l'onglet Carte de /mmir (UI/MapPage.lua)
+-- La page des réglages de la carte : la rubrique Carte de l'onglet Réglages
+-- de /mmir (UI/MapPage.lua, 2.4.0)
 function Settings.OpenPage() M.Menu.Open() end
 
 ---------------------------------------------------------------------------

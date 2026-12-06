@@ -93,7 +93,7 @@ function M.ResetPlace() return Run(M.View.ResetPlace) end
 -- Le panneau qui reste à l'écran avec la carte réduite (la liste des quêtes)
 function M.SetGrip(frame) return Run(M.View.SetGrip, frame) end
 
--- La taille de la carte réduite, de 0,7 à 1,3 (2.3.6 : l'onglet Affichage)
+-- La taille de la carte réduite, de 0,7 à 1,3 (2.3.6 ; Réglages › Carte depuis la 2.4.0)
 function M.SetSmallScale(k) return Run(M.View.SetSmallScale, k) end
 function M.SmallScale()
     if type(M.View.SmallScale) ~= "function" then return 1 end
@@ -213,13 +213,14 @@ M.Dungeons = DG
 -- donjon et sa conduite à la manette : Layers/DungeonView.lua)
 
 ---------------------------------------------------------------------------
--- Les réglages de la carte : l'onglet Carte de la fenêtre /mmir (UI/MapPage.lua).
+-- Les réglages de la carte : Réglages › Carte de la fenêtre /mmir (UI/MapPage.lua).
 -- Depuis la 0.6.0, ils remplacent le menu et la fenêtre de réglages d'OpenMap.
 ---------------------------------------------------------------------------
 local MN = {}
 M.Menu = MN
-function MN.Shown() return ns.UI and ns.UI.Shown and ns.UI.Shown("map") or false end
-function MN.Open() if ns.UI and ns.UI.Show then ns.UI.Show("map") end end
+-- (2.4.0 : la rubrique Carte de l'onglet Réglages)
+function MN.Shown() return ns.UI and ns.UI.Shown and ns.UI.Shown("settings") or false end
+function MN.Open() if ns.UI and ns.UI.Show then ns.UI.Show("settings", "map") end end
 function MN.Close() if MN.Shown() and ns.UI.Hide then ns.UI.Hide() end end
 function MN.Toggle()
     if MN.Shown() then return MN.Close() end

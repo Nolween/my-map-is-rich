@@ -155,16 +155,13 @@ function Pl.LiveSpeed()
     return run
 end
 
--- Le réglage suit-il la vitesse du moment ? (« auto » ; sinon le joueur a
--- choisi sa vitesse)
+-- La vitesse suit-elle celle du moment ? Toujours depuis la 2.4.0 (le
+-- réglage de la vitesse est parti : l'addon voit si tu es à pied ou monté)
 function Pl.AutoSpeed()
-    local mode = ns.db and ns.db.options.travelSpeed or "auto"
-    return not SPEEDS[mode]
+    return true
 end
 
 function Pl.Speed()
-    local mode = ns.db and ns.db.options.travelSpeed or "auto"
-    if SPEEDS[mode] then return SPEEDS[mode] end
     local level = UnitLevel and UnitLevel("player") or 1
     local guess = SPEEDS.walk
     if level >= 60 then guess = SPEEDS.fast
@@ -333,7 +330,7 @@ function Pl.Find(from, to, opts)
     -- (le coût d'une marche hors route de d yards, pour choisir le chemin)
     local nets, access, accessOf, onEdge = {}, nil, nil, nil
     local blind = opts.blind
-        or not (ns.db and ns.db.options.travelTerrain ~= false and Nav and Nav.Available() and Nav.Has(from.cont))
+        or not (Nav and Nav.Available() and Nav.Has(from.cont))
     local far = blind and math.max(WALK_DETOUR, OFFROAD_BLIND) or WALK_DETOUR
     local function Offroad(d)
         if d <= OFFROAD_NEAR then return d * WALK_DETOUR end

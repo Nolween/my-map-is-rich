@@ -24,7 +24,7 @@
 -- bateau ou la corne du zeppelin du jeu (réglage Sons), l'icône du jeu qui
 -- clignote : AT_DOCK avant l'arrivée du bateau quand tu l'attends au quai de
 -- l'étape, ON_BOARD avant ton arrêt quand tu es à bord. Une fois par
--- passage, rien en combat. Transit.Sample() montre l'alerte pour essayer.
+-- passage, rien en combat.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -409,12 +409,6 @@ local function Alerts(here)
         -- (à bord : ton arrêt bientôt)
         Alert(rid .. ":land", leg.kind, L.TRANSIT_LANDING:format(name, Duration(landIn)))
     end
-end
-
--- Pour essayer (onglet Trajets)
-function Transit.Sample()
-    alerted.sample = nil
-    Alert("sample", "boat", L.TRANSIT_ARRIVES:format(L.TRANSIT_SAMPLE_PLACE, Duration(AT_DOCK)))
 end
 
 ---------------------------------------------------------------------------

@@ -12,7 +12,7 @@
 --   en bas à droite      Poser une épingle (la roue se ferme, A la pose)
 --   en bas               Mes épingles
 --   en bas à gauche      Plume
---   en haut à gauche     Réglages de la carte (l'onglet Carte de /mmir)
+--   en haut à gauche     Réglages de la carte (Réglages › Carte de /mmir)
 --   (puis, s'il est là)  Le Guide (le module MyMapIsRich_Guide : Plus/Modules.lua) ;
 --   (puis, si le trajet  Viser dessus / Viser dessous : la destination est sur
 --    le permet)          une grotte (Travel/Guide.lua : T.FlipDepth) ;

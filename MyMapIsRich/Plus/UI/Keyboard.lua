@@ -52,8 +52,7 @@ local target, original, caret, upper = nil, nil, 0, false
 local layoutBuilt
 
 local function LayoutName()
-    local choice = ns.db and ns.db.options.keyboard or "auto"
-    if choice == "azerty" or choice == "qwerty" then return choice end
+    -- (d'après la langue du jeu ; plus réglable depuis la 2.4.0)
     return (GetLocale and GetLocale() == "frFR") and "azerty" or "qwerty"
 end
 
