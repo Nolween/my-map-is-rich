@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.4
+
+**Les quêtes prises en route entrent dans ton circuit.** Un `/reload` suffit.
+
+- En montée guidée, le circuit était calculé une fois, à son lancement : la suite d'une chaîne que te donnait un PNJ en rendant une quête, ou une quête prise de toi-même, n'y entrait pas, et le suivi la cachait jusqu'à la fin du circuit.
+- Maintenant, une quête prise pendant le circuit y entre : ses objectifs, puis l'étape pour la rendre, là où ils allongent le moins le trajet, après l'étape en cours. Une étape à venir chez le même PNJ, ou pour le même monstre, la prend en plus (« Rendre 2 quêtes à… »). La discussion le dit : « Guide : … ajoutée à ton circuit ».
+- Elle apparaît dans la liste du suivi, sous la Boussole, et dans « Ta route » sur la carte, à sa place dans l'ordre.
+- Seulement une quête de la zone du circuit (son preneur ou l'un de ses objectifs y est) : une quête prise pour une autre zone attend la proposition suivante du Guide. Pas une quête de donjon, ni pendant le circuit d'un donjon ou d'une feuille de route.
+
 ## 2.6.3
 
 **Les quêtes élites, à ton choix.** Un `/reload` suffit.

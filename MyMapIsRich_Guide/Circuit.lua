@@ -27,6 +27,9 @@
 --   C.Progress(s)  où on en est dans une étape (le texte des objectifs du jeu)
 --   C.Who(s), C.Why(c, i), C.LevelAt(c)  (2.6.1) qui l'on va voir, pourquoi
 --                  l'étape, le niveau suivant et l'étape où il vient
+--   C.TakeNew(c, here)  (2.6.4) une quête prise en route (la suite d'une
+--                  chaîne, une quête prise de toi-même, de la zone) : ses
+--                  objectifs et la rendre entrent dans ce qui reste du circuit
 -- Tout s'enchaîne : une étape réussie sonne et vibre (le signal d'une étape du
 -- trajet), et le trajet part vers la suivante ; après un /reload, le circuit
 -- repart vers l'étape en cours si le trajet ne l'a pas gardé.
@@ -641,6 +644,147 @@ function C.Times(c, here)
     end
 end
 
+---------------------------------------------------------------------------
+-- (2.6.4, demandé par le joueur) Les quêtes prises en route
+---------------------------------------------------------------------------
+-- Une quête prise pendant le circuit (la suite d'une chaîne que te donne un
+-- PNJ, une quête prise de toi-même) entre dans ce qui reste du circuit : ses
+-- objectifs, puis l'étape pour la rendre, chacun là où il allonge le moins le
+-- trajet, après l'étape en cours. Une étape à venir chez le même PNJ, ou pour
+-- le même monstre ou objet, la prend en plus. Seulement le circuit d'une zone
+-- (pas celui d'un donjon ni d'une feuille de route), une quête de cette zone
+-- (son preneur ou l'un de ses objectifs y est) et pas une quête de donjon.
+-- c.known : les quêtes que le circuit a déjà vues (les siennes, et celles de
+-- ton journal à son lancement, qu'il a laissées exprès)
+local function Insertable(c) return c and (c.kind == "here" or c.kind == "zone") end
+
+local function Known(c)
+    if c.known then return c.known end
+    c.known = {}
+    for id in pairs(Log.Quests()) do c.known[id] = true end
+    for _, s in ipairs(c.stops or {}) do
+        for _, id in ipairs(s.quests or {}) do c.known[id] = true end
+    end
+    return c.known
+end
+C.Known = Known
+
+-- La place, de from à la fin, où s allonge le moins le trajet (from > c.at :
+-- il y a toujours une étape avant)
+local function BestSpot(c, s, from)
+    local best, bestCost
+    for p = from, #c.stops + 1 do
+        local prev, nxt = c.stops[p - 1], c.stops[p]
+        local cost = Dist(prev, s)
+        if nxt then cost = cost + Dist(s, nxt) - Dist(prev, nxt) end
+        if not bestCost or cost < bestCost then best, bestCost = p, cost end
+    end
+    return best
+end
+
+-- (une étape à venir, de from à la fin, de cette nature chez ce ref : son index)
+local function Upcoming(c, from, kind, ref)
+    if not ref then return end
+    for i = from, #c.stops do
+        local t = c.stops[i]
+        if t.kind == kind and t.ref == ref then return i end
+    end
+end
+
+local function Join(s, id, check)
+    local has = false
+    for _, q in ipairs(s.quests) do if q == id then has = true end end
+    if not has then s.quests[#s.quests + 1] = id end
+    if check then
+        s.checks = s.checks or {}
+        s.checks[#s.checks + 1] = check
+    end
+end
+
+-- (la quête est-elle de la zone du circuit : son preneur ou un objectif y est)
+local function InZone(c, spots)
+    local Plan, K = mod.Plan, ns.Map.Coords
+    if not (c.zone and Plan and K and K.ZoneAt) then return true end
+    for _, p in ipairs(spots) do
+        if not p.inside and Plan.ZoneOf((K.ZoneAt(p[1], p[2]))) == c.zone then return true end
+    end
+    return false
+end
+
+-- Une quête du journal ajoutée au circuit : vrai si elle y est entrée
+local function Insert(c, id)
+    local cur = c.stops[c.at]
+    if not cur or Db.Instance(id) then return false end
+    local goals = Objectives(id, cur.u, cur.v)
+    local ref, spot = Taker(id, cur.u, cur.v)
+    local spots = {}
+    for _, o in ipairs(goals) do spots[#spots + 1] = o.spot end
+    if spot then spots[#spots + 1] = spot end
+    if #spots == 0 or not InZone(c, spots) then return false end
+    local from = c.at + 1
+    local mine = {}                   -- (ses étapes d'objectif : la rendre vient après)
+    for _, o in ipairs(goals) do
+        local i = Upcoming(c, from, o.kind, o.ref)
+        local s = i and c.stops[i]
+        if s then
+            Join(s, id, o.check)
+        else
+            s = { kind = o.kind, ref = o.ref, u = o.spot[1], v = o.spot[2], quests = {}, checks = {} }
+            Join(s, id, o.check)
+            table.insert(c.stops, BestSpot(c, s, from), s)
+        end
+        mine[s] = true
+    end
+    if ref then
+        local after = c.at
+        for i = from, #c.stops do
+            if mine[c.stops[i]] then after = i end
+        end
+        local i = Upcoming(c, after + 1, "turnin", ref)
+        if i then
+            Join(c.stops[i], id)
+        else
+            local s = { kind = "turnin", ref = ref, u = spot[1], v = spot[2], quests = {}, checks = {} }
+            Join(s, id)
+            table.insert(c.stops, BestSpot(c, s, after + 1), s)
+        end
+    end
+    return true
+end
+
+-- Les quêtes de ton journal que le circuit n'a pas encore vues, ajoutées
+-- (here : ta position, pour les temps) ; leurs titres
+function C.TakeNew(c, here)
+    if not (Insertable(c) and c.stops[c.at]) then return {} end
+    local first = c.known == nil
+    local known = Known(c)
+    if first then return {} end       -- (un circuit gardé d'avant la 2.6.4 : le journal d'aujourd'hui sert de départ)
+    local ids = {}
+    for id in pairs(Log.Quests()) do
+        if not known[id] then ids[#ids + 1] = id end
+    end
+    table.sort(ids)
+    local added = {}
+    for _, id in ipairs(ids) do
+        known[id] = true
+        if Insert(c, id) then added[#added + 1] = Db.Title(id) or tostring(id) end
+    end
+    if #added > 0 then
+        -- (les étapes nouvelles : leur point du monde ; toutes celles à venir : leur phrase)
+        for i = c.at, #c.stops do
+            local s = c.stops[i]
+            if not s.point then
+                s.point = Pl() and Pl().PointAtUV(s.u, s.v)
+                if s.point and s.ref then s.point.spawn = true end
+            end
+            s.label = Label(s)
+            if s.point then s.point.name = s.label end
+        end
+        C.Times(c, here)
+    end
+    return added
+end
+
 function C.Remaining()
     if not active then return 0 end
     local n = 0
@@ -725,6 +869,9 @@ function C.Start(c)
     end
     active = c
     restored = true
+    -- (2.6.4 : ce que le circuit a vu ; une quête prise après y entrera, C.TakeNew)
+    c.known = nil
+    Known(c)
     -- (depuis la 1.9.0, tes étapes du chemin restent et passent d'abord ; le
     -- circuit devient ton objectif)
     ns.Print(L.GUIDE_CIRCUIT_STARTED, c.title or "", #c.stops, Duration(C.Remaining()))
@@ -771,6 +918,13 @@ ns.On("QUESTS_CHANGED", function()
     C_Timer.After(NEXT_DELAY, function()
         pending = false
         if not active then return end
+        -- (2.6.4 : une quête prise en route entre dans le circuit, avant de
+        -- regarder si l'étape est faite : ses étapes viennent après celle-ci)
+        local added = C.TakeNew(active, Pl() and Pl().PlayerPoint())
+        if #added > 0 then
+            Save()
+            for _, title in ipairs(added) do ns.Print(L.GUIDE_CIRCUIT_ADDED, title) end
+        end
         local s = active.stops[active.at]
         if s and StopDone(s) then
             -- (l'étape réussie : le signal du trajet, son et vibration ; la suivante part toute seule)
