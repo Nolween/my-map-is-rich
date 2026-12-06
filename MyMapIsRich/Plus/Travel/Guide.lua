@@ -104,7 +104,7 @@ function T.LegText(leg)
     return L.TRAVEL_LEG_WALK:format(NodeName(to))
 end
 
--- Le nom court d'une destination (le panneau de trajet, la file) : son nom,
+-- Le nom court d'une destination (la Boussole, la file) : son nom,
 -- le titre de sa quête, sinon sa zone
 function T.GoalName(goal)
     if not goal then return "" end
@@ -126,11 +126,11 @@ local SOUNDS = {
     land = { "MAP_PING", 3175 },
 }
 
--- Un message de suivi (une étape, l'arrivée...) : seulement sans le panneau
--- de trajet, qui dit déjà tout (UI/RouteHud.lua) ; les erreurs, elles,
--- s'écrivent toujours (ns.Print)
+-- Un message de suivi (une étape, l'arrivée...) : seulement sans la Boussole,
+-- qui dit déjà l'étape (UI/Compass.lua) ; les erreurs, elles, s'écrivent
+-- toujours (ns.Print)
 function T.Say(msg, ...)
-    if ns.db and ns.db.options.travelHud == false then ns.Print(msg, ...) end
+    if ns.db and ns.db.options.travelArrow == false then ns.Print(msg, ...) end
 end
 
 function T.Feedback(kind)
@@ -165,7 +165,7 @@ T.Copy = Copy
 -- Dessus ou dessous : une apparition (un monstre, un PNJ, sans hauteur) sur
 -- une case de la grille qui a une surface recouverte et une à ciel ouvert
 -- (une grotte sous la montagne) est visée dessous (Travel/Nav.lua) ; le
--- joueur peut choisir l'autre (T.FlipDepth : le panneau de trajet, la roue)
+-- joueur peut choisir l'autre (T.FlipDepth : la roue)
 ---------------------------------------------------------------------------
 -- Le joueur est-il à l'intérieur (une grotte, un bâtiment) ? nil si le jeu ne le dit pas
 local function Inside()
@@ -320,7 +320,6 @@ local function LegLength(leg)
     end
     return leg.length
 end
-T.LegLength = LegLength          -- (la barre du panneau de trajet : UI/RouteHud.lua)
 
 -- Ce qu'il reste d'une marche en cours (yd), d'après où en est le joueur
 local function WalkLeft(leg, p)
@@ -392,7 +391,7 @@ function T.Live()
     return state.plan, state.index, state.proj, state.goal
 end
 
--- Pour le panneau de trajet (UI/RouteHud.lua) : tout ce qu'il montre
+-- Où en est le trajet (la Boussole : UI/Compass.lua)
 --   { plan, index, leg, goal, remaining, legLeft (yd d'une marche, sinon
 --     nil), flight = { left, total } en l'air, queued, corpse }
 function T.Status()
@@ -435,7 +434,7 @@ function T.Status()
     return out
 end
 
--- Le point que vise l'étape en cours (la flèche GPS : UI/RouteHud.lua) : celui
+-- Le point que vise l'étape en cours (la Boussole : UI/Compass.lua) : celui
 -- du waypoint, un peu devant sur la route pendant une marche, sinon le bout de
 -- l'étape
 function T.Target()
@@ -1197,9 +1196,6 @@ end
 local function IsGhost()
     return UnitIsGhost and UnitIsGhost("player") and true or false
 end
-
--- La destination qui attend la résurrection (le panneau de trajet le dit)
-function T.Stashed() return stash end
 
 function T.CheckGhost()
     if not (ns.db and ns.db.options.travel) then return end

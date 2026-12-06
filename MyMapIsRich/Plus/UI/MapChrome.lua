@@ -1,7 +1,7 @@
 -- L'habillage de la carte plein écran (maquettes « La carte en plein écran »
 -- et « L'habillage de la carte ») :
 --   en haut à gauche  : la zone sous le curseur (sinon au centre de la vue),
---                       son continent (le panneau de trajet est caché carte ouverte : UI/RouteHud.lua)
+--                       son continent
 --   en haut au milieu : « Aller à… » (pour l'instant le navigateur de lieux,
 --                       sur sa recherche) ; LB à la manette, Ctrl+F au clavier
 --   en haut à droite  : Ton objectif (le panneau de droite, 1.13.4, maquette

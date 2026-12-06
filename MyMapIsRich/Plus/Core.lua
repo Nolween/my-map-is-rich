@@ -82,9 +82,7 @@ local DEFAULTS = {
     travelButton = true,   -- le bouton de voyage : la téléportation ou le vol de l'étape (UI/TravelButton.lua)
     travelTerrain = true,  -- les chemins à pied contournent les obstacles (Travel/Nav.lua)
     travelMinimap = true,  -- l'itinéraire aussi sur la minimap
-    travelHud = true,      -- le panneau de trajet (UI/RouteHud.lua)
-    hudFolded = false,     -- ... replié : l'en-tête et le temps qu'il reste seulement
-    travelArrow = true,    -- la Boussole (UI/Compass.lua, 1.11.0 ; avant, la flèche GPS du panneau de trajet)
+    travelArrow = true,    -- la Boussole (UI/Compass.lua, 1.11.0)
     travelRumble = true,   -- la manette vibre à chaque étape (Pad/Rumble.lua)
     travelSound = true,    -- un son à chaque étape et à l'arrivée
     travelCorpse = true,   -- en fantôme : l'itinéraire jusqu'au corps
@@ -588,6 +586,8 @@ events:SetScript("OnEvent", function(_, event, arg)
         ns.db.options.travelHearth = nil
         -- (0.5.0 : plus de carte classique, la carte plein écran est la seule)
         ns.db.options.classicMap, ns.db.options.padView = nil, nil
+        -- (après la 2.3.4 : plus de panneau de trajet ; la Boussole et le suivi disent le trajet)
+        ns.db.options.travelHud, ns.db.options.hudFolded, ns.db.options.hudPos = nil, nil, nil
         -- (1.11.1 : « caché en combat » devient un des trois choix du suivi en combat)
         if ns.db.options.trackerCombatMode == nil and ns.db.options.trackerCombat == true then
             ns.db.options.trackerCombatMode = "hide"
@@ -782,22 +782,11 @@ SlashCmdList.MYMAPISRICH = function(msg)
             ns.Travel.ClearQueue()
             ns.Print(L.TRAVEL_QUEUE_CLEARED)
         end
-    elseif cmd == "panneau replier" or cmd == "hud fold" then
-        -- (le panneau de trajet replié ou déplié : UI/RouteHud.lua)
-        if ns.RouteHud then
-            ns.Print(ns.RouteHud.ToggleFold() and L.HUD_FOLDED or L.HUD_UNFOLDED)
-        end
     elseif cmd == "boussole" or cmd == "compass" then
         -- (la Boussole remise à sa place : UI/Compass.lua)
         if ns.Compass then
             ns.Compass.ResetPosition()
             ns.Print(L.COMPASS_RESET)
-        end
-    elseif cmd == "panneau" or cmd == "hud" then
-        -- (le panneau de trajet remis à sa place : UI/RouteHud.lua)
-        if ns.RouteHud then
-            ns.RouteHud.ResetPosition()
-            ns.Print(L.HUD_RESET)
         end
     elseif cmd == "suivi replacer" or cmd == "tracker reset" then
         -- (le suivi des quêtes remis à sa place : UI/Tracker.lua)

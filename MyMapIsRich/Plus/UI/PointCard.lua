@@ -193,8 +193,7 @@ local function ShowGlyphs(frame)
     end
 end
 
--- Le haut d'un panneau : à sa place, sous la zone, à droite du rail (le
--- panneau de trajet n'est jamais sur la carte : UI/RouteHud.lua)
+-- Le haut d'un panneau : à sa place, sous la zone, à droite du rail
 local function Place(f)
     local chrome = ns.MapChrome and ns.MapChrome.Frame()
     f:ClearAllPoints()

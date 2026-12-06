@@ -9,7 +9,7 @@ Le [README.md](README.md) décrit les fonctions et la structure, la [CHARTE.md](
 ## Langue et ton
 
 - Répondre en **français**. Les commentaires du code neuf, le CHANGELOG, la CHARTE et les messages de commit sont en français.
-- Le style de la maison : des phrases courtes et concrètes, sans jargon, qui disent **ce que voit ou fait le joueur** (« Le panneau de trajet dit l'étape… »). Pas d'anglicismes quand un mot français existe (« addon » et les noms de boutons de manette restent).
+- Le style de la maison : des phrases courtes et concrètes, sans jargon, qui disent **ce que voit ou fait le joueur** (« La Boussole dit l'étape… »). Pas d'anglicismes quand un mot français existe (« addon » et les noms de boutons de manette restent).
 - Le code est indenté de **4 espaces**, ses commentaires en français (ceux de `Plus/Map/Art.lua` et `Close.lua`, portés d'OpenMap, ont été traduits). Les fichiers générés de `Data/Map/` gardent leurs commentaires anglais.
 
 ## Comment l'addon est rangé

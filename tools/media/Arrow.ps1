@@ -1,4 +1,4 @@
-# La flèche GPS du panneau de trajet (Plus/UI/RouteHud.lua) :
+# La flèche de la Boussole (Plus/UI/Compass.lua) et des écrans d'objectif :
 # écrit MyMapIsRich/Media/Arrow.tga, 128 x 128, pointe vers le haut.
 # Une flèche en deux facettes (blanche à gauche, grise à droite, pour le
 # relief), un contour noir et un halo sombre tout autour (le même dans toutes

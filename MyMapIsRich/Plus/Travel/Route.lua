@@ -27,7 +27,7 @@ local COLORS = {
     tram = { 0.60, 0.68, 0.78 },
     teleport = { 0.45, 0.85, 1 },
 }
-R.COLORS = COLORS            -- (le panneau de trajet : UI/RouteHud.lua)
+R.COLORS = COLORS            -- (l'aperçu d'un itinéraire : UI/PointCard.lua)
 local DONE_ALPHA = 0.35      -- une étape déjà faite
 local ESTIMATE_ALPHA = 0.4   -- une marche estimée, pas encore suivie sur la grille
 local STOP = { atlas = "WhiteCircle-RaidBlips", texture = "Interface\\Buttons\\WHITE8X8", size = 9 }

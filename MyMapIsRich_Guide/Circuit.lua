@@ -49,7 +49,7 @@ local NEXT_DELAY = 0.8       -- s : une étape faite, le trajet part vers la sui
 local function Pl() return ns.TravelPlanner end
 local function T() return ns.Travel end
 
--- (« 12 min » : la durée comme le panneau de trajet l'écrit)
+-- (« 12 min » : la durée comme l'addon l'écrit, ns.RouteHud.Duration)
 local function Duration(secs)
     local H = ns.RouteHud
     if H and H.Duration then return H.Duration(secs) end

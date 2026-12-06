@@ -321,14 +321,11 @@ function UI.BuildTravelPage(page, width, onRefresh)
     }, g2, s2, { labelW = 0 })
     K.Done(a)
 
-    -- (2) Guidage : la Boussole, le panneau de trajet, le suivi des quêtes
+    -- (2) Guidage : la Boussole, le suivi des quêtes
     local b = K.Panel(ctx, page, colW + GAP, UI.PAGE_TOP, colW, h, true)
     K.Section(b, L.SET_GUIDE)
     K.OptRow(b, "travelArrow", L.OPT_TRAVEL_ARROW, L.OPT_TRAVEL_ARROW_TIP)
     K.Button(b, L.OPT_COMPASS_RESET, nil, function() if ns.Compass then ns.Compass.ResetPosition() end end)
-    K.OptRow(b, "travelHud", L.OPT_TRAVEL_HUD, L.OPT_TRAVEL_HUD_TIP)
-    K.Button(b, L.OPT_TRAVEL_HUD_RESET, nil, function() if ns.RouteHud then ns.RouteHud.ResetPosition() end end)
-    K.Button(b, L.OPT_TRAVEL_HUD_FOLD, nil, function() if ns.RouteHud then ns.RouteHud.ToggleFold() end end)
     K.OptRow(b, "travelMinimap", L.OPT_TRAVEL_MINIMAP, L.OPT_TRAVEL_MINIMAP_TIP)
     K.OptRow(b, "travelRumble", L.OPT_TRAVEL_RUMBLE, L.OPT_TRAVEL_RUMBLE_TIP)
     K.OptRow(b, "travelSound", L.OPT_TRAVEL_SOUND, L.OPT_TRAVEL_SOUND_TIP)

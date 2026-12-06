@@ -9,7 +9,7 @@
 --   discussion : la fenêtre s'ouvre avec la carte (l'addon ne prend la
 --   manette que carte ouverte).
 --   Se rallier : chacun de ceux qui y vont envoie son temps restant toutes
---   les 10 s ; le panneau de trajet montre le temps de chacun (UI/RouteHud.lua).
+--   les 10 s ; /mmir trajet dit le temps de chacun (SH.Report).
 -- Jamais depuis une instance (donjon, raid, champ de bataille). Les messages
 -- (préfixe OMGPRoute, séparés par des tabulations) :
 --   D1 id mapID x y nom   une destination proposée (x, y sur la carte, 0..1)
@@ -117,7 +117,7 @@ local function StartRally(id, goal, name, by)
     ns.Fire("TRAVEL")
 end
 
--- Pour le panneau de trajet : { name, by (qui l'a proposé ; nil : toi),
+-- Le ralliement en cours : { name, by (qui l'a proposé ; nil : toi),
 -- members = { { name, colored, r, g, b, secs, done, arrived }, ... } }
 -- (soi d'abord), ou nil
 function SH.Rally()
