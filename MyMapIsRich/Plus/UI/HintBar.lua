@@ -23,6 +23,8 @@ local bar, items = nil, {}
 local function Build()
     if bar then return end
     bar = CreateFrame("Frame", "MyMapIsRichPlusHints", UIParent)
+    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
+    UI.Zoom(bar)
     bar:SetFrameStrata("FULLSCREEN_DIALOG")
     bar:SetFrameLevel(7000)
     bar:SetHeight(30)

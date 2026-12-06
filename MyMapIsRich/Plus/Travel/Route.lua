@@ -246,7 +246,8 @@ local function Draw()
         pin:SetScript("OnEnter", GoalTooltip)
         pin:SetScript("OnLeave", GameTooltip_Hide)
         if not pin.caption then
-            pin.caption = pin:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            -- (la police de l'addon, à la taille du texte réglée : UI.Font)
+            pin.caption = pin:CreateFontString(nil, "OVERLAY", ns.UI and ns.UI.Font("GameFontNormal") or "GameFontNormal")
             pin.caption:SetPoint("LEFT", pin, "CENTER", 16, 0)
             pin.caption:SetShadowOffset(1, -1)
         end

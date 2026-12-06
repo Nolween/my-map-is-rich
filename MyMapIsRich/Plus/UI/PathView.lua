@@ -371,6 +371,8 @@ local function Fit(b, text, pad)
 end
 
 Fill = function()
+    -- (les hauteurs des lignes à la taille du texte réglée, 2.3.6)
+    local ROW_H = UI.LineH(ROW_H)
     if not (root_ and root_:IsShown()) then return end
     local f = root_
     local Gl = G()
@@ -395,7 +397,7 @@ Fill = function()
     -- (la case : sa hauteur d'abord, les étapes prennent le reste)
     local H = f:GetHeight() or 400
     local footH = math.ceil(f.foot:GetStringHeight()) + 10
-    local wellH = 8 + 14 + 5 + 12 + 6 + 14 + 8 + 28 + 8
+    local wellH = UI.LineH(8 + 14 + 5 + 12 + 6 + 14 + 8) + 28 + 8
     local stepsH = H - 50 - wellH - 8 - footH - 4
     local maxRows = math.max(3, math.floor((stepsH + ROW_GAP) / (ROW_H + ROW_GAP)))
     -- (les lignes montrées : la choisie reste visible)
@@ -414,6 +416,8 @@ Fill = function()
         local kind, what = Split(s)
         local info = it.info
         r:ClearAllPoints()
+        r:SetHeight(ROW_H)
+        r.kind:SetWidth(UI.LineH(KIND_W))
         r:SetPoint("TOPLEFT", f.steps, "TOPLEFT", 0, -((n - 1) * (ROW_H + ROW_GAP)))
         r:SetPoint("RIGHT", f.steps, "RIGHT", 0, 0)
         r.kind:SetText(kind)
@@ -605,3 +609,6 @@ end
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA" }) do events:RegisterEvent(e) end
 events:SetScript("OnEvent", Soon)
+
+-- (la taille du texte a changé, 2.3.6 : les lignes se remettent en page)
+ns.On("TEXT_SIZE", function() Fill() end)

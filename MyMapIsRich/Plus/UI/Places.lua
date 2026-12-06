@@ -818,7 +818,7 @@ Refill = function()
     local browse = tab == "places"
     frame:SetSize(browse and WB or W, browse and HB or H)
     for key, t in pairs(tabs) do
-        t.text:SetFontObject(UI.Font(key == tab and "GameFontNormalLarge" or "GameFontDisable"))
+        t.text:SetFontObject(UI.Font(key == tab and "GameFontNormalLarge" or "GameFontDisable", t.text))
         t.line:SetShown(key == tab)
         t:SetWidth(t.text:GetStringWidth() + 8)
     end
@@ -924,7 +924,7 @@ local function BuildSearch(c)
     box:SetPoint("TOPLEFT", 4, -2)
     box:SetPoint("RIGHT", p, "RIGHT", -4, 0)
     box:SetHeight(28)
-    box:SetFontObject("GameFontHighlight")
+    box:SetFontObject(UI.InputFont("GameFontHighlight", box))
     box:SetAutoFocus(false)
     box:SetMaxLetters(40)
     box:SetTextInsets(26, 6, 0, 0)

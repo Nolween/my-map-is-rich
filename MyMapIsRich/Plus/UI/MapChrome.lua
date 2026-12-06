@@ -260,6 +260,14 @@ end
 -- ni de taille ni de place : ns.SetMapSmall)
 local function PlaceClose()
     if not (closeButton and chrome) or InCombatLockdown() then return end
+    -- (enfant de la carte du jeu, à l'échelle de l'habillage : la taille de la
+    -- carte réduite, Map/View.lua, et la taille du texte, 2.3.6)
+    local parent = closeButton:GetParent()
+    local s = parent and parent:GetEffectiveScale() or 0
+    if s > 0 then
+        s = chrome:GetEffectiveScale() / s
+        if math.abs(closeButton:GetScale() - s) > 0.001 then closeButton:SetScale(s) end
+    end
     local right, top = chrome:GetRight(), chrome:GetTop()
     if not (right and top) then return end
     closeButton:ClearAllPoints()
@@ -666,6 +674,9 @@ local function Build()
     if not view then return end
     chrome = CreateFrame("Frame", nil, view)
     chrome:SetAllPoints(view)
+    -- (2.3.6 : toutes les bandes de la carte grossissent d'un bloc avec la
+    -- taille du texte ; collé aux bords de la carte, il garde sa place)
+    UI.Zoom(chrome, { fit = false })
     chrome:SetFrameLevel(LEVEL)
     chrome:EnableMouse(false)
     BuildZone()
@@ -753,6 +764,9 @@ end)
 -- La carte réduite déplacée (tirée par la liste des quêtes : Map/View.lua) :
 -- la croix sécurisée la suit, hors combat
 ns.On("MAP_MOVED", function() PlaceClose() end)
+-- La carte réduite plus grande ou plus petite (2.3.6) : la croix, posée sur la
+-- carte du jeu, prend l'échelle inverse, comme la vue, et la suit
+ns.On("MAP_SCALED", function() PlaceClose() end)
 
 -- La carte du jeu gardée en fenêtre sous la nôtre (son réglage miniWorldMap,
 -- seulement lui, carte fermée et hors combat) : la carte réduite se pose

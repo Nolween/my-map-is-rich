@@ -1736,6 +1736,20 @@ local function Room(top, below)
     return math.min(UIParent:GetHeight() / k * MAX_SHARE, ftop - (UIParent:GetBottom() or 0) / k - 20) - top - below
 end
 
+-- Les hauteurs de l'en-tête, des tris, du pied et des lignes, à la taille du
+-- texte réglée (2.3.6) ; aucun de ces cadres n'est protégé : aussi en combat
+local function SizeChrome(headH, triH, footH, lineH)
+    local f = frame
+    f.head:SetHeight(headH)
+    f.chip:SetHeight(UI.LineH(16))
+    f.goal:SetHeight(headH)
+    f.goal:SetWidth(21 + math.ceil(f.goal:GetFontString():GetStringWidth()) + 8)
+    f.side:SetPoint("TOPRIGHT", f, "TOPRIGHT", -SIDE - 2, -(headH + 2))
+    for _, btn in pairs(filterButtons) do btn:SetHeight(triH) end
+    f.foot:SetHeight(footH)
+    f.more:SetHeight(lineH)
+end
+
 Draw = function()
     Mute()
     local G = Guide()
@@ -1754,6 +1768,10 @@ Draw = function()
     end
     Build()
     local f = frame
+    -- (2.3.6 : les hauteurs à la taille du texte réglée)
+    local HEAD_H, TRI_H, FOOT_H = UI.LineH(HEAD_H), UI.LineH(TRI_H), UI.LineH(FOOT_H)
+    local LINE_H, STEP_H = UI.LineH(18), UI.LineH(16)
+    SizeChrome(HEAD_H, TRI_H, FOOT_H, LINE_H)
     local now = GetTime()
     local combat = InCombatLockdown()
     local items = ns.TrackerItems ~= nil and ns.TrackerItems.Any()
@@ -1991,10 +2009,11 @@ Draw = function()
             nHead = nHead + 1
             local h = HeadBlock(nHead)
             FillHead(h, row)
+            h:SetHeight(LINE_H)
             h:ClearAllPoints()
             h:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -ly)
             h:Show()
-            ly = ly + 18
+            ly = ly + LINE_H
         elseif row.quest then
             nQuest = nQuest + 1
             local q = row.quest
@@ -2011,10 +2030,11 @@ Draw = function()
             nStep = nStep + 1
             local s = StepRow(nStep)
             FillStep(s, row)
+            s:SetHeight(STEP_H)
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(ly + 1))
             s:Show()
-            ly = ly + 18
+            ly = ly + LINE_H
         end
     end
     for i = nHead + 1, #heads do heads[i]:Hide() end
@@ -2049,7 +2069,7 @@ Draw = function()
         if showHidden then text = L.TRACKER_HIDDEN_HIDE end
         f.more.text:SetText(text)
         f.more:Show()
-        ly = ly + 2 + 18
+        ly = ly + 2 + LINE_H
     else
         f.more:Hide()
         showHidden = false
@@ -2134,6 +2154,8 @@ function Dirty()
     end)
 end
 TR.Dirty = Dirty
+-- (la taille du texte a changé, 2.3.6 : tout se remet en page)
+ns.On("TEXT_SIZE", Dirty)
 
 -- Les distances relues chaque seconde : le texte change sur place ; l'ordre
 -- changé (de plus d'un pas), la liste refaite, pas sous la souris. (1.6.1)

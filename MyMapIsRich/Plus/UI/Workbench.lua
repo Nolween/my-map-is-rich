@@ -101,6 +101,8 @@ end
 local function Build()
     if f then return end
     f = UI.Inset(UIParent)
+    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
+    UI.Zoom(f)
     f:SetFrameStrata("HIGH")
     f:SetWidth(W)
     f:Hide()

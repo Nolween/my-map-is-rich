@@ -56,11 +56,11 @@ local function SetTabSelected(tab, on)
     if on then
         UI.Fill(tab.bg, "tabOnBottom")
         tab.edge:SetColor(1, 0.82, 0, 1)
-        tab.text:SetFontObject(UI.Font("GameFontHighlight" .. small))
+        tab.text:SetFontObject(UI.Font("GameFontHighlight" .. small, tab.text))
     else
         UI.Fade(tab.bg, "VERTICAL", "tabBottom", 1, "tabTop", 1)
         tab.edge:SetColor("panelEdge", 1)
-        tab.text:SetFontObject(UI.Font("GameFontNormal" .. small))
+        tab.text:SetFontObject(UI.Font("GameFontNormal" .. small, tab.text))
     end
 end
 
@@ -95,15 +95,22 @@ local function CategoryTab(parent, key, label)
     return b
 end
 
+-- La largeur d'un texte, arrondie au-dessus, plus 2 px : à une autre
+-- échelle (la taille du texte, 2.3.6), la police est dessinée à une autre
+-- taille de pixels et peut s'élargir un peu
+local function TextW(fs)
+    return math.ceil(fs:GetStringWidth() or 0) + 2
+end
+
 local function LayoutTabs()
     if not (frame and titleText) then return end
-    local x0 = 84 + titleText:GetStringWidth() + 29
+    local x0 = 84 + TextW(titleText) + 29
     -- (sept onglets : serrés, puis en petit, s'ils ne tiennent pas jusqu'à la croix)
     local room = WIDTH - 40 - x0
     local pad = 12
     local function Total()
         local t = 0
-        for _, key in ipairs(TAB_ORDER) do t = t + tabs[key].text:GetStringWidth() + 16 + 6 + 2 * pad + TAB_GAP end
+        for _, key in ipairs(TAB_ORDER) do t = t + TextW(tabs[key].text) + 16 + 6 + 2 * pad + TAB_GAP end
         return t
     end
     for _, key in ipairs(TAB_ORDER) do tabs[key].small = nil end
@@ -112,13 +119,13 @@ local function LayoutTabs()
         for _, key in ipairs(TAB_ORDER) do
             local tab = tabs[key]
             tab.small = true
-            tab.text:SetFontObject(UI.Font(tab.selected and "GameFontHighlightSmall" or "GameFontNormalSmall"))
+            tab.text:SetFontObject(UI.Font(tab.selected and "GameFontHighlightSmall" or "GameFontNormalSmall", tab.text))
         end
     end
     local x = x0
     for _, key in ipairs(TAB_ORDER) do
         local tab = tabs[key]
-        local w = tab.text:GetStringWidth() + 16 + 6
+        local w = TextW(tab.text) + 16 + 6
         tab:SetWidth(w + 2 * pad)
         tab.icon:ClearAllPoints()
         tab.icon:SetPoint("LEFT", pad, 0)
@@ -236,9 +243,12 @@ local function Build()
     -- (les cases et les champs du jeu aux couleurs de la charte)
     UI.SkinControls(c)
 
-    f:SetScript("OnShow", function()
+    -- (HookScript : UI.WindowChrome y a mis l'échelle de la taille du texte ;
+    -- les onglets mesurés encore une image plus tard, la police dessinée)
+    f:HookScript("OnShow", function()
         LayoutTabs()
         RefreshAll()
+        C_Timer.After(0, LayoutTabs)
     end)
     f:Hide()
     -- (carte ouverte, la manette la mène comme les autres fenêtres : la croix,
@@ -284,5 +294,10 @@ function UI.Toggle(tab)
 end
 
 ns.On("OPTIONS", function() if frame and frame:IsShown() then RefreshAll() end end)
+-- (la taille du texte a changé : la fenêtre a pris sa nouvelle échelle, les
+-- onglets se mesurent de nouveau, une image plus tard)
+ns.On("TEXT_SIZE", function()
+    if frame and frame:IsShown() then C_Timer.After(0, LayoutTabs) end
+end)
 -- (une quête masquée ou remise, le tri changé depuis le suivi : UI/Tracker.lua)
 ns.On("TRACKER", function() if frame and frame:IsShown() then RefreshAll() end end)

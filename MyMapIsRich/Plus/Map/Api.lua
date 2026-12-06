@@ -90,6 +90,16 @@ function M.StartMove(grip)
 end
 function M.StopMove() return Run(M.View.StopMove) end
 function M.ResetPlace() return Run(M.View.ResetPlace) end
+-- Le panneau qui reste à l'écran avec la carte réduite (la liste des quêtes)
+function M.SetGrip(frame) return Run(M.View.SetGrip, frame) end
+
+-- La taille de la carte réduite, de 0,7 à 1,3 (2.3.6 : l'onglet Affichage)
+function M.SetSmallScale(k) return Run(M.View.SetSmallScale, k) end
+function M.SmallScale()
+    if type(M.View.SmallScale) ~= "function" then return 1 end
+    local ok, k = pcall(M.View.SmallScale)
+    return ok and k or 1
+end
 
 -- L'interface manette de Forever est active
 function M.PadUI()

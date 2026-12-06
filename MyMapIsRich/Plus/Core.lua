@@ -73,6 +73,7 @@ local DEFAULTS = {
     goalStart = "last",   -- au démarrage : last (reprendre le dernier objectif) ou none (aucun ; 1.16.0, onglet Objectifs)
     theme = "brown",       -- un des sept thèmes de Rich UI (UI/Widgets.lua : UI.THEMES)
     richFont = true,       -- la police de Rich UI, Marcellus (sinon celle du jeu ; UI.Font)
+    textScale = 1,         -- la taille du texte, de 0.8 à 1.5 (2.3.6 ; UI.TextScale, UI.LineH)
     travel = true,        -- R3 sur la carte : un itinéraire jusqu'au curseur
     travelSpeed = "auto",  -- la vitesse de marche : auto, walk, slow, fast
     travelPath = "balanced",  -- le style de marche (Travel/Nav.lua : Nav.STYLES) : fastest (le plus rapide),

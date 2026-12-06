@@ -1511,6 +1511,9 @@ end
 local function Build()
     if root then return end
     root = CreateFrame("Frame", nil, UIParent)
+    -- (2.3.6 : le Guide grossit d'un bloc avec la taille du texte ; collé aux
+    -- bords de son hôte, il garde sa place, ses lignes ne se chevauchent pas)
+    if UI.Zoom then UI.Zoom(root, { fit = false }) end
     root:Hide()
 
     -- (les onglets, entre les pastilles LT et RT)

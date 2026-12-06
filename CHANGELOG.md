@@ -1,5 +1,20 @@
 # Journal des versions — My Map Is Rich
 
+## 2.3.6
+
+**La taille du texte et de la carte, à ton choix.** Un `/reload` suffit.
+
+- **Taille de la carte réduite**, de 70 à 130 % : dans `/mmir`, onglet Affichage, section La fenêtre de la carte. La carte en fenêtre grandit ou rapetisse ; ses textes, ses boutons et ses icônes gardent leur taille. La liste des quêtes, à côté, garde sa largeur et prend toute la hauteur de la carte : à 130 %, on voit plus de quêtes.
+- La carte et sa liste restent à l'écran : agrandie près d'un bord, la carte s'en écarte. En combat, la taille change à la fin du combat. Le plein écran ne change pas, et `/mmir carte replacer` rend à la carte sa place et sa taille d'origine.
+
+- **Taille du texte**, de 80 à 150 % : dans `/mmir`, onglet Affichage, section Interface, et dès l'étape 2 du tutoriel (« Tu joues avec… »), sous le choix manette ou souris. À la manette, la croix gauche / droite fait bouger le curseur.
+- Tout le texte de l'addon grossit ensemble, un instant après le dernier cran : les fenêtres, le panneau de la carte (la liste des quêtes, Ta route, Donjon, Équipement, Métiers, Raid), le suivi des quêtes, la Boussole, les noms des vols et les légendes de l'itinéraire sur la carte, les champs de recherche.
+- **Les fenêtres grossissent en entier** avec le texte (`/mmir`, Tes objectifs, Aller à…, les écrans Niveau, Donjon, Équipement, Métiers et Raid, le tutoriel, les Nouveautés, les épingles, le menu, la roue, la barre d'aide), sans jamais dépasser de l'écran : rien ne s'y chevauche. Sur la carte, ses bandes (le titre, la recherche, les calques, les boutons) et la carte d'un donjon grossissent de même.
+- **La liste des quêtes, les panneaux d'objectif, le suivi et la Boussole** gardent leur largeur : leurs lignes grandissent avec le texte, et un nom très long finit en « … » un peu plus tôt. Le Guide, dans la liste ou le suivi, grossit d'un bloc à sa place. Sous 100 %, les lignes gardent leur hauteur.
+- Ne changent pas : les noms des zones et des continents peints sur la carte, les numéros dans les ronds du chemin, les lettres des boutons de manette.
+- En russe, en coréen et en chinois aussi : la police du jeu suit la taille.
+- La taille du suivi des quêtes (onglet Trajets) reste à part et s'ajoute à celle du texte.
+
 ## 2.3.5
 
 **Ce qui n'allait pas ensemble, remis d'aplomb.** Un `/reload` suffit.

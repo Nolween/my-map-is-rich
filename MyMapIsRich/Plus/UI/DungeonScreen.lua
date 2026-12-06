@@ -668,6 +668,8 @@ end
 local function Build()
     if win then return end
     win = CreateFrame("Frame", "MyMapIsRichDungeon", UIParent)
+    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
+    UI.Zoom(win)
     win:SetSize(W, H)
     win:SetPoint("CENTER")
     win:SetFrameStrata("FULLSCREEN_DIALOG")

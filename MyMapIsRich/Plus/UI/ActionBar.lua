@@ -95,12 +95,12 @@ local function Paint(b, on)
         b.ring:SetColorTexture(1, 0.82, 0, 1)
         b.icon:SetAlpha(1)
         b.icon:SetDesaturated(false)
-        b.text:SetFontObject(UI.Font("GameFontNormal"))
+        b.text:SetFontObject(UI.Font("GameFontNormal", b.text))
     else
         UI.Fill(b.ring, "edgeLight", 0.9)
         b.icon:SetAlpha(0.8)
         b.icon:SetDesaturated(true)
-        b.text:SetFontObject(UI.Font("GameFontHighlightSmall"))
+        b.text:SetFontObject(UI.Font("GameFontHighlightSmall", b.text))
     end
 end
 
@@ -173,6 +173,8 @@ end
 local function Build()
     if frame then return end
     local f = CreateFrame("Frame", "MyMapIsRichPlusWheel", UIParent)
+    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
+    UI.Zoom(f)
     frame = f
     f:SetSize(SIZE, SIZE)
     f:SetFrameStrata("FULLSCREEN_DIALOG")

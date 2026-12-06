@@ -224,6 +224,8 @@ local function Fit(b, text, pad)
 end
 
 Fill = function()
+    -- (les hauteurs des lignes à la taille du texte réglée, 2.3.6)
+    local HEAD_H, ROW_H, SUB_H = UI.LineH(HEAD_H), UI.LineH(ROW_H), UI.LineH(SUB_H)
     if not (root_ and root_:IsShown() and G()) then return end
     local f = root_
     local pad = ns.PadUI() and GP.Focused()
@@ -244,7 +246,7 @@ Fill = function()
         row:EnableMouse(false)
         row.edge:SetShown(false)
         row.mark:SetText("")
-        row.text:SetFontObject(UI.Font("GameFontNormalSmall"))
+        row.text:SetFontObject(UI.Font("GameFontNormalSmall", row.text))
         row.text:SetText(UI.Upper(text))
         row.text:SetTextColor(1, 0.82, 0)
         row.state:SetText(side or "")
@@ -270,7 +272,7 @@ Fill = function()
         row.edge:SetShown(opts.pick ~= nil and opts.pick == sel)
         row.mark:SetText(mark or "")
         row.mark:SetTextColor(r, g, b)
-        row.text:SetFontObject(UI.Font(opts.sub and "GameFontHighlightSmall" or "GameFontHighlight"))
+        row.text:SetFontObject(UI.Font(opts.sub and "GameFontHighlightSmall" or "GameFontHighlight", row.text))
         row.text:SetText(text or "")
         if opts.sub then row.text:SetTextColor(UI.RGB("textDim")) else row.text:SetTextColor(opts.cr or 1, opts.cg or 1, opts.cb or 1) end
         row.state:SetText(state or "")
@@ -417,3 +419,6 @@ end
 for _, e in ipairs({ "PATH", "GOAL", "GOAL_STEPS", "GEAR", "GEAR_ITEMS", "TRAVEL", "OPTIONS", "THEME", "CONTEXT" }) do
     ns.On(e, Soon)
 end
+
+-- (la taille du texte a changé, 2.3.6 : les lignes se remettent en page)
+ns.On("TEXT_SIZE", function() Fill() end)

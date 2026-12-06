@@ -647,7 +647,7 @@ local function FillRow(row, it)
         row.path:SetShown(inPath[q.questID] ~= nil)
         row.level:SetText(q.level and ("[" .. q.level .. "]") or "")
         row.level:SetTextColor(LevelColor(q.level))
-        row.title:SetFontObject(UI.Font("GameFontHighlightSmall"))
+        row.title:SetFontObject(UI.Font("GameFontHighlightSmall", row.title))
         row.title:SetText(q.title)
         if q.questID == selected then row.title:SetTextColor(1, 1, 1) else row.title:SetTextColor(1, 0.82, 0) end
         local prog, done = Progress(q)
@@ -676,7 +676,15 @@ local function FillRow(row, it)
 end
 
 -- La hauteur d'une ligne : une quête ou une zone, ROW_H ; un objectif, OBJ_H
-local function ItemH(it) return it.obj and OBJ_H or ROW_H end
+-- (à la taille du texte réglée, 2.3.6 : UI.LineH)
+local function ItemH(it) return UI.LineH(it.obj and OBJ_H or ROW_H) end
+
+-- Les largeurs des colonnes d'une ligne, à la taille du texte réglée
+local function SizeRow(row)
+    row.level:SetWidth(UI.LineH(26))
+    row.dist:SetWidth(UI.LineH(58))
+    row.obj:SetPoint("LEFT", UI.LineH(36), 0)
+end
 
 -- Le décalage qui met l'élément k tout en bas de la vue (les lignes n'ont pas
 -- toutes la même hauteur : on remonte depuis lui tant que ça tient)
@@ -684,7 +692,7 @@ local function OffsetEnding(k)
     local room = list and list:GetHeight() or 0
     local y, first = 0, k
     for j = k, 1, -1 do
-        local h = items[j] and ItemH(items[j]) or ROW_H
+        local h = items[j] and ItemH(items[j]) or UI.LineH(ROW_H)
         if y + h > room and j < k then break end
         y = y + h
         first = j
@@ -708,6 +716,7 @@ local function FillList()
             row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
             row:SetPoint("RIGHT", list, "RIGHT", 0, 0)
             row:SetHeight(h)
+            SizeRow(row)
             FillRow(row, it)
             y = y + h
             shown = i
@@ -2040,10 +2049,13 @@ function QP.Place()
         panel:SetPoint("BOTTOMLEFT", panel.chrome, "BOTTOMRIGHT", 4, 0)
         return
     end
-    local top = TOP
-    if ns.MapChrome and ns.MapChrome.ButtonsBottom then top = math.max(TOP, ns.MapChrome.ButtonsBottom() + 6) end
-    panel:SetPoint("TOPRIGHT", panel.chrome, "TOPRIGHT", -EDGE, -top)
-    panel:SetPoint("BOTTOMRIGHT", panel.chrome, "BOTTOMRIGHT", -EDGE, BOTTOM)
+    -- (l'habillage grossit d'un bloc avec la taille du texte, 2.3.6 : ses
+    -- mesures, en pixels de l'habillage, passent à son échelle)
+    local z = UI.ZoomOf(panel.chrome)
+    local top = TOP * z
+    if ns.MapChrome and ns.MapChrome.ButtonsBottom then top = math.max(top, ns.MapChrome.ButtonsBottom() * z + 6) end
+    panel:SetPoint("TOPRIGHT", panel.chrome, "TOPRIGHT", -EDGE * z, -top)
+    panel:SetPoint("BOTTOMRIGHT", panel.chrome, "BOTTOMRIGHT", -EDGE * z, BOTTOM * z)
 end
 
 -- Un objectif pas encore réglé (Équipement sans liste, Donjon sans donjon,
@@ -2091,9 +2103,35 @@ end
 -- L'en-tête (1.10.0) : l'objectif, sa pastille et son nom, le nombre de
 -- quêtes dans la liste ; à droite « Changer » (LT à la manette)
 local SWITCH_H = 44          -- px : l'en-tête
-local SORT_Y = -(SWITCH_H + 8)
+local SORT_H = 22            -- px : la ligne des tris, et la recherche
 -- (les idées du Guide prêtes : l'en-tête)
 ns.On("GUIDE_SUGGEST", function() if QP.Shown() then FillHead() end end)
+
+-- L'en-tête, les tris, la recherche, la liste et la place des autres vues, à
+-- la taille du texte réglée (2.3.6 : UI.LineH) ; refait quand elle change
+local function LayoutHead()
+    if not panel then return end
+    local head = UI.LineH(SWITCH_H)
+    local sortH = UI.LineH(SORT_H)
+    local sortY = -(head + 8)
+    panel.switch:SetHeight(head)
+    panel.sortRow:ClearAllPoints()
+    panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, sortY)
+    panel.sortRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, sortY)
+    panel.sortRow:SetHeight(sortH)
+    for _, t in pairs(panel.tabs) do
+        t:SetHeight(sortH)
+        t:SetWidth(math.ceil(t.text:GetStringWidth()) + TAB_PAD)
+    end
+    search:ClearAllPoints()
+    search:SetHeight(sortH)
+    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, sortY - sortH - 6)
+    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, sortY - sortH - 6)
+    list:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, sortY - 2 * sortH - 12)
+    for _, host in ipairs({ panel.guideHost, panel.routeHost, panel.dungeonHost, panel.gearHost }) do
+        host:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(head + 6))
+    end
+end
 
 local function Build(chrome)
     if panel then return end
@@ -2102,6 +2140,13 @@ local function Build(chrome)
     -- carte réduite pose la liste dehors ; la strate et le niveau de l'habillage)
     local host = _G.WorldMapFrame
     if host then panel:SetParent(host) end
+    -- (la carte réduite plus grande ou plus petite, 2.3.6 : la carte du jeu
+    -- change d'échelle, la liste prend l'inverse, comme la vue ; ses textes
+    -- gardent leur taille, sa hauteur suit la carte. Et elle reste à l'écran
+    -- avec elle : Map/View.lua)
+    panel:SetScale(1 / (ns.Map.View.Applied and ns.Map.View.Applied() or 1))
+    ns.On("MAP_SCALED", function(k) panel:SetScale(1 / (k or 1)) end)
+    ns.Map.SetGrip(panel)
     local strata = ns.Map.View.Strata()
     if strata then panel:SetFrameStrata(strata) end
     panel:SetWidth(WIDTH)
@@ -2113,7 +2158,6 @@ local function Build(chrome)
     panel.switch = CreateFrame("Frame", nil, panel)
     panel.switch:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
     panel.switch:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -1)
-    panel.switch:SetHeight(SWITCH_H)
     local under = panel.switch:CreateTexture(nil, "BORDER")
     under:SetHeight(1)
     under:SetPoint("BOTTOMLEFT", 0, -1)
@@ -2157,9 +2201,6 @@ local function Build(chrome)
     panel.pathLink:Hide()
     -- (les tris, sur leur ligne : LB, Proches, Suivies, Par zone, Tout, RB)
     panel.sortRow = CreateFrame("Frame", nil, panel)
-    panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, SORT_Y)
-    panel.sortRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, SORT_Y)
-    panel.sortRow:SetHeight(22)
     panel.lb = UI.CreateGlyph(panel.sortRow, 16)
     panel.lb:SetPoint("LEFT", 0, 0)
     panel.lb:SetKey("PADLSHOULDER")
@@ -2177,9 +2218,7 @@ local function Build(chrome)
     -- (la recherche, sous les tris)
     search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
     search:SetAutoFocus(false)
-    search:SetHeight(22)
-    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, SORT_Y - 28)
-    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, SORT_Y - 28)
+    search:SetFontObject(UI.InputFont("ChatFontNormal", search))
     UI.SkinInput(search)
     search.hint = UI.DimText(search, L.QUESTS_SEARCH, "GameFontDisableSmall")
     search.hint:SetPoint("LEFT", 2, 0)
@@ -2193,7 +2232,6 @@ local function Build(chrome)
     search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     -- (la liste : des lignes réutilisées, qui défilent à la molette et à la croix)
     list = CreateFrame("Frame", nil, panel)
-    list:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, SORT_Y - 56)
     list:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     list:EnableMouseWheel(true)
     list.rows, list.offset = {}, 0
@@ -2319,20 +2357,25 @@ local function Build(chrome)
     for _, b in ipairs(page.actions) do b.noGamepad = true end
     -- (le Guide à la place de la liste, sous l'en-tête : MyMapIsRich_Guide)
     panel.guideHost = CreateFrame("Frame", nil, panel)
-    panel.guideHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
     panel.guideHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     -- (« Ta route », au même endroit : UI/PathView.lua)
     panel.routeHost = CreateFrame("Frame", nil, panel)
-    panel.routeHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
     panel.routeHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     -- (le Donjon, au même endroit : UI/DungeonPanel.lua)
     panel.dungeonHost = CreateFrame("Frame", nil, panel)
-    panel.dungeonHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
     panel.dungeonHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     -- (l'Équipement, au même endroit : UI/GearPanel.lua)
     panel.gearHost = CreateFrame("Frame", nil, panel)
-    panel.gearHost:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(SWITCH_H + 6))
     panel.gearHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
+    -- (l'en-tête, les tris, la recherche et la liste à la taille du texte ;
+    -- de nouveau quand elle change)
+    LayoutHead()
+    ns.On("TEXT_SIZE", function()
+        QP.Place()
+        LayoutHead()
+        if list then FillList() end
+        if view == "quest" and panel:IsShown() then FillPage(false) end
+    end)
     -- (le tri gardé d'une session à l'autre ; « dist » : son nom d'avant la 1.10.0)
     local saved = ns.db and ns.db.options.questsSort
     sortBy = (saved == "dist" and "near") or (SORT_LABELS[saved] and saved) or "zone"

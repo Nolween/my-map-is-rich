@@ -287,7 +287,7 @@ local function ShowRoute(from, to)
     if not label then return end
     label:EnableMouse(false)
     if not label.caption then        -- (les icônes sont réutilisées : la légende est faite une fois)
-        label.caption = label:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        label.caption = label:CreateFontString(nil, "OVERLAY", UI.Font("GameFontNormal"))
         label.caption:SetPoint("LEFT", label, "CENTER", 14, 0)
         label.caption:SetShadowOffset(1, -1)
     end

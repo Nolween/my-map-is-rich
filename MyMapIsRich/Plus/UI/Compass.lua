@@ -215,7 +215,7 @@ local function Build()
     -- (les réponses à une destination du groupe : A, X, B ; à la souris aussi)
     f.acts = CreateFrame("Frame", nil, f)
     f.acts:SetHeight(18)
-    local x = 0
+    f.acts.buttons = {}
     for _, a in ipairs(ACTS) do
         local b = CreateFrame("Button", nil, f.acts)
         b:SetHeight(18)
@@ -224,11 +224,22 @@ local function Build()
         b.glyph:SetKey(a.key)
         b.text = UI.Text(b, "GameFontHighlightSmall", L[a.label])
         b.text:SetPoint("LEFT", b.glyph, "RIGHT", 4, 0)
-        b:SetWidth(18 + b.text:GetStringWidth() + 4)
-        b:SetPoint("LEFT", f.acts, "LEFT", x, 0)
         b:SetScript("OnClick", function() Answer(a.fn) end)
-        x = x + b:GetWidth() + 10
+        f.acts.buttons[#f.acts.buttons + 1] = b
     end
+    -- (leurs largeurs suivent leurs textes : à la taille du texte réglée, Paint)
+    function f.acts:Layout()
+        local x, h = 0, UI.LineH(18)
+        self:SetHeight(h)
+        for _, b in ipairs(self.buttons) do
+            b:SetHeight(h)
+            b:SetWidth(18 + b.text:GetStringWidth() + 4)
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", self, "LEFT", x, 0)
+            x = x + b:GetWidth() + 10
+        end
+    end
+    f.acts:Layout()
     -- (les traits du chemin, alignés à droite)
     f.dots = {}
     for i = 1, DOTS do
@@ -439,9 +450,21 @@ local function Paint()
     f.ring.icon:SetShown(s.icon ~= nil)
     if s.icon then f.ring.icon:SetTexture(s.icon) end
     aimed.target = nil
+    -- (la bande à la taille du texte réglée, 2.3.6 ; en combat, elle garde sa
+    -- hauteur d'avant)
+    local bandH = UI.LineH(BAND_H)
+    if not combat then
+        f.bg:SetHeight(bandH)
+        f.ring:SetPoint("TOPLEFT", 8, -(bandH - RING) / 2)
+        f.dist:SetPoint("RIGHT", f, "TOPRIGHT", -10, -bandH / 2)
+        f.bar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -bandH)
+        f.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -bandH)
+    else
+        bandH = f.bg:GetHeight() or BAND_H
+    end
     -- (dessous : la barre, les boutons du groupe, puis les traits ; en combat, rien
     -- ne change de hauteur)
-    local y = BAND_H
+    local y = bandH
     local showBar = s.bar ~= nil and not combat
     f.bar:SetShown(showBar)
     if showBar then
@@ -451,10 +474,11 @@ local function Paint()
     local showActs = s.acts ~= nil and not combat
     f.acts:SetShown(showActs)
     if showActs then
+        f.acts:Layout()
         f.acts:ClearAllPoints()
         f.acts:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(y + 4))
         f.acts:SetPoint("RIGHT", f, "RIGHT", -8, 0)
-        y = y + 24
+        y = y + f.acts:GetHeight() + 6
     end
     local dots = s.dots
     for i = 1, DOTS do f.dots[i]:Hide() end
@@ -539,12 +563,19 @@ function CO.Host(host, x, y, width)
             band:SetFrameLevel(30)
         end
         band:SetPoint(DEFAULT_POS[1], UIParent, DEFAULT_POS[1], DEFAULT_POS[2], DEFAULT_POS[3])
-        band:SetWidth(262)
+        band:SetWidth(UI.LineH(262))
         if was then Update(true) end
     end
 end
 
 function CO.Refresh() Update(false) end
+
+-- (la taille du texte a changé, 2.3.6 : seule, elle prend sa largeur ; logée,
+-- le suivi la remet en page)
+ns.On("TEXT_SIZE", function()
+    if band and not hosted then band:SetWidth(UI.LineH(262)) end
+    Update(false)
+end)
 
 
 -- La flèche : la direction de la cible, par rapport à là où regarde le

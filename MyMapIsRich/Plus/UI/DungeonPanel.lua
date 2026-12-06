@@ -283,6 +283,8 @@ local function CollectPnj()
 end
 
 Fill = function()
+    -- (les hauteurs des lignes à la taille du texte réglée, 2.3.6)
+    local HEAD_H, ROW_H = UI.LineH(HEAD_H), UI.LineH(ROW_H)
     if not (root_ and root_:IsShown()) then return end
     local f = root_
     local pad = ns.PadUI() and DP.Focused()
@@ -310,7 +312,7 @@ Fill = function()
         row.line:Hide()
         row.mark:SetText("")
         row.arrow:Hide()
-        row.text:SetFontObject(UI.Font("GameFontNormalSmall"))
+        row.text:SetFontObject(UI.Font("GameFontNormalSmall", row.text))
         row.text:SetText(UI.Upper(text))
         row.text:SetTextColor(1, 0.82, 0)
         row.state:SetText("")
@@ -336,7 +338,7 @@ Fill = function()
         row.mark:SetTextColor(opts.mr or r, opts.mg or g, opts.mb or b)
         row.arrow:SetShown(opts.arrow and true or false)
         row.arrow:SetVertexColor(r, g, b, 1)
-        row.text:SetFontObject(UI.Font("GameFontHighlight"))
+        row.text:SetFontObject(UI.Font("GameFontHighlight", row.text))
         row.text:SetText(text or "")
         if opts.faint then row.text:SetTextColor(UI.RGB("textFaint")) else row.text:SetTextColor(1, 1, 1) end
         row.state:SetText(state or "")
@@ -510,3 +512,6 @@ end
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE", "ZONE_CHANGED_NEW_AREA" }) do events:RegisterEvent(e) end
 events:SetScript("OnEvent", Soon)
+
+-- (la taille du texte a changé, 2.3.6 : les lignes se remettent en page)
+ns.On("TEXT_SIZE", function() Fill() end)

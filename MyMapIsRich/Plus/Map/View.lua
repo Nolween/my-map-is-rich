@@ -15,6 +15,12 @@
 -- combat ; ni SetMovable, ni script posé sur elle, aucun de ses scripts ne
 -- tourne. La place que le jeu lui donnait lui est rendue par « /mmir carte
 -- replacer » (V.ResetPlace).
+-- Depuis la 2.3.6, sa taille aussi : la carte réduite réglée de 70 à 130 %
+-- (onglet Affichage) change l'échelle de cette fenêtre (SetScale), carte
+-- réduite et hors combat ; nos cadres posés sur elle prennent l'échelle
+-- inverse, leurs textes gardent leur taille. En plein écran, hors de nos
+-- continents ou par « /mmir carte replacer », elle retrouve la sienne
+-- (ApplyScale).
 --
 -- Hors de nos continents (depuis la 1.7.1) : sur une terre que la carte d'un
 -- seul tenant n'a pas (l'île de Zephras, ajoutée par Forever), la vue ne
@@ -90,6 +96,11 @@ local edgePan = EDGE_PAN
 local wheelWait = 0
 local stickZoomAt = -10         -- quand le stick droit a zoomé pour la dernière fois (GetTime)
 local small = false
+local scaleNow = 1              -- la taille de la carte réduite posée maintenant (1 : aucune ; ApplyScale)
+local scaleBase, scaleSet       -- l'échelle que le jeu donnait à sa fenêtre, et celle que nous lui avons posée
+local scaleWait = false         -- un changement de taille attend la fin du combat
+local grip                      -- le panneau qui reste à l'écran avec la carte réduite (la liste des quêtes)
+local ApplyScale
 local area = {}                 -- la zone d'une quête : { frame, quest, map, hoverQ/M, focusQ/M, failed }
 local place = {}                -- le lieu sous le curseur (ou au centre) : { key, fishKey, zone, continent }
 local onClick, onOut, onPress   -- ce que Plus fait d'un clic, du X de la manette, d'une icône choisie
@@ -388,6 +399,7 @@ local function MakePointer(strata)
     -- (sur la carte du jeu, pas dans la vue : la vue découpe ses enfants, et
     -- le curseur se dessine d'un bloc, à son propre niveau)
     pointer = CreateFrame("Frame", nil, map)
+    pointer:SetScale(1 / scaleNow)   -- (l'échelle de la vue : ApplyScale)
     if strata then pointer:SetFrameStrata(strata) end
     pointer:SetAllPoints(view)
     pointer:SetFrameLevel(POINTER_LEVEL)
@@ -568,12 +580,14 @@ end
 -- La carte réduite déplacée, tirée par la liste des quêtes (UI/QuestPanel.lua :
 -- V.StartMove). Elle couvre la fenêtre de la carte du jeu : c'est cette
 -- fenêtre qui change de place (voir en tête du fichier), hors combat. Sa place
--- est gardée (le réglage « smallAt » : son centre, et les bords de ce qui doit
--- rester à l'écran, la carte et la liste, en unités de l'écran) ; le jeu qui
--- la replace (à l'ouverture, une autre fenêtre ouverte) est repris à l'image
--- d'après. « MAP_MOVED » prévient l'habillage (sa croix sécurisée la suit)
+-- est gardée (le réglage « smallAt » : son centre, en unités de l'écran) ;
+-- ce qui doit rester à l'écran, la carte et la liste, est mesuré à chaque
+-- image (sa taille change : 2.3.6). Le jeu qui la replace (à l'ouverture, une
+-- autre fenêtre ouverte) est repris à l'image d'après. « MAP_MOVED » prévient
+-- l'habillage (sa croix sécurisée la suit)
 ---------------------------------------------------------------------------
 S.Own("smallAt", false)
+S.Own("smallScale", 1)          -- la taille de la carte réduite (2.3.6 : ApplyScale)
 
 local moving             -- la carte tirée : { x, y (le curseur au départ), cx, cy (le centre au départ), at }
 local home               -- la place que le jeu donnait à sa fenêtre : { point, cadre, point, x, y }
@@ -598,23 +612,40 @@ local function WindowCenter()
     return (l + r) / 2, (b + t) / 2
 end
 
+-- Les bords de ce qui doit rester à l'écran, depuis le centre cx, cy de la
+-- fenêtre : la vue, et la liste des quêtes quand elle est là
+local function Extents(cx, cy)
+    local l, r, b, t = Rect(view)
+    if not l then return 0, 0, 0, 0 end
+    if grip and grip:IsVisible() then
+        local gl, gr, gb, gt = Rect(grip)
+        if gl then l, r, b, t = math.min(l, gl), math.max(r, gr), math.min(b, gb), math.max(t, gt) end
+    end
+    return cx - l, r - cx, cy - b, t - cy
+end
+
 -- Le centre voulu, gardé dans l'écran : la carte et la liste n'en sortent pas
-local function OnScreen(at)
+local function OnScreen(x, y, l, r, b, t)
     local W, H = UIParent:GetWidth(), UIParent:GetHeight()
-    local x = math.max(at.l, math.min(at.x, W - at.r))
-    local y = math.max(at.b, math.min(at.y, H - at.t))
-    return x, y
+    return math.max(l, math.min(x, W - r)), math.max(b, math.min(y, H - t))
 end
 
 local function Near(a, b) return a and b and math.abs(a - b) < 0.5 end
 
 local function KeepWindow()
+    if not Movable() then return end
     local at = S.Get("smallAt")
-    if type(at) ~= "table" or type(at.x) ~= "number" or type(at.y) ~= "number" or not Movable() then return end
-    at.l, at.r, at.b, at.t = tonumber(at.l) or 0, tonumber(at.r) or 0, tonumber(at.b) or 0, tonumber(at.t) or 0
-    local x, y = OnScreen(at)
     local cx, cy = WindowCenter()
-    if not cx or (Near(cx, x) and Near(cy, y)) then return end
+    if not cx then return end
+    if type(at) ~= "table" or type(at.x) ~= "number" or type(at.y) ~= "number" then
+        -- (jamais tirée, mais plus grande ou plus petite : gardée là où elle
+        -- est, et à l'écran)
+        if scaleNow == 1 then return end
+        at = { x = cx, y = cy }
+        S.Set("smallAt", at)
+    end
+    local x, y = OnScreen(at.x, at.y, Extents(cx, cy))
+    if Near(cx, x) and Near(cy, y) then return end
     if not (Near(cx, placedX) and Near(cy, placedY)) then
         -- (le jeu l'a posée là : sa place, pour la lui rendre)
         local p, rel, rp, ox, oy = map:GetPoint(1)
@@ -627,21 +658,16 @@ local function KeepWindow()
     ns.Fire("MAP_MOVED")
 end
 
--- La carte réduite prise à la souris par grip (la liste des quêtes) : rend
+-- La carte réduite prise à la souris par grabbed (la liste des quêtes) : rend
 -- false si elle ne peut pas bouger (plein écran, en combat)
-function V.StartMove(grip)
+function V.StartMove(grabbed)
     moving = nil
     if not (view and Movable()) then return false end
+    if grabbed then grip = grabbed end
     local cx, cy = WindowCenter()
-    local l, r, b, t = Rect(view)
-    if not (cx and l) then return false end
-    if grip and grip:IsVisible() then
-        local gl, gr, gb, gt = Rect(grip)
-        if gl then l, r, b, t = math.min(l, gl), math.max(r, gr), math.min(b, gb), math.max(t, gt) end
-    end
+    if not cx then return false end
     local mx, my = GetCursorPosition()
-    moving = { x = mx, y = my, cx = cx, cy = cy,
-        at = { x = cx, y = cy, l = cx - l, r = r - cx, b = cy - b, t = t - cy } }
+    moving = { x = mx, y = my, cx = cx, cy = cy, at = { x = cx, y = cy } }
     return true
 end
 
@@ -663,10 +689,13 @@ local function Move()
     if small then KeepWindow() end
 end
 
--- Sa place rendue au jeu (/mmir carte replacer) ; plus rien n'est repris
+-- Sa place et sa taille rendues au jeu (/mmir carte replacer) ; plus rien
+-- n'est repris. (Sa taille d'abord : la place du jeu est écrite à son échelle)
 function V.ResetPlace()
     moving = nil
     S.Set("smallAt", nil)
+    S.Set("smallScale", nil)
+    if ApplyScale then ApplyScale() end
     if home and map and not InCombatLockdown() then
         map:ClearAllPoints()
         map:SetPoint(home[1], home[2], home[3], home[4], home[5])
@@ -1022,6 +1051,7 @@ local function Show()
         -- (la carte du jeu, telle quelle : rien de caché, rien de mesuré)
         if view then view:Hide() end
         if built and sc and sc.Child then sc.Child:SetAlpha(1) end
+        ApplyScale()            -- (sa taille à elle)
         if not awayTold then
             awayTold = true
             ns.Print(L.VIEW_AWAY, HereName())
@@ -1075,6 +1105,61 @@ local function Hide()
     if sc and sc.Child then sc.Child:SetAlpha(1) end
 end
 
+---------------------------------------------------------------------------
+-- La taille de la carte réduite (2.3.6, onglet Affichage) : la fenêtre de la
+-- carte du jeu, sous la vue, prend l'échelle voulue (sa propre échelle fois
+-- la nôtre) ; la vue et le curseur de la manette, posés sur elle, l'échelle
+-- inverse : la carte grandit, ses textes et ses boutons non. La croix
+-- sécurisée de l'habillage suit (« MAP_SCALED », UI/MapChrome.lua). Hors
+-- combat seulement : en combat, le changement attend la fin du combat. Le
+-- jeu qui change l'échelle de sa fenêtre : la sienne devient la base
+---------------------------------------------------------------------------
+local SCALE_MIN, SCALE_MAX = 0.7, 1.3
+
+local function SmallScale()
+    return Clamp(tonumber(S.Get("smallScale")) or 1, SCALE_MIN, SCALE_MAX)
+end
+
+-- (la taille voulue maintenant : 1 en plein écran, hors de nos continents,
+-- la carte du jeu agrandie)
+local function Wanted()
+    if not (view and small) or away then return 1 end
+    if map.IsMaximized and map:IsMaximized() then return 1 end
+    return SmallScale()
+end
+
+ApplyScale = function()
+    if not (map and view) then return end
+    if InCombatLockdown() then
+        scaleWait = true
+        return
+    end
+    scaleWait = false
+    local k = Wanted()
+    local cur = map:GetScale()
+    if not (scaleSet and math.abs(cur - scaleSet) < 0.001) then scaleBase, scaleSet = cur, nil end
+    if k == 1 then
+        if scaleNow == 1 then return end
+        if scaleSet then map:SetScale(scaleBase) end
+        scaleSet = nil
+    else
+        if scaleSet and k == scaleNow then return end
+        scaleSet = scaleBase * k
+        map:SetScale(scaleSet)
+    end
+    scaleNow = k
+    view:SetScale(1 / k)
+    if pointer then pointer:SetScale(1 / k) end
+    dirty = true
+    ns.Fire("MAP_SCALED", k)
+end
+
+do
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    events:SetScript("OnEvent", function() if scaleWait then ApplyScale() end end)
+end
+
 -- La carte réduite (une fenêtre, le jeu visible autour) : la vue sur la
 -- fenêtre de la carte du jeu, qu'elle couvre comme elle couvrait l'écran (Plus
 -- garde cette carte en fenêtre : son réglage miniWorldMap, posé quand elle est
@@ -1096,6 +1181,7 @@ local function PlaceView()
         view:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
         view:SetSize(math.floor(UIParent:GetWidth() * SMALL_W), math.floor(UIParent:GetHeight() * SMALL_H))
     end
+    ApplyScale()
     dirty = true
 end
 
@@ -1326,6 +1412,17 @@ function V.SetSmall(on)
     PlaceView()
 end
 function V.Small() return small end
+-- La taille de la carte réduite (0,7 à 1,3, par pas de 5 %) : réglée, posée
+-- tout de suite (après le combat, en combat) ; celle posée maintenant (1 : aucune)
+function V.SetSmallScale(k)
+    k = Clamp(math.floor((tonumber(k) or 1) * 20 + 0.5) / 20, SCALE_MIN, SCALE_MAX)
+    S.Set("smallScale", k)
+    ApplyScale()
+end
+V.SmallScale = SmallScale
+function V.Applied() return scaleNow end
+-- Le panneau qui reste à l'écran avec la carte réduite (la liste des quêtes)
+function V.SetGrip(frame) grip = frame end
 -- L'action d'une icône elle-même (sa carte de donjon, le trajet d'un maître de vol, la fiche d'une épingle)
 -- Une icône cliquée à la souris (Map/PinSets.lua) : la fiche de Plus d'abord, puis son action
 function V.Press(pin) if pin then Press(pin) end end

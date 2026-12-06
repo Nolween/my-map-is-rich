@@ -96,6 +96,7 @@ local function ResetSliders()
     end
     local zoom = Look.Default("maxZoom")
     if zoom then Look.SetMaxZoom(zoom) end
+    ns.Map.SetSmallScale(1)          -- (la taille de la carte réduite, 2.3.6)
     ns.Map.Settings.Refresh()
 end
 
@@ -351,6 +352,11 @@ function UI.BuildDisplayPage(page, width, onRefresh)
     local go, so = K.Opt("centerOnOpen")
     K.Stepper(b, L.OPT_OPEN_AT, { { true, L.OPT_OPEN_ME }, { false, L.OPT_OPEN_LEFT } },
         function() return go() and true or false end, so, { labelW = 150, tip = L.OPT_CENTER_OPEN_TIP })
+    -- (2.3.6 : la taille de la carte réduite, de 70 à 130 % ; ses textes ne
+    -- changent pas, la liste des quêtes suit sa hauteur : Map/View.lua)
+    local mapSize = K.Slider(b, L.OPT_MAP_SMALL_SCALE, 0.7, 1.3, 0.05, Percent, ns.Map.SmallScale, ns.Map.SetSmallScale,
+        { labelW = 150 })
+    if mapSize then UI.Tip(mapSize, L.OPT_MAP_SMALL_SCALE, L.OPT_MAP_SMALL_SCALE_TIP) end
     K.Section(b, L.SET_MINIMAP)
     -- (la minimap du jeu mêlée à la carte, de près)
     local function MinimapOn() return Get("minimap") ~= false end
@@ -384,6 +390,10 @@ function UI.BuildDisplayPage(page, width, onRefresh)
     -- (1.8.0 : la police de Rich UI, Marcellus ; pas de case dans une langue
     -- qu'elle n'écrit pas : UI.Font garde alors la police du jeu)
     if UI.HasRichFont() then K.OptRow(b, "richFont", L.OPT_RICH_FONT, L.OPT_RICH_FONT_TIP) end
+    -- (2.3.6 : la taille du texte, de 80 à 150 % ; tout suit un instant après
+    -- le dernier cran, UI.SetTextScale)
+    local size = K.Slider(b, L.OPT_TEXT_SIZE, 0.8, 1.5, 0.05, Percent, UI.TextScale, UI.SetTextScale, { labelW = 150 })
+    if size then UI.Tip(size, L.OPT_TEXT_SIZE, L.OPT_TEXT_SIZE_TIP) end
     local gd, sd = K.Opt("distances")
     K.Stepper(b, L.OPT_DISTANCES, { { "yards", L.OPT_DIST_YARDS }, { "meters", L.OPT_DIST_METERS } }, gd, sd, { labelW = 150 })
     K.OptRow(b, "whatsNew", L.OPT_WHATSNEW, L.OPT_WHATSNEW_TIP)

@@ -418,7 +418,7 @@ RefreshTray = function()
     for _, b in ipairs(tray.tools) do
         local on = b.key == db.tool
         Select(b, on)
-        b.label:SetFontObject(UI.Font(on and "GameFontHighlightSmall" or "GameFontNormalSmall"))
+        b.label:SetFontObject(UI.Font(on and "GameFontHighlightSmall" or "GameFontNormalSmall", b.label))
         for _, line in ipairs(b.lines) do
             if on then line:SetVertexColor(1, 0.82, 0) else line:SetVertexColor(UI.RGB("textDim")) end
         end

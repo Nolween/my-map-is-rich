@@ -343,64 +343,223 @@ UI.HasAtlas = HasAtlas
 -- latin : en russe, en coréen et en chinois, on garde la police du jeu.
 -- (Le dessin de la carte, ses noms de lieux et les champs de saisie gardent
 -- la police du jeu.)
+--
+-- La taille du texte (2.3.6, réglage textScale, de 80 à 150 %), de deux
+-- façons, dans toutes les langues :
+--   - les fenêtres et les bandes de la carte (UI.Zoom) grossissent d'un bloc
+--     (SetScale) : leur mise en page ne bouge pas. Leurs textes prennent les
+--     jumelles à la taille du jeu, « MyMapIsRichFont… » ;
+--   - ailleurs (le panneau de la carte, le suivi, la Boussole, les légendes
+--     de la carte), le texte grossit seul : les jumelles « MyMapIsRichText… »
+--     ont la taille du modèle fois le réglage, et les lignes suivent par
+--     UI.LineH et l'avis TEXT_SIZE.
+-- UI.Font(nom, région) choisit d'après la région : dans un cadre UI.Zoom, la
+-- taille du jeu, sinon la taille réglée (sans région : la taille réglée).
+-- Les champs de saisie ont leurs jumelles à eux, UI.InputFont : la police du
+-- jeu. En russe, en coréen et en chinois, toutes gardent la police du jeu.
 ---------------------------------------------------------------------------
 local FONT_FILE = root.Media.path .. "Fonts\\Marcellus.ttf"
 local NOT_LATIN = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
 local LATIN = not NOT_LATIN[GetLocale and GetLocale() or "enUS"]
-local twins = {}
+local SCALE_LO, SCALE_HI = 0.8, 1.5
+-- (les quatre familles de jumelles : plain, la police du jeu ; scaled, à la
+-- taille réglée)
+local FAMILIES = {
+    base = { prefix = "MyMapIsRichFont", list = {} },
+    text = { prefix = "MyMapIsRichText", list = {}, scaled = true },
+    input = { prefix = "MyMapIsRichInput", list = {}, plain = true },
+    inputText = { prefix = "MyMapIsRichInputText", list = {}, plain = true, scaled = true },
+}
+local painted = 1                -- (la taille des jumelles, la dernière fois)
 
 local function RichFontOn()
     return LATIN and not (ns.db and ns.db.options and ns.db.options.richFont == false)
 end
 
--- La jumelle prend la police du jeu ou Marcellus, à la taille de son modèle
-local function PaintTwin(name, twin)
+-- La taille du texte réglée : 1 = celle du jeu
+function UI.TextScale()
+    local v = ns.db and ns.db.options and ns.db.options.textScale
+    if type(v) ~= "number" then return 1 end
+    return math.max(SCALE_LO, math.min(SCALE_HI, v))
+end
+
+-- La hauteur d'une ligne de liste à la taille du texte réglée : jamais moins
+-- que px (les icônes des lignes ont une taille fixe)
+function UI.LineH(px)
+    local k = UI.TextScale()
+    if k <= 1 then return px end
+    return math.floor(px * k + 0.5)
+end
+
+-- La jumelle prend la police du jeu ou Marcellus (plain : toujours celle du
+-- jeu), à la taille de son modèle (scaled : fois la taille réglée)
+local function PaintTwin(name, twin, family)
     local file, size, flags = _G[name]:GetFont()
     if not (file and size) then return end
-    if RichFontOn() then
+    if family.scaled then size = size * UI.TextScale() end
+    if not family.plain and RichFontOn() then
         local ok, done = pcall(twin.SetFont, twin, FONT_FILE, size, flags or "")
         if ok and done ~= false then return end
     end
     twin:SetFont(file, size, flags or "")
 end
 
-local function Twin(name)
-    local twin = twins[name]
+local function Twin(family, name)
+    local list = family.list
+    local twin = list[name]
     if twin ~= nil then return twin end
-    twins[name] = false
+    list[name] = false
     local base = _G[name]
     if type(base) ~= "table" or not base.GetFont or not CreateFont then return false end
-    twin = CreateFont("MyMapIsRichFont" .. name:gsub("^GameFont", ""))
+    twin = CreateFont(family.prefix .. name:gsub("^GameFont", ""))
     twin:CopyFontObject(base)
-    PaintTwin(name, twin)
-    twins[name] = twin
+    PaintTwin(name, twin, family)
+    list[name] = twin
     return twin
 end
+
+local function TwinName(family, name)
+    local twin = Twin(family, name)
+    return twin and twin:GetName() or name
+end
+
+-- Un cadre (ou un texte) dans une fenêtre qui grossit d'un bloc (UI.Zoom)
+local function InZoom(region)
+    local f = region
+    for _ = 1, 50 do
+        if not f then return false end
+        if f.mmirZoom then return true end
+        f = f.GetParent and f:GetParent() or nil
+    end
+    return false
+end
+UI.InZoom = InZoom
 
 -- La langue du jeu s'écrit en Marcellus (le réglage richFont a un sens)
 function UI.HasRichFont() return LATIN end
 
--- Le nom de la police à utiliser à la place de name (une police du jeu)
-function UI.Font(name)
+-- Le nom de la police à utiliser à la place de name (une police du jeu) ;
+-- region : le texte ou son cadre, pour savoir s'il est dans une fenêtre
+-- UI.Zoom (la taille du jeu) ou non (la taille réglée, aussi sans region)
+function UI.Font(name, region)
     name = name or "GameFontHighlight"
-    if not LATIN then return name end
-    local twin = Twin(name)
-    return twin and twin:GetName() or name
+    if region and InZoom(region) then return TwinName(FAMILIES.base, name) end
+    return TwinName(FAMILIES.text, name)
 end
 
--- Le réglage richFont a changé (ou les sauvegardes viennent d'être lues)
+-- Toujours à la taille du jeu (un chiffre dans un rond de taille fixe)
+function UI.BaseFont(name)
+    return TwinName(FAMILIES.base, name or "GameFontHighlight")
+end
+
+-- La même pour un champ de saisie : la police du jeu
+function UI.InputFont(name, region)
+    name = name or "GameFontHighlight"
+    if region and InZoom(region) then return TwinName(FAMILIES.input, name) end
+    return TwinName(FAMILIES.inputText, name)
+end
+
+---------------------------------------------------------------------------
+-- Les fenêtres et les bandes de la carte qui grossissent d'un bloc (2.3.6) :
+-- UI.Zoom(cadre, { fit = false }) le marque (cadre.mmirZoom, avant d'y créer
+-- ses textes) et lui donne l'échelle de la taille du texte, à son
+-- ouverture et quand la taille change. Une fenêtre ne dépasse pas l'écran :
+-- elle grossit moins (jamais moins que 100 %, sauf sous 100 %). fit = false
+-- : un cadre collé aux bords d'un autre (l'habillage de la carte), qui ne
+-- change pas de place. Un cadre protégé attend la fin du combat.
+---------------------------------------------------------------------------
+local zoomed = setmetatable({}, { __mode = "k" })
+local zoomLater = setmetatable({}, { __mode = "k" })
+
+local function FitZoom(f)
+    local k = UI.TextScale()
+    local s = k
+    if f.mmirZoomFit ~= false then
+        local w, h = f:GetWidth() or 0, f:GetHeight() or 0
+        local parent = f:GetParent() or UIParent
+        local pe, ue = parent:GetEffectiveScale(), UIParent:GetEffectiveScale()
+        if w > 0 and h > 0 and pe > 0 then
+            local fit = 0.96 * math.min(UIParent:GetWidth() * ue / (w * pe), UIParent:GetHeight() * ue / (h * pe))
+            s = math.max(math.min(k, fit), math.min(k, 1))
+        end
+    end
+    if math.abs((f:GetScale() or 1) - s) < 0.001 then return end
+    if InCombatLockdown() and f.IsProtected and f:IsProtected() then
+        zoomLater[f] = true
+        return
+    end
+    f:SetScale(s)
+end
+
+function UI.Zoom(f, opts)
+    if not f or zoomed[f] then return f end
+    f.mmirZoom = true
+    -- (déjà dans un cadre qui grossit : il grossit avec lui, pas deux fois)
+    if InZoom(f:GetParent()) then return f end
+    if opts and opts.fit == false then f.mmirZoomFit = false end
+    zoomed[f] = true
+    f:HookScript("OnShow", FitZoom)
+    FitZoom(f)
+    return f
+end
+
+-- L'échelle d'un cadre dans une fenêtre UI.Zoom, par rapport à son parent
+function UI.ZoomOf(f) return f and f.mmirZoom and f:GetScale() or 1 end
+
+local zoomEvents = CreateFrame("Frame")
+zoomEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+zoomEvents:SetScript("OnEvent", function()
+    for f in pairs(zoomLater) do
+        zoomLater[f] = nil
+        FitZoom(f)
+    end
+end)
+
+-- Le réglage richFont ou textScale a changé (ou les sauvegardes viennent
+-- d'être lues) : les jumelles repeintes, les fenêtres à leur échelle ;
+-- TEXT_SIZE si la taille a changé
 function UI.ApplyFont()
-    for name, twin in pairs(twins) do
-        if twin then PaintTwin(name, twin) end
+    for _, family in pairs(FAMILIES) do
+        for name, twin in pairs(family.list) do
+            if twin then PaintTwin(name, twin, family) end
+        end
+    end
+    for f in pairs(zoomed) do FitZoom(f) end
+    local k = UI.TextScale()
+    if k ~= painted then
+        painted = k
+        if ns.Fire then ns.Fire("TEXT_SIZE") end
     end
 end
 if ns.On then ns.On("OPTIONS", UI.ApplyFont) end
+
+-- Le curseur de la taille du texte (Réglages, tutoriel) : le réglage écrit,
+-- les jumelles et les listes suivent 0,15 s après le dernier cran (une fois
+-- pour plusieurs crans glissés d'affilée)
+local applyTurn = 0
+function UI.SetTextScale(v)
+    if not (ns.db and ns.db.options) then return end
+    ns.db.options.textScale = math.max(SCALE_LO, math.min(SCALE_HI, v))
+    applyTurn = applyTurn + 1
+    local mine = applyTurn
+    -- (pas tant que le bouton de la souris tient le curseur : la fenêtre qui
+    -- change d'échelle le ferait sauter sous le pointeur)
+    local function Apply()
+        if mine ~= applyTurn then return end
+        if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then
+            C_Timer.After(0.1, Apply)
+            return
+        end
+        UI.ApplyFont()
+    end
+    C_Timer.After(0.15, Apply)
+end
 
 ---------------------------------------------------------------------------
 -- Textes, info-bulles
 ---------------------------------------------------------------------------
 function UI.Text(parent, font, text)
-    local fs = parent:CreateFontString(nil, "OVERLAY", UI.Font(font))
+    local fs = parent:CreateFontString(nil, "OVERLAY", UI.Font(font, parent))
     if text then fs:SetText(text) end
     return fs
 end
@@ -608,15 +767,15 @@ function UI.Button(parent, text, width, height, style)
     hl:SetPoint("BOTTOMRIGHT", -1, 1)
     hl:SetColorTexture(1, 0.75, 0.5, 0.12)
     b:SetHighlightTexture(hl)
-    local fs = b:CreateFontString(nil, "OVERLAY", UI.Font("GameFontNormal"))
+    local fs = b:CreateFontString(nil, "OVERLAY", UI.Font("GameFontNormal", b))
     fs:SetPoint("LEFT", 4, 0)
     fs:SetPoint("RIGHT", -4, 0)
     fs:SetWordWrap(false)
     b:SetFontString(fs)
     local small = (height or 22) < 22
-    b:SetNormalFontObject(UI.Font(small and "GameFontNormalSmall" or "GameFontNormal"))
-    b:SetHighlightFontObject(UI.Font(small and "GameFontHighlightSmall" or "GameFontHighlight"))
-    b:SetDisabledFontObject(UI.Font(small and "GameFontDisableSmall" or "GameFontDisable"))
+    b:SetNormalFontObject(UI.Font(small and "GameFontNormalSmall" or "GameFontNormal", b))
+    b:SetHighlightFontObject(UI.Font(small and "GameFontHighlightSmall" or "GameFontHighlight", b))
+    b:SetDisabledFontObject(UI.Font(small and "GameFontDisableSmall" or "GameFontDisable", b))
     b:SetPushedTextOffset(1, -1)
     b:HookScript("OnMouseDown", function(self) if self:IsEnabled() then Paint(0.75) end end)
     b:HookScript("OnMouseUp", function(self) if self:IsEnabled() then Paint() end end)
@@ -670,6 +829,8 @@ end
 -- Le fond d'une fenêtre par-dessus l'écran (confirmation, menu, saisie d'un
 -- prix...) : brun très sombre, liseré brun clair
 function UI.DialogBackdrop(f)
+    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
+    UI.Zoom(f)
     local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     UI.Fill(bg, "dialog", 0.98)
@@ -799,6 +960,8 @@ UI.STATUS_H = 24         -- (la barre d'état)
 -- Le cadre d'une fenêtre (titleH : la barre de titre, liseré compris ;
 -- left : la place du titre) ; rend le titre et la croix
 function UI.WindowChrome(f, titleH, title, left)
+    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
+    UI.Zoom(f)
     titleH = titleH or UI.TITLE_H
     local bg = f:CreateTexture(nil, "BACKGROUND", nil, -7)
     bg:SetAllPoints()
@@ -998,7 +1161,7 @@ function UI.NavButton(parent, height)
         self.isSelected = on
         self.sel:SetShown(on)
         self.selEdge:SetShown(on)
-        self.text:SetFontObject(UI.Font(Font(self, on)))
+        self.text:SetFontObject(UI.Font(Font(self, on), self))
     end
     b:SetLevel(1)
     return b
@@ -1476,7 +1639,7 @@ function UI.ShowMenu(items, x, y, title)
         menu.title:SetJustifyH("LEFT")
         menu.title:SetWordWrap(false)
         menu.rows, menu.rules = {}, {}
-        menu:SetScript("OnShow", function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+        menu:HookScript("OnShow", function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
         menu:SetScript("OnHide", function(self) self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end)
         menu:SetScript("OnEvent", function(self) if not self:IsMouseOver() then self:Hide() end end)
         menu:Hide()
@@ -1511,7 +1674,8 @@ function UI.ShowMenu(items, x, y, title)
         top = top - MENU_ROW
     end
     menu:SetHeight(-top + 6)
-    local es = UIParent:GetEffectiveScale()
+    -- (l'échelle du menu lui-même : il grossit avec la taille du texte, 2.3.6)
+    local es = menu:GetEffectiveScale()
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (x or 0) / es + 14, (y or 0) / es - 10)
     menu:Show()
@@ -1564,7 +1728,7 @@ function UI.CopyBox(parent, width, height)
     local box = CreateFrame("EditBox", nil, parent)
     box:SetSize(width or 200, height or 24)
     box:SetAutoFocus(false)
-    box:SetFontObject("GameFontHighlightSmall")
+    box:SetFontObject(UI.InputFont("GameFontHighlightSmall", box))
     box:SetTextInsets(6, 6, 0, 0)
     box.copyText = ""
     function box:SetCopyText(text)

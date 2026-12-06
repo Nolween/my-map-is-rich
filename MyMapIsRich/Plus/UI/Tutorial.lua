@@ -259,8 +259,23 @@ local function ArtInput(a)
         desc:SetWidth(w - 24)
         a.cards[#a.cards + 1] = c
     end
+    -- (2.3.6 : la taille du texte, sous les deux cartes ; la fenêtre suit un
+    -- instant après, comme tout le texte de l'addon. À la manette, la croix
+    -- gauche / droite fait bouger le curseur : PadPress)
+    local label = UI.Text(a, "GameFontNormal", L.OPT_TEXT_SIZE)
+    label:SetPoint("TOPLEFT", 16, -340)
+    local size = UI.Slider(a, ART_W - 32 - 64, 0.8, 1.5, 0.05, UI.SetTextScale,
+        function(v) return ("%d%%"):format(math.floor(v * 100 + 0.5)) end)
+    size:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -8)
+    local hint = UI.DimText(a, L.TUTO_INPUT_SIZE)
+    hint:SetPoint("TOPLEFT", size, "BOTTOMLEFT", 0, -10)
+    hint:SetWidth(ART_W - 32)
+    hint:SetJustifyH("LEFT")
+    a.size = size
+    a.focus = { size }
     a.refresh = function()
         for _, c in ipairs(a.cards) do c:SetOn((c.kind == "pad") == usePad) end
+        size:SetValueQuiet(UI.TextScale())
     end
 end
 
@@ -634,7 +649,10 @@ local function Elements()
         end
     end
     if step then
-        if step.artFrame then Add(step.artFrame.cards) end
+        if step.artFrame then
+            Add(step.artFrame.cards)
+            Add(step.artFrame.focus)
+        end
         if step.extraFrame then Add(step.extraFrame.focus) end
     end
     Add({ frame.back, frame.next })
@@ -698,10 +716,19 @@ local bound = false
 
 local function PadPress(key)
     if not (frame and frame:IsShown()) then return end
+    -- (un curseur : la croix gauche / droite le fait bouger d'un cran)
+    if (key == "PADDLEFT" or key == "PADDRIGHT") and focus and focus:IsVisible()
+        and focus.GetObjectType and focus:GetObjectType() == "Slider" then
+        local lo, hi = focus:GetMinMaxValues()
+        local step = focus:GetValueStep() or 0.05
+        focus:SetValue(math.max(lo, math.min(hi, focus:GetValue() + (key == "PADDLEFT" and -step or step))))
+        return
+    end
     if key == "PADDUP" or key == "PADDLEFT" then Move(-1)
     elseif key == "PADDDOWN" or key == "PADDRIGHT" then Move(1)
     elseif key == "PAD1" then
-        if focus and focus:IsVisible() and (not focus.IsEnabled or focus:IsEnabled()) then focus:Click() else Next() end
+        -- (un curseur ne se presse pas : A passe à la suite)
+        if focus and focus:IsVisible() and focus.Click and (not focus.IsEnabled or focus:IsEnabled()) then focus:Click() else Next() end
     elseif key == "PAD2" then Back()
     end
 end
@@ -983,7 +1010,7 @@ local function Build()
     f.skipNote = UI.DimText(f, "")
     f.skipNote:SetPoint("TOP", f, "BOTTOM", 0, -8)
 
-    f:SetScript("OnShow", function()
+    f:HookScript("OnShow", function()   -- (HookScript : l'échelle de la taille du texte y est déjà)
         finished = false
         UpdatePad()
     end)
@@ -1023,6 +1050,14 @@ local function Build()
     ns.On("MAP_HIDE", UpdatePad)
     ns.On("OPTIONS", T.Refresh)
     ns.On("GOAL", T.Refresh)
+    -- (la taille du texte a changé, 2.3.6 : l'étape se remet en page, le
+    -- cadre doré reste où il était)
+    ns.On("TEXT_SIZE", function()
+        if not (f:IsShown() and current) then return end
+        local was = focus
+        Show(current)
+        if was and was:IsVisible() and OwnPad() then SetFocus(was) end
+    end)
     f.layoutDots = LayoutDots
     f:Hide()
 end

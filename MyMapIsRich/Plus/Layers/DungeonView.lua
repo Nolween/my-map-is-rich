@@ -496,7 +496,7 @@ local function NewItem(kind)
         w = CreateFrame("EditBox", nil, side.child, "InputBoxTemplate")
         w:SetHeight(22)
         w:SetAutoFocus(false)
-        w:SetFontObject("GameFontHighlightSmall")
+        w:SetFontObject(UI.InputFont("GameFontHighlightSmall", w))
         UI.SkinInput(w)
         w:SetScript("OnTextChanged", function(self, user)
             if user then
@@ -898,6 +898,9 @@ local function Build()
     local strata = ns.Map.View.Strata()
     if strata then view:SetFrameStrata(strata) end
     view:SetAllPoints(host)
+    -- (2.3.6 : la carte du donjon et ses bandes grossissent d'un bloc avec la
+    -- taille du texte ; collée aux bords de la carte, elle garde sa place)
+    UI.Zoom(view, { fit = false })
     view:SetFrameLevel(VIEW_LEVEL)
     view:EnableMouse(true)
     view:EnableMouseWheel(true)

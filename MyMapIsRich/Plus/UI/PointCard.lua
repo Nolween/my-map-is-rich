@@ -462,7 +462,7 @@ local function BuildPreview(chrome)
     preview.styleRows = {}
     for i = 1, 3 do
         local b = UI.NavButton(preview, STYLE_ROW_H)
-        b.count:SetFontObject(UI.Font("GameFontHighlightSmall"))
+        b.count:SetFontObject(UI.Font("GameFontHighlightSmall", b.count))
         b:SetScript("OnClick", function(self) PC.PickStyle(self.group) end)
         preview.styleRows[i] = b
     end
