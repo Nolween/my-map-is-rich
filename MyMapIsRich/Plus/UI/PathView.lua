@@ -191,12 +191,13 @@ end
 -- Menu : ranger ou vider tes étapes, arrêter le circuit
 function PV.Menu(anchor)
     local hand = #(T() and T().Queue() or {}) > 0
+    -- (2.6.0 : Vider prend aussi le trajet que tu as lancé, et s'annule 10 s : Path.Clear)
+    local mine = ns.Path and ns.Path.Mine and ns.Path.Mine() or 0
     -- (2.3.5 : « Tout mon journal au chemin », chaque quête du journal)
     local items = { { L.PATH_MENU_ALL_LOG, function() if ns.Path and ns.Path.QueueLog then ns.Path.QueueLog() end end } }
-    if hand then
-        items[#items + 1] = { L.PATH_MENU_SORT, function() T().Optimize() end }
-        items[#items + 1] = { L.PATH_MENU_CLEAR, function() T().ClearQueue() end }
-    end
+    if hand then items[#items + 1] = { L.PATH_MENU_SORT, function() T().Optimize() end } end
+    if mine > 0 then items[#items + 1] = { L.PATH_MENU_CLEAR, function() ns.Path.Clear() end } end
+    hand = hand or mine > 0
     local QP = ns.QuestPanel
     if QP and QP.PathOpen and QP.PathOpen() then
         -- (ton chemin ouvert à la main : retour à tes quêtes)

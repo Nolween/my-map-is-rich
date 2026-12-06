@@ -1025,6 +1025,18 @@ function T.ClearQueue()
     ns.Fire("TRAVEL")
 end
 
+-- (2.6.0) Remettre la file telle qu'elle était (« Annuler » après que ton
+-- chemin a été vidé : Path/Path.lua) ; list : des copies (T.Copy)
+function T.RestoreQueue(list)
+    wipe(queue)
+    for i, g in ipairs(list or {}) do
+        if i > QUEUE_MAX then break end
+        queue[i] = Copy(g)
+    end
+    SaveQueue()
+    ns.Fire("TRAVEL")
+end
+
 -- Monter (dir -1) ou descendre (1) une destination ; rend sa nouvelle place
 function T.MoveQueued(i, dir)
     local j = i + dir

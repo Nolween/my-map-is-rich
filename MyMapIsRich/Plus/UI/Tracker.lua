@@ -1295,6 +1295,13 @@ local function MenuPick(key)
     if key and ns.Goals then ns.Goals.Set(key) end
 end
 
+-- (2.6.0 : « Vider ton chemin », la dernière ligne du menu ; tes étapes
+-- ajoutées et le trajet que tu as lancé, Path.Clear)
+local function MenuClear()
+    CloseMenu()
+    if ns.Path and ns.Path.Clear then ns.Path.Clear() end
+end
+
 local function MenuSettings(key)
     if not (key and ns.Goals and ns.Goals.HasSettings(key)) then return end
     CloseMenu()
@@ -1304,8 +1311,8 @@ end
 -- (les boutons invisibles que prennent les raccourcis de la manette)
 for name, fn in pairs({
     Up = function() menuSel = math.max(1, menuSel - 1); TR.Refresh() end,
-    Down = function() menuSel = math.min(#menuKeys, menuSel + 1); TR.Refresh() end,
-    Pick = function() MenuPick(menuKeys[menuSel]) end,
+    Down = function() menuSel = math.min(#menuKeys + 1, menuSel + 1); TR.Refresh() end,
+    Pick = function() if menuSel > #menuKeys then MenuClear() else MenuPick(menuKeys[menuSel]) end end,
     Set = function() MenuSettings(menuKeys[menuSel]) end,
     Close = CloseMenu,
 }) do
@@ -1395,7 +1402,7 @@ local function DrawMenu(y)
         r:SetWidth(w)
         r.mark:Set(key)
         r.name:SetText(G.Name(key))
-        r.status:SetText(G.Status(key))
+        r.status:SetText(ns.GoalPicker.Line(key))
         local hasSet = G.HasSettings(key)
         r.set:SetShown(hasSet)
         r.status:ClearAllPoints()
@@ -1408,6 +1415,19 @@ local function DrawMenu(y)
         h = h + MENU_ROW
     end
     for i = #menuKeys + 1, #menuRows do menuRows[i]:Hide() end
+    -- (2.6.0 : « Vider ton chemin », et ce qu'il y a à vider ; grisé sans rien)
+    local mine = ns.Path and ns.Path.Mine and ns.Path.Mine() or 0
+    local c = m.clear
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", m, "TOPLEFT", 6, -(h + 6))
+    c:SetWidth(w - 12)
+    c:SetHeight(MENU_ROW - 4)
+    c.side:SetText(mine > 0 and L.PATH_MINE_N:format(mine) or L.PATH_MINE_NONE)
+    c:SetEnabled(mine > 0)
+    c.text:SetAlpha(mine > 0 and 1 or 0.45)
+    c.sel:SetShown(pad and menuSel > #menuKeys)
+    c:Show()
+    h = h + 6 + MENU_ROW - 4
     -- (la note : la touche du raccourci, s'il en a une)
     local key = GetBindingKey and GetBindingKey("MYMAPISRICH_GOAL")
     local keyText = key and (GetBindingText and GetBindingText(key, "KEY_") or key)
@@ -1500,8 +1520,49 @@ local function Build()
     UI.Fill(menu.rule, "panelEdge", 1)
     menu.note = UI.DimText(menu, "")
     menu.note:SetJustifyH("LEFT")
+    -- (2.6.0 : « Vider ton chemin », sous les objectifs : DrawMenu)
+    local clear = CreateFrame("Button", nil, menu)
+    clear.bg = clear:CreateTexture(nil, "BACKGROUND")
+    clear.bg:SetAllPoints()
+    clear.bg:SetColorTexture(0, 0, 0, 0.45)
+    UI.Border(clear, 1, 1, 1, 0.18)
+    clear.sel = UI.Border(clear, 1, 0.82, 0, 0.9)
+    local chl = clear:CreateTexture(nil, "HIGHLIGHT")
+    chl:SetAllPoints()
+    chl:SetColorTexture(1, 0.82, 0, 0.08)
+    clear.text = UI.Text(clear, "GameFontHighlightSmall", L.PATH_CLEAR_ALL)
+    clear.text:SetPoint("LEFT", 8, 0)
+    clear.side = UI.DimText(clear, "")
+    clear.side:SetPoint("RIGHT", -8, 0)
+    clear:SetScript("OnClick", MenuClear)
+    menu.clear = clear
     menu:Hide()
     f.menu = menu
+    -- (2.6.0 : le bandeau « Ton chemin a été vidé · Annuler », 10 s ; DrawUndo)
+    local undo = CreateFrame("Frame", nil, f)
+    undo.bg = undo:CreateTexture(nil, "BACKGROUND")
+    undo.bg:SetAllPoints()
+    undo.bg:SetColorTexture(0, 0, 0, 0.6)
+    UI.Border(undo, 1, 0.82, 0, 0.45)
+    undo.button = UI.Button(undo, L.PATH_UNDO, 70, 20, "grey")
+    undo.button:SetPoint("TOPRIGHT", -6, -6)
+    undo.button:SetWidth(math.max(64, math.ceil(undo.button:GetFontString():GetStringWidth()) + 16))
+    undo.button:SetScript("OnClick", function() if ns.Path then ns.Path.Undo() end end)
+    undo.text = UI.Text(undo, "GameFontHighlightSmall")
+    undo.text:SetPoint("TOPLEFT", 8, -7)
+    undo.text:SetPoint("RIGHT", undo.button, "LEFT", -6, 0)
+    undo.text:SetJustifyH("LEFT")
+    undo.drain = undo:CreateTexture(nil, "ARTWORK")
+    undo.drain:SetHeight(2)
+    undo.drain:SetPoint("BOTTOMLEFT", 1, 1)
+    undo.drain:SetColorTexture(1, 0.82, 0, 1)
+    undo:SetScript("OnUpdate", function(self)
+        local c = ns.Path and ns.Path.Cleared()
+        if not c then return end
+        self.drain:SetWidth(math.max(1, ((self:GetWidth() or 100) - 2) * c.left / c.secs))
+    end)
+    undo:Hide()
+    f.undo = undo
     f.side = UI.DimText(f, "")
     f.side:SetPoint("TOPRIGHT", f, "TOPRIGHT", -SIDE - 2, -(HEAD_H + 2))
     f.side:SetJustifyH("RIGHT")
@@ -1826,6 +1887,21 @@ Draw = function()
     -- (le menu « Tes objectifs », ouvert par « Objectif »)
     local mh = DrawMenu(y)
     if mh > 0 then y = y + mh + GAP end
+    -- (2.6.0 : ton chemin vient d'être vidé, 10 s pour annuler ; pas en combat)
+    local cleared = not combat and ns.Path and ns.Path.Cleared and ns.Path.Cleared()
+    if cleared and cleared.n > 0 then
+        local u = f.undo
+        u:ClearAllPoints()
+        u:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+        u:SetWidth(BoxWidth())
+        u.text:SetText(cleared.from and L.PATH_CLEARED_GOAL:format(cleared.n) or L.PATH_CLEARED:format(cleared.n))
+        local uh = math.max(32, math.ceil(u.text:GetStringHeight()) + 16)
+        u:SetHeight(uh)
+        u:Show()
+        y = y + uh + GAP
+    else
+        f.undo:Hide()
+    end
     f.title:SetText(title)
     f.title:SetTextColor(r, g, b)
     f.title:ClearAllPoints()
@@ -2310,6 +2386,7 @@ ns.On("MODULES", Dirty)
 ns.On("QUESTS_PARTY", Dirty)
 ns.On("TRAVEL", Dirty)
 ns.On("PATH", Dirty)
+ns.On("PATH_CLEARED", Dirty)
 ns.On("COMPASS_LAYOUT", Dirty)
 ns.On("OPTIONS", function()
     PaintBackground()

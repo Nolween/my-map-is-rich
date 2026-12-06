@@ -34,6 +34,10 @@
 --                ou « arrow » (la flèche de l'addon, vers la droite)
 --   Status()     (1.13.0) son état en direct (« Marche de l'Ouest · étape 3 / 7 »)
 --   settings     (1.13.0) l'onglet de /mmir qui le règle (« Régler › »), ou nil
+--   Preview()    (2.6.0, facultatif) sans étape en cours, le nom de ce qu'il
+--                lancerait si on le choisit, et son lieu (Goals.Preview)
+--   Begin()      (2.6.0, facultatif) choisi par le joueur : le lancer tout de
+--                suite (la montée guidée, sans circuit : sa première proposition)
 -- L'objectif actif est gardé par personnage (ns.char.goal). Évènements :
 -- « GOAL » (clé) quand il change, « GOAL_STEPS » quand ses étapes bougent.
 local _, root = ...
@@ -122,15 +126,41 @@ function Goals.Active()
     return "free"
 end
 
--- Changer d'objectif (« none » : aucun)
-function Goals.Set(key)
+-- Changer d'objectif (« none » : aucun). C'est toujours un geste du joueur :
+-- l'objectif d'avant suit (« GOAL », clé, ancienne clé), et ton chemin se vide
+-- (2.6.0, Path/Path.lua). keep : ne pas le vider (« Annuler » y revient)
+function Goals.Set(key, keep)
     if not ns.char then return end
-    Goals.Active()
+    local old = Goals.Active()
     if key == "none" then key = nil end
     if key and not providers[key] then return end
     if ns.char.goal == key then return end
     ns.char.goal = key
-    ns.Fire("GOAL", key or "none")
+    ns.Fire("GOAL", key or "none", (not keep) and (old or "none") or nil)
+    -- (2.6.0, choisir = partir : un objectif qui n'a pas encore d'étape la
+    -- prend tout de suite, la montée guidée sa première proposition ; Begin)
+    local p = key and providers[key]
+    if not keep and p and type(p.Begin) == "function" then
+        local ok, err = pcall(p.Begin)
+        if not ok and geterrorhandler then geterrorhandler()(err) end
+    end
+end
+
+-- (2.6.0, choisir = partir) Où t'emmène un objectif si tu le choisis : le nom
+-- de sa première étape et son lieu (ou nil, sans lieu) ; nil s'il n'en a pas.
+-- Son étape en cours (Current), sinon ce qu'il lancerait (Preview)
+function Goals.Preview(key)
+    local p = providers[key or Goals.Active()]
+    if not p then return nil end
+    if type(p.Current) == "function" then
+        local ok, step = pcall(p.Current)
+        if ok and type(step) == "table" and step.label then return step.label, step.point end
+    end
+    if type(p.Preview) == "function" then
+        local ok, label, point = pcall(p.Preview)
+        if ok and label then return label, point end
+    end
+    return nil
 end
 
 -- (2.3.4, demandé par le joueur) Métiers, Équipement et Raid n'ont rien à

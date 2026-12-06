@@ -6,7 +6,8 @@
 --                 (l'écran Métiers), une phrase grise, la barre du niveau
 --   la récolte    « Autour de toi · 5 » : les filons ou plantes les plus proches
 --                 qui donnent encore des points, à ta couleur (orange, jaune,
---                 vert), la distance ; « La boucle au chemin » les y met tous
+--                 vert), la distance ; ils sont les étapes de l'objectif
+--                 (2.6.0 : « Reprendre le chemin », plus de copie dans ta file)
 --   la fabrication la phrase dit quoi faire maintenant (2.3.4, CG.NowText :
 --                 « Fais 13 × … », apprendre, réunir) ; puis « Ta tournée » :
 --                 apprendre, et les arrêts jusqu'au prochain maître (un
@@ -68,7 +69,9 @@ end
 
 local function MainLabel()
     if not (CG() and CG().Chosen()) then return L.CRAFT_OPEN_SCREEN end
-    if Gathering() then return #picks > 0 and L.CRAFT_LOOP or nil end
+    -- (2.6.0 : les nœuds sont déjà les étapes de l'objectif ; plus de copie
+    -- dans ta file, le bouton reprend le chemin)
+    if Gathering() then return #picks > 0 and L.LEVEL_GO_RESUME or nil end
     if ns.Path and ns.Path.Paused and ns.Path.Paused() then return L.LEVEL_GO_RESUME end
     if Selected() and Selected().step then return L.PATH_SKIP end
 end
@@ -83,19 +86,7 @@ function CP.Main()
         CP.Screen()
         return
     end
-    if Gathering() then
-        if not T() then return end
-        for _, it in ipairs(picks) do
-            if it.point then
-                local g = T().Copy(it.point)
-                g.name = it.name
-                T().Enqueue(g)
-            end
-        end
-        ns.Print(L.CRAFT_LOOP_DONE:format(#picks))
-        return
-    end
-    if ns.Path and ns.Path.Paused and ns.Path.Paused() then
+    if Gathering() or (ns.Path and ns.Path.Paused and ns.Path.Paused()) then
         ns.Path.SetPaused(false)
         ns.Path.Drive(true)
         return

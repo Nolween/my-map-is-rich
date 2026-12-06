@@ -260,6 +260,20 @@ end
 -- ni de taille ni de place : ns.SetMapSmall)
 local function PlaceClose()
     if not (closeButton and chrome) or InCombatLockdown() then return end
+    -- (2.6.0 : la carte réduite est une fenêtre, la croix va dans sa barre de
+    -- titre, à sa taille ; UI/MapWindow.lua)
+    local spot = ns.MapWindow and ns.MapWindow.CloseSpot()
+    if spot then
+        local ps = closeButton:GetParent() and closeButton:GetParent():GetEffectiveScale() or 0
+        if ps > 0 then
+            local s = UIParent:GetEffectiveScale() * spot.size / SQUARE / ps
+            if math.abs(closeButton:GetScale() - s) > 0.001 then closeButton:SetScale(s) end
+        end
+        local k = UIParent:GetEffectiveScale() / closeButton:GetEffectiveScale()
+        closeButton:ClearAllPoints()
+        closeButton:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", spot.right * k, spot.top * k)
+        return
+    end
     -- (enfant de la carte du jeu, à l'échelle de l'habillage : la taille de la
     -- carte réduite, Map/View.lua, et la taille du texte, 2.3.6)
     local parent = closeButton:GetParent()
@@ -300,6 +314,7 @@ local function BuildButtons()
         local g = UI.CreateGlyph(legend, LEGEND_GLYPH)
         g:SetPoint("CENTER", legend, "LEFT", 4 + (slot - 1) * (SQUARE + 4) + SQUARE / 2, 0)
         g:SetKey(key)
+        if slot == 6 then legend.close = g end
     end
     legend:Hide()
     menu = Square("Interface\\Icons\\INV_Misc_Gear_01", L.MAP_SETTINGS, L.MAP_MENU_TIP, C.OpenMenu)
@@ -323,6 +338,15 @@ local function Layout()
     if not (chrome and zone and goTo and buttons) then return end
     local w = chrome:GetWidth() or 0
     if w <= 0 then return end
+    -- (2.6.0 : la croix dans la barre de titre de la fenêtre de la carte
+    -- réduite : cinq carrés ici, sans la place de la croix ni son B)
+    local inWindow = ns.MapWindow and ns.MapWindow.Shown()
+    local n = inWindow and 5 or 6
+    buttons:SetWidth(4 + n * SQUARE + (n - 1) * 4 + 4)
+    if legend then
+        legend:SetWidth(buttons:GetWidth())
+        if legend.close then legend.close:SetShown(not inWindow) end
+    end
     local zoneW = math.min(300, math.max(180, math.floor(w * 0.24)))
     zone:SetWidth(zoneW)
     local leftEdge = EDGE + zoneW + 8
@@ -377,7 +401,8 @@ end
 ---------------------------------------------------------------------------
 local function UpdateZone()
     local text, fish, _, continent = ns.Map.View.Place()
-    if not text then
+    -- (2.6.0 : la carte réduite en fenêtre dit la zone dans sa barre de titre)
+    if not text or (ns.MapWindow and ns.MapWindow.Shown()) then
         zone:Hide()
         return
     end
@@ -767,6 +792,13 @@ ns.On("MAP_MOVED", function() PlaceClose() end)
 -- La carte réduite plus grande ou plus petite (2.3.6) : la croix, posée sur la
 -- carte du jeu, prend l'échelle inverse, comme la vue, et la suit
 ns.On("MAP_SCALED", function() PlaceClose() end)
+-- La fenêtre de la carte réduite paraît ou part (2.6.0, UI/MapWindow.lua) : la
+-- croix dans sa barre de titre ou au coin de la carte, les carrés du haut
+ns.On("MAP_WINDOW", function()
+    if not chrome then return end
+    Layout()
+    PlaceClose()
+end)
 
 -- La carte du jeu gardée en fenêtre sous la nôtre (son réglage miniWorldMap,
 -- seulement lui, carte fermée et hors combat) : la carte réduite se pose

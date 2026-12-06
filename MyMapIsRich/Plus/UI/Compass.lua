@@ -570,6 +570,31 @@ end
 
 function CO.Refresh() Update(false) end
 
+-- (2.6.0) Ce que la Boussole dirait maintenant, pour la carte « Maintenant »
+-- du panneau de la carte (UI/NowCard.lua) : la même table que Compute
+-- ({ kind, line, sub, dist, target, accent, icon… }), ou nil. Même coupée
+-- (le réglage travelArrow ne coupe que la bande)
+function CO.Now()
+    if not (ns.db and ns.Ready and ns.Ready()) or ns.Conflict() then return nil end
+    -- (la bande calcule déjà toutes les demi-secondes : son état, sans refaire
+    -- le calcul, qui suit aussi « hors du chemin » ; la bande coupée ou cachée
+    -- par la carte plein écran, le calcul)
+    if Wanted() then return state end
+    local ok, s = pcall(Compute)
+    return ok and s or nil
+end
+
+-- L'angle de la flèche vers target, par rapport à là où regarde le
+-- personnage (comme Turn) ; nil si on ne le sait pas
+function CO.Angle(target)
+    local here = target and ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    local facing = here and Facing()
+    if not (facing and here.cont == target.cont) then return nil end
+    local north, west = target.x - here.x, target.y - here.y
+    if north * north + west * west < 1 then return nil end
+    return math.atan2(west, north) - facing
+end
+
 -- (la taille du texte a changé, 2.3.6 : seule, elle prend sa largeur ; logée,
 -- le suivi la remet en page)
 ns.On("TEXT_SIZE", function()

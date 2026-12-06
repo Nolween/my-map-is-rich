@@ -7,7 +7,12 @@
 --      la file du trajet (Travel/Guide.lua : T.Queue), gardée par personnage
 --      comme avant ;
 --   3. les étapes de ton objectif (Goals/Goals.lua), à partir de celle en cours.
--- Tes étapes passent d'abord, et restent quand l'objectif change.
+-- Tes étapes passent d'abord. Depuis la 2.6.0 (décision du joueur, le
+-- 6 décembre : « on ne peut qu'ajouter, jamais vider »), changer d'objectif
+-- vide ton chemin : le trajet que tu as lancé et tes étapes partent, le chemin
+-- repart avec les étapes du nouvel objectif. « Vider » (Path.Clear) fait de
+-- même à la main, sans changer d'objectif. Dans les deux cas, Path.Undo remet
+-- tout pendant UNDO_SECS (le bandeau « Annuler » du panneau et du suivi).
 --
 -- Une étape : { kind = "go" | "take" | "turnin" | "kill" | "loot" | "use" |
 -- "explore", label, point (une destination du trajet : cont, x, y, map, mx,
@@ -26,6 +31,7 @@ local Path = {}
 ns.Path = Path
 
 local MAX = 40               -- étapes au plus (le calque, l'onglet)
+local UNDO_SECS = 10         -- s : le temps d'« Annuler » après que ton chemin a été vidé
 
 local function T() return ns.Travel end
 local paused = false
@@ -163,6 +169,99 @@ function Path.SetPaused(on)
     if not on then Path.Drive() end
 end
 
+---------------------------------------------------------------------------
+-- Vider ton chemin (2.6.0), et revenir en arrière
+---------------------------------------------------------------------------
+local cleared                -- { from, n, queue, travel, at } : de quoi annuler, UNDO_SECS
+local clearedSeq = 0
+
+-- Tes étapes à toi : le trajet que tu as lancé (ni une étape de l'objectif, ni
+-- le corps) et la file ; des copies, pour les remettre
+local function Snapshot()
+    local t = T()
+    if not t then return nil, 0 end
+    local goal = t.Goal()
+    local travel = goal and not goal.corpse and goal.path ~= "goal" and t.Copy(goal) or nil
+    local queue = {}
+    for i, g in ipairs(t.Queue()) do queue[i] = t.Copy(g) end
+    return { travel = travel, queue = queue }, #queue + (travel and 1 or 0)
+end
+
+-- (vide ce que Snapshot a pris)
+local function Empty(snap)
+    local t = T()
+    if not t then return end
+    if #snap.queue > 0 then t.ClearQueue() end
+    if snap.travel then t.Cancel(false) end
+end
+
+local function Remember(snap, n, from)
+    clearedSeq = clearedSeq + 1
+    local seq = clearedSeq
+    cleared = { from = from, n = n, queue = snap.queue, travel = snap.travel, at = GetTime() }
+    ns.Fire("PATH_CLEARED")
+    C_Timer.After(UNDO_SECS, function()
+        if seq ~= clearedSeq or not cleared then return end
+        cleared = nil
+        ns.Fire("PATH_CLEARED")
+    end)
+end
+
+-- Ce que tu peux encore annuler : { from (l'objectif d'avant, ou nil pour
+-- « Vider »), n (le nombre d'étapes parties), left (s) }, ou nil
+function Path.Cleared()
+    if not cleared then return nil end
+    local left = UNDO_SECS - (GetTime() - cleared.at)
+    if left <= 0 then return nil end
+    return { from = cleared.from, n = cleared.n, left = left, secs = UNDO_SECS }
+end
+
+-- « Vider » : tes étapes ajoutées et le trajet que tu as lancé partent ;
+-- celles de l'objectif restent. Rend le nombre d'étapes retirées
+function Path.Clear()
+    local snap, n = Snapshot()
+    if not snap or n == 0 then return 0 end
+    Empty(snap)
+    Remember(snap, n, nil)
+    Path.Drive()
+    return n
+end
+
+-- « Annuler » : l'objectif d'avant revient (s'il a changé), et tes étapes
+function Path.Undo()
+    local c = cleared
+    if not (c and Path.Cleared()) then return false end
+    cleared = nil
+    clearedSeq = clearedSeq + 1
+    local t = T()
+    if c.from and ns.Goals then ns.Goals.Set(c.from, true) end
+    if t then
+        t.RestoreQueue(c.queue)
+        if c.travel then
+            local goal = t.Goal()
+            if goal and goal.path == "goal" then t.Cancel(false) end
+            if not t.Goal() then t.Go(t.Copy(c.travel), true) end
+        else
+            -- (tes étapes passent d'abord : la tête de la file repart)
+            Path.Drive()
+        end
+    end
+    ns.Fire("PATH_CLEARED")
+    return true
+end
+
+-- (un nouvel objectif choisi par le joueur : tes étapes partent ; from :
+-- l'objectif d'avant, nil quand ce n'est pas un geste (la connexion, Annuler))
+local function OnNewGoal(from)
+    if not from then return end
+    local snap, n = Snapshot()
+    if not snap then return end
+    if n > 0 then Empty(snap) end
+    -- (rien de parti : le bandeau dit quand même que le chemin suit le nouvel
+    -- objectif, et Annuler y ramène)
+    Remember(snap, n, from)
+end
+
 -- (la liste a changé : on ne prévient que si les étapes ont vraiment bougé,
 -- pas à chaque nouvelle du trajet)
 local function Refresh()
@@ -181,8 +280,19 @@ end
 
 ns.On("TRAVEL", Refresh)
 ns.On("GOAL_STEPS", Refresh)
--- (un nouvel objectif : son chemin, et le trajet y va s'il ne suit rien d'autre)
-ns.On("GOAL", function()
+-- (un nouvel objectif : ton chemin se vide (un geste du joueur), puis son
+-- chemin, et le trajet y va tout de suite : choisir, c'est partir)
+ns.On("GOAL", function(_, from)
+    OnNewGoal(from)
+    paused = false
     Refresh()
     Path.Drive()
+    -- (le trajet vers une étape de l'ancien objectif : Drive l'a remplacé par
+    -- celui du nouveau ; sans étape (quêtes libres, aucun), il s'arrête)
+    local t = T()
+    local goal = t and t.Goal()
+    if from and goal and goal.path == "goal" then
+        local step = ns.Goals and ns.Goals.Call("Current")
+        if not (type(step) == "table" and step.point and Same(goal, step.point)) then t.Cancel(false) end
+    end
 end)

@@ -1,5 +1,29 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.0
+
+**La carte réduite devient une vraie fenêtre, et ton chemin reste propre.** Après la mise à jour, **relance le jeu** : deux fichiers s'ajoutent, un `/reload` ne les charge pas.
+
+- **La carte réduite, une vraie fenêtre** : le cadre doré du jeu ne se voit plus autour. Une fenêtre aux couleurs de ton thème entoure la carte, ton panneau de droite et la barre d'aide.
+  - **La barre de titre** dit la zone et son continent. Tire-la pour déplacer la carte ; la croix × y ferme la carte.
+  - **Le panneau de droite est dedans** : ouvert, la fenêtre s'élargit ; fermé, elle se resserre. La carte garde sa taille.
+  - **La barre d'aide** est le pied de la fenêtre.
+  - **La poignée du coin** (en bas à droite, à la souris) agrandit ou rapetisse la carte, de 70 à 200 % : le même réglage que Réglages › Carte, qui reste pour la manette.
+  - En haut à droite de la carte, quatre carrés au lieu de cinq : Fermer est passé dans la barre de titre.
+  - Le plein écran ne change pas.
+- **Choisir, c'est partir** : dans Tes objectifs (LT), chaque objectif dit sa première étape (« D'abord : … »). Le choisir t'y emmène tout de suite, sans autre bouton.
+- **Ton chemin propre** : avant, on ajoutait des étapes sans jamais pouvoir les vider. Maintenant :
+  - **changer d'objectif vide tes étapes** (celles que tu avais ajoutées) et arrête le trajet en cours. Une bande « Ton chemin est vidé » propose **Annuler** pendant 10 secondes, dans le panneau de la carte, dans le suivi et dans Tes objectifs ;
+  - **« Vider »** est en vue : en haut du panneau de la carte (« Tes étapes : 3 · Vider ») et dans Tes objectifs ; le menu de Ton chemin et du suivi le gardent aussi. `/mmir chemin vider` fait de même ;
+  - les étapes de ton objectif ne se vident pas : elles reviennent avec lui ;
+  - en Métiers, la récolte ne copie plus ses nœuds dans tes étapes : ils sont déjà les étapes de l'objectif, et le bouton **Reprendre le chemin** te remet en route.
+- **Maintenant** : le panneau de la carte commence par l'étape en cours. Sa flèche tourne avec toi, sa distance se met à jour, et elle dit pourquoi (la quête, le maître, le donjon…). Un clic amène la carte dessus ; **La fiche** ouvre la quête ; **Passer** passe l'étape. Elle n'est pas dans Ta route, qui la montre déjà, ni dans tes quêtes.
+- **Deux mots, partout et dans les 10 langues** : **objectif** (ce que tu veux faire) et **chemin** (les étapes pour y aller).
+  - « **Y aller** » remplace « Itinéraire » sur les boutons ;
+  - « **Suivre ce donjon** » remplace « Tout ajouter au chemin », et « **Suivre ma liste** », « Toute ma liste au chemin » ;
+  - « Au chemin » remplace « Ajouter au chemin » ;
+  - le Guide parle de **tes zones, de 1 à 60**.
+
 ## 2.5.0
 
 **Bienvenue dans la 2, et la visite de tout l'addon.** Après la mise à jour, **relance le jeu** : un fichier s'ajoute, un `/reload` ne le charge pas.

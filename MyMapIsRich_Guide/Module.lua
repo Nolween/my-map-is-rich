@@ -107,6 +107,20 @@ local Goal = {
         local s = c and c.stops[c.at]
         return s and Step(s, c.at, c.at) or nil
     end,
+    -- (2.6.0, choisir = partir : sans circuit, la première proposition du
+    -- Guide, si elle est prête ; la choisir la lance)
+    Preview = function()
+        if C.Active() then return nil end
+        local r = mod.Suggest.Ready()
+        local c = r and r.cards and r.cards[1]
+        return c and c.title or nil
+    end,
+    Begin = function()
+        if C.Active() then return end
+        local r = mod.Suggest.Ready()
+        local c = r and r.cards and r.cards[1]
+        if c then C.Start(C.Build(c)) end
+    end,
     Skip = function() C.Skip() end,
     Go = function(i) C.Jump(i) end,
     -- (1.13.1 : arrêter le circuit, le menu de « Ta route »)

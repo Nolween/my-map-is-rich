@@ -4,11 +4,15 @@
 -- suivi en jeu (UI/Tracker.lua) prennent celui que tu choisis.
 --   la fenêtre  sur la carte, 520 px : une phrase, puis une
 --               ligne de 44 px par objectif de Goals.ORDER (Goals/Goals.lua) :
---               son signe dans un rond à sa couleur, son nom, son état en
---               direct (« Marche de l'Ouest · étape 3 / 7 », « 8 quêtes au
---               journal », « suivi du jeu ») ; celui en cours a un trait à
+--               son signe dans un rond à sa couleur, son nom, où il t'emmène
+--               (2.6.0, choisir = partir : « → Tuer · Voleurs défias · 190 m » ;
+--               sans étape, son état « 8 quêtes au journal ») ; le choisir vide
+--               ton chemin et y part tout de suite. Celui en cours a un trait à
 --               gauche, son nom en or et « suivi maintenant » ; à droite
---               « Régler › » (l'onglet de /mmir qui le règle). En bas, à la
+--               « Régler › » (l'onglet de /mmir qui le règle). Dessous, un
+--               bouton pour ton chemin (2.6.0, à la manette aussi) : « Annuler :
+--               remettre tes 3 étapes » les 10 s après qu'il a été vidé, sinon
+--               « Vider ton chemin (3 étapes à toi) ». En bas, à la
 --               manette : croix choisir, A suivre cet objectif, Y régler, B fermer.
 --               Elle s'ouvre par « Objectif » en haut du panneau (LT), ou le
 --               raccourci MYMAPISRICH_GOAL carte ouverte.
@@ -94,6 +98,27 @@ function GP.Keys()
     return out
 end
 
+-- (2.6.0, choisir = partir) Ce qu'on lit sous un objectif : où il t'emmène
+-- (« → Tuer · Voleurs défias · 190 m »), sinon son état en direct ; celui qui
+-- est fini le dit. Aussi pour le menu du suivi (UI/Tracker.lua)
+function GP.Line(key)
+    local G = ns.Goals
+    if not G then return "" end
+    if G.Done(key) then return G.Status(key) end
+    local label, point = G.Preview(key)
+    if not label then return G.Status(key) end
+    local Pl = ns.TravelPlanner
+    local here = Pl and Pl.PlayerPoint()
+    if here and point and point.cont == here.cont and point.x and ns.RouteHud then
+        local d = math.sqrt((here.x - point.x) ^ 2 + (here.y - point.y) ^ 2)
+        label = label .. " · " .. ns.RouteHud.Yards(d)
+    elseif point and Pl then
+        local zone = Pl.ZoneName(point)
+        if zone then label = label .. " · " .. zone end
+    end
+    return L.GOAL_GO_TO:format(label)
+end
+
 local function Pick(key)
     if ns.Goals then ns.Goals.Set(key) end
     win:Hide()
@@ -176,7 +201,7 @@ local function Fill()
         r.mark:Set(key)
         r.name:SetText(G.Name(key))
         if on then r.name:SetTextColor(1, 0.82, 0) else r.name:SetTextColor(1, 1, 1) end
-        r.status:SetText(G.Status(key))
+        r.status:SetText(GP.Line(key))
         r.now:SetText(on and L.GOAL_NOW or "")
         r.now:SetTextColor(cr, cg, cb)
         r.edge:SetColorTexture(cr, cg, cb, on and 1 or 0)
@@ -192,6 +217,23 @@ local function Fill()
     for i = #keys + 1, #rows do
         rows[i]:Hide()
         rows[i].set:Hide()
+    end
+    -- (2.6.0 : ton chemin, à la manette aussi : Annuler, 10 s après qu'il a été
+    -- vidé ; Vider, s'il a des étapes à toi)
+    local Pa = ns.Path
+    local cleared = Pa and Pa.Cleared and Pa.Cleared()
+    local mine = Pa and Pa.Mine and Pa.Mine() or 0
+    local undo = cleared ~= nil and cleared.n > 0
+    win.undo:SetShown(undo)
+    win.clear:SetShown(not undo and mine > 0)
+    for _, b in ipairs({ win.undo, win.clear }) do
+        if b:IsShown() then
+            b:SetText(b == win.undo and L.PATH_UNDO_N:format(cleared.n) or L.PATH_MINE_CLEAR:format(mine))
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", win.content, "TOPLEFT", PAD, -(y + 8))
+            b:SetPoint("RIGHT", win.content, "RIGHT", -PAD, 0)
+            y = y + 8 + b:GetHeight()
+        end
     end
     -- (le module Guide décoché : pas de montée guidée, on le dit)
     local noGuide = not G.Get("level")
@@ -222,6 +264,14 @@ local function Build()
     win.intro:SetJustifyH("LEFT")
     win.note = UI.DimText(win.content, L.GOAL_NO_GUIDE, "GameFontDisableSmall")
     win.note:SetJustifyH("LEFT")
+    -- (sous les objectifs : remettre ton chemin, ou le vider ; la croix y descend)
+    win.undo = UI.Button(win.content, "", 200, 26, "grey")
+    win.undo:SetScript("OnClick", function() if ns.Path then ns.Path.Undo() end end)
+    win.undo:Hide()
+    win.clear = UI.Button(win.content, "", 200, 26, "grey")
+    win.clear:SetScript("OnClick", function() if ns.Path then ns.Path.Clear() end end)
+    UI.Tip(win.clear, L.PATH_CLEAR_ALL, L.PATH_CLEAR_TIP)
+    win.clear:Hide()
     win.hints = CreateFrame("Frame", nil, win.content)
     win.hints:SetSize(W - 40, 16)
     local x = 0
@@ -273,6 +323,6 @@ end
 
 -- (l'objectif changé ailleurs pendant qu'elle est ouverte : elle suit ; son
 -- état en direct aussi, le chemin ou le journal changés)
-for _, e in ipairs({ "GOAL", "GOAL_STEPS", "MODULES", "QUESTS_CHANGED" }) do
+for _, e in ipairs({ "GOAL", "GOAL_STEPS", "MODULES", "QUESTS_CHANGED", "PATH", "TRAVEL", "PATH_CLEARED" }) do
     ns.On(e, function() if GP.Shown() then Fill() end end)
 end

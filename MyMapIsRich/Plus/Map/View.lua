@@ -617,9 +617,14 @@ end
 local function Extents(cx, cy)
     local l, r, b, t = Rect(view)
     if not l then return 0, 0, 0, 0 end
-    if grip and grip:IsVisible() then
-        local gl, gr, gb, gt = Rect(grip)
-        if gl then l, r, b, t = math.min(l, gl), math.max(r, gr), math.min(b, gb), math.max(t, gt) end
+    -- (2.6.0 : la fenêtre de la carte réduite, sa barre de titre et son pied
+    -- compris : UI/MapWindow.lua)
+    local win = ns.MapWindow and ns.MapWindow.Shown() and ns.MapWindow.Frame()
+    for _, f in ipairs({ grip or false, win or false }) do
+        if f and f:IsVisible() then
+            local gl, gr, gb, gt = Rect(f)
+            if gl then l, r, b, t = math.min(l, gl), math.max(r, gr), math.min(b, gb), math.max(t, gt) end
+        end
     end
     return cx - l, r - cx, cy - b, t - cy
 end
@@ -1116,6 +1121,7 @@ end
 -- jeu qui change l'échelle de sa fenêtre : la sienne devient la base
 ---------------------------------------------------------------------------
 local SCALE_MIN, SCALE_MAX = 0.7, 2   -- (2.5.0 : jusqu'à 200 %, 130 % avant)
+local extraW, extraH = 0, 0           -- (2.6.0 : ce que la fenêtre ajoute autour de la carte, UI/MapWindow.lua)
 
 local function SmallScale()
     return Clamp(tonumber(S.Get("smallScale")) or 1, SCALE_MIN, SCALE_MAX)
@@ -1129,7 +1135,7 @@ local function Fit()
     if not (w and h and w > 0 and h > 0 and mk and mk > 0 and scaleBase) then return SCALE_MAX end
     local ue = UIParent:GetEffectiveScale()
     local unit = map:GetEffectiveScale() / mk * scaleBase / ue
-    local W, H = UIParent:GetWidth() * 0.98, UIParent:GetHeight() * 0.98
+    local W, H = UIParent:GetWidth() * 0.98 - extraW, UIParent:GetHeight() * 0.98 - extraH
     if grip and grip:IsShown() then
         local gw = (grip:GetWidth() or 0) * grip:GetEffectiveScale() / ue
         W = W - gw
@@ -1443,6 +1449,9 @@ V.SmallScale = SmallScale
 function V.Applied() return scaleNow end
 -- Le panneau qui reste à l'écran avec la carte réduite (la liste des quêtes)
 function V.SetGrip(frame) grip = frame end
+-- (2.6.0) Ce que la fenêtre de la carte réduite ajoute autour de la carte, en
+-- largeur et en hauteur (unités de l'écran) : la taille au-delà de 100 % en tient compte
+function V.SetExtra(w, h) extraW, extraH = tonumber(w) or 0, tonumber(h) or 0 end
 -- L'action d'une icône elle-même (sa carte de donjon, le trajet d'un maître de vol, la fiche d'une épingle)
 -- Une icône cliquée à la souris (Map/PinSets.lua) : la fiche de Plus d'abord, puis son action
 function V.Press(pin) if pin then Press(pin) end end

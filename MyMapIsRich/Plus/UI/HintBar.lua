@@ -67,7 +67,11 @@ local function Place()
     -- (la carte plein écran : en bas de l'écran, le pied de la carte du jeu caché
     -- dessous ; réduite, en bas de sa fenêtre)
     local view = ns.MapSmall() and ns.Map.View.Frame()
-    if view then
+    if view and ns.MapWindow and ns.MapWindow.Shown() then
+        -- (2.6.0 : le pied de la fenêtre de la carte réduite, sous la carte ;
+        -- UI/MapWindow.lua l'entoure)
+        bar:SetPoint("TOP", view, "BOTTOM", 0, -(UI.PAGE_GAP or 6))
+    elseif view then
         bar:SetPoint("BOTTOM", view, "BOTTOM", 0, 6)
     elseif ns.FullMap() then
         bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 6)
@@ -306,7 +310,12 @@ if pcall(device.RegisterEvent, device, "GAME_PAD_ACTIVE_CHANGED") then
     end)
 end
 
+-- (le cadre, pour la fenêtre de la carte réduite qui l'entoure : UI/MapWindow.lua)
+function H.Frame() return bar end
+
 ns.On("CONTEXT", H.Refresh)
+-- (la fenêtre de la carte réduite paraît ou part : la barre en pied, ou dans la carte)
+ns.On("MAP_WINDOW", function() if bar and bar:IsShown() then Place() end end)
 ns.On("OPTIONS", H.Refresh)
 ns.On("MAP_SHOW", function() C_Timer.After(0.1, H.Refresh) end)
 ns.On("MAP_HIDE", function() if bar then bar:Hide() end end)

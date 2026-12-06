@@ -1297,6 +1297,8 @@ function ShowView(v)
         GameTooltip:Hide()
         armed = nil
     end
+    -- (2.6.0 : la carte « Maintenant », selon la vue)
+    if ns.NowCard then ns.NowCard.SetView(v) end
     FillHead()
     P.Dirty()
     Spot()
@@ -2090,8 +2092,10 @@ function QP.Place()
     if not (panel and panel.chrome) then return end
     panel:ClearAllPoints()
     if ns.MapSmall() then
-        panel:SetPoint("TOPLEFT", panel.chrome, "TOPRIGHT", 4, 0)
-        panel:SetPoint("BOTTOMLEFT", panel.chrome, "BOTTOMRIGHT", 4, 0)
+        -- (2.6.0 : dans la fenêtre de la carte réduite, à 6 px de la carte ;
+        -- UI/MapWindow.lua l'entoure)
+        panel:SetPoint("TOPLEFT", panel.chrome, "TOPRIGHT", UI.PAGE_GAP or 6, 0)
+        panel:SetPoint("BOTTOMLEFT", panel.chrome, "BOTTOMRIGHT", UI.PAGE_GAP or 6, 0)
         return
     end
     -- (l'habillage grossit d'un bloc avec la taille du texte, 2.3.6 : ses
@@ -2158,7 +2162,13 @@ local function LayoutHead()
     if not panel then return end
     local head = UI.LineH(SWITCH_H)
     local sortH = UI.LineH(SORT_H)
-    local sortY = -(head + 8)
+    -- (2.6.0 : la carte « Maintenant » sous l'en-tête, UI/NowCard.lua ; le reste
+    -- descend d'autant)
+    local NC = ns.NowCard
+    if NC then NC.Place(panel, 8, head + 6) end
+    local now = NC and NC.Height() or 0
+    if now > 0 then now = now + 6 end
+    local sortY = -(head + 8 + now)
     panel.switch:SetHeight(head)
     panel.sortRow:ClearAllPoints()
     panel.sortRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, sortY)
@@ -2172,9 +2182,11 @@ local function LayoutHead()
     search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, sortY - sortH - 6)
     list:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, sortY - 2 * sortH - 12)
     for _, host in ipairs({ panel.guideHost, panel.routeHost, panel.dungeonHost, panel.gearHost }) do
-        host:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(head + 6))
+        host:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(head + 6 + now))
     end
 end
+-- (la carte « Maintenant » a changé de hauteur : tout se remet en place)
+ns.On("NOWCARD_LAYOUT", function() LayoutHead() end)
 
 local function Build(chrome)
     if panel then return end
@@ -2424,6 +2436,11 @@ local function Build(chrome)
     sortBy = (saved == "dist" and "near") or (SORT_LABELS[saved] and saved) or "zone"
     QP.Place()
     panel:Hide()
+    -- (2.6.0 : ouvert ou fermé, la fenêtre de la carte réduite s'élargit ou se
+    -- resserre aussitôt ; UI/MapWindow.lua)
+    for _, script in ipairs({ "OnShow", "OnHide" }) do
+        panel:HookScript(script, function() if ns.MapWindow then ns.MapWindow.Refresh() end end)
+    end
     panel.padPassive = true    -- (au repos tant que Menu n'y entre pas)
     ns.Map.Cursor.AddRoot(panel)
     F.RegisterWindow(panel, {
@@ -2513,6 +2530,7 @@ function QP.Hide()
 end
 
 function QP.Shown() return panel and panel:IsShown() or false end
+function QP.Frame() return panel end
 function QP.MouseOver() return panel and panel:IsVisible() and panel:IsMouseOver() or false end
 
 -- La manette dans le panneau, ou pas : affiché avec la carte, il reste au
