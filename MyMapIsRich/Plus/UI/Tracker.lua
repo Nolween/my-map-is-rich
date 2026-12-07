@@ -1360,189 +1360,13 @@ local function FootClick()
 end
 
 ---------------------------------------------------------------------------
--- Le menu « Tes objectifs » dans le suivi (1.13.0, maquette « Suivi ») : sous
--- l'en-tête, une ligne de 28 px par objectif (son signe, son nom, son état,
--- « Régler › »), puis une note. Le bouton « Objectif » l'ouvre et le ferme ;
--- le raccourci MYMAPISRICH_GOAL aussi, carte fermée (UI/GoalPicker.lua).
--- À la manette, tant qu'il est ouvert et hors combat : la croix (haut, bas)
--- choisit, A suit l'objectif, Y le règle, B ferme, par des raccourcis
--- prioritaires vers des boutons invisibles, rendus à la fermeture (comme les
--- réponses au groupe de la Boussole). Un combat le ferme.
+-- Le bouton « Objectif » (2.7.0) : la fenêtre de l'addon sur Tes objectifs
+-- (UI/GoalsHome.lua), ou refermée si elle y est déjà ; plus de menu dans le
+-- suivi. La touche MYMAPISRICH_GOAL fait de même carte fermée
+-- (UI/GoalPicker.lua).
 ---------------------------------------------------------------------------
-local MENU_ROW = 28
-local menuOpen, menuSel = false, 1
-local menuRows = {}
-local menuKeys = {}
-local menuOwner = CreateFrame("Frame")
-local menuBound = false
-
-local function MenuBind(on)
-    on = on and true or false
-    if on == menuBound or InCombatLockdown() then return end
-    menuBound = on
-    ClearOverrideBindings(menuOwner)
-    if not on then return end
-    for key, name in pairs({ PADDUP = "Up", PADDDOWN = "Down", PAD1 = "Pick", PAD4 = "Set", PAD2 = "Close" }) do
-        SetOverrideBindingClick(menuOwner, true, key, "MyMapIsRichTrackerMenu" .. name, "LeftButton")
-    end
-end
-
-local function CloseMenu()
-    if not menuOpen then return end
-    menuOpen = false
-    MenuBind(false)
-    if Dirty then Dirty() end
-end
-
-local function MenuPick(key)
-    CloseMenu()
-    if key and ns.Goals then ns.Goals.Set(key) end
-end
-
--- (2.6.0 : « Vider ton chemin », la dernière ligne du menu ; tes étapes
--- ajoutées et le trajet que tu as lancé, Path.Clear)
-local function MenuClear()
-    CloseMenu()
-    if ns.Path and ns.Path.Clear then ns.Path.Clear() end
-end
-
-local function MenuSettings(key)
-    if not (key and ns.Goals and ns.Goals.HasSettings(key)) then return end
-    CloseMenu()
-    ns.Goals.OpenSettings(key)
-end
-
--- (les boutons invisibles que prennent les raccourcis de la manette)
-for name, fn in pairs({
-    Up = function() menuSel = math.max(1, menuSel - 1); TR.Refresh() end,
-    Down = function() menuSel = math.min(#menuKeys + 1, menuSel + 1); TR.Refresh() end,
-    Pick = function() if menuSel > #menuKeys then MenuClear() else MenuPick(menuKeys[menuSel]) end end,
-    Set = function() MenuSettings(menuKeys[menuSel]) end,
-    Close = CloseMenu,
-}) do
-    local b = CreateFrame("Button", "MyMapIsRichTrackerMenu" .. name, UIParent)
-    b:Hide()
-    b:SetScript("OnClick", fn)
-end
-
-function TR.GoalMenuShown() return menuOpen end
-function TR.CloseGoalMenu() CloseMenu() end
-
--- Ouvrir le menu (rend vrai s'il s'ouvre : le suivi est là, hors combat)
-function TR.OpenGoalMenu()
-    if InCombatLockdown() or not (frame and frame:IsShown()) then return false end
-    menuOpen = true
-    menuKeys = ns.GoalPicker and ns.GoalPicker.Keys() or {}
-    menuSel = 1
-    for i, key in ipairs(menuKeys) do
-        if ns.Goals and key == ns.Goals.Active() then menuSel = i end
-    end
-    if ns.PadUI() then MenuBind(true) end
-    TR.Refresh()
-    return true
-end
-
-local function ToggleMenu()
-    if menuOpen then CloseMenu() else TR.OpenGoalMenu() end
-end
-
-local function MenuRow(i)
-    local r = menuRows[i]
-    if r then return r end
-    local m = frame.menu
-    r = CreateFrame("Button", nil, m)
-    r:SetHeight(MENU_ROW)
-    r.bg = r:CreateTexture(nil, "BACKGROUND")
-    r.bg:SetAllPoints()
-    r.edge = r:CreateTexture(nil, "BORDER")
-    r.edge:SetPoint("TOPLEFT")
-    r.edge:SetPoint("BOTTOMLEFT")
-    r.edge:SetWidth(3)
-    r.sel = UI.Border(r, 1, 0.82, 0, 0.9)
-    local hl = r:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints()
-    hl:SetColorTexture(1, 0.82, 0, 0.08)
-    r.mark = ns.GoalPicker.Mark(r, 14, false)
-    r.mark:SetPoint("LEFT", 8, 0)
-    -- (« Régler › » : un petit bouton gris, qu'on voie qu'il se règle, 2.3.4)
-    r.set = UI.Button(r, L.GOAL_SETTINGS, 70, MENU_ROW - 8, "grey")
-    r.set:SetPoint("RIGHT", -4, 0)
-    r.set:SetWidth(math.max(64, math.ceil(r.set:GetFontString():GetStringWidth()) + 16))
-    r.set:SetScript("OnClick", function() MenuSettings(r.key) end)
-    r.status = UI.DimText(r, "")
-    r.status:SetJustifyH("RIGHT")
-    r.status:SetWordWrap(false)
-    r.name = UI.Text(r, "GameFontHighlightSmall")
-    r.name:SetPoint("LEFT", r.mark, "RIGHT", 8, 0)
-    r.name:SetJustifyH("LEFT")
-    r.name:SetWordWrap(false)
-    r:SetScript("OnClick", function() MenuPick(r.key) end)
-    menuRows[i] = r
-    return r
-end
-
--- (le menu, sous l'en-tête : rend sa hauteur)
-local function DrawMenu(y)
-    local m = frame.menu
-    local G = ns.Goals
-    if not (menuOpen and G) then
-        m:Hide()
-        return 0
-    end
-    local w = BoxWidth()
-    m:ClearAllPoints()
-    m:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDE, -y)
-    m:SetWidth(w)
-    local active = G.Active()
-    local pad = ns.PadUI()
-    local h = 28
-    for i, key in ipairs(menuKeys) do
-        local r = MenuRow(i)
-        local cr, cg, cb = G.Color(key)
-        local on = key == active
-        r.key = key
-        r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", m, "TOPLEFT", 0, -h)
-        r:SetWidth(w)
-        r.mark:Set(key)
-        r.name:SetText(G.Name(key))
-        r.status:SetText(ns.GoalPicker.Line(key))
-        local hasSet = G.HasSettings(key)
-        r.set:SetShown(hasSet)
-        r.status:ClearAllPoints()
-        r.status:SetPoint("RIGHT", hasSet and r.set or r, hasSet and "LEFT" or "RIGHT", hasSet and -6 or -8, 0)
-        r.name:SetPoint("RIGHT", r.status, "LEFT", -6, 0)
-        r.edge:SetColorTexture(1, 0.82, 0, on and 1 or 0)
-        r.bg:SetColorTexture(1, 0.82, 0, on and 0.16 or 0)
-        r.sel:SetShown(pad and i == menuSel)
-        r:Show()
-        h = h + MENU_ROW
-    end
-    for i = #menuKeys + 1, #menuRows do menuRows[i]:Hide() end
-    -- (2.6.0 : « Vider ton chemin », et ce qu'il y a à vider ; grisé sans rien)
-    local mine = ns.Path and ns.Path.Mine and ns.Path.Mine() or 0
-    local c = m.clear
-    c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", m, "TOPLEFT", 6, -(h + 6))
-    c:SetWidth(w - 12)
-    c:SetHeight(MENU_ROW - 4)
-    c.side:SetText(mine > 0 and L.PATH_MINE_N:format(mine) or L.PATH_MINE_NONE)
-    c:SetEnabled(mine > 0)
-    c.text:SetAlpha(mine > 0 and 1 or 0.45)
-    c.sel:SetShown(pad and menuSel > #menuKeys)
-    c:Show()
-    h = h + 6 + MENU_ROW - 4
-    -- (la note : la touche du raccourci, s'il en a une)
-    local key = GetBindingKey and GetBindingKey("MYMAPISRICH_GOAL")
-    local keyText = key and (GetBindingText and GetBindingText(key, "KEY_") or key)
-    m.note:SetText(keyText and L.GOAL_MENU_NOTE:format(keyText) or L.GOAL_MENU_NOTE_NOKEY)
-    m.note:ClearAllPoints()
-    m.note:SetPoint("TOPLEFT", m, "TOPLEFT", 10, -(h + 6))
-    m.note:SetWidth(w - 20)
-    h = h + 6 + math.ceil(m.note:GetStringHeight()) + 6
-    m:SetHeight(h)
-    m:Show()
-    return h
+local function OpenGoals()
+    if ns.GoalsHome and ns.GoalsHome.Toggle then ns.GoalsHome.Toggle() end
 end
 
 local function Build()
@@ -1586,7 +1410,7 @@ local function Build()
     chip.text:SetPoint("CENTER", 0, 0)
     chip.text:SetWordWrap(false)
     f.chip = chip
-    -- (le bouton rouge : la fenêtre Tes objectifs, UI/GoalPicker.lua ; la
+    -- (le bouton rouge : la fenêtre de l'addon sur Tes objectifs, 2.7.0 ; la
     -- police n'a pas « ⇄ » : une icône à sa place)
     local goal = UI.Button(head, L.TRACKER_GOAL_BUTTON, 90, HEAD_H, "red")
     goal:SetPoint("RIGHT", 0, 0)
@@ -1597,52 +1421,11 @@ local function Build()
     goal:GetFontString():ClearAllPoints()
     goal:GetFontString():SetPoint("LEFT", 21, 0)
     goal:SetWidth(21 + math.ceil(goal:GetFontString():GetStringWidth()) + 8)
-    goal:SetScript("OnClick", ToggleMenu)
+    goal:SetScript("OnClick", OpenGoals)
     UI.Tip(goal, L.GOAL_CHANGE, L.GOAL_CHANGE_TIP)
     f.goal = goal
     -- (dessous, à droite, en gris : « étape 3 / 7 », « 8 au journal · 4 suivies » ;
     -- puis le titre, à la couleur de l'objectif)
-    -- (le menu « Tes objectifs », sous l'en-tête : DrawMenu)
-    local menu = CreateFrame("Frame", nil, f)
-    menu:SetFrameLevel(f:GetFrameLevel() + 30)
-    menu.bg = menu:CreateTexture(nil, "BACKGROUND")
-    menu.bg:SetAllPoints()
-    UI.Fade(menu.bg, "VERTICAL", "panelBottom", 0.97, "panelTop", 0.97)
-    UI.Border(menu, "panelEdge", 1)
-    menu.shine = menu:CreateTexture(nil, "BORDER")
-    menu.shine:SetPoint("TOPLEFT", 1, -1)
-    menu.shine:SetPoint("TOPRIGHT", -1, -1)
-    menu.shine:SetHeight(2)
-    menu.shine:SetColorTexture(1, 0.82, 0, 0.6)
-    menu.title = UI.Text(menu, "GameFontNormal", L.GOAL_PICK_TITLE)
-    menu.title:SetPoint("TOPLEFT", 10, -8)
-    menu.close = UI.CloseButton(menu, 18, CloseMenu)
-    menu.close:SetPoint("TOPRIGHT", -6, -5)
-    menu.rule = menu:CreateTexture(nil, "BORDER")
-    menu.rule:SetHeight(1)
-    menu.rule:SetPoint("TOPLEFT", 1, -27)
-    menu.rule:SetPoint("TOPRIGHT", -1, -27)
-    UI.Fill(menu.rule, "panelEdge", 1)
-    menu.note = UI.DimText(menu, "")
-    menu.note:SetJustifyH("LEFT")
-    -- (2.6.0 : « Vider ton chemin », sous les objectifs : DrawMenu)
-    local clear = CreateFrame("Button", nil, menu)
-    clear.bg = clear:CreateTexture(nil, "BACKGROUND")
-    clear.bg:SetAllPoints()
-    clear.bg:SetColorTexture(0, 0, 0, 0.45)
-    UI.Border(clear, 1, 1, 1, 0.18)
-    clear.sel = UI.Border(clear, 1, 0.82, 0, 0.9)
-    local chl = clear:CreateTexture(nil, "HIGHLIGHT")
-    chl:SetAllPoints()
-    chl:SetColorTexture(1, 0.82, 0, 0.08)
-    clear.text = UI.Text(clear, "GameFontHighlightSmall", L.PATH_CLEAR_ALL)
-    clear.text:SetPoint("LEFT", 8, 0)
-    clear.side = UI.DimText(clear, "")
-    clear.side:SetPoint("RIGHT", -8, 0)
-    clear:SetScript("OnClick", MenuClear)
-    menu.clear = clear
-    menu:Hide()
-    f.menu = menu
     -- (2.6.0 : le bandeau « Ton chemin a été vidé · Annuler », 10 s ; DrawUndo)
     local undo = CreateFrame("Frame", nil, f)
     undo.bg = undo:CreateTexture(nil, "BACKGROUND")
@@ -1994,10 +1777,6 @@ Draw = function()
             if G then G.Body.Detach(frame.guideHost) end
             frame:Hide()
         end
-        if menuOpen then
-            menuOpen = false
-            MenuBind(false)
-        end
         if CO then CO.Host(nil) end
         return
     end
@@ -2076,9 +1855,6 @@ Draw = function()
     f.side:SetText(side)
     local y = HEAD_H + 2
     if side ~= "" then y = y + math.ceil(f.side:GetStringHeight()) + 2 end
-    -- (le menu « Tes objectifs », ouvert par « Objectif »)
-    local mh = DrawMenu(y)
-    if mh > 0 then y = y + mh + GAP end
     -- (2.6.0 : ton chemin vient d'être vidé, 10 s pour annuler ; pas en combat)
     local cleared = not combat and ns.Path and ns.Path.Cleared and ns.Path.Cleared()
     if cleared and cleared.n > 0 then
@@ -2612,10 +2388,7 @@ ns.On("OPTIONS", function()
     Dirty()
 end)
 ns.On("THEME", Dirty)
-ns.On("MAP_SHOW", function()
-    CloseMenu()
-    Dirty()
-end)
+ns.On("MAP_SHOW", Dirty)
 ns.On("MAP_HIDE", Dirty)
 ns.On("MAP_SIZE", Dirty)
 
@@ -2626,8 +2399,6 @@ for _, e in ipairs({ "PLAYER_LOGIN", "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "Z
 end
 events:SetScript("OnEvent", function(_, event, arg)
     if ns.Conflict() then return end
-    -- (un combat commence : le menu se ferme et rend la manette, avant le verrouillage)
-    if event == "PLAYER_REGEN_DISABLED" then CloseMenu() end
     if event == "PLAYER_LOGIN" then
         -- (les autres addons et leurs réglages lus : Questie, EllesmereUI)
         C_Timer.After(2, TR.Refresh)

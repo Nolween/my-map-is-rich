@@ -16,9 +16,9 @@
 --               manette : croix choisir, A suivre cet objectif, Y régler, B fermer.
 --               Elle s'ouvre par « Objectif » en haut du panneau (LT), ou le
 --               raccourci MYMAPISRICH_GOAL carte ouverte.
---   le menu     dans le suivi (UI/Tracker.lua : son bouton « Objectif », ou le
---               raccourci carte fermée) : les mêmes lignes en 28 px. GP.Mark
---               dessine le signe pour les deux.
+-- Carte fermée, le raccourci et le bouton « Objectif » du suivi ouvrent la
+-- fenêtre de l'addon sur Tes objectifs (2.7.0, UI/GoalsHome.lua ; le petit
+-- menu du suivi est parti). GP.Mark dessine le signe d'un objectif.
 -- Sans le module Guide, la montée guidée n'y est pas : une ligne grise le dit.
 -- « Régler › » est un bouton gris (2.3.4), sur toute ligne qui a de quoi se
 -- régler (Goals.HasSettings : un onglet de /mmir ou l'écran de l'objectif).
@@ -300,8 +300,11 @@ end
 
 function GP.Open()
     if not (ns.db and ns.Goals) then return end
-    -- (carte fermée : le menu du suivi, s'il est là ; UI/Tracker.lua)
-    if not ns.MapShown() and ns.Tracker and ns.Tracker.OpenGoalMenu and ns.Tracker.OpenGoalMenu() then return end
+    -- (carte fermée : la fenêtre de l'addon sur Tes objectifs, 2.7.0)
+    if not ns.MapShown() and ns.UI and ns.UI.ShowPage then
+        ns.UI.ShowPage("goals", "home")
+        return
+    end
     Build()
     Fill()
     win:ClearAllPoints()
@@ -314,8 +317,8 @@ function GP.Shown() return win and win:IsShown() or false end
 
 function GP.Toggle()
     if GP.Shown() then win:Hide() return end
-    if ns.Tracker and ns.Tracker.GoalMenuShown and ns.Tracker.GoalMenuShown() then
-        ns.Tracker.CloseGoalMenu()
+    if not ns.MapShown() and ns.GoalsHome and ns.GoalsHome.Toggle then
+        ns.GoalsHome.Toggle()
         return
     end
     GP.Open()

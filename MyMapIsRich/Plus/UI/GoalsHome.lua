@@ -699,6 +699,16 @@ end
 
 -- Tes objectifs, montrés sur un objectif (« Régler › » des quêtes libres
 -- sans le Guide : leur tri)
+-- Le bouton « Objectif » du suivi et la touche Objectif, carte fermée
+-- (2.7.0) : Tes objectifs, ou la fenêtre refermée si elle y est déjà
+function GH.Toggle()
+    if UI.Shown("goals", "home") then
+        UI.Hide()
+        return
+    end
+    UI.ShowPage("goals", "home")
+end
+
 function GH.Show(key)
     wanted = key
     UI.ShowPage("goals", "home")
