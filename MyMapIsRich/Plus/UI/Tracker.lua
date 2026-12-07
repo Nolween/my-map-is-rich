@@ -1282,6 +1282,12 @@ end
 local Modes = { Gear = GearMode, Craft = CraftMode, Raid = RaidMode, GearRows = GearRows, CraftRows = CraftRows,
     RaidRows = RaidRows, Minutes = Minutes, GuidedRows = GuidedRows, guided = false }   -- (et Detail, plus bas)
 
+-- (2.7.2 : le chemin de l'objectif vidé, Path/Path.lua ; le suivi le dit, et
+-- son pied « Reprendre le chemin » remet ses étapes)
+function Modes.Emptied()
+    return ns.Path ~= nil and ns.Path.Emptied ~= nil and ns.Path.Emptied()
+end
+
 -- Les tris (maquette : quatre boutons de 20 px sur toute la largeur ; le choisi
 -- en or, les autres sombres au texte d'or ; Donjon s'ajoute dans un donjon)
 local function LayoutTris(y, alpha)
@@ -1360,6 +1366,10 @@ end
 -- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
 -- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
 local function FootClick()
+    if Modes.Emptied() then
+        ns.Path.Resume()
+        return
+    end
     if CraftMode() then
         if ns.Goals then ns.Goals.OpenSettings("craft") end
         return
@@ -1654,6 +1664,7 @@ local function Wanted()
     -- (le Guide et le circuit se montrent aussi sans quête dans le journal ; 2.3.4 :
     -- Métiers, Équipement et Raid aussi, ils ne parlent pas de quêtes)
     return next(Log.Quests()) ~= nil or GuideHere() or Circuit() or CraftMode() or GearMode() or RaidMode()
+        or Modes.Emptied()
 end
 
 local EMPTY = {
@@ -1865,7 +1876,8 @@ Draw = function()
     local ghost = fight and items
     local folded = (Opt().trackerFolded or (fight and not items)) and true or false
     local fade = ghost and 0 or 1
-    local mode = (Modes.Gear() and "gear") or (Modes.Craft() and "craft") or (Modes.Raid() and "raid")
+    local mode = (Modes.Emptied() and "emptied")
+        or (Modes.Gear() and "gear") or (Modes.Craft() and "craft") or (Modes.Raid() and "raid")
         or (Circuit() and (DungeonMode() and "dungeon" or "circuit"))
         or (GuideHere() and "guide") or "free"
     local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
@@ -1892,7 +1904,9 @@ Draw = function()
     f.chip:SetWidth(chipW + 12)
     local side, title
     local ready, nReady
-    if mode == "dungeon" then
+    if mode == "emptied" then
+        side, title = "", L.PATH_EMPTY_TITLE
+    elseif mode == "dungeon" then
         local list
         list, ready = ns.DungeonGoal.Ready(nil, true)
         nReady = #list
@@ -2088,7 +2102,9 @@ Draw = function()
     ReadTimers()
     local rows, nHidden, filter, nShown, left
     local nBosses, nDungeonQuests, nAlso, nPlan, nReady = 0, 0, 0, 0, 0
-    if mode == "raid" then
+    if mode == "emptied" then
+        rows, nHidden, filter, nShown = {}, 0, nil, 0
+    elseif mode == "raid" then
         rows, nReady = Modes.RaidRows(Opt().trackerNextOpen)
         nHidden, filter, nShown = 0, nil, #rows
     elseif mode == "craft" then
@@ -2163,8 +2179,8 @@ Draw = function()
     end
 
     -- (une liste vide dit pourquoi)
-    if mode == "free" and nShown == 0 then
-        emptyText:SetText(L[EMPTY[filter] or "TRACKER_EMPTY_HIDDEN"])
+    if (mode == "free" and nShown == 0) or mode == "emptied" then
+        emptyText:SetText(mode == "emptied" and L.PATH_EMPTY_NOTE or L[EMPTY[filter] or "TRACKER_EMPTY_HIDDEN"])
         emptyText:Show()
         ly = ly + 4 + (emptyText:GetStringHeight() or 12) + 6
     else
@@ -2187,7 +2203,12 @@ Draw = function()
 
     -- (le pied)
     local foot = f.foot
-    if mode == "raid" then
+    if mode == "emptied" then
+        foot.text:SetText(L.LEVEL_GO_RESUME)
+        foot.side:SetText("")
+        foot.arrow:SetTexCoord(0, 0.5625, 0, 1)
+        foot.arrow:SetRotation(math.pi / 2)
+    elseif mode == "raid" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.RAID_READY_N:format(nReady))
         foot.side:SetText("")

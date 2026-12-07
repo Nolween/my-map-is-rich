@@ -12,7 +12,8 @@
 --               « Régler › » (l'onglet de /mmir qui le règle). Dessous, un
 --               bouton pour ton chemin (2.6.0, à la manette aussi) : « Annuler :
 --               remettre tes 3 étapes » les 10 s après qu'il a été vidé, sinon
---               « Vider ton chemin (3 étapes à toi) ». En bas, à la
+--               « Reprendre le chemin » s'il est vide et « Vider ton chemin
+--               (12 étapes) », qui demande d'abord (2.7.2). En bas, à la
 --               manette : croix choisir, A suivre cet objectif, Y régler, B fermer.
 --               Elle s'ouvre par « Objectif » en haut du panneau (LT), ou le
 --               raccourci MYMAPISRICH_GOAL carte ouverte.
@@ -220,15 +221,24 @@ local function Fill()
     end
     -- (2.6.0 : ton chemin, à la manette aussi : Annuler, 10 s après qu'il a été
     -- vidé ; Vider, s'il a des étapes à toi)
+    -- (2.7.2 : Vider prend tout le chemin, après une question ; vidé, Reprendre)
     local Pa = ns.Path
     local cleared = Pa and Pa.Cleared and Pa.Cleared()
-    local mine = Pa and Pa.Mine and Pa.Mine() or 0
+    local mine, goalN = 0, 0
+    if Pa and Pa.ClearCounts then mine, goalN = Pa.ClearCounts() end
     local undo = cleared ~= nil and cleared.n > 0
     win.undo:SetShown(undo)
-    win.clear:SetShown(not undo and mine > 0)
-    for _, b in ipairs({ win.undo, win.clear }) do
+    win.resume:SetShown(not undo and Pa ~= nil and Pa.Emptied ~= nil and Pa.Emptied())
+    win.clear:SetShown(not undo and mine + goalN > 0)
+    for _, b in ipairs({ win.undo, win.resume, win.clear }) do
         if b:IsShown() then
-            b:SetText(b == win.undo and L.PATH_UNDO_N:format(cleared.n) or L.PATH_MINE_CLEAR:format(mine))
+            if b == win.undo then
+                b:SetText(L.PATH_UNDO_N:format(cleared.n))
+            elseif b == win.resume then
+                b:SetText(L.LEVEL_GO_RESUME)
+            else
+                b:SetText(L.PATH_ALL_CLEAR:format(mine + goalN))
+            end
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", win.content, "TOPLEFT", PAD, -(y + 8))
             b:SetPoint("RIGHT", win.content, "RIGHT", -PAD, 0)
@@ -268,8 +278,12 @@ local function Build()
     win.undo = UI.Button(win.content, "", 200, 26, "grey")
     win.undo:SetScript("OnClick", function() if ns.Path then ns.Path.Undo() end end)
     win.undo:Hide()
+    win.resume = UI.Button(win.content, "", 200, 26, "grey")
+    win.resume:SetScript("OnClick", function() if ns.Path then ns.Path.Resume() end end)
+    UI.Tip(win.resume, L.LEVEL_GO_RESUME, L.PATH_RESUME_TIP)
+    win.resume:Hide()
     win.clear = UI.Button(win.content, "", 200, 26, "grey")
-    win.clear:SetScript("OnClick", function() if ns.Path then ns.Path.Clear() end end)
+    win.clear:SetScript("OnClick", function() if ns.Path then ns.Path.AskClear() end end)
     UI.Tip(win.clear, L.PATH_CLEAR_ALL, L.PATH_CLEAR_TIP)
     win.clear:Hide()
     win.hints = CreateFrame("Frame", nil, win.content)

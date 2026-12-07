@@ -10,8 +10,10 @@
 -- Tes étapes passent d'abord. Depuis la 2.6.0 (décision du joueur, le
 -- 6 décembre : « on ne peut qu'ajouter, jamais vider »), changer d'objectif
 -- vide ton chemin : le trajet que tu as lancé et tes étapes partent, le chemin
--- repart avec les étapes du nouvel objectif. « Vider » (Path.Clear) fait de
--- même à la main, sans changer d'objectif. Dans les deux cas, Path.Undo remet
+-- repart avec les étapes du nouvel objectif. « Vider » (Path.Clear, après une
+-- confirmation depuis la 2.7.2) enlève tout : tes étapes, le trajet en cours
+-- et les étapes de l'objectif, qui reste choisi mais au chemin vide jusqu'à
+-- « Reprendre le chemin » (Path.Resume). Dans les deux cas, Path.Undo remet
 -- tout pendant UNDO_SECS (le bandeau « Annuler » du panneau et du suivi).
 --
 -- Une étape : { kind = "go" | "take" | "turnin" | "kill" | "loot" | "use" |
@@ -135,6 +137,8 @@ function Path.FromGoal(step) return step and step.source ~= "hand" and step.sour
 function Path.Drive(force)
     local t = T()
     if not (t and ns.db and ns.db.options.travel) then return end
+    -- (2.7.2 : lancé exprès, il remet aussi les étapes d'un chemin vidé)
+    if force and ns.Goals and ns.Goals.Emptied() then ns.Goals.Empty(false) end
     if paused and not force then return end
     local goal = t.Goal()
     if goal then
@@ -169,11 +173,41 @@ function Path.SetPaused(on)
     if not on then Path.Drive() end
 end
 
+-- (2.7.2) Le chemin de l'objectif vidé (Goals.Emptied) ; à l'arrêt : en pause
+-- ou vidé, ce que « Reprendre le chemin » lève (les panneaux d'objectif)
+function Path.Emptied() return ns.Goals ~= nil and ns.Goals.Emptied() end
+function Path.Held() return paused or Path.Emptied() end
+
+-- « Reprendre le chemin » : les étapes de l'objectif reviennent, et le trajet y part
+function Path.Resume()
+    if ns.Goals then ns.Goals.Empty(false) end
+    Path.SetPaused(false)
+    Path.Drive(true)
+end
+
 ---------------------------------------------------------------------------
--- Vider ton chemin (2.6.0), et revenir en arrière
+-- Vider ton chemin (2.6.0), et revenir en arrière. Depuis la 2.7.2 (demandé
+-- par le joueur), « Vider » enlève tout, après une confirmation (UI.Confirm,
+-- Path.AskClear) : tes étapes, le trajet en cours et les étapes de ton
+-- objectif (Goals.Empty) ; l'objectif reste choisi
 ---------------------------------------------------------------------------
-local cleared                -- { from, n, queue, travel, at } : de quoi annuler, UNDO_SECS
+local cleared                -- { from, n, queue, travel, emptied, at } : de quoi annuler, UNDO_SECS
 local clearedSeq = 0
+
+-- Le nombre d'étapes de l'objectif sur ton chemin (0 s'il est déjà vidé)
+local function GoalCount()
+    local G = ns.Goals
+    if not G or G.Emptied() then return 0 end
+    local n = 0
+    for _, s in ipairs(Path.Steps()) do
+        if Path.FromGoal(s) then n = n + 1 end
+    end
+    if n == 0 then
+        local step = G.Call("Current")
+        if type(step) == "table" and step.point then n = 1 end
+    end
+    return n
+end
 
 -- Tes étapes à toi : le trajet que tu as lancé (ni une étape de l'objectif, ni
 -- le corps) et la file ; des copies, pour les remettre
@@ -195,10 +229,10 @@ local function Empty(snap)
     if snap.travel then t.Cancel(false) end
 end
 
-local function Remember(snap, n, from)
+local function Remember(snap, n, from, emptied)
     clearedSeq = clearedSeq + 1
     local seq = clearedSeq
-    cleared = { from = from, n = n, queue = snap.queue, travel = snap.travel, at = GetTime() }
+    cleared = { from = from, n = n, queue = snap.queue, travel = snap.travel, emptied = emptied, at = GetTime() }
     ns.Fire("PATH_CLEARED")
     C_Timer.After(UNDO_SECS, function()
         if seq ~= clearedSeq or not cleared then return end
@@ -216,15 +250,55 @@ function Path.Cleared()
     return { from = cleared.from, n = cleared.n, left = left, secs = UNDO_SECS }
 end
 
--- « Vider » : tes étapes ajoutées et le trajet que tu as lancé partent ;
--- celles de l'objectif restent. Rend le nombre d'étapes retirées
+-- Ce que « Vider » retirerait : tes étapes (avec le trajet que tu as lancé),
+-- celles de l'objectif (comptées sur le chemin, comme on les voit)
+function Path.ClearCounts()
+    return Path.Mine(), GoalCount()
+end
+
+-- « Vider » : tout part, tes étapes ajoutées, le trajet en cours et les étapes
+-- de l'objectif (2.7.2 ; avant, celles de l'objectif restaient). Rend le
+-- nombre d'étapes retirées
 function Path.Clear()
-    local snap, n = Snapshot()
-    if not snap or n == 0 then return 0 end
-    Empty(snap)
-    Remember(snap, n, nil)
-    Path.Drive()
-    return n
+    local snap = Snapshot()
+    if not snap then return 0 end
+    local mine, goalN = Path.ClearCounts()
+    if mine + goalN == 0 then return 0 end
+    local G, t = ns.Goals, T()
+    local emptied
+    -- (l'objectif d'abord : plus rien ne relance un trajet vers ses étapes)
+    if goalN > 0 and G then
+        emptied = G.Active()
+        G.Empty(true)
+    end
+    if mine > 0 then Empty(snap) end
+    local goal = t.Goal()
+    if emptied and goal and goal.path == "goal" then t.Cancel(false) end
+    Remember(snap, mine + goalN, nil, emptied)
+    return mine + goalN
+end
+
+-- Demander avant de vider (2.7.2) : une fenêtre dit ce qui part, « Vider »
+-- vide. Rien à vider : la phrase le dit, sans fenêtre
+function Path.AskClear()
+    local mine, goalN = Path.ClearCounts()
+    if mine + goalN == 0 then
+        ns.Print(ns.L.PATH_ALREADY_EMPTY)
+        return
+    end
+    local L = ns.L
+    local text
+    if goalN > 0 then
+        text = L.PATH_CONFIRM_ALL:format(ns.Goals and ns.Goals.Name() or "")
+    else
+        text = L.PATH_CONFIRM_MINE
+    end
+    local UI = ns.UI
+    if not (UI and UI.Confirm) then
+        Path.Clear()
+        return
+    end
+    UI.Confirm(L.PATH_CONFIRM_TITLE, text, L.PATH_CONFIRM_UNDO, L.PATH_CLEAR_SHORT, function() Path.Clear() end)
 end
 
 -- « Annuler » : l'objectif d'avant revient (s'il a changé), et tes étapes
@@ -235,6 +309,8 @@ function Path.Undo()
     clearedSeq = clearedSeq + 1
     local t = T()
     if c.from and ns.Goals then ns.Goals.Set(c.from, true) end
+    -- (2.7.2 : les étapes de l'objectif reviennent sur ton chemin)
+    if c.emptied and ns.Goals and ns.Goals.Active() == c.emptied then ns.Goals.Empty(false) end
     if t then
         t.RestoreQueue(c.queue)
         if c.travel then

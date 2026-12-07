@@ -999,12 +999,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
             C_Timer.After(0.3, function() if ns.MapShown() then QP.ShowPath(false) end end)
         end
     elseif cmd == "chemin vider" or cmd == "path clear" or cmd == "file vider" or cmd == "queue clear" then
-        -- (tes étapes retirées, et le trajet que tu as lancé ; celles de ton
-        -- objectif restent : Path.Clear, 2.6.0)
-        if ns.Path and ns.Path.Clear then
-            ns.Path.Clear()
-            ns.Print(L.TRAVEL_QUEUE_CLEARED)
-        end
+        -- (2.7.2 : tout ton chemin, tes étapes et celles de ton objectif, après
+        -- la même question que le bouton Vider : Path.AskClear)
+        if ns.Path and ns.Path.AskClear then ns.Path.AskClear() end
     elseif cmd == "suivi replacer" or cmd == "tracker reset" or cmd == "boussole" or cmd == "compass" then
         -- (le suivi des quêtes remis à sa place : UI/Tracker.lua ; la Boussole
         -- y loge et ne se déplace plus seule, alors /mmir boussole fait de même)

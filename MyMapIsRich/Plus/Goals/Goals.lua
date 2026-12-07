@@ -138,6 +138,8 @@ function Goals.Set(key, keep)
     if key and not providers[key] then return end
     if ns.char.goal == key then return end
     ns.char.goal = key
+    -- (2.7.2 : un autre objectif, un chemin plein : son « vidé » est oublié)
+    ns.char.pathEmptied = nil
     ns.Fire("GOAL", key or "none", (not keep) and (old or "none") or nil)
     -- (2.6.0, choisir = partir : un objectif qui n'a pas encore d'étape la
     -- prend tout de suite, la montée guidée sa première proposition ; Begin)
@@ -152,8 +154,11 @@ end
 -- de sa première étape et son lieu (ou nil, sans lieu) ; nil s'il n'en a pas.
 -- Son étape en cours (Current), sinon ce qu'il lancerait (Preview)
 function Goals.Preview(key)
-    local p = providers[key or Goals.Active()]
+    key = key or Goals.Active()
+    local p = providers[key]
     if not p then return nil end
+    -- (son chemin vidé : il ne t'emmène nulle part tant qu'il ne reprend pas)
+    if key == Goals.Active() and Goals.Emptied() then return nil end
     if type(p.Current) == "function" then
         local ok, step = pcall(p.Current)
         if ok and type(step) == "table" and step.label then return step.label, step.point end
@@ -264,9 +269,36 @@ function Goals.Color(key)
     return c[1], c[2], c[3]
 end
 
+---------------------------------------------------------------------------
+-- Son chemin vidé (2.7.2, demandé par le joueur : « Vider » enlève tout) :
+-- l'objectif reste choisi, mais ses étapes quittent ton chemin ; la Boussole,
+-- Ta route, le calque Ton chemin et le suivi n'en ont plus, aucun trajet n'y
+-- part. « Reprendre le chemin » (Path.Resume), un circuit lancé, ou un autre
+-- objectif les remettent. Gardé par personnage (ns.char.pathEmptied : la clé
+-- de l'objectif vidé), jusqu'à ce qu'il reprenne
+---------------------------------------------------------------------------
+-- (ce que l'objectif ne dit plus, son chemin vidé : ses étapes et ce qui les décrit)
+local EMPTIED = { Current = true, Steps = true, Quests = true, Place = true, Progress = true, Why = true,
+    Here = true, Remaining = true, LevelAt = true, NextZone = true, StepInfo = true, History = true,
+    Skip = true, Go = true }
+
+function Goals.Emptied()
+    local e = ns.char and ns.char.pathEmptied
+    return e ~= nil and e == Goals.Active()
+end
+
+function Goals.Empty(on)
+    if not ns.char then return end
+    local key = on and Goals.Active() or nil
+    if ns.char.pathEmptied == key then return end
+    ns.char.pathEmptied = key
+    ns.Fire("GOAL_STEPS")
+end
+
 -- Une fonction du fournisseur actif, sous pcall (un module ne doit pas
 -- casser le cœur) ; rend son résultat ou nil
 function Goals.Call(name, ...)
+    if EMPTIED[name] and Goals.Emptied() then return nil end
     local p = providers[Goals.Active()]
     local fn = p and p[name]
     if type(fn) ~= "function" then return nil end

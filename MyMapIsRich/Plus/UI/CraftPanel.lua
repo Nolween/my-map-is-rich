@@ -72,7 +72,7 @@ local function MainLabel()
     -- (2.6.0 : les nœuds sont déjà les étapes de l'objectif ; plus de copie
     -- dans ta file, le bouton reprend le chemin)
     if Gathering() then return #picks > 0 and L.LEVEL_GO_RESUME or nil end
-    if ns.Path and ns.Path.Paused and ns.Path.Paused() then return L.LEVEL_GO_RESUME end
+    if ns.Path and ns.Path.Held and ns.Path.Held() then return L.LEVEL_GO_RESUME end
     if Selected() and Selected().step then return L.PATH_SKIP end
 end
 
@@ -86,7 +86,7 @@ function CP.Main()
         CP.Screen()
         return
     end
-    if Gathering() or (ns.Path and ns.Path.Paused and ns.Path.Paused()) then
+    if Gathering() or (ns.Path and ns.Path.Held and ns.Path.Held()) then
         ns.Path.SetPaused(false)
         ns.Path.Drive(true)
         return

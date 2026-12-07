@@ -82,7 +82,7 @@ end
 -- View : le chemin en pause, il reprend ; sinon, passer l'étape choisie
 local function MainLabel()
     if not Chosen() then return L.DG_PICK end
-    if ns.Path and ns.Path.Paused and ns.Path.Paused() then return L.LEVEL_GO_RESUME end
+    if ns.Path and ns.Path.Held and ns.Path.Held() then return L.LEVEL_GO_RESUME end
     local it = Selected()
     if it and it.step then return L.PATH_SKIP end
 end
@@ -92,7 +92,7 @@ function DP.Main()
         if ns.DungeonScreen then ns.DungeonScreen.Open() end
         return
     end
-    if ns.Path and ns.Path.Paused and ns.Path.Paused() then
+    if ns.Path and ns.Path.Held and ns.Path.Held() then
         ns.Path.SetPaused(false)
         ns.Path.Drive(true)
         return

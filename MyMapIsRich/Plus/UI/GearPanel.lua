@@ -98,7 +98,7 @@ end
 
 local function MainLabel()
     if #G().Wish() == 0 then return L.GEAR_OPEN_SCREEN end
-    if ns.Path and ns.Path.Paused and ns.Path.Paused() then return L.LEVEL_GO_RESUME end
+    if ns.Path and ns.Path.Held and ns.Path.Held() then return L.LEVEL_GO_RESUME end
     if Selected() then return L.PATH_SKIP end
 end
 
@@ -108,7 +108,7 @@ function GP.Main()
         GP.Screen()
         return
     end
-    if ns.Path and ns.Path.Paused and ns.Path.Paused() then
+    if ns.Path and ns.Path.Held and ns.Path.Held() then
         ns.Path.SetPaused(false)
         ns.Path.Drive(true)
         return

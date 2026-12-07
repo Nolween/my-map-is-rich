@@ -1736,6 +1736,93 @@ function UI.MapWindow(name, w, h, title, titleH, level)
     return f
 end
 
+---------------------------------------------------------------------------
+-- Une question avant un geste qui enlève (2.7.2, « Vider ton chemin ») : une
+-- fenêtre de la charte (UI.MapWindow), au centre, par-dessus la carte et la
+-- fenêtre de l'addon ; ce qui part, en blanc ; une ligne grise dessous (on
+-- peut annuler...) ; le bouton rouge du geste et « Garder », gris. Ni voile,
+-- ni liste d'Échap : Échap (hors combat), B, la croix ou « Garder » la ferment
+-- sans rien faire. À la manette, la croix part de « Garder ». Une seule à la
+-- fois : une nouvelle question remplace la précédente.
+-- title, text, note (ou nil), yes (le libellé du geste), onYes
+---------------------------------------------------------------------------
+local CONFIRM_W = 400
+local confirm
+
+local function BuildConfirm()
+    local f = UI.MapWindow("MyMapIsRichPlusConfirm", CONFIRM_W, 180, "", nil, 9200)
+    local c = f.content
+    f.text = UI.Text(c, "GameFontHighlight")
+    f.text:SetPoint("TOPLEFT", 12, -10)
+    f.text:SetPoint("RIGHT", c, "RIGHT", -12, 0)
+    f.text:SetJustifyH("LEFT")
+    f.note = UI.DimText(c, "", "GameFontHighlightSmall")
+    f.note:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -8)
+    f.note:SetPoint("RIGHT", c, "RIGHT", -12, 0)
+    f.note:SetJustifyH("LEFT")
+    f.yes = UI.Button(c, "", 140, 28, "red")
+    f.no = UI.Button(c, L.CONFIRM_KEEP, 120, 28, "grey")
+    f.no:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -12, 10)
+    f.yes:SetPoint("RIGHT", f.no, "LEFT", -8, 0)
+    f.yes:SetScript("OnClick", function()
+        local fn = f.onYes
+        f.onYes = nil
+        f:Hide()
+        if fn then
+            local ok, err = pcall(fn)
+            if not ok and geterrorhandler then geterrorhandler()(err) end
+        end
+    end)
+    f.no:SetScript("OnClick", function() f:Hide() end)
+    f:SetScript("OnHide", function() f.onYes = nil end)
+    -- (Échap la ferme, hors combat : son propre capteur, comme la fenêtre /mmir)
+    f:EnableKeyboard(true)
+    pcall(f.SetPropagateKeyboardInput, f, true)
+    f:SetScript("OnKeyDown", function(self, key)
+        if key ~= "ESCAPE" or InCombatLockdown() then return end
+        self:SetPropagateKeyboardInput(false)
+        self:Hide()
+        C_Timer.After(0, function()
+            if not InCombatLockdown() then pcall(self.SetPropagateKeyboardInput, self, true) end
+        end)
+    end)
+    if ns.Focus and ns.Focus.RegisterWindow then
+        ns.Focus.RegisterWindow(f, {
+            onBack = function() f:Hide() end,
+            first = function() return f.no end,
+        })
+    end
+    return f
+end
+
+function UI.Confirm(title, text, note, yes, onYes)
+    confirm = confirm or BuildConfirm()
+    local f = confirm
+    f.title:SetText(title or "")
+    f.text:SetText(text or "")
+    f.note:SetText(note or "")
+    f.note:SetShown(note ~= nil and note ~= "")
+    f.yes:SetText(yes or "")
+    for _, b in ipairs({ f.yes, f.no }) do
+        local fs = b:GetFontString()
+        b:SetWidth(math.max(100, math.ceil(fs and fs:GetStringWidth() or 80) + 28))
+    end
+    f.onYes = onYes
+    -- (la hauteur : son texte, la ligne grise, les boutons ; la fenêtre grossit
+    -- d'un bloc avec la taille du texte, UI.WindowChrome : rien à agrandir ici)
+    local h = 10 + math.ceil(f.text:GetStringHeight())
+    if f.note:IsShown() then h = h + 8 + math.ceil(f.note:GetStringHeight()) end
+    h = h + 16 + 28 + 10
+    f:SetHeight(32 + 4 + h + 6)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
+    f:Show()
+    f:Raise()
+    return f
+end
+
+function UI.ConfirmShown() return confirm ~= nil and confirm:IsShown() end
+
 -- Un champ à copier (un lien, un code) : il garde son texte (une frappe le
 -- remet tel quel), tout est choisi quand il prend la main, pour Ctrl+C ;
 -- box:SetCopyText(texte) le change. Habillé comme les autres champs.

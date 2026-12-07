@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.7.2
+
+**Vider vide vraiment ton chemin, après te l'avoir demandé.** Un `/reload` suffit.
+
+- **Vider demande d'abord.** Une petite fenêtre dit ce qui va partir : « Vider » confirme, « Garder » (ou Échap, ou B à la manette) ne touche à rien. Le bouton Vider du panneau de la carte, celui du menu de Ta route, celui de Tes objectifs et `/mmir chemin vider` passent tous par elle.
+- **Puis tout part** : tes étapes, le trajet en cours, et les étapes de ton objectif (ses quêtes, ses objectifs). Avant, seules tes étapes partaient, et celles de l'objectif revenaient aussitôt. La Boussole, Ta route, le tracé sur la carte et le suivi des quêtes se vident ; aucun trajet ne repart tout seul.
+- **Ton objectif reste choisi, son chemin vide.** Le suivi des quêtes dit « Ton chemin est vide », avec **Reprendre le chemin** en bas ; le panneau de la carte, Tes objectifs et les panneaux Donjon, Métiers, Raid et Équipement le proposent aussi. Lancer un circuit du Guide ou suivre un autre objectif remet aussi un chemin plein. Le chemin reste vide après un `/reload` ou une reconnexion.
+- **Annuler** remet tout pendant 10 secondes, comme avant. Une étape que tu ajoutes toi-même après avoir vidé part comme d'habitude.
+
 ## 2.7.1
 
 **Le suivi des quêtes à la taille des menus, et plus large si tu veux.** Un `/reload` suffit.

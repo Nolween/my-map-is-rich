@@ -171,20 +171,27 @@ local function ChoiceName(key, id)
     for _, x in ipairs(ok and list or {}) do if x[1] == id then return x[2] end end
 end
 
--- Le choix montré est-il celui de l'objectif suivi ?
-local function IsOn(key)
+-- Le choix montré est-il celui de l'objectif suivi ? (2.7.2 : son chemin
+-- vidé, non, sauf raw : le bouton du bas dit alors « Reprendre le chemin »)
+local function IsOn(key, raw)
     local Gl = G()
     if not (Gl and Gl.Active() == key) then return false end
+    if not raw and Gl.Emptied and Gl.Emptied() then return false end
     local c = CHOICES[key]
     if not c then return true end
     local ok, cur = pcall(c.Current)
     return not ok or Shown(key) == cur
 end
 
--- Suivre l'objectif montré, avec son choix
+-- Suivre l'objectif montré, avec son choix (déjà suivi, son chemin vidé : il reprend)
 local function Follow(key)
     local Gl = G()
     if not Gl then return end
+    if IsOn(key, true) and Gl.Emptied and Gl.Emptied() then
+        if ns.Path and ns.Path.Resume then ns.Path.Resume() end
+        GH.Refresh()
+        return
+    end
     local c = CHOICES[key]
     local id = Shown(key)
     if c and id ~= nil then
@@ -362,9 +369,12 @@ local function FillDetail()
     d.follow:SetShown(not on)
     d.isOn:SetShown(on)
     d.isOnDia:SetShown(on)
+    local resume = not on and IsOn(key, true)
     if not on then
         local label
-        if key == "none" then
+        if resume then
+            label = L.LEVEL_GO_RESUME
+        elseif key == "none" then
             label = L.HOME_BACK_TO_GAME
         elseif same then
             label = L.WIN_FOLLOW_INSTEAD:format(what or Gl.Name(key))
@@ -389,7 +399,9 @@ local function FillDetail()
     end
     -- (ce que Suivre remplace)
     local prev = UI.FollowShort and UI.FollowShort() or Gl.Name()
-    if on then
+    if resume then
+        d.foot:SetText(L.PATH_EMPTY_LINE)
+    elseif on then
         d.foot:SetText("")
     elseif same then
         d.foot:SetText(L.HOME_REPLACES_SAME:format(prev))
@@ -757,7 +769,7 @@ end, "window")
 P.SetAction("goalshome", "PAD1", function()
     if OnRow() and sel and not IsOn(sel) then Follow(sel) else F.Activate("LeftButton") end
 end, function()
-    if OnRow() and sel and not IsOn(sel) then return "GOAL_HINT_FOLLOW" end
+    if OnRow() and sel and not IsOn(sel) then return IsOn(sel, true) and "LEVEL_GO_RESUME" or "GOAL_HINT_FOLLOW" end
     return "HINT_SELECT"
 end)
 P.SetAction("goalshome", "PAD3", function()

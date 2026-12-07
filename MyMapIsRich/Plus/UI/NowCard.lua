@@ -3,8 +3,9 @@
 -- (UI/QuestPanel.lua, qui la loge et lit sa hauteur). De haut en bas :
 --   le bandeau « Ton chemin a été vidé · Annuler », 10 s après un nouvel
 --   objectif ou « Vider » (Path/Path.lua ; pas en combat), et sa barre qui se vide ;
---   la ligne de tes étapes à toi, « Ton chemin : 3 étapes à toi · Vider » (Vider
---   retire tes étapes ajoutées et le trajet lancé ; celles de l'objectif restent) ;
+--   la ligne de ton chemin, « Étapes sur ton chemin : 12 · Vider » (2.7.2 :
+--   Vider demande d'abord, puis tout part, tes étapes et celles de l'objectif,
+--   Path.AskClear) ; vidé, « Ton chemin est vide · Reprendre le chemin » ;
 --   la carte : MAINTENANT, à la couleur de l'objectif ; le rond et sa flèche vers
 --   l'étape, la ligne, la sous-ligne, la distance (ce que dit la Boussole,
 --   UI/Compass.lua : CO.Now) ; pourquoi (le Guide, StepInfo) ; « La fiche » et
@@ -13,8 +14,8 @@
 -- La carte paraît dans les vues d'un objectif et dans tes quêtes, pas dans
 -- « Ton chemin » (sa case dit déjà l'étape choisie) ni dans la fiche d'une
 -- quête. Ses boutons se prennent à la souris : à la manette, les lignes du
--- panneau ont déjà les leurs, et Vider / Annuler sont dans la fenêtre Tes
--- objectifs (LT, UI/GoalPicker.lua).
+-- panneau ont déjà les leurs, et Vider / Annuler / Reprendre sont dans la
+-- fenêtre Tes objectifs (LT, UI/GoalPicker.lua).
 -- Sa hauteur changée, elle prévient par NOWCARD_LAYOUT.
 local _, root = ...
 local ns = root.Plus
@@ -158,17 +159,21 @@ local function Build()
     end)
     u:Hide()
     f.undo = u
-    -- (tes étapes à toi, et Vider)
+    -- (ton chemin : son nombre d'étapes et Vider, ou vide et « Reprendre le chemin »)
     local m = CreateFrame("Frame", nil, f)
     m.button = UI.Button(m, L.PATH_CLEAR_SHORT, 60, 20, "grey")
     m.button:SetPoint("RIGHT", 0, 0)
     m.button:SetWidth(math.max(56, Fit(m.button, L.PATH_CLEAR_SHORT)))
-    m.button:SetScript("OnClick", function() if P() then P().Clear() end end)
+    m.button:SetScript("OnClick", function() if P() then P().AskClear() end end)
     m.button.noGamepad = true
     UI.Tip(m.button, L.PATH_CLEAR_ALL, L.PATH_CLEAR_TIP)
+    m.resume = UI.Button(m, L.LEVEL_GO_RESUME, 120, 20, "grey")
+    m.resume:SetWidth(math.max(80, Fit(m.resume, L.LEVEL_GO_RESUME)))
+    m.resume:SetScript("OnClick", function() if P() then P().Resume() end end)
+    m.resume.noGamepad = true
+    UI.Tip(m.resume, L.LEVEL_GO_RESUME, L.PATH_RESUME_TIP)
     m.text = UI.DimText(m, "")
     m.text:SetPoint("LEFT", 2, 0)
-    m.text:SetPoint("RIGHT", m.button, "LEFT", -6, 0)
     m.text:SetJustifyH("LEFT")
     m.text:SetWordWrap(false)
     m:Hide()
@@ -356,13 +361,25 @@ local function Fill()
     else
         u:Hide()
     end
-    -- (tes étapes à toi, et Vider)
-    local mine = Pa and Pa.Mine and Pa.Mine() or 0
+    -- (ton chemin : ses étapes et Vider ; vidé, « Reprendre le chemin »)
+    local mine, goalN = 0, 0
+    if Pa and Pa.ClearCounts then mine, goalN = Pa.ClearCounts() end
+    local emptied = Pa and Pa.Emptied and Pa.Emptied() or false
     local m = f.mine
-    if mine > 0 then
-        m.text:SetText(L.PATH_MINE_N:format(mine))
+    if mine + goalN > 0 or emptied then
+        m.text:SetText(emptied and L.PATH_EMPTY_LINE or L.PATH_STEPS_N:format(mine + goalN))
         local mh = UI.LineH(20)
         m.button:SetHeight(mh)
+        m.resume:SetHeight(mh)
+        m.button:SetShown(mine + goalN > 0)
+        m.resume:SetShown(emptied)
+        m.resume:ClearAllPoints()
+        if m.button:IsShown() then
+            m.resume:SetPoint("RIGHT", m.button, "LEFT", -6, 0)
+        else
+            m.resume:SetPoint("RIGHT", 0, 0)
+        end
+        m.text:SetPoint("RIGHT", emptied and m.resume or m.button, "LEFT", -6, 0)
         m:ClearAllPoints()
         m:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
         m:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -y)
