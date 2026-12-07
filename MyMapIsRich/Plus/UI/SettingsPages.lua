@@ -698,11 +698,25 @@ K.Rubric({ id = "tracker", order = 4, label = "SET_TRACKER", intro = "SET_TRACKE
         K.Stepper(c, L.OPT_TRACKER_COMBAT, {
             { "fold", L.TRACKER_COMBAT_FOLD }, { "show", L.TRACKER_COMBAT_SHOW }, { "hide", L.TRACKER_COMBAT_HIDE },
         }, g, s, { labelW = 200, enabled = TrackerOn, after = function(v) ns.db.options.trackerCombat = v == "hide" end })
+        -- (2.7.1 : sa largeur, en part de celle d'origine ; à la souris, la
+        -- poignée de son bord gauche fait de même)
+        local lo, hi = TR() and TR().WIDTH or 276, TR() and TR().WIDTH_MAX or 500
+        local width = K.Slider(c, L.OPT_TRACKER_WIDTH, lo, hi, 4,
+            function(v) return ("%d%%"):format(math.floor(v / lo * 100 + 0.5)) end,
+            function() return TR() and TR().Width() or lo end,
+            function(v)
+                ns.db.options.trackerWidth = v
+                if TR() then TR().Dirty() end
+            end, { labelW = 200, enabled = TrackerOn })
+        if width then UI.Tip(width, L.OPT_TRACKER_WIDTH, L.OPT_TRACKER_WIDTH_TIP) end
         K.Next(c)
         local half = math.floor((c.w - 6) / 2)
         local reset = UI.Button(c.parent, L.OPT_TRACKER_RESET, half, 24, "grey")
         reset:SetPoint("TOPLEFT", c.parent, "TOPLEFT", c.x, c.y)
-        reset:SetScript("OnClick", function() if TR() then TR().ResetPosition() end end)
+        reset:SetScript("OnClick", function()
+            if TR() then TR().ResetPosition() end
+            K.Changed(c.ctx)   -- (la largeur aussi : le curseur la reprend)
+        end)
         local unhide = UI.Button(c.parent, "", half, 24, "grey")
         unhide:SetPoint("LEFT", reset, "RIGHT", 6, 0)
         unhide:SetScript("OnClick", function() if TR() then TR().UnhideAll() end end)

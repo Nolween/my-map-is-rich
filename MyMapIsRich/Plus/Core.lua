@@ -94,6 +94,7 @@ local DEFAULTS = {
                            -- des objets de quête), hide (caché)
     trackerNextOpen = false, -- ... en montée guidée : « La suite » dépliée (1.12.0)
     trackerFolded = false, -- ... replié : l'en-tête seul
+    trackerWidth = 276,    -- ... sa largeur, de 276 à 500 (2.7.1 : la poignée du bord gauche, Réglages › Suivi des quêtes)
 }
 
 -- (2.4.0 : les réglages qui ne se règlent plus ; leur valeur est dans le code)

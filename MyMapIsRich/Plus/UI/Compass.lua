@@ -188,14 +188,22 @@ local function Build()
     r.icon:SetPoint("CENTER")
     r.icon:Hide()
     f.ring = r
-    f.dist = UI.Text(f, "GameFontNormal")
+    -- (ses textes et leur police : logée dans le suivi, qui grossit d'un bloc
+    -- depuis la 2.7.1, ils reprennent la taille du jeu ; CO.Host, Refont)
+    f.fonts = {}
+    local function Text(parent, font, text)
+        local fs = UI.Text(parent, font, text)
+        f.fonts[#f.fonts + 1] = { fs, font }
+        return fs
+    end
+    f.dist = Text(f, "GameFontNormal")
     f.dist:SetPoint("RIGHT", f, "TOPRIGHT", -10, -BAND_H / 2)
-    f.line = UI.Text(f, "GameFontHighlight")
+    f.line = Text(f, "GameFontHighlight")
     f.line:SetPoint("TOPLEFT", r, "TOPRIGHT", 10, -2)
     f.line:SetPoint("RIGHT", f.dist, "LEFT", -6, 0)
     f.line:SetJustifyH("LEFT")
     f.line:SetWordWrap(false)
-    f.sub = UI.Text(f, "GameFontHighlightSmall")
+    f.sub = Text(f, "GameFontHighlightSmall")
     f.sub:SetPoint("TOPLEFT", f.line, "BOTTOMLEFT", 0, -3)
     f.sub:SetPoint("RIGHT", f.dist, "LEFT", -6, 0)
     f.sub:SetJustifyH("LEFT")
@@ -222,14 +230,14 @@ local function Build()
         b.glyph = UI.CreateGlyph(b, 14)
         b.glyph:SetPoint("LEFT")
         b.glyph:SetKey(a.key)
-        b.text = UI.Text(b, "GameFontHighlightSmall", L[a.label])
+        b.text = Text(b, "GameFontHighlightSmall", L[a.label])
         b.text:SetPoint("LEFT", b.glyph, "RIGHT", 4, 0)
         b:SetScript("OnClick", function() Answer(a.fn) end)
         f.acts.buttons[#f.acts.buttons + 1] = b
     end
     -- (leurs largeurs suivent leurs textes : à la taille du texte réglée, Paint)
     function f.acts:Layout()
-        local x, h = 0, UI.LineH(18)
+        local x, h = 0, UI.LineH(18, self)
         self:SetHeight(h)
         for _, b in ipairs(self.buttons) do
             b:SetHeight(h)
@@ -460,7 +468,7 @@ local function Paint()
     aimed.target = nil
     -- (la bande à la taille du texte réglée, 2.3.6 ; en combat, elle garde sa
     -- hauteur d'avant)
-    local bandH = UI.LineH(BAND_H)
+    local bandH = UI.LineH(BAND_H, f)
     if not combat then
         f.bg:SetHeight(bandH)
         f.ring:SetPoint("TOPLEFT", 8, -(bandH - RING) / 2)
@@ -552,6 +560,13 @@ end
 
 -- Le suivi la loge sous son titre (host, x, y, width), et lit aussitôt sa
 -- hauteur (CO.Height) ; sans hôte, elle se pose seule en haut de l'écran
+-- (ses textes à la police de là où elle est : la taille du jeu dans le suivi,
+-- qui grossit d'un bloc ; la taille réglée seule en haut de l'écran ; 2.7.1)
+local function Refont()
+    for _, t in ipairs(band.fonts) do t[1]:SetFontObject(UI.Font(t[2], band)) end
+    band.acts:Layout()
+end
+
 function CO.Host(host, x, y, width)
     Build()
     local was = hosted
@@ -561,6 +576,7 @@ function CO.Host(host, x, y, width)
         if band:GetParent() ~= host then
             band:SetParent(host)
             band:SetFrameLevel(host:GetFrameLevel() + 10)
+            Refont()
         end
         band:SetPoint("TOPLEFT", host, "TOPLEFT", x or 0, -(y or 0))
         band:SetWidth(width or 272)
@@ -569,9 +585,10 @@ function CO.Host(host, x, y, width)
         if band:GetParent() ~= UIParent then
             band:SetParent(UIParent)
             band:SetFrameLevel(30)
+            Refont()
         end
         band:SetPoint(DEFAULT_POS[1], UIParent, DEFAULT_POS[1], DEFAULT_POS[2], DEFAULT_POS[3])
-        band:SetWidth(UI.LineH(262))
+        band:SetWidth(UI.LineH(262, band))
         if was then Update(true) end
     end
 end
@@ -606,7 +623,7 @@ end
 -- (la taille du texte a changé, 2.3.6 : seule, elle prend sa largeur ; logée,
 -- le suivi la remet en page)
 ns.On("TEXT_SIZE", function()
-    if band and not hosted then band:SetWidth(UI.LineH(262)) end
+    if band and not hosted then band:SetWidth(UI.LineH(262, band)) end
     Update(false)
 end)
 

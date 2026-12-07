@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 2.7.1
+
+**Le suivi des quêtes à la taille des menus, et plus large si tu veux.** Un `/reload` suffit.
+
+- **Le texte du suivi des quêtes a la taille de celui de la fenêtre de l'addon.** Le suivi grossit maintenant d'un bloc, comme la fenêtre, et à la même échelle : quand tu changes la taille du texte (Réglages › L'essentiel), les deux suivent ensemble. La fenêtre ne dépasse jamais de l'écran : quand elle s'arrête de grossir, le suivi aussi. La Boussole et le Guide logés dans le suivi suivent avec lui ; seuls, ou sur la carte, ils gardent la taille du texte réglée.
+- **Un suivi plus large.** À la souris, tire son bord gauche : il s'élargit vers la gauche et reste collé à droite. À la manette, Réglages › Le suivi des quêtes › Largeur du suivi, de sa largeur d'origine (100 %) à presque deux fois plus large. « Remettre le suivi en place » lui rend aussi sa largeur d'origine.
+
 ## 2.7.0
 
 **Une seule fenêtre pour tout, les Objectifs d'abord.** Un fichier est ajouté : **relance le jeu** (un `/reload` ne suffit pas).

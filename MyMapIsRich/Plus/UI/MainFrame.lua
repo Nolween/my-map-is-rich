@@ -408,11 +408,22 @@ local function ApplyPad(page)
     padOpts.tabHint = #Subs(curCat) > 1 and "WIN_HINT_SCREEN" or "WIN_HINT_CATEGORY"
 end
 
+-- L'échelle de la fenêtre, qu'elle soit ouverte ou non (2.7.1 : le suivi des
+-- quêtes la prend, son texte a la taille de celui des menus). Celle de UI.Zoom
+-- (la taille du texte, sans dépasser l'écran, jamais moins de 100 % sauf
+-- sous 100 %), puis la fenêtre tient quand même dans l'écran
+function UI.WindowScale()
+    local k = UI.TextScale()
+    local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+    if w <= 0 or h <= 0 then return k end
+    local s = math.max(math.min(k, 0.96 * math.min(w / WIDTH, h / HEIGHT)), math.min(k, 1))
+    return math.min(s, 0.96 * math.min(w / WIDTH, h / (HEIGHT + 12)))
+end
+
 local function Fit()
     if not frame then return end
-    -- (UI.Zoom ne descend pas sous 100 % : la fenêtre tient quand même dans l'écran)
-    local fit = 0.96 * math.min(UIParent:GetWidth() / WIDTH, UIParent:GetHeight() / (HEIGHT + 12))
-    if (frame:GetScale() or 1) > fit then frame:SetScale(fit) end
+    local s = UI.WindowScale()
+    if math.abs((frame:GetScale() or 1) - s) > 0.001 then frame:SetScale(s) end
 end
 
 -- La fenêtre sur cette page (sans ouvrir l'écran d'objectif : c'est lui qui

@@ -349,10 +349,12 @@ UI.HasAtlas = HasAtlas
 --   - les fenêtres et les bandes de la carte (UI.Zoom) grossissent d'un bloc
 --     (SetScale) : leur mise en page ne bouge pas. Leurs textes prennent les
 --     jumelles à la taille du jeu, « MyMapIsRichFont… » ;
---   - ailleurs (le panneau de la carte, le suivi, la Boussole, les légendes
---     de la carte), le texte grossit seul : les jumelles « MyMapIsRichText… »
+--   - ailleurs (le panneau de la carte, la Boussole seule, les légendes de
+--     la carte), le texte grossit seul : les jumelles « MyMapIsRichText… »
 --     ont la taille du modèle fois le réglage, et les lignes suivent par
 --     UI.LineH et l'avis TEXT_SIZE.
+-- Le suivi des quêtes (2.7.1) grossit d'un bloc lui aussi, à l'échelle de la
+-- fenêtre /mmir (UI.WindowScale) : son texte a la taille de celui des menus.
 -- UI.Font(nom, région) choisit d'après la région : dans un cadre UI.Zoom, la
 -- taille du jeu, sinon la taille réglée (sans région : la taille réglée).
 -- Les champs de saisie ont leurs jumelles à eux, UI.InputFont : la police du
@@ -384,8 +386,11 @@ function UI.TextScale()
 end
 
 -- La hauteur d'une ligne de liste à la taille du texte réglée : jamais moins
--- que px (les icônes des lignes ont une taille fixe)
-function UI.LineH(px)
+-- que px (les icônes des lignes ont une taille fixe). region (2.7.1) : une
+-- ligne dans un cadre qui grossit d'un bloc (UI.Zoom, le suivi des quêtes)
+-- garde px, le cadre grossit déjà
+function UI.LineH(px, region)
+    if region and UI.InZoom and UI.InZoom(region) then return px end
     local k = UI.TextScale()
     if k <= 1 then return px end
     return math.floor(px * k + 0.5)
@@ -474,7 +479,11 @@ local zoomLater = setmetatable({}, { __mode = "k" })
 local function FitZoom(f)
     local k = UI.TextScale()
     local s = k
-    if f.mmirZoomFit ~= false then
+    -- (2.7.1 : logé dans un cadre qui grossit déjà, comme le Guide dans le
+    -- suivi des quêtes, il grossit avec lui, pas deux fois)
+    if InZoom(f:GetParent()) then
+        s = 1
+    elseif f.mmirZoomFit ~= false then
         local w, h = f:GetWidth() or 0, f:GetHeight() or 0
         local parent = f:GetParent() or UIParent
         local pe, ue = parent:GetEffectiveScale(), UIParent:GetEffectiveScale()
@@ -501,6 +510,12 @@ function UI.Zoom(f, opts)
     f:HookScript("OnShow", FitZoom)
     FitZoom(f)
     return f
+end
+
+-- Un cadre UI.Zoom qui vient de changer de parent (déjà montré : OnShow ne
+-- repasse pas) reprend son échelle (2.7.1)
+function UI.Rezoom(f)
+    if f and zoomed[f] then FitZoom(f) end
 end
 
 -- L'échelle d'un cadre dans une fenêtre UI.Zoom, par rapport à son parent

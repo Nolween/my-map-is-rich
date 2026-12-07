@@ -80,7 +80,8 @@ local Db = ns.Quests.Db
 local Where = ns.Quests.Where
 local Party = ns.Quests.Party
 
-local WIDTH = 276            -- px : la colonne de la maquette « Suivi »
+local WIDTH = 276            -- px : la colonne de la maquette « Suivi » (la largeur d'origine)
+local WIDTH_MAX = 500        -- px : la plus large (2.7.1, réglage trackerWidth)
 local GUIDE_W = 400          -- px : la largeur avec le Guide (celle de la liste des quêtes de la carte)
 local GUIDE_H = 500          -- px : la hauteur du Guide au plus (moins s'il n'y a pas la place jusqu'au bas de l'écran)
 local SIDE = 2               -- px : la marge de la colonne
@@ -560,8 +561,17 @@ end
 ---------------------------------------------------------------------------
 -- Le cadre
 ---------------------------------------------------------------------------
--- (la colonne : 276 px moins ses marges ; la liste, moins sa marge et sa barre)
-local function BoxWidth() return frame and (frame:GetWidth() - 2 * SIDE) or (WIDTH - 2 * SIDE) end
+-- Sa largeur (2.7.1) : 276 px d'origine, jusqu'à 500 (la poignée du bord
+-- gauche, Réglages › Suivi des quêtes)
+local function TrackW()
+    local w = tonumber(Opt().trackerWidth) or WIDTH
+    return math.floor(math.max(WIDTH, math.min(WIDTH_MAX, w)) + 0.5)
+end
+TR.WIDTH, TR.WIDTH_MAX = WIDTH, WIDTH_MAX
+TR.Width = TrackW
+
+-- (la colonne : sa largeur moins ses marges ; la liste, moins sa marge et sa barre)
+local function BoxWidth() return frame and (frame:GetWidth() - 2 * SIDE) or (TrackW() - 2 * SIDE) end
 local function ContentWidth() return BoxWidth() - 2 * LIST_PAD - BAR_W end
 
 local function MapCovers() return ns.MapShown() and not ns.MapSmall() end
@@ -613,13 +623,17 @@ local function GuideHere()
     return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown() and not Circuit()
 end
 
--- Son échelle : 1 depuis la 2.4.0 (le réglage trackerScale est parti, le
--- suivi grandit avec la taille du texte, UI.LineH et les polices). Le cadre
--- est à cette échelle : ses coordonnées (GetRight, GetTop...) sont en unités
--- du suivi, celles de l'écran (UIParent) valent k fois plus. Sa place gardée
--- reste en unités de l'écran (la même à toutes les tailles)
+-- Son échelle (2.7.1) : celle de la fenêtre /mmir (UI.WindowScale), pour que
+-- son texte ait la taille de celui des menus. Le suivi grossit d'un bloc
+-- (frame.mmirZoom : ses textes à la taille du jeu, ses lignes sans UI.LineH).
+-- La fenêtre ne dépasse pas l'écran : le suivi s'arrête au même point. Le
+-- cadre est à cette échelle : ses coordonnées (GetRight, GetTop...) sont en
+-- unités du suivi, celles de l'écran (UIParent) valent k fois plus. Sa place
+-- gardée reste en unités de l'écran (la même à toutes les tailles)
 local function Scale()
-    return 1
+    local s = UI.WindowScale and UI.WindowScale() or 1
+    if type(s) ~= "number" or s <= 0 then return 1 end
+    return s
 end
 TR.Scale = Scale
 
@@ -644,9 +658,14 @@ local function Place()
     ns.Fire("TRACKER_LAYOUT")
 end
 
+-- (« Remettre le suivi en place » : sa place et sa largeur d'origine)
 function TR.ResetPosition()
-    if ns.db then Opt().trackerPos = nil end
+    if ns.db then
+        Opt().trackerPos = nil
+        Opt().trackerWidth = nil
+    end
     Place()
+    if TR.Dirty then TR.Dirty() end
 end
 
 -- (le fond de la liste : un dégradé sombre vers la droite, comme la maquette ;
@@ -1373,8 +1392,11 @@ local function Build()
     if frame then return end
     local f = CreateFrame("Frame", "MyMapIsRichPlusTracker", UIParent)
     frame = f
+    -- (2.7.1 : il grossit d'un bloc, à l'échelle de la fenêtre /mmir ; marqué
+    -- avant d'y créer ses textes, qui prennent alors la taille du jeu)
+    f.mmirZoom = true
     f:SetScale(Scale())
-    f:SetWidth(WIDTH)
+    f:SetWidth(TrackW())
     f:SetHeight(HEAD_H)
     f:SetFrameStrata("MEDIUM")
     f:SetFrameLevel(20)
@@ -1572,6 +1594,51 @@ local function Build()
     foot:Hide()
     f.foot = foot
 
+    -- (2.7.1 : la poignée du bord gauche, à la souris : on la tire, le suivi
+    -- s'élargit vers la gauche, collé par son coin haut-droit ; à la manette,
+    -- Réglages › Suivi des quêtes. Hors combat)
+    local grip = CreateFrame("Button", nil, f)
+    grip:SetWidth(6)
+    grip:SetPoint("TOPLEFT", f, "TOPLEFT", -2, -HEAD_H)
+    grip:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -2, 0)
+    grip:SetFrameLevel(f:GetFrameLevel() + 30)
+    grip:EnableMouse(true)
+    grip.line = grip:CreateTexture(nil, "OVERLAY")
+    grip.line:SetWidth(1)
+    grip.line:SetPoint("TOP", 0, 0)
+    grip.line:SetPoint("BOTTOM", 0, 0)
+    grip.line:SetColorTexture(1, 0.82, 0, 0.8)
+    grip.line:Hide()
+    local function GripTick(self)
+        local x = GetCursorPosition() / f:GetEffectiveScale()
+        local w = math.floor(math.max(WIDTH, math.min(WIDTH_MAX, self.w0 + (self.x0 - x))) + 0.5)
+        if w ~= TrackW() then
+            Opt().trackerWidth = w
+            f:SetWidth(w)
+            Dirty()
+        end
+    end
+    local function GripStop(self)
+        if not self.x0 then return end
+        self.x0 = nil
+        self:SetScript("OnUpdate", nil)
+        self.line:SetShown(self:IsMouseOver())
+        Dirty()
+    end
+    grip:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" or InCombatLockdown() then return end
+        self.x0 = GetCursorPosition() / f:GetEffectiveScale()
+        self.w0 = f:GetWidth() or TrackW()
+        self.line:Show()
+        self:SetScript("OnUpdate", GripTick)
+    end)
+    grip:SetScript("OnMouseUp", GripStop)
+    grip:SetScript("OnHide", GripStop)
+    UI.Tip(grip, L.TRACKER_TITLE, L.TRACKER_TIP_RESIZE)
+    grip:HookScript("OnEnter", function(self) self.line:Show() end)
+    grip:HookScript("OnLeave", function(self) if not self.x0 then self.line:Hide() end end)
+    f.grip = grip
+
     PaintBackground()
     f:Hide()
     Place()
@@ -1754,12 +1821,13 @@ local function Room(top, below)
     return math.min(UIParent:GetHeight() / k * MAX_SHARE, ftop - (UIParent:GetBottom() or 0) / k - 20) - top - below
 end
 
--- Les hauteurs de l'en-tête, des tris, du pied et des lignes, à la taille du
--- texte réglée (2.3.6) ; aucun de ces cadres n'est protégé : aussi en combat
+-- Les hauteurs de l'en-tête, des tris, du pied et des lignes (2.3.6 ; depuis
+-- la 2.7.1 le suivi grossit d'un bloc, UI.LineH y rend la hauteur d'origine) ;
+-- aucun de ces cadres n'est protégé : aussi en combat
 local function SizeChrome(headH, triH, footH, lineH)
     local f = frame
     f.head:SetHeight(headH)
-    f.chip:SetHeight(UI.LineH(16))
+    f.chip:SetHeight(UI.LineH(16, f))
     f.goal:SetHeight(headH)
     f.goal:SetWidth(21 + math.ceil(f.goal:GetFontString():GetStringWidth()) + 8)
     f.side:SetPoint("TOPRIGHT", f, "TOPRIGHT", -SIDE - 2, -(headH + 2))
@@ -1782,9 +1850,9 @@ Draw = function()
     end
     Build()
     local f = frame
-    -- (2.3.6 : les hauteurs à la taille du texte réglée)
-    local HEAD_H, TRI_H, FOOT_H = UI.LineH(HEAD_H), UI.LineH(TRI_H), UI.LineH(FOOT_H)
-    local LINE_H, STEP_H = UI.LineH(18), UI.LineH(16)
+    -- (2.3.6 : les hauteurs à la taille du texte ; 2.7.1 : le cadre grossit d'un bloc)
+    local HEAD_H, TRI_H, FOOT_H = UI.LineH(HEAD_H, f), UI.LineH(TRI_H, f), UI.LineH(FOOT_H, f)
+    local LINE_H, STEP_H = UI.LineH(18, f), UI.LineH(16, f)
     SizeChrome(HEAD_H, TRI_H, FOOT_H, LINE_H)
     local now = GetTime()
     local combat = InCombatLockdown()
@@ -1809,7 +1877,7 @@ Draw = function()
     local r, g, b = 1, 0.82, 0
     if Gl then r, g, b = Gl.Color() end
     f:SetAlpha(fight and COMBAT_ALPHA or 1)
-    f:SetWidth((mode == "guide" and not folded) and GUIDE_W or WIDTH)
+    f:SetWidth((mode == "guide" and not folded) and math.max(GUIDE_W, TrackW()) or TrackW())
     f:Show()
 
     -- (l'en-tête : l'étiquette de l'objectif, à sa couleur)
@@ -2203,8 +2271,7 @@ function Dirty()
     end)
 end
 TR.Dirty = Dirty
--- (la taille du texte a changé, 2.3.6 : tout se remet en page)
-ns.On("TEXT_SIZE", Dirty)
+-- (la taille du texte a changé : Rescale, plus bas)
 
 -- Les distances relues chaque seconde : le texte change sur place ; l'ordre
 -- changé (de plus d'un pas), la liste refaite, pas sous la souris. (1.6.1)
@@ -2378,15 +2445,20 @@ ns.On("TRAVEL", Dirty)
 ns.On("PATH", Dirty)
 ns.On("PATH_CLEARED", Dirty)
 ns.On("COMPASS_LAYOUT", Dirty)
-ns.On("OPTIONS", function()
-    PaintBackground()
-    -- (la taille remise par « réinitialiser », par exemple)
+-- (son échelle, celle de la fenêtre /mmir, a changé : la taille du texte,
+-- l'échelle de l'interface du jeu, la taille de l'écran ; 2.7.1)
+local function Rescale()
     if frame and math.abs(frame:GetScale() - Scale()) > 0.001 then
         frame:SetScale(Scale())
         Place()
     end
     Dirty()
+end
+ns.On("OPTIONS", function()
+    PaintBackground()
+    Rescale()
 end)
+ns.On("TEXT_SIZE", Rescale)
 ns.On("THEME", Dirty)
 ns.On("MAP_SHOW", Dirty)
 ns.On("MAP_HIDE", Dirty)
@@ -2394,12 +2466,17 @@ ns.On("MAP_SIZE", Dirty)
 
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED",
-    "SUPER_TRACKING_CHANGED", "QUEST_WATCH_LIST_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+    "SUPER_TRACKING_CHANGED", "QUEST_WATCH_LIST_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+    "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
     pcall(events.RegisterEvent, events, e)
 end
 events:SetScript("OnEvent", function(_, event, arg)
     if ns.Conflict() then return end
-    if event == "PLAYER_LOGIN" then
+    if event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
+        -- (2.7.1 : la fenêtre /mmir change d'échelle, le suivi aussi ; UIParent
+        -- a sa nouvelle taille une image plus tard)
+        C_Timer.After(0, Rescale)
+    elseif event == "PLAYER_LOGIN" then
         -- (les autres addons et leurs réglages lus : Questie, EllesmereUI)
         C_Timer.After(2, TR.Refresh)
     elseif event == "ADDON_LOADED" then
