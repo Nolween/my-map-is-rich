@@ -82,7 +82,7 @@ local rushIcons                 -- MAP_BUILT en cours, un calque par image : « 
 local covered = false           -- les niveaux revus à la première ouverture (Recover)
 local warmed = false            -- la vue posée carte fermée (Warm) : pas celle où ouvrir
 local open = {}                 -- l'ouverture en cours de mesure : { at (Clock), t (secondes depuis), first (sa première vue pas encore posée) }
-local OPEN_WATCH = 1            -- secondes d'une ouverture mesurées, son image la plus longue (/mmir carte temps)
+local OPEN_WATCH = 2            -- secondes d'une ouverture mesurées, son image la plus longue (/mmir carte temps)
 local u, v, zoom                -- la vue : son centre (le monde, 0..1) et son zoom (1 : le monde entier)
 local glide                     -- la glissade de A ou X en cours
 local lastX, lastY              -- le curseur de la manette à l'image d'avant (px de l'écran)
@@ -118,15 +118,19 @@ end
 ---------------------------------------------------------------------------
 -- La géométrie
 ---------------------------------------------------------------------------
+-- (open.size : la taille de la vue supposée, carte fermée, Warm)
 local function FitPx()
     local W, H = A.Size()
-    return math.min(view:GetWidth() / W, view:GetHeight() / H)
+    local w, h = view:GetWidth(), view:GetHeight()
+    if open.size then w, h = open.size[1], open.size[2] end
+    return math.min(w / W, h / H)
 end
 
 -- (le détail de l'art suit la surface de la vue, pas seulement sa largeur)
 local function DetailK()
     local W, H = A.Size()
     local w, h = view:GetWidth(), view:GetHeight()
+    if open.size then w, h = open.size[1], open.size[2] end
     local k = ns.Map.Data.ClientZoom()
     if not W or w <= 0 or h <= 0 then return 1 / k end
     return math.min(w / W, h / H) / math.sqrt(w * h / (W * H)) / k
@@ -271,6 +275,7 @@ local function Apply()
     local dk = DetailK()
     A.SetZoom(zoom * dk, px)
     local hw, hh = view:GetWidth() / 2, view:GetHeight() / 2
+    if open.size then hw, hh = open.size[1] / 2, open.size[2] / 2 end
     A.SetView(u, v, hw / (W * px), hh / (H * px), zoom * dk, zoom / ns.Map.Data.ClientZoom())
     P.PlacePlayer()
     HB.Place(u, v, zoom, W, H, px, hw, hh)
@@ -714,6 +719,23 @@ end
 -- Chaque image
 ---------------------------------------------------------------------------
 local function OnUpdate(_, elapsed)
+    -- (la taille de la fenêtre du jeu vient de changer, ApplyScale : l'image la plus longue des six suivantes,
+    -- rangée avec l'heure dans openTimes.scales, pour /mmir carte temps)
+    if open.sc then
+        local s = open.sc
+        s[3] = s[3] + 1
+        if elapsed * 1000 > s[2] then s[2] = elapsed * 1000 end
+        if s[3] >= 6 then
+            open.sc = nil
+            if ns.db then
+                local saved = type(ns.db.openTimes) == "table" and ns.db.openTimes or {}
+                ns.db.openTimes = saved
+                saved.scales = type(saved.scales) == "table" and saved.scales or {}
+                if #saved.scales >= 40 then table.remove(saved.scales, 1) end
+                saved.scales[#saved.scales + 1] = ("%s | %s | %.0f"):format(date and date("%H:%M:%S") or "-", s[1], s[2])
+            end
+        end
+    end
     -- (l'ouverture mesurée : sa seconde, son image la plus longue, ce que fait le jeu compris)
     if open.t then
         ns.OpenFrame(elapsed * 1000)
@@ -784,7 +806,18 @@ local function OnUpdate(_, elapsed)
         -- (la première vue d'une ouverture : son tri complet, ses images demandées)
         if open.first then
             open.first = false
+            -- (la vue de l'ouverture, à côté de celle préparée carte fermée : Warm)
+            ns.OpenNote("vue %.0fx%.0f, px %.3f, zoom %.2f ; préparée fermée : %s", view:GetWidth() or 0,
+                view:GetHeight() or 0, FitPx() * zoom, zoom, diag.warm or "non")
             ns.Timed("View.Apply 1", Apply)
+            -- (sa taille gardée : la vue préparée carte fermée la prend, Warm)
+            local M = ns.db and ns.db.map
+            local w, h = view:GetWidth() or 0, view:GetHeight() or 0
+            if M and w > 0 and h > 0 then M.lastView = { math.floor(w + 0.5), math.floor(h + 0.5) } end
+            -- (/mmir carte temps etapes : la vue posée, avant sa première image ; Diag.lua)
+            if V.FirstApplied then pcall(V.FirstApplied) end
+        elseif open.t then
+            ns.Timed("View.Apply", Apply)       -- (les suivantes de sa seconde mesurée : un recentrage, la fenêtre replacée)
         else
             Apply()
         end
@@ -801,15 +834,19 @@ local function OnUpdate(_, elapsed)
     hbdWait = hbdWait - elapsed
     if hbdWait <= 0 then
         hbdWait = 0.5
+        -- (nommés dans la seconde mesurée d'une ouverture, à l'intérieur de « Tick Map/View » : /mmir carte temps)
+        local t0 = open.t and Clock and Clock()
         HB.Scan()
         -- (les icônes des autres addons posées sur la vue, sans redessiner toute la carte)
         local W, Ht = A.Size()
         local px = FitPx() * zoom
         if W and px > 0 then HB.Place(u, v, zoom, W, Ht, px, view:GetWidth() / 2, view:GetHeight() / 2) end
+        if t0 then ns.Span("View.Hb", Clock() - t0) end
     end
     hoverWait = hoverWait - elapsed
     if hoverWait <= 0 then
         hoverWait = HOVER_EVERY
+        local t0 = open.t and Clock and Clock()
         local ctl, blocked
         if x then ctl, blocked = C.ControlAt(x, y) end
         overWindow = (ctl or blocked) and true or false
@@ -821,6 +858,7 @@ local function OnUpdate(_, elapsed)
         if not px then px, py = MouseXY() end
         if ctl or blocked or dungeon then px, py = nil, nil end
         PlaceAt(px, py)
+        if t0 then ns.Span("View.Hover", Clock() - t0) end
     end
 end
 
@@ -961,7 +999,10 @@ local function Recover()
     if not (ok and strata) then return end
     local rank, was = STRATA[strata] or 3, STRATA[strataUsed or ""] or 0
     local level = view:GetFrameLevel()
+    -- (/mmir carte temps : ce que le jeu avait au-dessus à la première ouverture, le niveau de la vue, et si elle a dû monter)
+    diag.coverOpen = ("%s %s / %s %s"):format(strata, tostring(top), tostring(strataUsed), tostring(level))
     if rank < was or (rank == was and top + 2 <= level) then return end
+    diag.coverOpen = diag.coverOpen .. " monte"
     if rank > was then
         view:SetFrameStrata(strata)
         if pointer then pointer:SetFrameStrata(strata) end
@@ -1007,13 +1048,27 @@ end
 
 -- La carte encore fermée, sa première vue posée : les zones autour de toi
 -- placées, l'ombre de l'inexploré bâtie pour elles, leurs images demandées au
--- chargeur (Map/Art.lua). L'ouverture n'a plus qu'à les montrer
+-- chargeur (Map/Art.lua). L'ouverture n'a plus qu'à les montrer. (2.7.1 :
+-- avant la première ouverture, la vue n'a pas encore de taille, et rien
+-- n'était préparé : la première ouverture changeait le détail du dessin et
+-- chargeait ses images, 48 ms et 307 fichiers, mesuré le 2026-12-07. Elle
+-- prend la taille de la dernière ouverture, gardée dans lastView)
 function Warm()
     if not built or map:IsShown() or view:IsShown() then return end
+    local M = ns.db and ns.db.map
+    local last = M and M.lastView
+    if (view:GetWidth() or 0) <= 0 and type(last) == "table" and tonumber(last[1]) and tonumber(last[2]) then
+        open.size = { tonumber(last[1]), tonumber(last[2]) }
+    end
     pcall(function()
         Target()
         Apply()
+        -- (pour /mmir carte temps : la vue préparée, comparée à celle de l'ouverture)
+        local w, h = view:GetWidth() or 0, view:GetHeight() or 0
+        if open.size then w, h = open.size[1], open.size[2] end
+        diag.warm = ("%.0fx%.0f, px %.3f, zoom %.2f"):format(w, h, FitPx() * zoom, zoom)
     end)
+    open.size = nil
     warmed = true
 end
 
@@ -1042,7 +1097,13 @@ end
 do
     local events = CreateFrame("Frame")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
-    events:SetScript("OnEvent", function()
+    events:RegisterEvent("PLAYER_LOGOUT")
+    events:SetScript("OnEvent", function(_, event)
+        -- (la déconnexion, un /reload : ce qui va avec les relevés d'ouverture, V.TimesKeep)
+        if event == "PLAYER_LOGOUT" then
+            if V.TimesKeep then pcall(V.TimesKeep) end
+            return
+        end
         local ok, is = pcall(Away)
         away = ok and is or false
     end)
@@ -1053,20 +1114,56 @@ local function Show()
         local ok, is = pcall(Away)
         away = ok and is or false
     end
+    -- (/mmir carte temps nu, une ouverture : la carte du jeu telle quelle, comme hors
+    -- de nos continents, mais mesurée image par image pour la comparer à la nôtre)
+    open.bare = false
+    if not away and ns.db and ns.db.openBare then
+        ns.db.openBare = nil
+        away, open.bare = true, true
+    end
     if away then
-        -- (la carte du jeu, telle quelle : rien de caché, rien de mesuré)
+        -- (la carte du jeu, telle quelle : rien de caché ; mesurée seulement si on l'a demandé)
+        local t = open.hookAt
+        open.hookAt, open.placeMs = nil, nil
         if view then view:Hide() end
         if built and sc and sc.Child then sc.Child:SetAlpha(1) end
         ApplyScale()            -- (sa taille à elle)
-        if not awayTold then
+        if open.bare then
+            ns.Print(L.VIEW_BARE_NOW)
+            ns.OpenBegin(t)
+            ns.OpenTag("bare", true)
+            open.t = 0
+            if not open.probe then
+                -- (la vue cachée ne tourne pas : un cadre à part compte les images de cette seconde)
+                open.probe = CreateFrame("Frame")
+                open.probe:SetScript("OnUpdate", function(self, elapsed)
+                    if not (open.bare and open.t) then
+                        self:Hide()
+                        return
+                    end
+                    ns.OpenFrame(elapsed * 1000)
+                    open.t = open.t + elapsed
+                    if open.t >= OPEN_WATCH then
+                        open.t = nil
+                        ns.OpenEnd()
+                        self:Hide()
+                    end
+                end)
+            end
+            open.probe:Show()
+            ns.OpenHooked()
+        elseif not awayTold then
             awayTold = true
             ns.Print(L.VIEW_AWAY, HereName())
         end
         return
     end
     diag.shows = diag.shows + 1
-    -- (chaque ouverture mesurée, ses étapes une par une : /mmir carte temps)
-    ns.OpenBegin()
+    -- (chaque ouverture mesurée, ses étapes une par une : /mmir carte temps ;
+    -- elle commence à notre premier crochet, la mise en place comptée)
+    ns.OpenBegin(open.hookAt)
+    if open.placeMs then ns.Span("View.Place", open.placeMs, true) end
+    open.hookAt, open.placeMs = nil, nil
     open.at, open.t, open.first = Clock and Clock() or nil, 0, true
     if not ns.Timed("View.Build", Build) then
         view:Hide()
@@ -1078,6 +1175,7 @@ local function Show()
     if not covered then
         covered = true
         ns.Timed("View.Recover", Recover)
+        ns.OpenTag("cover", diag.coverOpen)
     end
     ns.Timed("View.Target", Target)
     -- (la prochaine vue trie tout de nouveau et remontre les villes, leurs cadres, textures et fondus : une
@@ -1088,8 +1186,9 @@ local function Show()
     glide = nil
     sc.Child:SetAlpha(0)      -- (la carte du jeu dessous : là, invisible ; rien d'elle n'est écrit)
     pcall(GameLabel, 0)
-    view:Show()
+    ns.Timed("View.Show", view.Show, view)   -- (les OnShow de tous nos cadres posés sur la vue)
     dirty = true
+    ns.OpenHooked()
 end
 
 local function Hide()
@@ -1102,6 +1201,12 @@ local function Hide()
     -- (fermée avant la fin de sa seconde : son relevé gardé tel quel)
     open.at, open.t = nil, nil
     ns.OpenEnd()
+    -- (la carte du jeu seule, c'était pour une ouverture : la nôtre revient)
+    if open.bare then
+        open.bare = false
+        local ok, is = pcall(Away)
+        away = ok and is or false
+    end
     if pointer then pointer:Hide() end
     place.key, place.fishKey, place.zone, place.continent = nil, nil, nil, nil
     area.hoverQ, area.hoverM = nil, nil
@@ -1173,6 +1278,10 @@ ApplyScale = function()
         scaleSet = scaleBase * k
         map:SetScale(scaleSet)
     end
+    -- (/mmir carte temps : chaque changement de taille de la fenêtre du jeu, dans le relevé de l'ouverture
+    -- (notes), et l'image la plus longue des six suivantes (openTimes.scales : OnUpdate))
+    ns.OpenNote("taille %.2f > %.2f (le jeu %.3f, base %.3f)", scaleNow or 0, k, cur or 0, scaleBase or 0)
+    open.sc = { (open.sc and (open.sc[1] .. " > ") or "") .. ("%.2f"):format(k), 0, 0 }
     scaleNow = k
     view:SetScale(1 / k)
     if pointer then pointer:SetScale(1 / k) end
@@ -1281,6 +1390,8 @@ local function Setup()
     canvas = CreateFrame("Frame", nil, view)
     canvas:SetSize(1, 1)
     view:SetScript("OnUpdate", OnUpdate)
+    -- (chronométré pendant /mmir sonde processeur et la seconde d'une ouverture : « Tick Map/View »)
+    ns.MeterScript(view, "OnUpdate", "Map/View")
     view:SetScript("OnSizeChanged", function() dirty = true end)
     view:EnableMouse(true)
     view:EnableMouseWheel(true)
@@ -1318,11 +1429,19 @@ local function Setup()
     map:HookScript("OnShow", function()
         -- (hors de nos continents : la fenêtre du jeu n'est pas touchée)
         if away then return end
+        -- (notre premier crochet de l'ouverture : son heure et le temps de la mise en place, pour Show)
+        local t0 = Clock and Clock()
+        -- (/mmir carte temps nu : la carte du jeu seule cette fois, rien de mis en place ; Show)
+        if ns.db and ns.db.openBare then
+            open.hookAt, open.placeMs = t0, nil
+            return
+        end
         PlaceView()
-        if small then C_Timer.After(0, PlaceView) end   -- (la fenêtre mise en page d'ici là)
+        if t0 then open.hookAt, open.placeMs = t0, Clock() - t0 end
+        if small then C_Timer.After(0, ns.Timing("View.PlaceAgain", PlaceView)) end   -- (la fenêtre mise en page d'ici là)
         -- (la place où le joueur l'a tirée : après que le jeu a posé sa fenêtre,
         -- jamais pendant qu'il le fait)
-        if small then C_Timer.After(0, KeepWindow) end
+        if small then C_Timer.After(0, ns.Timing("View.KeepWindow", KeepWindow)) end
     end)
     map:HookScript("OnShow", Show)
     map:HookScript("OnHide", Hide)
@@ -1517,14 +1636,23 @@ function V.Times()
         ns.Print(L.VIEW_DIAG_OPEN_NONE)
         return
     end
-    local saved = { build = A.paceMs and (A.paceRushed and "open" or "early") or "no", buildMs = A.paceMs }
+    -- (les relevés sont déjà dans les sauvegardes : ns.OpenEnd, Core.lua ; ici, ce qui va avec)
+    local saved = ns.db and type(ns.db.openTimes) == "table" and ns.db.openTimes or {}
+    saved.build, saved.buildMs = A.paceMs and (A.paceRushed and "open" or "early") or "no", A.paceMs
     for _, which in ipairs({ "last", "worst" }) do
         local o = kept[which]
         if o then
             local text = Longest(o)
             ns.Print(which == "last" and L.VIEW_DIAG_OPEN_LAST or L.VIEW_DIAG_OPEN_WORST,
                 o.n, ("%.0f"):format(o.frame), ("%.0f"):format(o.ours), text)
-            saved[which] = { n = o.n, frame = o.frame, ours = o.ours, spans = o.spans }
+            -- (2.7.1 : ses premières images, « rang : ms (notre part) », puis l'image de l'ouverture en trois)
+            local parts = {}
+            for i, f in ipairs(o.frames or {}) do parts[i] = ("%d: %.0f (%.1f)"):format(f[1], f[2], f[3]) end
+            local s = o.split
+            local function Ms(n) return n and ("%.0f"):format(n) or "-" end
+            ns.Print(L.VIEW_DIAG_OPEN_FRAMES, #parts > 0 and table.concat(parts, " ; ") or "-",
+                Ms(s and s[1]), Ms(s and s[2]), Ms(s and s[3]))
+            if o.bare then ns.Print(L.VIEW_DIAG_OPEN_BARE) end
         end
     end
     -- (1.6.1, depuis la connexion : combien de fois les avis qui refont les
@@ -1547,4 +1675,33 @@ function V.Times()
     ns.Print(L.VIEW_DIAG_SINCE, table.concat(parts, " ; "))
     saved.since = table.concat(parts, " ; ")
     if ns.db then ns.db.openTimes = saved end
+end
+-- (ce qui va avec les relevés, rangé aussi à la déconnexion : le lire hors du jeu ne demande plus la commande)
+function V.TimesKeep()
+    local saved = ns.db and ns.db.openTimes
+    if type(saved) ~= "table" then return end
+    saved.build, saved.buildMs = A.paceMs and (A.paceRushed and "open" or "early") or "no", A.paceMs
+    local parts = {}
+    for name, s in pairs(ns.spans) do
+        if name:sub(1, 4) == "Job " or name == "Nav.Load" or name == "Pl.Find" then
+            parts[#parts + 1] = ("%s %dx %.0f / %.1f"):format(name, s.n, s.total or 0, s.worst)
+        end
+    end
+    table.sort(parts)
+    saved.work = table.concat(parts, " ; ")
+end
+
+-- /mmir carte temps nu : la prochaine ouverture montre la carte du jeu seule
+-- (Show), mesurée comme les nôtres, pour savoir ce que le jeu prend sans nous.
+-- Une ouverture seulement ; gardé dans les sauvegardes, pour la première
+-- ouverture après avoir relancé le jeu ; la commande retapée l'annule
+function V.TimesBare()
+    if not ns.db then return end
+    if ns.db.openBare then
+        ns.db.openBare = nil
+        ns.Print(L.VIEW_BARE_OFF)
+    else
+        ns.db.openBare = true
+        ns.Print(L.VIEW_BARE_ARMED)
+    end
 end

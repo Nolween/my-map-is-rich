@@ -317,7 +317,7 @@ ns.On("CONTEXT", H.Refresh)
 -- (la fenêtre de la carte réduite paraît ou part : la barre en pied, ou dans la carte)
 ns.On("MAP_WINDOW", function() if bar and bar:IsShown() then Place() end end)
 ns.On("OPTIONS", H.Refresh)
-ns.On("MAP_SHOW", function() C_Timer.After(0.1, H.Refresh) end)
+ns.On("MAP_SHOW", function() C_Timer.After(0.1, ns.Timing("HintBar.Refresh", H.Refresh)) end)
 ns.On("MAP_HIDE", function() if bar then bar:Hide() end end)
 
 -- (/mmir sonde processeur : son temps, pendant une mesure seulement ; Core.lua)

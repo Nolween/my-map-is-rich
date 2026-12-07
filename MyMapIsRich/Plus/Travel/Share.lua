@@ -406,7 +406,7 @@ ns.On("TRAVEL", function()
     -- (le temps de départ, pour la part du chemin faite)
     if MyRoute() and not rally.mine.total then rally.mine.total = ns.Travel.Remaining() end
 end)
-ns.On("MAP_SHOW", function() C_Timer.After(0.2, ShowInvite) end)
+ns.On("MAP_SHOW", function() C_Timer.After(0.2, ns.Timing("Share.ShowInvite", ShowInvite)) end)
 ns.On("MAP_HIDE", function() if frame then frame:Hide() end end)
 
 local events = CreateFrame("Frame")

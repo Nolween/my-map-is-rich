@@ -104,4 +104,4 @@ end
 ns.On("MAP_REFRESH", Soon)
 ns.On("GOAL", Soon)
 ns.On("CRAFTS", function() if ns.MapShown() then Soon() end end)
-ns.On("MAP_SHOW", function() C_Timer.After(0, Redraw) end)
+ns.On("MAP_SHOW", function() C_Timer.After(0, ns.Timing("Gathering.Redraw", Redraw)) end)

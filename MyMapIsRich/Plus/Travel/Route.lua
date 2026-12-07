@@ -285,6 +285,6 @@ local function DrawLater()
 end
 ns.On("MAP_SHOW", function()
     DrawLater()
-    C_Timer.After(0.3, DrawLater)
+    C_Timer.After(0.3, ns.Timing("Route.DrawLater", DrawLater))
 end)
 ns.On("CONTEXT", DrawLater)

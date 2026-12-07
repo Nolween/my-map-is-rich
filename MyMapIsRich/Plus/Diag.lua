@@ -526,3 +526,136 @@ function Diag.ProbeTerrain()
         ns.Print(L.PROBE_TERRAIN_LINE, s.layer, what, prices[1], prices[2], prices[3])
     end
 end
+
+---------------------------------------------------------------------------
+-- /mmir carte temps etapes (2.7.1) : la première vue montrée couche par
+-- couche, pour savoir laquelle fige l'image. À la prochaine ouverture (le
+-- drapeau est gardé : la première après avoir relancé le jeu), le dessin et
+-- les cadres de la vue sont cachés avant sa première image, puis chacun
+-- revient seul, quelques images après le précédent ; l'image la plus longue
+-- qui suit est notée. Rangé dans MyMapIsRichPlusDB.openTimes.stages, une
+-- ligne par étape : « nom | image la plus longue | total | images » (ms).
+-- Le nom : « vue » (rien du dessin), « dessin » (ses propres textures : la
+-- mer, le fond), c = une couche du dessin (son rang, dans l'ordre de leur
+-- création : Map/Art.lua), s = un enfant de la couche, k = un autre cadre du
+-- canevas, v = un autre cadre de la vue ; puis n son niveau, e ses enfants,
+-- r ses régions. Un cadre qui a un script OnShow ou OnHide n'est pas caché :
+-- il compte dans « vue »
+---------------------------------------------------------------------------
+local stages = { quiet = 1, top = 10, sub = 5, keep = 20 }
+
+local function ShownKids(frame, skip)
+    local out = {}
+    for i, kid in ipairs({ frame:GetChildren() }) do
+        if kid ~= skip and kid:IsShown() and not kid:GetScript("OnShow") and not kid:GetScript("OnHide") then
+            out[#out + 1] = { kid, i }
+        end
+    end
+    return out
+end
+
+local function StageName(prefix, i, f)
+    return ("%s%d n%d e%d r%d"):format(prefix, i, f:GetFrameLevel() or 0, f:GetNumChildren() or 0, f:GetNumRegions() or 0)
+end
+
+-- (la fin, ou la carte fermée en route : tout ce qui est encore caché revient)
+local function StagesEnd(stopped)
+    local run = stages.run
+    if not run then return end
+    stages.run = nil
+    for i = run.at + 1, #run.steps do run.steps[i].frame:Show() end
+    if stages.driver then stages.driver:Hide() end
+    if stopped then
+        ns.Print(L.VIEW_STAGES_STOPPED)
+        return
+    end
+    local kept, worst = {}, nil
+    for _, rec in ipairs(run.out) do
+        if rec[5] or rec[2] >= stages.keep then
+            kept[#kept + 1] = ("%s | %.0f | %.0f | %d"):format(rec[1], rec[2], rec[3], rec[4])
+        end
+        if not worst or rec[2] > worst[2] then worst = rec end
+    end
+    if ns.db then
+        local saved = type(ns.db.openTimes) == "table" and ns.db.openTimes or {}
+        saved.stages, saved.stagesN = kept, #run.out
+        ns.db.openTimes = saved
+    end
+    ns.Print(L.VIEW_STAGES_DONE, #run.out, ("%.0f"):format(worst and worst[2] or 0), worst and worst[1] or "-")
+end
+
+local function StagesTick(self, elapsed)
+    local run = stages.run
+    if not run then
+        self:Hide()
+        return
+    end
+    local step, rec = run.steps[run.at], run.rec
+    local ms = elapsed * 1000
+    rec[3], rec[4] = rec[3] + ms, rec[4] + 1
+    if ms > rec[2] then rec[2] = ms end
+    -- (l'étape dure son temps, ou ses images : l'image qui paie un cadre montré est comptée deux images après)
+    if step.secs then
+        if GetTime() - run.t0 < step.secs then return end
+    elseif rec[4] < step.n then
+        return
+    end
+    run.at = run.at + 1
+    local nxt = run.steps[run.at]
+    if not nxt then return StagesEnd() end
+    nxt.frame:Show()
+    run.rec = { nxt.name, 0, 0, 0, nxt.top }
+    run.out[#run.out + 1] = run.rec
+end
+
+-- (appelé par la vue, sa première vue posée, avant sa première image : Map/View.lua)
+local function StagesBegin()
+    if stages.run or not (ns.db and ns.db.openStages) then return end
+    local view, art = ns.Map.View.Frame(), ns.Map.Art.Root()
+    if not (view and art and view:IsVisible()) then return end
+    ns.db.openStages = nil
+    local canvas = art:GetParent()
+    local steps = { { name = "vue", secs = stages.quiet } }
+    steps[#steps + 1] = { name = StageName("dessin", 0, art), frame = art, n = stages.top, top = true }
+    for _, l in ipairs(ShownKids(art)) do
+        local layer, i = l[1], l[2]
+        steps[#steps + 1] = { name = StageName("c", i, layer), frame = layer, n = stages.top, top = true }
+        for _, k in ipairs(ShownKids(layer)) do
+            steps[#steps + 1] = { name = StageName("c" .. i .. " s", k[2], k[1]), frame = k[1], n = stages.sub }
+        end
+    end
+    if canvas and canvas ~= view then
+        for _, k in ipairs(ShownKids(canvas, art)) do
+            steps[#steps + 1] = { name = StageName("k", k[2], k[1]), frame = k[1], n = stages.top, top = true }
+        end
+    end
+    for _, k in ipairs(ShownKids(view, canvas)) do
+        steps[#steps + 1] = { name = StageName("v", k[2], k[1]), frame = k[1], n = stages.top, top = true }
+    end
+    for i = 2, #steps do steps[i].frame:Hide() end
+    local rec = { "vue", 0, 0, 0, true }
+    stages.run = { steps = steps, at = 1, out = { rec }, rec = rec, t0 = GetTime() }
+    if ns.OpenTag then ns.OpenTag("stages", #steps) end
+    if not stages.driver then
+        stages.driver = CreateFrame("Frame")
+        stages.driver:SetScript("OnUpdate", StagesTick)
+    end
+    stages.driver:Show()
+    ns.Print(L.VIEW_STAGES_RUN)
+end
+
+ns.On("MAP_SHOW", function()
+    if ns.db and ns.db.openStages and ns.Map.View then ns.Map.View.FirstApplied = StagesBegin end
+end)
+ns.On("MAP_HIDE", function() StagesEnd(true) end)
+
+function Diag.OpenStages()
+    if not ns.db then return end
+    if ns.db.openStages then
+        ns.db.openStages = nil
+        ns.Print(L.VIEW_STAGES_OFF)
+    else
+        ns.db.openStages = true
+        ns.Print(L.VIEW_STAGES_ARMED)
+    end
+end

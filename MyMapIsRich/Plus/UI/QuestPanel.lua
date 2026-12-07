@@ -1927,12 +1927,14 @@ local function Tab(parent, text, key)
     return b
 end
 
--- (sa place et sa hauteur : FillList, qui pose les lignes les unes sous les autres)
-local function Row()
-    local row = CreateFrame("Button", nil, list)
+-- (sa place et sa hauteur : FillList, qui pose les lignes les unes sous les
+-- autres ; parent : la liste, sinon un cadre d'attente, spare.Adopt)
+local function Row(parent)
+    parent = parent or list
+    local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_H)
-    row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
-    row:SetPoint("RIGHT", list, "RIGHT", 0, 0)
+    row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+    row:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
     row:Hide()
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.selected = row:CreateTexture(nil, "BACKGROUND")
@@ -2094,6 +2096,47 @@ local function Row()
         if it.quest.questID ~= selected then Select(it.quest, true) end
     end)
     return row
+end
+
+-- Les lignes de la liste faites d'avance, pendant l'écran de chargement
+-- (2.7.1) : créées à la première ouverture de la carte, elles la figeaient
+-- (662 ms pour 25 lignes, mesuré le 2026-12-07). Autant de lignes que la
+-- dernière fois (questRows), sinon de quoi remplir la hauteur de l'écran ;
+-- la liste en crée d'autres si elle grandit. Le temps pris est rangé dans
+-- openTimes.rows (/mmir carte temps). (Une seule locale : le fichier en a
+-- presque 200, la limite de Lua)
+local spare = {}
+function spare.Make()
+    if list or #spare > 0 or (ns.Conflict and ns.Conflict()) then return end
+    local want = ns.db and tonumber(ns.db.questRows)
+    if not want then want = math.ceil((UIParent:GetHeight() or 768) / OBJ_H) + 2 end
+    want = math.max(1, math.min(want, 120))
+    local holder = CreateFrame("Frame", nil, UIParent)
+    holder:Hide()
+    local clock = debugprofilestop
+    local t0 = clock and clock()
+    local first
+    for i = 1, want do
+        spare[i] = Row(holder)
+        if i == 1 and t0 then first = clock() - t0 end
+    end
+    if t0 and ns.db then
+        local saved = type(ns.db.openTimes) == "table" and ns.db.openTimes or {}
+        saved.rows = ("%d lignes : la première %.1f ms, toutes %.1f ms"):format(want, first or 0, clock() - t0)
+        ns.db.openTimes = saved
+    end
+end
+
+-- (la liste créée : elle prend les lignes faites d'avance)
+function spare.Adopt()
+    for i, row in ipairs(spare) do
+        row:SetParent(list)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
+        row:SetPoint("RIGHT", list, "RIGHT", 0, 0)
+        list.rows[i] = row
+    end
+    for i = #spare, 1, -1 do spare[i] = nil end    -- (pas wipe : Make et Adopt restent)
 end
 
 -- Sa place : en plein écran, sous les boutons du haut, et sous la bande des
@@ -2302,18 +2345,21 @@ local function Build(chrome)
     list:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     list:EnableMouseWheel(true)
     list.rows, list.offset = {}, 0
+    spare.Adopt()
     function list:SetOffset(o)
         self.offset = math.max(0, o)
         FillList()     -- (qui le ramène dans les bornes)
     end
     list:SetScript("OnMouseWheel", function(self, delta) self:SetOffset(self.offset - delta * 3) end)
-    list:SetScript("OnSizeChanged", function(self)
+    list:SetScript("OnSizeChanged", ns.Timing("QP.Rows", function(self)
         -- (assez de lignes pour une vue pleine d'objectifs, les plus basses ;
         -- gardées si la liste rapetisse : FillList cache ce qui ne tient pas)
         local n = math.max(1, math.floor((self:GetHeight() or 0) / OBJ_H))
         for i = #self.rows + 1, n do self.rows[i] = Row() end
+        -- (combien en faire d'avance à la prochaine connexion : spare.Make)
+        if ns.db and n > (tonumber(ns.db.questRows) or 0) then ns.db.questRows = n end
         FillList()
-    end)
+    end))
     list.empty = UI.DimText(list, nil, "GameFontHighlightSmall")
     list.empty:SetPoint("TOP", 0, -20)
     -- (la fiche d'une quête, à la place de la liste : Retour, le titre, la
@@ -2669,6 +2715,7 @@ local function KeepGameLogClosed()
 end
 
 ns.On("READY", function()
+    spare.Make()
     if _G.WorldMapFrame then
         Hook()
     elseif EventUtil and EventUtil.ContinueOnAddOnLoaded then
@@ -2697,7 +2744,7 @@ ns.On("MAP_HIDE", function()
 end)
 ns.On("MAP_SHOW", function()
     userHidden = false
-    C_Timer.After(0.1, QP.Show)
+    C_Timer.After(0.1, ns.Timing("QP.Show", QP.Show))
 end)
 -- (plein écran ou réduite : la liste change de place)
 ns.On("MAP_SIZE", function()
@@ -3156,7 +3203,7 @@ ns.On("MAP_SHOW", function()
     stickDriver:Show()
     gameButton, watchWait = nil, 0
     logWatch:Show()
-    for _, t in ipairs(FOCUS_AT) do C_Timer.After(t, FocusAtOpen) end
+    for _, t in ipairs(FOCUS_AT) do C_Timer.After(t, ns.Timing("QP.Focus", FocusAtOpen)) end
 end)
 ns.On("MAP_HIDE", function()
     stickDriver:Hide()

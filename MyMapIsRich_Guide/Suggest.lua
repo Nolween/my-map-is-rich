@@ -135,8 +135,10 @@ local function Travel(here, point)
     local key = Cell(here) .. ">" .. Cell(point)
     local secs = travelKept[key]
     if secs then return secs end
-    local ok, plan = pcall(Pl().Find, { cont = here.cont, x = here.x, y = here.y },
-        { cont = point.cont, x = point.x, y = point.y }, { blind = true })
+    -- (2.7.1 : le calcul s'arrête en route, quelques ms par image, au lieu de
+    -- figer une image entière ; le même temps de trajet : ns.Sliced, Core.lua)
+    local ok, plan = ns.Sliced(Pl().Find, { cont = here.cont, x = here.x, y = here.y },
+        { cont = point.cont, x = point.x, y = point.y }, { blind = true, slice = true })
     if not (ok and plan and plan.secs) then return Rough(here, point) end
     if travelCount >= TRAVEL_KEPT then
         wipe(travelKept)

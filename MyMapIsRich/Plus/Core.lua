@@ -150,14 +150,24 @@ end
 --                            (elle compte dans le temps de l'addon)
 --   ns.Timed(nom, fn, ...)   appelle fn et range sa durée ; rien de mesuré
 --                            dans un long travail (ns.Job), qui s'arrête en route
---   ns.OpenBegin() / ns.OpenFrame(ms) / ns.OpenEnd()   le relevé d'une
---                            ouverture : son image la plus longue, le temps
---                            de l'addon, ses durées
+--   ns.Timing(nom, fn)       la même fonction, chronométrée à chaque appel
+--                            (un rappel de C_Timer, sans nom sinon)
+--   ns.OpenTag(clé, valeur)  une marque sur le relevé en cours
+--   ns.OpenBegin(t) / ns.OpenHooked() / ns.OpenFrame(ms) / ns.OpenEnd()   le
+--                            relevé d'une ouverture : son image la plus longue,
+--                            le temps de l'addon, ses durées ; (2.7.1) ses
+--                            premières images une par une, et l'image de
+--                            l'ouverture coupée en trois (le jeu avant nous,
+--                            nos crochets, l'affichage après nous)
 ---------------------------------------------------------------------------
 ns.spans = {}
-ns.openTimes = { n = 0 }        -- last, worst : les relevés gardés
+ns.openTimes = { n = 0 }        -- last, worst, first : les relevés gardés
 local opening                   -- le relevé en cours
 local depth = 0                 -- les durées en cours, l'une dans l'autre
+local OPEN_FRAMES = 24          -- les premières images d'une ouverture gardées une par une
+local OPEN_LONG = 30            -- ms : passé les premières, une image aussi longue est gardée aussi
+local OPEN_LOG = 8              -- les premières ouvertures de la session gardées entières
+local OPEN_LINE = 500           -- les lignes du fil des deux premières images
 
 function ns.Span(name, ms, top)
     local s = ns.spans[name]
@@ -170,8 +180,51 @@ function ns.Span(name, ms, top)
     if ms > s.worst then s.worst = ms end
     if opening then
         opening.spans[name] = (opening.spans[name] or 0) + ms
-        if top then opening.ours = opening.ours + ms end
+        if top then
+            opening.ours = opening.ours + ms
+            opening.cur = opening.cur + ms          -- (notre part depuis l'image d'avant : ns.OpenFrame)
+        end
+        -- (le fil de ses deux premières images : « ms depuis le premier crochet, nom, durée », dans l'ordre :
+        -- un trou entre deux lignes, c'est du temps que personne ne chronomètre ; une durée prise dans une
+        -- autre s'écrit avant elle, précédée d'un « > » par niveau)
+        local line = opening.line
+        if line and opening.at <= 2 and #line < OPEN_LINE and opening.tIn then
+            line[#line + 1] = ("%.0f %s%s %.1f"):format(Clock() - opening.tIn, top and "" or (">"):rep(math.max(1, depth)), name, ms)
+        end
     end
+end
+
+-- (le chiffre du jeu, s'il le donne, C_AddOnProfiler : le temps d'un addon, ou de tous si addon est nil)
+local function ProfGet(addon, metric)
+    local P = C_AddOnProfiler
+    if not (P and metric) then return end
+    local ok, v
+    if addon then
+        ok, v = pcall(P.GetAddOnMetric, addon, metric)
+    elseif P.GetOverallMetric then
+        ok, v = pcall(P.GetOverallMetric, metric)
+    end
+    return ok and type(v) == "number" and v or nil
+end
+
+-- (chaque addon chargé : { son image la plus longue, ses images de plus de 500 ms, de plus de 100 ms })
+local function ProfSnap()
+    local E = Enum and Enum.AddOnProfilerMetric
+    local count = C_AddOns and C_AddOns.GetNumAddOns or GetNumAddOns
+    local info = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    if not (C_AddOnProfiler and C_AddOnProfiler.GetAddOnMetric and E and E.PeakTime and count and info) then return end
+    local snap = {}
+    local ok = pcall(function()
+        for i = 1, count() do
+            local name = info(i)
+            if type(name) == "string" and (not loaded or loaded(i)) then
+                snap[name] = { ProfGet(name, E.PeakTime) or 0, ProfGet(name, E.CountTimeOver500Ms) or 0,
+                    ProfGet(name, E.CountTimeOver100Ms) or 0 }
+            end
+        end
+    end)
+    return ok and snap or nil
 end
 
 local function TimedDone(name, t0, ok, ...)
@@ -187,24 +240,117 @@ function ns.Timed(name, fn, ...)
     return TimedDone(name, Clock(), pcall(fn, ...))
 end
 
+function ns.Timing(name, fn)
+    return function(...) return ns.Timed(name, fn, ...) end
+end
+
+-- (2.7.1) Le relevé fini est gardé aussi dans les sauvegardes (openTimes : la
+-- dernière ouverture, la pire, la première depuis la connexion) : un /reload
+-- suffit pour le lire hors du jeu
 function ns.OpenEnd()
     local o = opening
     if not o then return end
     opening = nil
+    o.cur, o.tIn, o.tOut, o.stamp, o.cnt = nil, nil, nil, nil, nil
+    -- (les addons dont une image a été plus longue pendant cette ouverture : le nôtre, ou un autre)
+    if o.prof then
+        local before, after, parts = o.prof, ProfSnap(), {}
+        o.prof = nil
+        for name, a in pairs(after or {}) do
+            local b = before[name] or { 0, 0, 0 }
+            if a[1] > b[1] + 0.5 or a[2] > b[2] or a[3] > b[3] then
+                parts[#parts + 1] = ("%s pic %.0f>%.0f, %d>500, %d>100"):format(name, b[1], a[1], a[2] - b[2], a[3] - b[3])
+            end
+        end
+        table.sort(parts)
+        o.cpu = table.concat(parts, " ; ")
+    end
     local kept = ns.openTimes
     kept.last = o
-    if not kept.worst or o.frame > kept.worst.frame then kept.worst = o end
+    -- (la carte du jeu seule, /mmir carte temps nu : ni la première ni la pire des nôtres)
+    if not o.bare then
+        kept.first = kept.first or o
+        if not kept.worst or o.frame > kept.worst.frame then kept.worst = o end
+    end
+    -- (les premières ouvertures de la session, dans l'ordre : la carte du jeu seule à côté des nôtres)
+    kept.log = kept.log or {}
+    if #kept.log < OPEN_LOG then kept.log[#kept.log + 1] = o end
+    if ns.db then
+        local saved = type(ns.db.openTimes) == "table" and ns.db.openTimes or {}
+        saved.last, saved.worst, saved.first, saved.log = o, kept.worst, kept.first, kept.log
+        ns.db.openTimes = saved
+    end
 end
 
-function ns.OpenBegin()
+-- (une marque sur le relevé en cours : bare, la carte du jeu seule)
+function ns.OpenTag(key, value)
+    if opening then opening[key] = value end
+end
+
+-- (une note datée sur le relevé en cours : « ms depuis le premier crochet, texte » ; le texte, un format et ses valeurs)
+function ns.OpenNote(fmt, ...)
+    local o = opening
+    if not (o and o.tIn and Clock) then return end
+    o.notes = o.notes or {}
+    if #o.notes < 40 then o.notes[#o.notes + 1] = ("%.0f "):format(Clock() - o.tIn) .. fmt:format(...) end
+end
+
+-- (des fichiers d'images posés par le dessin, Map/Art.lua : comptés dans l'image
+-- en cours, le cinquième nombre de chaque image du relevé, et au total, files)
+function ns.OpenCount(n)
+    local o = opening
+    if not o then return end
+    o.cnt = (o.cnt or 0) + n
+    o.files = (o.files or 0) + n
+end
+
+-- t : l'heure (Clock) à l'entrée de notre premier crochet de cette ouverture
+function ns.OpenBegin(t)
     ns.OpenEnd()
     depth = 0
     ns.openTimes.n = ns.openTimes.n + 1
-    opening = { n = ns.openTimes.n, frame = 0, ours = 0, spans = {} }
+    local now = Clock and Clock() or 0
+    opening = { n = ns.openTimes.n, frame = 0, ours = 0, spans = {}, frames = {}, at = 0, cur = 0,
+        tIn = t or now, tOut = now, stamp = GetTime and GetTime() or nil, line = Clock and {} or nil }
+    -- (les trois premières de la session : ce que le jeu dit du temps de chaque addon, avant et après)
+    if opening.n <= 3 then opening.prof = ProfSnap() end
 end
 
+-- Nos crochets de l'ouverture sont passés (le dernier appel compte : la vue,
+-- puis MAP_SHOW) ; plus rien une fois la première image venue
+function ns.OpenHooked()
+    if opening and Clock and opening.at == 0 then opening.tOut = Clock() end
+end
+
+-- Une image de l'ouverture : ms, le temps que le jeu donne à l'image d'avant.
+-- frames : { rang, ms, notre part chronométrée depuis l'image d'avant, ms
+-- écoulées depuis notre premier crochet }. split : l'image où la carte s'est
+-- ouverte, { avant nous (le jeu ouvre sa carte), nos crochets, après nous
+-- (l'affichage, jusqu'à notre image suivante) }. Cette image-là est donnée au
+-- premier appel, ou au second si la vue a tourné dans l'image même de
+-- l'ouverture (same : GetTime ne change pas dans une image)
 function ns.OpenFrame(ms)
-    if opening and ms > opening.frame then opening.frame = ms end
+    local o = opening
+    if not o then return end
+    o.at = o.at + 1
+    if ms > o.frame then o.frame = ms end
+    local now = Clock and Clock() or 0
+    if o.at == 1 then o.same = (o.stamp ~= nil and GetTime() == o.stamp) or false end
+    if o.at <= OPEN_FRAMES or ms >= OPEN_LONG then
+        local f = { o.at, ms, o.cur, now - o.tIn, o.cnt or 0 }
+        -- (ce que le jeu compte pour la dernière image : nous, puis tous les addons)
+        if o.prof then
+            local E = Enum and Enum.AddOnProfilerMetric
+            f[6] = E and ProfGet("MyMapIsRich", E.LastTime) or -1
+            f[7] = E and ProfGet(nil, E.LastTime) or -1
+        end
+        o.frames[#o.frames + 1] = f
+    end
+    o.cnt = nil
+    if Clock and not o.split and o.at == (o.same and 2 or 1) then
+        o.split = { math.max(0, ms - (now - o.tIn)), o.tOut - o.tIn, now - o.tOut }
+    end
+    o.cur = 0
 end
 
 -- (d'où vient un écouteur, pour nommer sa durée : « UI/MapChrome.lua:729 »)
@@ -227,6 +373,8 @@ end
 -- les événements fréquents du jeu) sont chronométrés seulement pendant une
 -- mesure (ns.metering), sous le nom « Tick <fichier:ligne> » ou « Event ... »
 -- (Diag.lua les additionne). Hors mesure, une seule comparaison de plus.
+-- (2.7.1) Ils le sont aussi pendant la seconde d'une ouverture de la carte :
+-- /mmir carte temps dit alors lequel a tourné dans une image longue.
 ns.metering = false
 
 -- (un appel chronométré ; ce qu'il appelle compte dedans, pas à côté)
@@ -247,7 +395,7 @@ function ns.MeterScript(frame, script, name)
     if not fn then return end
     name = (script == "OnUpdate" and "Tick " or "Event ") .. (name or Source())
     frame:SetScript(script, function(...)
-        if not ns.metering then return fn(...) end
+        if not (ns.metering or opening) then return fn(...) end
         MeterCall(name, fn, ...)
     end)
 end
@@ -256,7 +404,7 @@ end
 function ns.Metered(name, fn)
     if not Clock then return fn end
     return function(...)
-        if not ns.metering then return fn(...) end
+        if not (ns.metering or opening) then return fn(...) end
         MeterCall(name, fn, ...)
     end
 end
@@ -367,7 +515,10 @@ local function Resume(job)
             if not okD and geterrorhandler then geterrorhandler()(err) end
         end
     end
-    if job.dead then jobOf[job.co] = nil end
+    if job.dead then
+        jobOf[job.co] = nil
+        if job.inner then jobOf[job.inner], job.inner = nil, nil end
+    end
 end
 
 runner:SetScript("OnUpdate", function(self)
@@ -383,6 +534,32 @@ end)
 function ns.Slice()
     local job = jobOf[coroutine.running() or 0]
     if job and not job.rush and Clock and Clock() - job.t0 > jobBudget then coroutine.yield() end
+end
+
+-- (2.7.1) Un pcall qui peut s'arrêter en route : ns.Sliced(fn, ...) rend
+-- « ok, ses résultats » ou « false, l'erreur », comme pcall. Dans un long
+-- travail, fn tourne dans sa propre coroutine, rattachée au même travail :
+-- quand elle cède (ns.Slice), le travail cède à son tour et la reprend à
+-- l'image suivante. Lua 5.1 ne cède pas à travers un pcall : c'est le moyen
+-- de protéger un calcul long sans figer l'image (les temps de trajet du
+-- Guide : Planner.Find avec opts.slice). Hors d'un travail : un pcall.
+local function SlicedNext(job, co, was, ok, ...)
+    if ok and coroutine.status(co) == "suspended" then
+        coroutine.yield()
+        return SlicedNext(job, co, was, coroutine.resume(co))
+    end
+    jobOf[co] = nil
+    job.inner = was
+    return ok, ...
+end
+
+function ns.Sliced(fn, ...)
+    local job = jobOf[coroutine.running() or 0]
+    if not job then return pcall(fn, ...) end
+    local co = coroutine.create(fn)
+    local was = job.inner
+    jobOf[co], job.inner = job, co
+    return SlicedNext(job, co, was, coroutine.resume(co, ...))
 end
 
 function ns.Job(fn, done, first)
@@ -402,6 +579,8 @@ function ns.Job(fn, done, first)
     function job.Cancel()
         job.cancelled, job.dead = true, true
         jobOf[job.co] = nil
+        -- (un calcul protégé en cours, ns.Sliced : abandonné avec lui)
+        if job.inner then jobOf[job.inner], job.inner = nil, nil end
     end
     -- (devant les autres, après coup : quelqu'un l'attend maintenant)
     function job.First()
@@ -683,6 +862,13 @@ local MAP_COMMANDS = {
     -- (qui prend combien à l'ouverture de la carte : la dernière et la pire)
     temps = function() ns.Map.View.Times() end,
     times = function() ns.Map.View.Times() end,
+    -- (la prochaine ouverture : la carte du jeu seule, mesurée, pour la comparer à la nôtre)
+    ["temps nu"] = function() ns.Map.View.TimesBare() end,
+    ["times bare"] = function() ns.Map.View.TimesBare() end,
+    -- (la prochaine ouverture : la vue montrée couche par couche, chacune mesurée ; Diag.lua)
+    ["temps etapes"] = function() ns.Diag.OpenStages() end,
+    ["temps étapes"] = function() ns.Diag.OpenStages() end,
+    ["times stages"] = function() ns.Diag.OpenStages() end,
     pins = function() ns.Map.MyPins.Toggle() end,
     draw = function() ns.Map.Sketch.Toggle() end,
     replacer = PlaceAgain,

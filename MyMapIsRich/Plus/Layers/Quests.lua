@@ -248,8 +248,8 @@ reader:SetScript("OnUpdate", function(self)
     if r.at <= #list then return end
     reading = nil
     self:Hide()
-    Draw(r)
-    if dirty then Soon() end              -- (le journal a changé pendant la lecture : encore une fois)
+    ns.Timed("Quests.Draw", Draw, r)
+    if dirty then Soon() end             -- (le journal a changé pendant la lecture : encore une fois)
 end)
 
 local function Clear()
@@ -299,7 +299,7 @@ Soon = function()
     waiting = true
     C_Timer.After(EVERY, function()
         waiting = false
-        if dirty and not reading and ns.MapShown() then ns.Map.RefreshQuests() end
+        if dirty and not reading and ns.MapShown() then ns.Timed("Quests.Refresh", ns.Map.RefreshQuests) end
     end)
 end
 

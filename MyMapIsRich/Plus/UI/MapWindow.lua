@@ -355,13 +355,14 @@ end
 
 ns.On("MAP_SHOW", function()
     W.Refresh()
-    C_Timer.After(0, W.Refresh)
-    C_Timer.After(0.2, W.Refresh)
+    -- (nommés pour /mmir carte temps : un rappel n'a pas de nom sinon)
+    C_Timer.After(0, ns.Timing("MapWindow.Refresh", W.Refresh))
+    C_Timer.After(0.2, ns.Timing("MapWindow.Refresh", W.Refresh))
 end)
 ns.On("MAP_HIDE", function() W.Refresh() end)
 for _, e in ipairs({ "MAP_SIZE", "MAP_MOVED", "MAP_SCALED", "TEXT_SIZE" }) do
     ns.On(e, function()
         if win and win:IsShown() then W.Refresh() end
-        C_Timer.After(0, W.Refresh)
+        C_Timer.After(0, ns.Timing("MapWindow.Refresh", W.Refresh))
     end)
 end

@@ -201,7 +201,7 @@ ns.On("MAP_BUILT", function()
 end)
 ns.On("PATH", Redraw)
 ns.On("MAP_REFRESH", Redraw)
-ns.On("MAP_SHOW", function() C_Timer.After(0, Redraw) end)
+ns.On("MAP_SHOW", function() C_Timer.After(0, ns.Timing("Path.Redraw", Redraw)) end)
 
 -- (carte ouverte, tu bouges : le tracé depuis toi suit)
 local follower = CreateFrame("Frame")

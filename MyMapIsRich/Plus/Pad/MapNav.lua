@@ -275,7 +275,7 @@ ns.On("MAP_SHOW", function()
     -- le zoom reste celui qu'elle a remis, celui que tu avais en fermant la carte)
     for _, delay in ipairs(OPEN_DELAYS) do
         C_Timer.After(delay, function()
-            if ns.MapShown() and ns.ViewOn() then CenterNow(false) end
+            if ns.MapShown() and ns.ViewOn() then ns.Timed("MapNav.Center", CenterNow, false) end
         end)
     end
 end)

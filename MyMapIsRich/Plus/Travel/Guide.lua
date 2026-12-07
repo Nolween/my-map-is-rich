@@ -1329,8 +1329,14 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
     end
 end)
 
--- (la carte ouverte : le tracé tel qu'il est maintenant)
-ns.On("MAP_SHOW", function() Redraw(true) end)
+-- (la carte ouverte : le tracé tel qu'il est maintenant, une image plus tard
+-- : la carte d'abord. Le premier tracé crée ses traits, 42 ms à la première
+-- ouverture, mesuré le 2026-12-07)
+ns.On("MAP_SHOW", function()
+    C_Timer.After(0, ns.Timing("Guide.Redraw", function()
+        if ns.MapShown() then Redraw(true) end
+    end))
+end)
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")

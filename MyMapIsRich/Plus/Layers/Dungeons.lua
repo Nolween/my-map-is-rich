@@ -760,7 +760,7 @@ ns.On("MAP_BUILT", function()
     ns.Map.Pins.RefreshFound()
 end)
 ns.On("MAP_REFRESH", DN.Refresh)
-ns.On("MAP_SHOW", function() C_Timer.After(0.1, OpenInside) end)
+ns.On("MAP_SHOW", function() C_Timer.After(0.1, ns.Timing("Dungeons.OpenInside", OpenInside)) end)
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")

@@ -194,7 +194,8 @@ local function Data(cont)
     if d or tried[cont] or not NAV_ADDONS[cont] then return d end
     tried[cont] = true
     local load = C_AddOns and C_AddOns.LoadAddOn or _G.LoadAddOn
-    if load then pcall(load, NAV_ADDONS[cont]) end
+    -- (chronométré sous « Nav.Load » : le jeu lit tout le fichier d'un coup, /mmir carte temps)
+    if load then pcall(ns.Timed, "Nav.Load", load, NAV_ADDONS[cont]) end
     return ns.Nav and ns.Nav[cont]
 end
 
@@ -1885,12 +1886,20 @@ end
 
 -- La grille du continent où tu es, préchargée hors combat un instant après ton
 -- arrivée (le premier itinéraire ne l'attend pas) ; seulement si les
--- itinéraires et leur terrain sont allumés
+-- itinéraires et leur terrain sont allumés. (2.7.1) Jamais sur la carte
+-- ouverte : le jeu lit le fichier d'un coup, l'image s'arrêterait ; elle
+-- attend que la carte se ferme. Un itinéraire demandé entre-temps la charge
+-- tout de suite, comme avant : le chemin d'abord.
 local preloadToken = 0
+local preloadWaits = false      -- (la carte était ouverte : à sa fermeture)
 local function Preload(token)
     if token ~= preloadToken then return end
     if InCombatLockdown() then
         C_Timer.After(PRELOAD_AFTER, function() Preload(token) end)
+        return
+    end
+    if ns.MapShown and ns.MapShown() then
+        preloadWaits = true
         return
     end
     local o = ns.db and ns.db.options
@@ -1907,7 +1916,14 @@ preloader:SetScript("OnEvent", function()
     if ns.Conflict and ns.Conflict() then return end
     preloadToken = preloadToken + 1
     local token = preloadToken
+    preloadWaits = false
     C_Timer.After(PRELOAD_AFTER, function() Preload(token) end)
+end)
+ns.On("MAP_HIDE", function()
+    if not preloadWaits then return end
+    preloadWaits = false
+    local token = preloadToken
+    C_Timer.After(1, function() Preload(token) end)
 end)
 
 -- La case d'un point (ou la plus proche qui soit praticable) a-t-elle une

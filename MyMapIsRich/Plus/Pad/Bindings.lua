@@ -539,6 +539,7 @@ local function OnMapShow()
     P.gaveUp, retakes = false, 0
     driver:Show()
     ns.Fire("MAP_SHOW")
+    ns.OpenHooked()         -- (le dernier de nos crochets de l'ouverture : /mmir carte temps)
 end
 
 local function OnMapHide()

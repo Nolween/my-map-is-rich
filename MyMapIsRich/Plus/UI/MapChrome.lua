@@ -760,17 +760,17 @@ ns.On("MAP_SHOW", function()
         -- (la croix sécurisée replacée une fois la carte mise en page ; les touches
         -- sont déjà posées : les relire, c'est demander au jeu près de 700
         -- combinaisons une seconde fois, à chaque ouverture, jusqu'à la 1.5.0)
-        C_Timer.After(0, function()
+        C_Timer.After(0, ns.Timing("Chrome.Close", function()
             if chrome and ns.MapShown() then
                 MakeClose()
                 PlaceClose()
             end
-        end)
+        end))
         return
     end
     -- (la vue de la carte se fait à sa première ouverture, peut-être juste après
     -- nous ; ou ses touches n'ont pas pu être posées : de nouveau à l'image suivante)
-    C_Timer.After(0, OnShow)
+    C_Timer.After(0, ns.Timing("Chrome.Again", OnShow))
 end)
 ns.On("MAP_HIDE", UnbindKeys)
 

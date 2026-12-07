@@ -1459,6 +1459,7 @@ loader:SetScript("OnUpdate", function(self)
         end
     end
     if t0 and n > 0 and ns.Span then ns.Span("Art.Load", debugprofilestop() - t0, true) end
+    if n > 0 and ns.OpenCount then ns.OpenCount(n) end   -- (combien de fichiers dans cette image : /mmir carte temps)
     if loadAt > #loadQueue then wipe(loadQueue) loadAt = 1 end
     for tex, t0 in pairs(fading) do
         local t = (now - t0) / LOAD_FADE

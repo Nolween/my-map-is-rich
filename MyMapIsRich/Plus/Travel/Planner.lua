@@ -294,8 +294,13 @@ local Heap = G.Heap          -- (un tas binaire : Travel/Graph.lua)
 -- (les seules clés permises, la marche toujours) } ; rien : un itinéraire
 -- complet, au style du réglage. Chaque étape (hors marche) dit ses arêtes :
 -- leg.keys.
-function Pl.Find(from, to, opts)
+-- (2.7.1) opts.slice : le calcul peut s'arrêter en route (ns.Slice), pour un
+-- appelant qui tourne dans un long travail par ns.Sliced (les temps de trajet
+-- du Guide). Jamais sous un pcall : Lua 5.1 n'y cède pas, le calcul
+-- échouerait. Le résultat est le même, seul son découpage en images change.
+local function Find(from, to, opts)
     opts = opts or {}
+    local slice = opts.slice and ns.Slice or nil
     local g = opts.walkOnly and { nodes = {}, edges = {}, known = 0 } or G.Build(opts.assumeKnown)
     local nodes, edges = g.nodes, g.edges
     local exclude, only = opts.exclude, opts.only
@@ -431,6 +436,7 @@ function Pl.Find(from, to, opts)
     access, accessOf, onEdge = {}, {}, {}
     if useRoads then
         for id, n in pairs(nodes) do
+            if slice then slice() end
             local net = nets[n.cont]
             if net == nil then
                 net = Roads.Get(n.cont) or false
@@ -503,6 +509,7 @@ function Pl.Find(from, to, opts)
     end
 
     while true do
+        if slice then slice() end
         bd, best = heap.Pop()
         if not best then return nil, g end
         if not done[best] then
@@ -527,6 +534,7 @@ function Pl.Find(from, to, opts)
                 -- (en ligne droite vers les autres points clés du continent)
                 for id, n in pairs(nodes) do
                     if id ~= best and id ~= "start" and n.cont == key.cont then
+                        if slice then slice() end       -- (une longue ligne se lit tous les ZONE_STEP yards)
                         Line(id, key.cont, key.x, key.y, n.x, n.y)
                     end
                 end
@@ -608,6 +616,12 @@ function Pl.Find(from, to, opts)
     end
     for _, leg in ipairs(legs) do total = total + leg.secs end
     return { legs = legs, secs = total, speed = speed, known = g.known, roads = useRoads, style = style }, g
+end
+
+-- (chronométré sous « Pl.Find », /mmir carte temps ; pas dans une coroutine,
+-- où il peut s'arrêter en route : ns.Timed l'appelle alors tel quel)
+function Pl.Find(from, to, opts)
+    return ns.Timed("Pl.Find", Find, from, to, opts)
 end
 
 ---------------------------------------------------------------------------

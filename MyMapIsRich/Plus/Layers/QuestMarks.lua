@@ -83,7 +83,13 @@ local DUNGEON_HEX = "ff8020"    -- (le mot « Donjon » ou « Raid » des info-b
 local ORDER = { kill = 1, use = 2, loot = 3, buy = 4, explore = 5 }      -- (l'icône d'un PNJ qui sert à plusieurs objectifs)
 local MANY = 20                 -- au-delà de ce nombre d'endroits, des icônes plus petites
 local SMALL = 0.75
-local PER_FRAME = 250           -- icônes posées par image
+-- (2.7.1) Les icônes se posent au temps, plus au nombre : 250 d'un coup
+-- prenaient plus de 200 ms à la première ouverture, quand il faut les créer.
+-- Quelques ms par image (la carte ouverte les attend, fermée rien ne presse,
+-- en combat une image vaut plus), l'horloge relue toutes les PIN_CHECK icônes
+local PIN_MS = { open = 4, closed = 2, fight = 1 }
+local PIN_CHECK = 4
+local PER_FRAME = 60            -- icônes posées par image, sans horloge
 local ZOOM_TO = 6
 local CAMP = 50                 -- yards : deux apparitions plus proches sont du même camp
 local FADED = 0.3               -- l'alpha des icônes qui ne concernent pas la quête choisie
@@ -567,6 +573,10 @@ function QM.EntriesSoon(first)
         if waitEntries then
             waitEntries = false
             if ns.Map.IsBuilt() then QM.Refresh() end
+        elseif dirty and ns.Map.IsBuilt() and not ns.MapShown() and not InCombatLockdown() then
+            -- (2.7.1, la carte fermée : ses icônes refaites tout de suite, par petites
+            -- tranches, pour qu'elle les trouve posées en s'ouvrant ; pas en combat)
+            QM.Refresh()
         end
     end, first)
 end
@@ -610,9 +620,11 @@ end
 
 local function Build(token, todo, at)
     if token ~= building then return end
-    local stop = math.min(at + PER_FRAME - 1, #todo)
-    local t0 = debugprofilestop and at > 1 and debugprofilestop()   -- (les images d'après : la première est dans QM.Refresh ; /mmir carte temps)
-    for i = at, stop do
+    local clock = debugprofilestop
+    local t0 = clock and clock()
+    local budget = InCombatLockdown() and PIN_MS.fight or ns.MapShown() and PIN_MS.open or PIN_MS.closed
+    local n, i = #todo, at
+    while i <= n do
         local t = todo[i]
         local pin = Pins.Add(t[1], t[2][1], t[2][2], t[3], t[4])
         if pin then
@@ -625,9 +637,17 @@ local function Build(token, todo, at)
             pin:SetScript("OnLeave", GameTooltip_Hide)
             pin.OnClick = Click
         end
+        i = i + 1
+        local done = i - at
+        if t0 then
+            if done % PIN_CHECK == 0 and clock() - t0 >= budget then break end
+        elseif done >= PER_FRAME then
+            break
+        end
     end
-    if t0 then ns.Span("QM.Pins", debugprofilestop() - t0, true) end
-    if stop < #todo then C_Timer.After(0, function() Build(token, todo, stop + 1) end) end
+    -- (les images d'après : la première tranche est dans QM.Refresh ; /mmir carte temps)
+    if t0 and at > 1 then ns.Span("QM.Pins", clock() - t0, true) end
+    if i <= n then C_Timer.After(0, function() Build(token, todo, i) end) end
 end
 
 -- Les zones de chasse (réglage questAreas) : autour de chaque camp d'au moins

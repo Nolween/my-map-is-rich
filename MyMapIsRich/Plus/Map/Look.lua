@@ -180,4 +180,4 @@ events:SetScript("OnEvent", function(_, event)
     if P.Ready() then pcall(P.SetWorldPinsHidden, InstanceHidden()) end
     if ns.Map.On() and ns.MapShown and ns.MapShown() then RefreshExplored() end
 end)
-ns.On("MAP_SHOW", function() C_Timer.After(0, RefreshExplored) end)
+ns.On("MAP_SHOW", function() C_Timer.After(0, ns.Timing("Look.Explored", RefreshExplored)) end)

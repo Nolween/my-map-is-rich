@@ -2267,7 +2267,7 @@ function Dirty()
     dirtyWait = true
     C_Timer.After(0.1, function()
         dirtyWait = false
-        TR.Refresh()
+        ns.Timed("Tracker.Refresh", TR.Refresh)
     end)
 end
 TR.Dirty = Dirty
