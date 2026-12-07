@@ -1,6 +1,6 @@
 -- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).
 -- L'équipement : les armes et armures qui ont une source (Plus/Goals/Gear.lua, l'objectif Équipement).
--- Source : la base Forever de QuestieDB 1.1.10 (https://github.com/Questie/QuestieDB, commit e1850586),
+-- Source : la base Forever de QuestieDB 1.1.11 (https://github.com/Questie/QuestieDB, commit 35440608),
 -- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.
 --   [objet] = "niveau requis,niveau d'objet,classe,sous-classe;lâché par;objets du monde;marchands;quêtes"
 --   lâché par : des PNJ (ns.QuestData.npcs), ou « * » : un butin du monde (plus de 12 PNJ) ;

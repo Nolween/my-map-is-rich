@@ -1,6 +1,6 @@
 -- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).
 -- Le butin des boss des donjons (Plus/Layers/DungeonView.lua, l'onglet Butin de la carte d'un donjon).
--- Source : la base Forever de QuestieDB 1.1.10 (https://github.com/Questie/QuestieDB, commit e1850586),
+-- Source : la base Forever de QuestieDB 1.1.11 (https://github.com/Questie/QuestieDB, commit 35440608),
 -- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.
 --   [mapID de l'instance] = { [nom anglais du boss, celui de Data/Map/Places.lua] = "objet,objet,..." }
 --   tout ce qu'il lâche (l'équipement d'abord), sauf le butin du monde (plus de 12 PNJ) ;
@@ -83,6 +83,7 @@ ns.LootData = {
 		["Mekgineer Thermaplugg"] = "4717,9458,9459,9461,9492,4411,4413,6672,7192,7560,7561,7742,9299,9327,11828",
 	},
 	[109] = {
+		["Avatar of Hakkar"] = "10663",
 		["Atal'alarion"] = "10798,10799,10800,17007,22444",
 		["Jammal'an the Prophet"] = "10110,10806,10807,10808,6212,273119",
 		["Festering Rotslime"] = "221281",

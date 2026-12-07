@@ -1,6 +1,6 @@
 -- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).
 -- Les composants des métiers : où les trouver (Plus/Goals/Crafts.lua, l'objectif Métiers).
--- Source : la base Forever de QuestieDB 1.1.10 (https://github.com/Questie/QuestieDB, commit e1850586),
+-- Source : la base Forever de QuestieDB 1.1.11 (https://github.com/Questie/QuestieDB, commit 35440608),
 -- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.
 --   [objet] = "lâché par;objets du monde;marchands"
 --   lâché par : des PNJ (ns.QuestData.npcs), ou « *n » : un butin du monde (n PNJ le lâchent) ;
