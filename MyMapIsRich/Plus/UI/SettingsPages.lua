@@ -9,13 +9,16 @@
 --   K.Stepper   un choix entre plusieurs : son nom en or, « < valeur > »
 --   K.Slider    un curseur : son nom en or, la barre, la valeur
 --   K.Text, K.Button
---   K.Rubric    une rubrique de l'onglet Réglages (son nom, sa phrase, ce
---               qu'elle construit)
--- L'essentiel  huit cartes : un seul réglage chacune, et « Plus › » qui
---              ouvre la rubrique qui va avec
--- Réglages     la liste des rubriques à gauche, la rubrique choisie à droite :
---              Carte, Minimap, Interface (UI/MapPage.lua), Trajets, Suivi des
---              quêtes, Groupe, Objectifs, Manette (ici)
+--   K.Rubric    une rubrique de Réglages (son nom, sa phrase, ce qu'elle
+--               construit)
+--   K.Next      (2.7.0) la suite de la rubrique dans sa deuxième colonne
+-- Depuis la 2.7.0 (maquettes « Une seule fenêtre »), la catégorie Réglages de
+-- la fenêtre (UI/MainFrame.lua) a ses écrans en boutons du haut :
+-- L'essentiel  huit cartes : un seul réglage chacune, et le nom de sa
+--              rubrique (« Carte › ») qui l'ouvre
+-- les rubriques Carte, La minimap, Interface (UI/MapPage.lua), Y aller, Le
+--              suivi des quêtes, Groupe et partage, Objectifs, Manette (ici) :
+--              chacune sur toute la largeur, en deux colonnes
 -- Deux règles (CHARTE.md) : un réglage n'a qu'une place ; une rubrique tient
 -- sans défiler. Tout passe par ns.db.options ou ns.Map.Settings ; un
 -- changement envoie OPTIONS, et la fenêtre se relit.
@@ -412,10 +415,17 @@ end
 ---------------------------------------------------------------------------
 -- L'essentiel : huit cartes
 ---------------------------------------------------------------------------
-local CARD_H = 106
+local CARD_H = 112
 
--- Une carte : l'icône, le titre en or, sa phrase, « Plus › » (la rubrique
--- more de Réglages) ; rend la carte et c, la place de son réglage (en bas)
+-- (le nom d'une rubrique, d'après son id)
+local function RubricName(id)
+    for _, r in ipairs(K.RUBRICS) do if r.id == id then return L[r.label] end end
+    return id
+end
+
+-- Une carte : l'icône, le titre en or, sa phrase, le nom de sa rubrique
+-- (« Carte › », 2.7.0 : le bouton du haut qui va avec) ; rend la carte et c,
+-- la place de son réglage (en bas)
 local function Card(ctx, page, x, y, w, icon, title, text, more)
     local p = UI.Inset(page)
     p:SetPoint("TOPLEFT", page, "TOPLEFT", x, y)
@@ -425,7 +435,8 @@ local function Card(ctx, page, x, y, w, icon, title, text, more)
     ic:SetPoint("TOPLEFT", 12, -12)
     ic:SetTexture(icon)
     ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    local plus = UI.Button(p, L.ESSENTIAL_MORE, 70, 22, "grey")
+    local plus = UI.Button(p, L.ESSENTIAL_MORE:format(RubricName(more)), 70, 22, "grey")
+    plus:SetWidth(math.ceil(plus:GetFontString():GetStringWidth() or 50) + 24)
     plus:SetPoint("TOPRIGHT", -10, -10)
     plus:SetScript("OnClick", function() UI.Show("settings", more) end)
     local t = UI.Text(p, "GameFontNormalLarge", title)
@@ -523,7 +534,7 @@ function UI.BuildEssentialPage(page, width, onRefresh)
 
     -- (3) La Boussole
     x, y = At(3)
-    _, c = Card(ctx, page, x, y, colW, I .. "INV_Misc_Spyglass_02", L.ESSENTIAL_COMPASS, L.ESSENTIAL_COMPASS_DESC, "travel")
+    _, c = Card(ctx, page, x, y, colW, I .. "INV_Misc_Spyglass_02", L.ESSENTIAL_COMPASS, L.ESSENTIAL_COMPASS_DESC, "tracker")
     local g2, s2 = K.Opt("travelArrow")
     CardCheck(c, L.ESSENTIAL_COMPASS_CHECK, g2, s2)
 
@@ -597,96 +608,60 @@ function UI.BuildEssentialPage(page, width, onRefresh)
 end
 
 ---------------------------------------------------------------------------
--- Réglages : la liste des rubriques, la rubrique choisie
+-- Une rubrique (2.7.0) : un écran de la catégorie Réglages, sur toute la
+-- largeur. Son nom et sa phrase en haut, puis ses réglages en deux colonnes
+-- (K.Next passe à la deuxième) ; ce qui dépasse défile.
 ---------------------------------------------------------------------------
-local NAV_W = 220
-local NAV_ROW = 34
-local selectRubric
+local COL_GAP = 24
 
-function UI.BuildSettingsPage(page, width, onRefresh)
-    local ctx = K.Context(onRefresh)
-    UI.PageIntro(page, L.SETTINGS_PAGE_DESC)
-    local h = PanelH(page)
-    local rubrics = K.RUBRICS
-    local chosen = rubrics[1] and rubrics[1].id
-
-    -- (à droite : la rubrique choisie)
-    local right = UI.Inset(page)
-    right:SetPoint("TOPLEFT", page, "TOPLEFT", NAV_W + GAP, UI.PAGE_TOP)
-    right:SetSize(width - NAV_W - GAP, h)
-    local rw = width - NAV_W - GAP
-    local title = UI.Text(right, "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -14)
-    local intro = UI.DimText(right, "")
-    intro:SetPoint("LEFT", title, "RIGHT", 12, 0)
-    intro:SetPoint("RIGHT", right, "RIGHT", -16, 0)
-    intro:SetJustifyH("LEFT")
-    intro:SetWordWrap(false)
-    local rule = right:CreateTexture(nil, "ARTWORK")
-    rule:SetColorTexture(1, 0.82, 0, 0.25)
-    rule:SetHeight(1)
-    rule:SetPoint("TOPLEFT", 16, -42)
-    rule:SetPoint("TOPRIGHT", -16, -42)
-    local scroll = UI.Scroll(right, nil, 40)
-    scroll:SetPoint("TOPLEFT", 12, -52)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 10)
-    local cw = rw - 12 - 24 - 4
-    scroll.child:SetWidth(cw)
-
-    -- (le contenu de chaque rubrique, fait une fois ; la choisie est montrée)
-    local boxes = {}
-    for _, r in ipairs(rubrics) do
-        local box = CreateFrame("Frame", nil, scroll.child)
-        box:SetPoint("TOPLEFT", 0, 0)
-        box:SetWidth(cw)
-        box:Hide()
-        local c = { ctx = ctx, parent = box, x = 0, y = -2, w = cw - 6 }
-        local ok, err = pcall(r.build, c)
-        if not ok and geterrorhandler then geterrorhandler()(err) end
-        box:SetHeight(math.max(1, -c.y + 6))
-        boxes[r.id] = box
-    end
-
-    -- (à gauche : les rubriques)
-    local nav = UI.Inset(page)
-    nav:SetPoint("TOPLEFT", page, "TOPLEFT", 0, UI.PAGE_TOP)
-    nav:SetSize(NAV_W, h)
-    local navLabel = UI.DimText(nav, UI.Upper(L.SETTINGS_RUBRICS))
-    navLabel:SetPoint("TOPLEFT", 12, -10)
-    local buttons = {}
-    for i, r in ipairs(rubrics) do
-        local b = UI.NavButton(nav, NAV_ROW)
-        b:SetPoint("TOPLEFT", nav, "TOPLEFT", 8, -28 - (i - 1) * (NAV_ROW + 4))
-        b:SetPoint("RIGHT", nav, "RIGHT", -8, 0)
-        b:SetLevel(1)
-        b:SetIconTexture(r.icon)
-        b.text:SetText(L[r.label])
-        b.rubric = r
-        b:SetScript("OnClick", function(self) selectRubric(self.rubric.id) end)
-        buttons[i] = b
-    end
-
-    selectRubric = function(id)
-        local r
-        for _, x in ipairs(rubrics) do if x.id == id then r = x end end
-        if not r then r = rubrics[1] end
-        if not r then return end
-        chosen = r.id
-        if ns.db then ns.db.options.rubric = r.id end
-        for _, b in ipairs(buttons) do b:SetSelected(b.rubric.id == r.id) end
-        for rid, box in pairs(boxes) do box:SetShown(rid == r.id) end
-        scroll.child:SetHeight(boxes[r.id]:GetHeight())
-        scroll:ToTop()
-        title:SetText(L[r.label])
-        intro:SetText(L[r.intro])
-        ctx.Refresh()
-    end
-    selectRubric((ns.db and ns.db.options.rubric) or chosen)
+-- La suite de la rubrique, dans sa deuxième colonne
+function K.Next(c)
+    if not c.col2 then return end
+    c.maxY = math.min(c.maxY or 0, c.y)
+    c.x, c.y = c.col2, c.y0
+    c.col2 = nil
 end
 
--- La rubrique montrée de l'onglet Réglages (UI.Show("settings", id))
+function UI.BuildRubricPage(page, id, width, height, onRefresh)
+    local r
+    for _, x in ipairs(K.RUBRICS) do if x.id == id then r = x end end
+    if not r then return end
+    local ctx = K.Context(onRefresh)
+    local box = UI.Inset(page)
+    box:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+    box:SetSize(width, height)
+    local title = UI.Text(box, "GameFontNormalLarge", L[r.label])
+    title:SetPoint("TOPLEFT", 18, -16)
+    local intro = UI.DimText(box, L[r.intro])
+    intro:SetPoint("LEFT", title, "RIGHT", 14, 0)
+    intro:SetPoint("RIGHT", box, "RIGHT", -18, 0)
+    intro:SetJustifyH("LEFT")
+    intro:SetWordWrap(false)
+    local rule = box:CreateTexture(nil, "ARTWORK")
+    rule:SetColorTexture(1, 0.82, 0, 0.25)
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", 18, -44)
+    rule:SetPoint("TOPRIGHT", -18, -44)
+    local scroll = UI.Scroll(box, nil, 40)
+    scroll:SetPoint("TOPLEFT", 14, -56)
+    scroll:SetPoint("BOTTOMRIGHT", -26, 12)
+    local cw = width - 14 - 26 - 4
+    scroll.child:SetWidth(cw)
+    local colW = math.floor((cw - COL_GAP) / 2)
+    local c = { ctx = ctx, parent = scroll.child, x = 0, y = -2, w = colW, y0 = -2, col2 = colW + COL_GAP }
+    local ok, err = pcall(r.build, c)
+    if not ok and geterrorhandler then geterrorhandler()(err) end
+    scroll.child:SetHeight(math.max(1, -math.min(c.y, c.maxY or 0) + 6))
+    page:HookScript("OnShow", function()
+        scroll:ToTop()
+        ctx.Refresh()
+    end)
+    ctx.Refresh()
+end
+
+-- La rubrique montrée de Réglages (d'avant la 2.7.0 : UI.Show("settings", id))
 function UI.SelectRubric(id)
-    if selectRubric and id then selectRubric(id) end
+    if id then UI.Show("settings", id) end
 end
 
 ---------------------------------------------------------------------------
@@ -701,6 +676,7 @@ K.Rubric({ id = "travel", order = 3, label = "SET_TRAVEL", intro = "SET_TRAVEL_D
         K.OptRow(c, "travelCorpse", L.OPT_TRAVEL_CORPSE, L.OPT_TRAVEL_CORPSE_TIP, {
             after = function(on) if on and ns.Travel then ns.Travel.CheckGhost() end end })
         K.OptRow(c, "travelButton", L.OPT_TRAVEL_BUTTON, L.OPT_TRAVEL_BUTTON_TIP)
+        K.Next(c)
         K.OptRow(c, "travelAlerts", L.OPT_TRAVEL_ALERTS, L.OPT_TRAVEL_ALERTS_TIP)
         -- (une case pour le son et la vibration)
         K.Row(c, L.OPT_TRAVEL_SIGNAL, L.OPT_TRAVEL_SIGNAL_TIP,
@@ -722,7 +698,7 @@ K.Rubric({ id = "tracker", order = 4, label = "SET_TRACKER", intro = "SET_TRACKE
         K.Stepper(c, L.OPT_TRACKER_COMBAT, {
             { "fold", L.TRACKER_COMBAT_FOLD }, { "show", L.TRACKER_COMBAT_SHOW }, { "hide", L.TRACKER_COMBAT_HIDE },
         }, g, s, { labelW = 200, enabled = TrackerOn, after = function(v) ns.db.options.trackerCombat = v == "hide" end })
-        c.y = c.y - 4
+        K.Next(c)
         local half = math.floor((c.w - 6) / 2)
         local reset = UI.Button(c.parent, L.OPT_TRACKER_RESET, half, 24, "grey")
         reset:SetPoint("TOPLEFT", c.parent, "TOPLEFT", c.x, c.y)
@@ -766,11 +742,13 @@ K.Rubric({ id = "group", order = 5, label = "SET_GROUP", intro = "SET_GROUP_DESC
         -- (sans les épingles des autres, celles du groupe n'arrivent pas non plus : Layers/MyPins.lua)
         K.Row(c, L.OPT_MAP_PINS_ADD, L.OPT_MAP_PINS_ADD_TIP, function() return ns.Map.Settings.Get("pinsGroupAdd") end,
             MapSet("pinsGroupAdd"), { enabled = function() return ns.Map.Settings.Get("pinsShared") ~= false end })
+        K.Next(c)
         K.Row(c, L.OPT_MAP_PINS_FOLLOW, L.OPT_MAP_PINS_FOLLOW_TIP, MapGet("pinsFollowNew"), MapSet("pinsFollowNew"))
         K.Text(c, L.SET_GROUP_NOTE, true)
     end })
 
--- Objectifs : le module Guide, au démarrage, Questie, les quêtes élites, tes objectifs
+-- Objectifs : le module Guide, Questie, au démarrage, les quêtes élites (chaque
+-- objectif se règle dans son écran, catégorie Objectifs, depuis la 2.7.0)
 K.Rubric({ id = "goals", order = 6, label = "SET_GOALS", intro = "SET_GOALS_DESC", icon = I .. "Ability_Hunter_Pathfinding",
     build = function(c)
         local MO = ns.Modules
@@ -835,57 +813,12 @@ K.Rubric({ id = "goals", order = 6, label = "SET_GOALS", intro = "SET_GOALS_DESC
         -- (3) Au démarrage
         local gs, ss = K.Opt("goalStart")
         K.Stepper(c, L.GOALS_START, { { "last", L.GOALS_START_LAST }, { "none", L.GOALS_START_NONE } }, gs, ss, { labelW = 200 })
+        K.Next(c)
         -- (2.6.3) Les quêtes élites, pour la montée de niveau (le Guide, les « ! ») ;
         -- aussi dans l'écran Niveau du Guide
         K.OptRow(c, "questElites", L.GOALS_ELITES, L.GOALS_ELITES_TIP)
 
-        -- (4) Tes objectifs : leur état ; « Régler › » ouvre leur écran sans les changer
-        K.Section(c, L.GOAL_PICK_TITLE)
-        local G, GP = ns.Goals, ns.GoalPicker
-        local lines = {}
-        for i = 1, (G and #G.ORDER or 7) do
-            local r = UI.Well(c.parent)
-            r:SetPoint("TOPLEFT", c.parent, "TOPLEFT", c.x, c.y)
-            r:SetSize(c.w, 32)
-            r.mark = GP and GP.Mark(r, 22, true) or CreateFrame("Frame", nil, r)
-            r.mark:SetPoint("LEFT", 6, 0)
-            r.set = UI.Button(r, L.GOAL_SETTINGS, 100, 22, "grey")
-            r.set:SetPoint("RIGHT", -6, 0)
-            r.name = UI.Text(r, "GameFontHighlight")
-            r.name:SetPoint("LEFT", 36, 0)
-            r.state = UI.DimText(r, "")
-            r.state:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
-            r.state:SetPoint("RIGHT", r.set, "LEFT", -8, 0)
-            r.state:SetJustifyH("LEFT")
-            r.state:SetWordWrap(false)
-            r.set:SetScript("OnClick", function(self)
-                if not (self.key and G) then return end
-                UI.Hide()
-                G.OpenSettings(self.key)
-            end)
-            lines[i] = r
-            c.y = c.y - 35
-        end
-        c.ctx.Add(function()
-            local keys = GP and GP.Keys() or {}
-            local active = G and G.Active()
-            for i, r in ipairs(lines) do
-                local key = keys[i]
-                r:SetShown(key ~= nil)
-                if key then
-                    r.set.key = key
-                    if r.mark.Set then r.mark:Set(key) end
-                    local cr, cg, cb = G.Color(key)
-                    r.name:SetText(G.Name(key) .. (key == active and ("  |cff40ff40· " .. L.GOALS_ACTIVE .. "|r") or ""))
-                    r.name:SetTextColor(cr, cg, cb)
-                    local ok, st = pcall(G.Status, key)
-                    r.state:SetText(ok and st or "")
-                    local has = key ~= "none"
-                    r.set:SetEnabled(has)
-                    r.set:SetText(has and L.GOAL_SETTINGS or "—")
-                end
-            end
-        end)
+        K.Text(c, L.SET_GOALS_NOTE, true)
     end })
 
 -- Manette : l'aimant, la barre d'aide, la caméra, les icônes des boutons
@@ -894,6 +827,7 @@ K.Rubric({ id = "pad", order = 7, label = "SET_PAD", intro = "SET_PAD_DESC", ico
         K.OptRow(c, "magnet", L.OPT_MAGNET, L.OPT_MAGNET_TIP)
         K.OptRow(c, "hints", L.OPT_HINTS, L.OPT_HINTS_TIP)
         K.OptRow(c, "mapCamera", L.OPT_MAP_CAMERA, L.OPT_MAP_CAMERA_TIP)
+        K.Next(c)
         local g, s = K.Opt("glyphs")
         K.Stepper(c, L.OPT_GLYPHS, { { "auto", L.OPT_AUTO }, { "xbox", "Xbox" }, { "ps", "PlayStation" } }, g, s, { labelW = 200 })
         c.y = c.y - 4

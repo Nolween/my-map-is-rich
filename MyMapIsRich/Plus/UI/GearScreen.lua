@@ -1,7 +1,7 @@
 -- L'écran Équipement (2.1.0, maquette « Equipement ») : ta meilleure
--- amélioration, et où l'avoir. Une grande fenêtre (le jeu reste visible autour, 2.3.3),
--- comme les écrans Niveau et Donjon (les onglets de l'en-tête, LB / RB :
--- ns.ObjectiveScreens, UI/DungeonScreen.lua).
+-- amélioration, et où l'avoir. Depuis la 2.7.0, une page de la fenêtre de
+-- l'addon (Objectifs › Équipement), comme les écrans Niveau et Donjon
+-- (ns.ObjectiveScreens, UI/DungeonScreen.lua), avec en bas la barre d'action.
 --   1 · Ton équipement   ★ Ma liste, puis tes emplacements : ce que tu portes,
 --                        « ▲ n » : combien d'objets chargés font mieux
 --   2 · L'emplacement    ce qui y va, du meilleur au moins bien (Goals/Gear.lua :
@@ -25,14 +25,12 @@ local F = ns.Focus
 local GS = {}
 ns.GearScreen = GS
 
-local W, H = 1248, 680
-local HEAD_H = 48
 local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
-local TOP = HEAD_H + GAP
-local SEC_H = H - TOP
-local ROW_H, ROWS = 53, 8                -- la liste de la colonne 2
-local SLOT_H = 33
+local TOP = 0
+local SEC_H = ns.ObjectiveScreens.COL_H   -- (au-dessus de la barre d'action, 2.7.0)
+local ROW_H, ROWS = 51, 7                -- la liste de la colonne 2 (2.7.0 : au-dessus de la barre d'action)
+local SLOT_H = 31                         -- (2.7.0 : les 15 places tiennent dans la colonne)
 local MAX_REQUESTS = 300                 -- objets demandés au serveur par recherche
 local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
 local ARROW = "Interface\\AddOns\\MyMapIsRich\\Media\\Arrow"
@@ -650,36 +648,9 @@ end
 
 local function Build()
     if win then return end
-    win = CreateFrame("Frame", "MyMapIsRichGear", UIParent)
-    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
-    UI.Zoom(win)
-    win:SetSize(W, H)
-    win:SetPoint("CENTER")
-    win:SetFrameStrata("FULLSCREEN_DIALOG")
-    win:SetFrameLevel(8700)
-    win:SetToplevel(true)
-    win:EnableMouse(true)
-    win:Hide()
-    -- (l'en-tête)
-    local head = CreateFrame("Frame", nil, win)
-    head:SetPoint("TOPLEFT")
-    head:SetPoint("TOPRIGHT")
-    head:SetHeight(HEAD_H)
-    OS().Frame(win, head)
-    head.bg = head:CreateTexture(nil, "BACKGROUND")
-    head.bg:SetAllPoints()
-    UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
-    UI.Border(head, "panelEdge", 1)
-    head.name = UI.Text(head, "GameFontNormalLarge")
-    head.name:SetPoint("LEFT", 16, 0)
-    head.who = UI.DimText(head, "")
-    head.who:SetPoint("LEFT", head.name, "RIGHT", 6, -1)
-    head.close = UI.CloseButton(head, 26, function() GS.Close() end)
-    head.close:SetPoint("RIGHT", -10, 0)
-    head.close.noGamepad = true
-    head.where = UI.DimText(head, "")
-    head.where:SetPoint("RIGHT", head.close, "LEFT", -12, 0)
-    win.head = head
+    -- (une page de la fenêtre de l'addon, 2.7.0 : Objectifs › Équipement)
+    win = CreateFrame("Frame", nil, OS().Host("gear"))
+    win:SetAllPoints()
     -- 1 · ton équipement
     local c1 = Section(0, COL1, L.GEAR_COL1)
     c1.wish = ListButton(c1, 30)
@@ -905,23 +876,31 @@ local function Build()
     c3.map:SetPoint("LEFT", c3.star, "RIGHT", 6, 0)
     c3.map:SetScript("OnClick", function() GS.Show() end)
     win.c3 = c3
-    F.RegisterWindow(win, {
-        onBack = function() GS.Close() end,
+    -- (en bas : la barre d'action ; suivre l'Équipement : ta liste ★ au chemin)
+    OS().Bar(win, {
+        goal = "gear",
+        Followed = function() return ns.Goals ~= nil and ns.Goals.Active() == "gear" end,
+        Follow = function()
+            if #G().Wish() > 0 then
+                G().MakeGoal()
+                ns.Print(L.GEAR_GOAL_SET:format(#G().Wish()))
+            elseif ns.Goals then
+                ns.Goals.Set("gear")
+            end
+            GS.Refresh()
+        end,
+        yLabel = "LEVEL_SHOW",
+        onY = function() GS.Show() end,
+    })
+    OS().Pad("gear", {
         onY = function() GS.Show() end,
         yHint = "LEVEL_SHOW",
         first = function() return c2.list.rows[1]:IsShown() and c2.list.rows[1] or c1.wish end,
     })
-    if ns.Map then ns.Map.Cursor.AddRoot(win) end
 end
 
 function GS.Refresh()
-    if not (win and win:IsShown() and G()) then return end
-    local head = win.head
-    head.name:SetText(UnitName("player") or "")
-    head.who:SetText(L.LEVEL_WHO:format(UnitRace and UnitRace("player") or "", UnitClass and UnitClass("player") or "", Level()))
-    local zone, sub = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
-    head.where:SetText(sub ~= "" and sub ~= zone and (zone .. " · " .. sub) or zone)
-    if OS() then OS().Tabs(head, "gear", OS().MakeTab) end
+    if not (win and win:IsVisible() and G()) then return end
     Collect()
     Selected()
     FillSlots(win.c1)
@@ -940,15 +919,13 @@ end
 function GS.Open(key)
     if not (ns.db and G() and ns.GearData) then return end
     Build()
-    OS().Place(win)
-    win:Show()
-    win:Raise()
+    OS().Show("gear")
     if type(key) ~= "string" then key = #G().Wish() > 0 and "wish" or (slotKey ~= "wish" and slotKey or "head") end
     PickSlot(key)
 end
 
-function GS.Close() if win then win:Hide() end end
-function GS.Shown() return win ~= nil and win:IsShown() end
+function GS.Close() OS().Close("gear") end
+function GS.Shown() return win ~= nil and win:IsVisible() end
 function GS.Toggle() if GS.Shown() then GS.Close() else GS.Open() end end
 
 if ns.ObjectiveScreens then
@@ -958,28 +935,24 @@ end
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les
 -- presse ; sur un objet, la ligne suit déjà la croix (OnEnter) et A le met
 -- dans ★ Ma liste (ou l'en retire) ; View au chemin, Menu les niveaux (dans
--- Ma liste : toute ta liste au chemin), Y la carte, X la taille de la carte
--- (décision du joueur du 6 décembre : X n'a qu'un sens), LB / RB l'objectif
--- d'à côté, B ferme
+-- Ma liste : toute ta liste au chemin), Y la carte, X y aller (2.7.0, la
+-- barre d'action des maquettes), LB / RB l'écran d'à côté, B ferme
 local function OnItem()
     local cur = F.Current and F.Current()
     if cur and cur.item and cur.starTex and cur:IsShown() and not cur.item.worn then return cur.item end
     return nil
 end
-P.DefineContext("gearscreen", 58, function() return GS.Shown() and F.Top() == win end, "window")
+P.DefineContext("gearscreen", 58, function() return OS().Active("gear") end, "window")
 P.SetAction("gearscreen", "PAD1", function()
     local e = OnItem()
     if e then GS.Star(e) else F.Activate("LeftButton") end
 end, function() return OnItem() and "GEAR_HINT_STAR" or "HINT_SELECT" end)
 P.SetAction("gearscreen", "PADBACK", function() GS.AddPath() end, "LEVEL_HINT_ADD")
-P.SetAction("gearscreen", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetAction("gearscreen", "PADFORWARD", function() GS.Menu() end, function()
     return (slotKey == "wish" and query == "") and "GEAR_HINT_ALL" or "GEAR_HINT_LEVELS"
 end)
-P.SetAction("gearscreen", "PADLSHOULDER", function() if OS() then OS().Cycle("gear", -1) end end)
-P.SetAction("gearscreen", "PADRSHOULDER", function() if OS() then OS().Cycle("gear", 1) end end, function()
-    return OS() and #OS().list > 1 and "DG_HINT_GOAL" or nil
-end)
+-- (X : y aller, ton objectif suivi ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
+P.SetAction("gearscreen", "PAD3", function() OS().GoIf(win) end, function() return OS().CanGo(win) and "SHARE_GO" or nil end)
 P.SetAction("gearscreen", "PAD2", function() GS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.gearscreen = true
 

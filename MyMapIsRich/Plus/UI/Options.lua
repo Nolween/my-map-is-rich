@@ -29,7 +29,7 @@ local function Register()
     open:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -16)
     open:SetScript("OnClick", function()
         if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
-        UI.Show()
+        UI.Show("settings")
     end)
     local help = UI.Text(panel, "GameFontHighlightSmall", L.SETTINGS_HELP)
     help:SetPoint("TOPLEFT", open, "BOTTOMLEFT", 0, -18)

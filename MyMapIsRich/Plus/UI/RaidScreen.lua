@@ -1,6 +1,7 @@
 -- L'écran Raid (2.3.0, maquette « Raid ») : préparer un raid, ta liste de
--- courses. Une grande fenêtre (le jeu reste visible autour, 2.3.3), comme les autres
--- écrans d'objectif (les onglets de l'en-tête, LB / RB : ns.ObjectiveScreens).
+-- courses. Depuis la 2.7.0, une page de la fenêtre de l'addon (Objectifs ›
+-- Raid), comme les autres écrans d'objectif (ns.ObjectiveScreens), avec en bas
+-- la barre d'action.
 --   1 · Ce que tu vises      les raids ; Soirées à couvrir ; ton rôle (ta
 --                            spécialisation) ; Préparer ce raid (Menu) en fait
 --                            ton objectif
@@ -26,12 +27,10 @@ local F = ns.Focus
 local RS = {}
 ns.RaidScreen = RS
 
-local W, H = 1248, 680
-local HEAD_H = 48
 local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
-local TOP = HEAD_H + GAP
-local SEC_H = H - TOP
+local TOP = 0
+local SEC_H = ns.ObjectiveScreens.COL_H   -- (au-dessus de la barre d'action, 2.7.0)
 local MAX_RAIDS, ROWS, MAX_RESULTS, MAX_SRC = 7, 7, 4, 3
 local GREEN, RED = { 0.25, 1, 0.25 }, { 1, 0.38, 0.38 }
 local KIND = {
@@ -128,9 +127,6 @@ local function FillRaids(s)
     s.well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
     s.well.nights:SetText(tostring(RG().Nights()))
     s.well.role:SetText(RG().Role())
-    local isGoal = ns.Goals and ns.Goals.Active() == "raid"
-    s.make:SetText(isGoal and L.CRAFT_IS_GOAL or L.RAID_MAKE)
-    s.make:SetEnabled(chosen ~= nil and not isGoal)
 end
 
 -- (2.3.5, maquette « Raid », décision du 5 décembre : la recherche prend tout
@@ -196,6 +192,8 @@ local function FillList(s)
     local y = 76 + (q ~= "" and math.max(1, #results) * 26 + 4 or 0)
     -- (ta liste)
     local l = s.list
+    -- (2.7.0 : autant de lignes que la colonne en tient, au-dessus de son aide)
+    l.numRows = math.max(1, math.min(ROWS, math.floor((SEC_H - 104 - y) / 48)))
     l:ClearAllPoints()
     l:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
     l:SetPoint("RIGHT", s, "RIGHT", -10, 0)
@@ -313,8 +311,7 @@ function RS.Make()
 end
 
 -- LT / RT : la quantité de l'objet choisi
--- (LT à 1 retire l'objet : X garde son sens, la taille de la carte, décision
--- du joueur du 6 décembre)
+-- (LT à 1 retire l'objet : X garde son sens, y aller depuis la 2.7.0)
 function RS.Count(dir)
     local n = needs[itemSel]
     if not n then return end
@@ -401,35 +398,9 @@ end
 
 local function Build()
     if win then return end
-    win = CreateFrame("Frame", "MyMapIsRichRaid", UIParent)
-    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
-    UI.Zoom(win)
-    win:SetSize(W, H)
-    win:SetPoint("CENTER")
-    win:SetFrameStrata("FULLSCREEN_DIALOG")
-    win:SetFrameLevel(8700)
-    win:SetToplevel(true)
-    win:EnableMouse(true)
-    win:Hide()
-    local head = CreateFrame("Frame", nil, win)
-    head:SetPoint("TOPLEFT")
-    head:SetPoint("TOPRIGHT")
-    head:SetHeight(HEAD_H)
-    OS().Frame(win, head)
-    head.bg = head:CreateTexture(nil, "BACKGROUND")
-    head.bg:SetAllPoints()
-    UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
-    UI.Border(head, "panelEdge", 1)
-    head.name = UI.Text(head, "GameFontNormalLarge")
-    head.name:SetPoint("LEFT", 16, 0)
-    head.who = UI.DimText(head, "")
-    head.who:SetPoint("LEFT", head.name, "RIGHT", 6, -1)
-    head.close = UI.CloseButton(head, 26, function() RS.Close() end)
-    head.close:SetPoint("RIGHT", -10, 0)
-    head.close.noGamepad = true
-    head.where = UI.DimText(head, "")
-    head.where:SetPoint("RIGHT", head.close, "LEFT", -12, 0)
-    win.head = head
+    -- (une page de la fenêtre de l'addon, 2.7.0 : Objectifs › Raid)
+    win = CreateFrame("Frame", nil, OS().Host("raid"))
+    win:SetAllPoints()
     -- 1 · ce que tu vises
     local c1 = Section(0, COL1, L.LEVEL_COL1)
     for i = 1, MAX_RAIDS do
@@ -476,13 +447,6 @@ local function Build()
     well.note:SetPoint("RIGHT", well, "RIGHT", -12, 0)
     well.note:SetJustifyH("LEFT")
     c1.well = well
-    c1.make = UI.Button(c1, L.RAID_MAKE, COL1 - 20, 32, "red")
-    c1.make:SetPoint("BOTTOMLEFT", 10, 54)
-    c1.make.glyph = UI.CreateGlyph(c1.make, 18)
-    c1.make.glyph:SetPoint("LEFT", 8, 0)
-    c1.make.glyph:SetKey("PADFORWARD")
-    c1.make.noGamepad = true
-    c1.make:SetScript("OnClick", function() RS.Make() end)
     c1.foot = UI.Text(c1, "GameFontDisableSmall", L.RAID_FOOT1)
     c1.foot:SetPoint("BOTTOMLEFT", 12, 12)
     c1.foot:SetPoint("RIGHT", c1, "RIGHT", -12, 0)
@@ -548,7 +512,7 @@ local function Build()
         local maxOff = math.max(0, #self.items - self.numRows)
         self.offset = math.max(0, math.min(math.floor(o or 0), maxOff))
         for i, row in ipairs(self.rows) do
-            local n = self.items[self.offset + i]
+            local n = i <= self.numRows and self.items[self.offset + i]
             if n then
                 PaintRow(row, n, self.offset + i)
                 row:Show()
@@ -650,28 +614,29 @@ local function Build()
     c3.map:SetPoint("LEFT", c3.queue, "RIGHT", 6, 0)
     c3.map:SetScript("OnClick", function() RS.Show() end)
     win.c3 = c3
-    F.RegisterWindow(win, {
-        onBack = function() RS.Close() end,
+    -- (en bas : la barre d'action ; préparer ce raid en fait ton objectif)
+    OS().Bar(win, {
+        goal = "raid",
+        Subject = function() local d = RG().Chosen() return d and d.name end,
+        Followed = function() return ns.Goals ~= nil and ns.Goals.Active() == "raid" end,
+        Follow = function() RS.Make() end,
+        yLabel = "LEVEL_SHOW",
+        onY = function() RS.Show() end,
+    })
+    OS().Pad("raid", {
         onY = function() RS.Show() end,
         yHint = "LEVEL_SHOW",
         first = function() return c2.list.rows[1]:IsShown() and c2.list.rows[1] or raidRows[1] end,
     })
-    if ns.Map then ns.Map.Cursor.AddRoot(win) end
 end
 
 function RS.Refresh()
-    if not (win and win:IsShown() and RG()) then return end
-    local head = win.head
-    head.name:SetText(UnitName("player") or "")
-    head.who:SetText(L.LEVEL_WHO:format(UnitRace and UnitRace("player") or "", UnitClass and UnitClass("player") or "", Level()))
-    local zone, sub = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
-    head.where:SetText(sub ~= "" and sub ~= zone and (zone .. " · " .. sub) or zone)
-    if OS() then OS().Tabs(head, "raid", OS().MakeTab) end
+    if not (win and win:IsVisible() and RG()) then return end
     FillRaids(win.c1)
     FillList(win.c2)
     FillWhere(win.c3)
     local pad = ns.PadUI()
-    for _, b in ipairs({ win.c3.queue, win.c3.map, win.c1.make }) do
+    for _, b in ipairs({ win.c3.queue, win.c3.map }) do
         b.glyph:SetShown(pad)
         b:GetFontString():ClearAllPoints()
         if pad then b:GetFontString():SetPoint("LEFT", 32, 0) else b:GetFontString():SetPoint("CENTER") end
@@ -681,10 +646,8 @@ end
 function RS.Open()
     if not (ns.db and RG()) then return end
     Build()
-    OS().Place(win)
     itemSel, srcSel = 1, 1
-    win:Show()
-    win:Raise()
+    OS().Show("raid")
     -- (les objets de ta liste : demandés au serveur, pour leur nom et leur icône)
     for _, x in ipairs(RG().List()) do
         if not GetItemInfo(x[1]) and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, x[1]) end
@@ -692,8 +655,8 @@ function RS.Open()
     RS.Refresh()
 end
 
-function RS.Close() if win then win:Hide() end end
-function RS.Shown() return win ~= nil and win:IsShown() end
+function RS.Close() OS().Close("raid") end
+function RS.Shown() return win ~= nil and win:IsVisible() end
 function RS.Toggle() if RS.Shown() then RS.Close() else RS.Open() end end
 
 if ns.ObjectiveScreens then
@@ -702,8 +665,8 @@ end
 
 -- À la manette : la croix d'un élément à l'autre, A les presse ; View au
 -- chemin, Menu Préparer ce raid, LT / RT la quantité (LT à 1 retire), Y la
--- carte, X la taille de la carte, LB / RB l'objectif d'à côté, B ferme
-P.DefineContext("raidscreen", 58, function() return RS.Shown() and F.Top() == win end, "window")
+-- carte, X y aller, LB / RB l'écran d'à côté, B ferme
+P.DefineContext("raidscreen", 58, function() return OS().Active("raid") end, "window")
 P.SetAction("raidscreen", "PADBACK", function() RS.AddPath() end, "LEVEL_HINT_ADD")
 P.SetAction("raidscreen", "PADFORWARD", function() RS.Make() end, "CRAFT_HINT_MAKE")
 P.SetAction("raidscreen", "PADLTRIGGER", function() RS.Count(-1) end, function()
@@ -711,11 +674,8 @@ P.SetAction("raidscreen", "PADLTRIGGER", function() RS.Count(-1) end, function()
     return (n and n.per <= 1) and "RAID_HINT_REMOVE" or nil
 end)
 P.SetAction("raidscreen", "PADRTRIGGER", function() RS.Count(1) end, "RAID_HINT_COUNT")
-P.SetAction("raidscreen", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
-P.SetAction("raidscreen", "PADLSHOULDER", function() if OS() then OS().Cycle("raid", -1) end end)
-P.SetAction("raidscreen", "PADRSHOULDER", function() if OS() then OS().Cycle("raid", 1) end end, function()
-    return OS() and #OS().list > 1 and "DG_HINT_GOAL" or nil
-end)
+-- (X : y aller, ton objectif suivi ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
+P.SetAction("raidscreen", "PAD3", function() OS().GoIf(win) end, function() return OS().CanGo(win) and "SHARE_GO" or nil end)
 P.SetAction("raidscreen", "PAD2", function() RS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.raidscreen = true
 

@@ -739,6 +739,19 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif cmd == "sonde metiers" or cmd == "sonde métiers" or cmd == "probe crafts" then
         -- (ce que le jeu donne de tes métiers et de leurs recettes : Goals/Crafts.lua)
         if ns.CraftGoal then ns.CraftGoal.Probe() end
+    elseif cmd == "objectifs" or cmd == "goals" then
+        -- (2.7.0 : Tes objectifs, la première page de la fenêtre : UI/GoalsHome.lua)
+        if ns.UI and ns.UI.ShowPage then ns.UI.ShowPage("goals", "home") end
+    elseif cmd == "reglages" or cmd == "réglages" or cmd == "settings" or cmd == "options" then
+        if ns.UI and ns.UI.Show then ns.UI.Show("settings") end
+    elseif cmd == "niveau" or cmd == "level" then
+        -- (l'écran Niveau du module Guide ; sans lui, Tes objectifs)
+        local G = ns.Modules and ns.Modules.Get("guide")
+        if G and G.OpenLevel then G.OpenLevel()
+        elseif ns.UI and ns.UI.ShowPage then ns.UI.ShowPage("goals", "home") end
+    elseif cmd == "donjon" or cmd == "dungeon" then
+        -- (l'écran Donjon : UI/DungeonScreen.lua)
+        if ns.DungeonScreen then ns.DungeonScreen.Open() end
     elseif cmd == "raid" then
         -- (l'écran Raid : UI/RaidScreen.lua)
         if ns.RaidScreen then ns.RaidScreen.Open() end

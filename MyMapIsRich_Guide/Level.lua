@@ -1,9 +1,9 @@
 -- L'écran Niveau (1.14.0, maquette « Niveau ») : ce que tu vises pour monter,
--- ta feuille de route zone par zone, et la zone choisie. Une grande fenêtre
--- (le jeu reste visible autour, 2.3.3), ouverte par « Régler › » (Tes objectifs, Ta
--- route), « Pourquoi ? » et « Ta route de 1 à 60 › » (l'Accueil du Guide).
---   l'en-tête   ton nom, ta race, ta classe et ton niveau ; l'objectif
---               (Niveau ; Donjon, Métiers… viendront) ; ta zone ; ×
+-- ta feuille de route zone par zone, et la zone choisie. Depuis la 2.7.0, une
+-- page de la fenêtre du cœur (Objectifs › Niveau ; Plus/UI/MainFrame.lua et
+-- ns.ObjectiveScreens), ouverte par « Régler › » (Tes objectifs, Ta route),
+-- « Pourquoi ? » et « Ta route de 1 à 60 › » (l'Accueil du Guide) ; ton nom,
+-- ta classe, ton niveau et ta zone sont dans son titre.
 --   1 · Ce que tu vises
 --               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
 --               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
@@ -26,7 +26,8 @@
 -- tailles du texte ; ce qui ne tient plus dans la colonne n'est pas montré.
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les presse,
 -- Y voir la zone sur la carte, View la mettre au chemin, LT / RT l'autre zone,
--- B ferme. À la souris, tout se clique.
+-- X y aller (la barre d'action du cœur, en bas : suivre la montée guidée, y
+-- aller, arrêter), B ferme. À la souris, tout se clique.
 -- Écarts : seul l'objectif Niveau a son écran ; les sorts à apprendre n'ont
 -- pas de données (seuls les vols sont rappelés) ; pas d'XP à l'heure pour la
 -- route entière ; la route part de ton niveau (pas de tranche « faite »).
@@ -43,12 +44,11 @@ mod.Level = LV
 
 local S, Plan = mod.Suggest, mod.Plan
 
-local W, H = 1248, 680
-local HEAD_H = 48
+local OS = ns.ObjectiveScreens
 local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
-local TOP = HEAD_H + GAP
-local SEC_H = H - TOP
+local TOP = 0
+local SEC_H = OS.COL_H       -- (au-dessus de la barre d'action du cœur, 2.7.0)
 local MAX_ROWS = 14
 local FOOT_H = 62            -- (colonne 3 : sous ce bas, la règle et les boutons A, Y)
 local PACES = { "fast", "balanced", "all" }
@@ -836,39 +836,9 @@ end
 ---------------------------------------------------------------------------
 local function Build()
     if win then return end
-    win = CreateFrame("Frame", "MyMapIsRichLevel", UIParent)
-    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
-    if ns.UI.Zoom then ns.UI.Zoom(win) end
-    win:SetSize(W, H)
-    win:SetPoint("CENTER")
-    win:SetFrameStrata("FULLSCREEN_DIALOG")
-    win:SetFrameLevel(8700)
-    win:SetToplevel(true)
-    win:EnableMouse(true)
-    win:Hide()
-    -- (l'en-tête ; le cadre de la fenêtre, qu'on tire par lui : le cœur,
-    -- Plus/UI/DungeonScreen.lua)
-    local head = CreateFrame("Frame", nil, win)
-    head:SetPoint("TOPLEFT")
-    head:SetPoint("TOPRIGHT")
-    head:SetHeight(HEAD_H)
-    if ns.ObjectiveScreens and ns.ObjectiveScreens.Frame then ns.ObjectiveScreens.Frame(win, head) end
-    head.bg = head:CreateTexture(nil, "BACKGROUND")
-    head.bg:SetAllPoints()
-    UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
-    UI.Border(head, "panelEdge", 1)
-    head.name = UI.Text(head, "GameFontNormalLarge")
-    head.name:SetPoint("LEFT", 16, 0)
-    head.who = UI.DimText(head, "")
-    head.who:SetPoint("LEFT", head.name, "RIGHT", 6, -1)
-    head.close = UI.CloseButton(head, 26, function() LV.Close() end)
-    head.close:SetPoint("RIGHT", -10, 0)
-    head.close.noGamepad = true
-    head.where = UI.DimText(head, "")
-    head.where:SetPoint("RIGHT", head.close, "LEFT", -12, 0)
-    -- (les objectifs qui ont leur écran, au milieu : Niveau, Donjon ; le cœur
-    -- les tient, Plus/UI/DungeonScreen.lua : ns.ObjectiveScreens)
-    win.head = head
+    -- (une page de la fenêtre du cœur, 2.7.0 : Objectifs › Niveau)
+    win = CreateFrame("Frame", nil, OS.Host("level"))
+    win:SetAllPoints()
     -- (les trois colonnes)
     win.aim = Section(0, COL1, L.LEVEL_COL1)
     BuildAim(win.aim)
@@ -947,29 +917,33 @@ local function Build()
     z.show:SetScript("OnClick", function() LV.Show() end)
     z.show.noGamepad = true
     z.go.noGamepad = true
-    F.RegisterWindow(win, {
-        onBack = function() LV.Close() end,
+    -- (en bas : la barre d'action du cœur ; suivre la montée guidée)
+    OS.Bar(win, {
+        goal = "level",
+        Subject = function()
+            local Gl = ns.Goals
+            local key = Gl and Gl.Active()
+            return (key == "level" or key == "free") and Gl.Name(key) or (Gl and Gl.Name("level"))
+        end,
+        Followed = function()
+            local key = ns.Goals and ns.Goals.Active()
+            return key == "level" or key == "free"
+        end,
+        Follow = function() if ns.Goals then ns.Goals.Set("level") end end,
+        yLabel = "LEVEL_SHOW",
+        onY = function() LV.Show() end,
+    })
+    OS.Pad("level", {
         onY = function() LV.Show() end,
         yHint = "LEVEL_SHOW",
         first = function() return rows[sel] or rows[1] end,
     })
-    if ns.Map then ns.Map.Cursor.AddRoot(win) end
 end
 
 function LV.Refresh()
-    if not (win and win:IsShown()) then return end
+    if not (win and win:IsVisible()) then return end
     local Gl = ns.Goals
     local guided = Gl and Gl.Active() == "level"
-    -- (l'en-tête)
-    local name = UnitName("player") or ""
-    local race = UnitRace and UnitRace("player") or ""
-    local class = UnitClass and UnitClass("player") or ""
-    win.head.name:SetText(name)
-    win.head.who:SetText(L.LEVEL_WHO:format(race, class, Level()))
-    local zone, sub = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
-    win.head.where:SetText(sub ~= "" and sub ~= zone and (zone .. " · " .. sub) or zone)
-    local OS = ns.ObjectiveScreens
-    if OS then OS.Tabs(win.head, "level", OS.MakeTab) end
     FillAim(win.aim)
     -- (la route, jusqu'au 60)
     if not route then
@@ -1001,23 +975,15 @@ end
 -- (la route se refait : une quête, un niveau, un réglage)
 local function Forget()
     route = nil
-    if win and win:IsShown() then LV.Refresh() end
+    if win and win:IsVisible() then LV.Refresh() end
 end
 
 function LV.Open(focusHere)
     if not ns.db then return end
     Build()
-    -- (la fenêtre tient dans l'écran : plus petite sur un petit écran ; à la
-    -- place commune des écrans d'objectif)
-    if ns.ObjectiveScreens and ns.ObjectiveScreens.Place then
-        ns.ObjectiveScreens.Place(win)
-    else
-        win:SetScale(math.min(1, (UIParent:GetWidth() - 20) / W, (UIParent:GetHeight() - 20) / H))
-    end
     route = nil
     sel = 1
-    win:Show()
-    win:Raise()
+    OS.Show("level")
     LV.Refresh()
     -- (ta tranche choisie d'office)
     if route then
@@ -1026,8 +992,8 @@ function LV.Open(focusHere)
     end
 end
 
-function LV.Close() if win then win:Hide() end end
-function LV.Shown() return win ~= nil and win:IsShown() end
+function LV.Close() OS.Close("level") end
+function LV.Shown() return win ~= nil and win:IsVisible() end
 function LV.Toggle() if LV.Shown() then LV.Close() else LV.Open() end end
 
 -- À la manette (carte ouverte) : par-dessus les fenêtres, la croix et A d'elles ;
@@ -1044,7 +1010,7 @@ local function OnRow()
     return nil
 end
 
-P.DefineContext("level", 58, function() return LV.Shown() and F.Top() == win end, "window")
+P.DefineContext("level", 58, function() return OS.Active("level") end, "window")
 P.SetAction("level", "PAD1", function()
     if OnRow() then LV.Go() else F.Activate("LeftButton") end
 end, function()
@@ -1060,14 +1026,10 @@ P.SetAction("level", "PADRTRIGGER", function() LV.Swap() end, function()
     return step and step.alt and "LEVEL_HINT_SWAP" or nil
 end)
 P.SetAction("level", "PAD2", function() LV.Close() end, "HINT_CLOSE")
--- (LB / RB : l'écran de l'objectif d'à côté, Donjon)
-P.SetAction("level", "PADLSHOULDER", function() if ns.ObjectiveScreens then ns.ObjectiveScreens.Cycle("level", -1) end end)
-P.SetAction("level", "PADRSHOULDER", function() if ns.ObjectiveScreens then ns.ObjectiveScreens.Cycle("level", 1) end end,
-    function() return ns.ObjectiveScreens and #ns.ObjectiveScreens.list > 1 and "DG_HINT_GOAL" or nil end)
-if ns.ObjectiveScreens then
-    ns.ObjectiveScreens.Register({ key = "level", label = "LEVEL_TAB", order = 1, Open = function() LV.Open() end,
-        Close = function() LV.Close() end, Shown = function() return LV.Shown() end })
-end
+-- (X : y aller, la montée suivie ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
+P.SetAction("level", "PAD3", function() OS.GoIf(win) end, function() return OS.CanGo(win) and "SHARE_GO" or nil end)
+OS.Register({ key = "level", label = "LEVEL_TAB", order = 1, Open = function() LV.Open() end,
+    Close = function() LV.Close() end, Shown = function() return LV.Shown() end })
 F.WINDOW_CONTEXTS.level = true
 
 -- (2.6.1 : aussi le calcul du Guide fini et le circuit changé, qui disent ce que fait A)

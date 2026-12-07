@@ -1,5 +1,21 @@
 # Journal des versions — My Map Is Rich
 
+## 2.7.0
+
+**Une seule fenêtre pour tout, les Objectifs d'abord.** Un fichier est ajouté : **relance le jeu** (un `/reload` ne suffit pas).
+
+- **Une fenêtre au lieu de six.** Le bouton de la minimap (et `/mmir`) ouvre une seule fenêtre, sur l'écran de l'objectif que tu suis : Niveau en montée guidée, Donjon, Métiers, Raid ou Équipement ; Tes objectifs en quêtes libres ou sans objectif. Les écrans d'objectif gardent leur taille et leurs trois colonnes.
+- **À gauche, les catégories** : Objectifs (avec, dessous, ce que tu suis), Réglages, puis en bas Aide (« nouveau » après une mise à jour) et Découvrir. **En haut, les écrans de la catégorie**, en boutons rouges : celui affiché est cerclé d'or, celui de ton objectif porte le losange d'or et où tu en es (« niv. 15 », « 112/150 », « 2/5 »).
+- **Sur la carte**, dans la colonne : Ouvrir la carte, Aller à… et Ton chemin (avec son nombre d'étapes). La carte s'ouvre là où il faut, la fenêtre se ferme.
+- **Tes objectifs** (Objectifs, premier bouton, ou `/mmir objectifs`) : les sept objectifs à gauche, le suivi marqué « suivi ». À droite, celui que tu montres : ce qui change quand tu le suis (sur la carte, sous la minimap, dans ton chemin), ton choix sur place (ton rythme, quel métier, quel donjon, quel raid, le tri de tes quêtes), ses premières étapes, puis **Suivre**. Rien ne change tant que tu ne cliques pas Suivre ; le bouton dit ce qu'il remplace, et Annuler remet ton chemin pendant 10 secondes. En haut, la bande **Maintenant** : ton étape, Y aller, Voir sur la carte, Ton chemin ; à la toute première ouverture, Bienvenue et la visite.
+- **Un seul objectif suivi, toujours** : un seul losange, une seule étiquette « suivi ». Suivre un autre objectif, ou un autre donjon du même (« Suivre plutôt : La Prison »), remplace le tien.
+- **La même barre en bas de chaque écran d'objectif** : l'objectif que tu suis et son étape, Y aller, le bouton de la carte de l'écran, Arrêter (l'objectif Aucun). Quand tu regardes autre chose que ce que tu suis, elle le dit et propose Suivre. Les boutons « Préparer ce donjon », « Monter ce métier » et « Préparer ce raid » des colonnes sont partis : c'est la barre qui suit.
+- **Réglages** : L'essentiel, puis une rubrique par bouton du haut (Carte, La minimap, Y aller, Le suivi des quêtes, Groupe et partage, Objectifs, Manette, Interface), chacune sur toute la largeur, en deux colonnes. Le bouton d'une carte de L'essentiel porte le nom de sa rubrique (« Carte › »). La liste « Tes objectifs » de la rubrique Objectifs est partie : chaque objectif se règle dans son écran.
+- **À la manette** (carte ouverte) : la croix, A, B ferme ; **LB / RB** passent à l'écran d'à côté (à la catégorie d'à côté pour Aide et Découvrir) ; **X** : Y aller ; Y garde le sens de chaque écran. La barre du bas dit ce que font les boutons.
+- **Échap** ferme la fenêtre (hors combat), même ouverte par-dessus la carte.
+- **Nouvelles commandes** : `/mmir objectifs`, `/mmir niveau`, `/mmir donjon`, `/mmir reglages`.
+- **Corrigé** : dans l'écran Donjon, quand il n'y a pas de donneur à rejoindre (pas de quête choisie, une quête déjà prise ou sans donneur connu), la troisième colonne montre de nouveau comment aller jusqu'à l'entrée, et View l'ajoute à ton chemin : l'entrée n'était jamais trouvée.
+
 ## 2.6.8
 
 **L'écran Niveau, plus clair et moins dense.** Un `/reload` suffit.

@@ -58,11 +58,13 @@ local providers = {
     none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 }, glyph = "·",
         Status = function() return ns.L.GOAL_ST_NONE end },
     free = { label = "GOAL_FREE", color = { 1, 0.82, 0 }, glyph = "!", settings = "quests",
-        -- (1.14.0 : l'écran Niveau du Guide, s'il est là ; sinon l'onglet Quêtes)
+        -- (1.14.0 : l'écran Niveau du Guide, s'il est là ; sinon, depuis la 2.7.0,
+        -- Tes objectifs sur les quêtes libres : leur tri)
         OpenSettings = function()
             local G = ns.Modules and ns.Modules.Get("guide")
-            if not (G and G.OpenLevel) then error("no level screen") end
-            G.OpenLevel()
+            if G and G.OpenLevel then return G.OpenLevel() end
+            if not (ns.GoalsHome and ns.GoalsHome.Show) then error("no level screen") end
+            ns.GoalsHome.Show("free")
         end,
         Status = function()
             local n = LogCount()

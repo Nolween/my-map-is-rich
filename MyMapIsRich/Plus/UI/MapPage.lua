@@ -1,4 +1,5 @@
--- Les rubriques Carte, Minimap et Interface de l'onglet Réglages de /mmir
+-- Les rubriques Carte, Minimap et Interface de Réglages (depuis la 2.7.0, des
+-- écrans de la catégorie Réglages de la fenêtre, en deux colonnes : K.Next)
 -- (2.4.0, maquette « Réglages simples » ; avant, les onglets Carte et
 -- Affichage). Ce que montre la carte (les calques et leurs détails) se règle
 -- sur la carte, au rail des calques (UI/Layers.lua) ; ici, son aspect :
@@ -103,6 +104,7 @@ K.Rubric({ id = "map", order = 1, label = "SET_MAP_RUBRIC", intro = "SET_MAP_DES
         unexplored[#unexplored + 1] = { "hide", L.OPT_MAP_UNEXPLORED_HIDE }
         K.Stepper(c, L.OPT_MAP_UNEXPLORED, unexplored, Look.Unexplored, function(v) Look.SetUnexplored(v) end,
             { labelW = LABEL_W, tip = grade and L.OPT_MAP_UNEXPLORED_TIP or L.OPT_MAP_UNEXPLORED_TIP_NODIM })
+        K.Next(c)
         K.Section(c, L.SET_ON_MAP)
         local g1, s1 = MapKey("zoneLevels", true)
         local g2, s2 = MapKey("underground", true)
@@ -145,6 +147,7 @@ K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMA
         local gm, sm = MapKey("minimap", true)
         K.Row(c, L.OPT_MAP_MINIMAP, L.OPT_MAP_MINIMAP_TIP, gm, sm)
         K.OptRow(c, "travelMinimap", L.OPT_TRAVEL_MINIMAP, L.OPT_TRAVEL_MINIMAP_TIP)
+        K.Next(c)
         -- (le bouton autour de la minimap : réglé par MinimapButton.lua)
         K.Row(c, L.OPT_MINIMAP, L.OPT_MINIMAP_TIP,
             function() return not ns.MinimapButton or ns.MinimapButton.IsShown() end,
@@ -162,6 +165,7 @@ K.Rubric({ id = "interface", order = 8, label = "SET_INTERFACE", intro = "SET_IN
         local gd, sd = K.Opt("distances")
         K.Stepper(c, L.OPT_DISTANCES, { { "yards", L.OPT_DIST_YARDS }, { "meters", L.OPT_DIST_METERS } }, gd, sd,
             { labelW = LABEL_W })
+        K.Next(c)
         K.OptRow(c, "whatsNew", L.OPT_WHATSNEW, L.OPT_WHATSNEW_TIP)
         K.Text(c, L.SET_INTERFACE_NOTE, true)
     end })

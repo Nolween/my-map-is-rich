@@ -1624,6 +1624,18 @@ local function Sort(key)
     FillList()
 end
 
+-- (2.7.0) Le tri choisi ailleurs (Tes objectifs, les quêtes libres) ; le
+-- panneau pas encore fait le lira à sa construction
+function QP.SortKeys() return SORTS, SORT_LABELS end
+function QP.SortBy() return sortBy end
+function QP.SetSort(key)
+    if not SORT_LABELS[key] then return end
+    if panel then Sort(key) else
+        sortBy = key
+        if ns.db then ns.db.options.questsSort = key end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Le menu d'une quête (Y à la manette, ou un clic droit, dans la liste) :
 -- toutes ses actions sans ouvrir sa fiche. C'est le menu de l'addon

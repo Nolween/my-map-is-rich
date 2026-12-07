@@ -1,7 +1,7 @@
--- L'écran Donjon (1.15.0, maquette « Donjon ») : préparer un donjon. Une grande
--- fenêtre (le jeu reste visible autour, 2.3.3), comme l'écran Niveau du Guide
--- (MyMapIsRich_Guide/Level.lua) ; les deux s'ouvrent l'un l'autre par les
--- onglets de l'en-tête (LB / RB : ns.ObjectiveScreens, plus bas).
+-- L'écran Donjon (1.15.0, maquette « Donjon ») : préparer un donjon. Depuis la
+-- 2.7.0, une page de la fenêtre de l'addon (Objectifs › Donjon ; les écrans
+-- d'objectif : ns.ObjectiveScreens, plus bas), trois colonnes et la barre
+-- d'action en bas (suivre ce donjon, y aller, arrêter).
 --   1 · Ce que tu vises      les donjons à ta portée (par niveau, leur zone, tes
 --                            quêtes, conseillé / loin / plus tard) ; le donjon
 --                            choisi : sa zone, ses niveaux, ses quêtes en clair
@@ -12,10 +12,11 @@
 --   3 · Où la prendre, comment y aller
 --                            la quête choisie : son donneur, pourquoi, sa chaîne,
 --                            le trajet ; Cette quête au chemin (View), La carte du
---                            donjon (A) ; « Préparer ce donjon » : Tout ajouter au
---                            chemin (Menu) en fait ton objectif Donjon, dont le
---                            chemin suit les étapes (la chaîne, les quêtes à
---                            prendre, l'entrée)
+--                            donjon (A)
+--   la barre d'action        (OS.Bar, 2.7.0) Suivre ce donjon (Menu) en fait ton
+--                            objectif Donjon, dont le chemin suit les étapes (la
+--                            chaîne, les quêtes à prendre, l'entrée) ; suivi : Y
+--                            aller (X), l'entrée sur la carte (Y), Arrêter
 -- Le butin est dans la carte du donjon (onglet Butin, 2.5.0) ; l'addon ne monte pas ton groupe.
 local _, root = ...
 local ns = root.Plus
@@ -25,12 +26,19 @@ local P = ns.Pad
 local F = ns.Focus
 
 ---------------------------------------------------------------------------
--- Les écrans d'objectif (Niveau dans le Guide, Donjon ici) : leurs onglets
+-- Les écrans d'objectif (Niveau dans le Guide, Métiers, Donjon, Raid,
+-- Équipement). Depuis la 2.7.0, des pages de la fenêtre de l'addon
+-- (UI/MainFrame.lua) : ses boutons rouges du haut passent de l'un à l'autre
+-- (LB / RB à la manette) ; chacun a en bas la même barre d'action (OS.Bar).
 ---------------------------------------------------------------------------
-local OS = { list = {} }
+local OS = { list = {}, bars = {} }
 ns.ObjectiveScreens = OS
+OS.W = 1248                      -- (le contenu de la fenêtre)
+OS.H = 614
+OS.BAR_H = 50                    -- (la barre d'action, en bas)
+OS.COL_H = OS.H - OS.BAR_H - 6   -- (les colonnes au-dessus : 558)
 
--- s = { key, label (clé L), Open(), Close(), Shown() }
+-- s = { key, label (clé L), order, Open(arg), Close(), Shown() }
 function OS.Register(s)
     for i, o in ipairs(OS.list) do
         if o.key == s.key then
@@ -42,102 +50,180 @@ function OS.Register(s)
     table.sort(OS.list, function(a, b) return (a.order or 9) < (b.order or 9) end)
 end
 
--- Passer à l'écran d'à côté (dir -1 / 1), depuis celui-ci
-function OS.Cycle(fromKey, dir)
-    local n = #OS.list
-    if n < 2 then return end
-    local at = 1
-    for i, o in ipairs(OS.list) do if o.key == fromKey then at = i end end
-    local nxt = OS.list[(at - 1 + dir) % n + 1]
-    OS.list[at].Close()
-    nxt.Open()
+-- La page de l'écran dans la fenêtre : son cadre s'y pose, à sa taille
+function OS.Host(key) return UI.Page("goals", key) end
+
+-- La fenêtre sur cet écran (depuis son Open, une fois ce qu'il montre choisi)
+function OS.Show(key) UI.ShowPage("goals", key) end
+
+-- La fenêtre est-elle ouverte sur lui ?
+function OS.Shown(key) return UI.Shown ~= nil and UI.Shown("goals", key) or false end
+
+-- Le fermer : la fenêtre se ferme (la carte, derrière, se voit)
+function OS.Close(key) if OS.Shown(key) then UI.Hide() end end
+
+-- À la manette : la fenêtre devant, sur lui
+function OS.Active(key) return UI.ScreenActive ~= nil and UI.ScreenActive(key) or false end
+
+-- À la manette : ce que fait Y, son libellé, l'élément choisi d'abord
+-- (opts = { onY, yHint, first })
+function OS.Pad(key, opts) OS.Host(key).pad = opts end
+
+-- Y aller : le trajet vers l'étape en cours de ton objectif (ou tes étapes
+-- à toi, d'abord) ; la fenêtre se ferme pour qu'on parte
+function OS.Go()
+    if ns.Path and ns.Path.Drive then ns.Path.Drive(true) end
+    UI.Hide()
 end
 
-function OS.Switch(fromKey, toKey)
-    if fromKey == toKey then return end
-    for _, o in ipairs(OS.list) do
-        if o.key == fromKey then o.Close() end
-    end
-    for _, o in ipairs(OS.list) do
-        if o.key == toKey then o.Open() end
-    end
+-- Arrêter : l'objectif Aucun (ton chemin se vide ; Annuler le remet 10 s)
+function OS.Stop()
+    if not ns.Goals then return end
+    ns.Goals.Set("none")
+    if UI.Flash then UI.Flash(L.WIN_STOPPED) end
 end
 
--- Le cadre d'un écran d'objectif (2.3.3) : une fenêtre comme les autres, plus
--- de voile sur le jeu ni de clic bloqué autour. Le fond et le double liseré
--- des fenêtres (UI.WindowChrome) débordent de PAD px autour de l'en-tête et
--- des colonnes ; on la tire par l'en-tête, ce bord ou l'écart entre les
--- colonnes, elle reste dans l'écran, et les écrans gardent la même place
--- d'un onglet à l'autre, le temps de la session.
-OS.PAD = 8
-local spot      -- { point, point de l'écran, x, y } en pixels de l'écran (échelle 1)
-
-function OS.Frame(win, head)
-    local pad = OS.PAD
-    local back = CreateFrame("Frame", nil, win)
-    back:SetPoint("TOPLEFT", -pad, pad)
-    back:SetPoint("BOTTOMRIGHT", pad, -pad)
-    back:SetFrameLevel(math.max(0, win:GetFrameLevel() - 1))
-    local bg = back:CreateTexture(nil, "BACKGROUND", nil, -7)
-    bg:SetAllPoints()
-    UI.Fade(bg, "VERTICAL", "windowBottom", 1, "windowTop", 1)
-    UI.Border(back, "windowEdge", 1, 0, "BORDER")
-    UI.Border(back, "windowEdge", 1, 1, "BORDER")
-    UI.Border(back, "windowInner", 1, 2, "BORDER")
-    win:SetClampedToScreen(true)
-    win:SetClampRectInsets(-pad, pad, pad, -pad)
-    win:SetMovable(true)
-    local function Start() win:StartMoving() end
-    local function Stop()
-        win:StopMovingOrSizing()
-        if win.SetUserPlaced then win:SetUserPlaced(false) end   -- (pas dans la mise en page du jeu)
-        local point, _, rel, x, y = win:GetPoint(1)
-        local k = win:GetScale()
-        if point then spot = { point, rel, (x or 0) * k, (y or 0) * k } end
+---------------------------------------------------------------------------
+-- La barre d'action (2.7.0, maquette « Donjon : une barre d'action fixe ») :
+-- 1248 × 50 en bas de chaque écran, toujours les mêmes boutons au même endroit.
+--   suivi      « ◆ Ton objectif : X », son étape ; Y aller (X à la manette),
+--              le bouton Y de l'écran, Arrêter
+--   pas suivi  « Tu regardes X. Ton objectif reste Y tant que tu ne choisis
+--              pas. » et Suivre : X (Suivre plutôt : X, le même objectif)
+--   Annuler    les 10 s après un changement d'objectif, ton chemin d'avant
+-- spec = { goal, Subject() (ce que l'écran montre, ou nil), Followed() (vrai :
+-- c'est ton objectif, ce choix-là), Follow(), yLabel (clé L), onY() }
+---------------------------------------------------------------------------
+local function BarButton(bar, text, style, key, h)
+    local b = UI.Button(bar, text, 120, h or 30, style)
+    b.noGamepad = nil
+    if key then
+        b.glyph = UI.CreateGlyph(b, 18)
+        b.glyph:SetPoint("LEFT", 8, 0)
+        b.glyph:SetKey(key)
     end
-    for _, f in ipairs({ win, back, head }) do   -- (l'en-tête, le bord, l'écart entre les colonnes)
-        f:EnableMouse(true)
-        f:RegisterForDrag("LeftButton")
-        f:SetScript("OnDragStart", Start)
-        f:SetScript("OnDragStop", Stop)
+    function b:Fit(label)
+        self:SetText(label or "")
+        local fs = self:GetFontString()
+        local pad = self.glyph and self.glyph:IsShown()
+        fs:ClearAllPoints()
+        if pad then fs:SetPoint("LEFT", 32, 0) else fs:SetPoint("CENTER") end
+        self:SetWidth(math.ceil(fs:GetStringWidth() or 60) + (pad and 46 or 28))
     end
+    return b
 end
 
--- À l'ouverture : la taille selon l'écran (plus petit sur un petit écran),
--- et la place commune (au milieu tant qu'on ne l'a pas tirée)
-function OS.Place(win)
-    local pad = OS.PAD
-    local w, h = win:GetSize()
-    local k = math.min(1, (UIParent:GetWidth() - 20) / (w + 2 * pad), (UIParent:GetHeight() - 20) / (h + 2 * pad))
-    win:SetScale(k)
-    win:ClearAllPoints()
-    if spot then
-        win:SetPoint(spot[1], UIParent, spot[2], spot[3] / k, spot[4] / k)
-    else
-        win:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    end
-end
+function OS.Bar(win, spec)
+    local bar = CreateFrame("Frame", nil, win)
+    bar:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 0, 0)
+    bar:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, 0)
+    bar:SetHeight(OS.BAR_H)
+    bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+    bar.bg:SetAllPoints()
+    UI.Fade(bar.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
+    UI.Border(bar, "panelEdge", 1)
+    local shine = bar:CreateTexture(nil, "BORDER")
+    shine:SetPoint("TOPLEFT", 1, -1)
+    shine:SetPoint("TOPRIGHT", -1, -1)
+    shine:SetHeight(1)
+    shine:SetColorTexture(1, 0.82, 0, 0.35)
+    bar.dia = UI.Diamond(bar, 7)
+    bar.dia:SetPoint("LEFT", 17, 0)
+    bar.title = UI.Text(bar, "GameFontNormal")
+    bar.title:SetPoint("LEFT", 30, 0)
+    bar.title:SetWordWrap(false)
+    bar.text = UI.DimText(bar, "")
+    bar.text:SetJustifyH("LEFT")
+    bar.text:SetWordWrap(false)
+    bar.go = BarButton(bar, L.SHARE_GO, "red", "PAD3")
+    bar.go:SetScript("OnClick", function() OS.Go() end)
+    bar.y = BarButton(bar, "", "grey", "PAD4")
+    bar.y:SetScript("OnClick", function() if spec.onY then spec.onY() end end)
+    bar.stop = BarButton(bar, L.WIN_STOP, "grey")
+    bar.stop:SetScript("OnClick", function() OS.Stop() end)
+    UI.Tip(bar.stop, L.WIN_STOP, L.WIN_STOP_TIP)
+    bar.follow = BarButton(bar, "", "red", nil, 34)
+    bar.follow:SetScript("OnClick", function()
+        if spec.Follow then spec.Follow() end
+        if UI.Flash and ns.Goals then UI.Flash(L.WIN_FOLLOWED:format(ns.Goals.Name())) end
+        bar:Refresh()
+    end)
+    bar.undo = BarButton(bar, "", "grey")
+    bar.undo:SetScript("OnClick", function() if ns.Path then ns.Path.Undo() end end)
 
--- Les onglets d'un en-tête : une rangée de boutons (fait par chaque écran)
-function OS.Tabs(head, key, makeTab)
-    head.tabs = head.tabs or {}
-    for _, t in ipairs(head.tabs) do t:Hide() end
-    local w, gap = 120, 4
-    local n = #OS.list
-    for i, o in ipairs(OS.list) do
-        local t = head.tabs[i]
-        if not t then
-            t = makeTab(head)
-            head.tabs[i] = t
+    function bar:Refresh()
+        local G = ns.Goals
+        if not (G and self:IsVisible()) then return end
+        local subject = spec.Subject and spec.Subject() or nil
+        local followed = spec.Followed and spec.Followed() or false
+        local pad = ns.PadUI()
+        local name = subject or G.Name(spec.goal)
+        self.go.glyph:SetShown(pad)
+        self.y.glyph:SetShown(pad)
+        local shown = {}
+        local Pa = ns.Path
+        local cleared = Pa and Pa.Cleared and Pa.Cleared()
+        if cleared and cleared.n > 0 then
+            self.undo:Fit(L.PATH_UNDO_N:format(cleared.n))
+            shown[#shown + 1] = self.undo
         end
-        t.text:SetText(L[o.label] or o.label)
-        t:SetWidth(w)
-        t:ClearAllPoints()
-        t:SetPoint("CENTER", head, "CENTER", (i - (n + 1) / 2) * (w + gap), 0)
-        t:SetSelected(o.key == key)
-        t:SetScript("OnClick", function() OS.Switch(key, o.key) end)
-        t:Show()
+        self.dia:SetShown(followed)
+        if followed then
+            self.title:SetText(L.WIN_BAR_FOLLOWING:format(name))
+            local GP = ns.GoalPicker
+            self.text:SetText(GP and GP.Line(G.Active()) or "")
+            self.go:Fit(L.SHARE_GO)
+            shown[#shown + 1] = self.go
+            if spec.onY and spec.yLabel then
+                self.y:Fit(L[spec.yLabel])
+                shown[#shown + 1] = self.y
+            end
+            shown[#shown + 1] = self.stop
+            self.stop:Fit(L.WIN_STOP)
+        else
+            self.title:SetText("")
+            local same = G.Active() == spec.goal
+            self.text:SetText(L.WIN_BAR_LOOKING:format(name, UI.FollowShort and UI.FollowShort() or G.Name()))
+            self.follow:Fit((same and L.WIN_FOLLOW_INSTEAD or L.WIN_FOLLOW):format(name))
+            shown[#shown + 1] = self.follow
+        end
+        -- (à droite, de droite à gauche ; le texte prend ce qui reste)
+        for _, b in ipairs({ self.go, self.y, self.stop, self.follow, self.undo }) do b:Hide() end
+        local prev
+        for i = #shown, 1, -1 do
+            local b = shown[i]
+            b:ClearAllPoints()
+            if prev then b:SetPoint("RIGHT", prev, "LEFT", -8, 0) else b:SetPoint("RIGHT", self, "RIGHT", -10, 0) end
+            b:Show()
+            prev = b
+        end
+        self.text:ClearAllPoints()
+        if followed then
+            self.text:SetPoint("LEFT", self.title, "RIGHT", 12, 0)
+        else
+            self.text:SetPoint("LEFT", self, "LEFT", 16, 0)
+        end
+        self.text:SetPoint("RIGHT", prev or self, prev and "LEFT" or "RIGHT", -12, 0)
     end
+    bar:SetScript("OnShow", function(self) self:Refresh() end)
+    bar.spec = spec
+    OS.bars[#OS.bars + 1] = bar
+    win.bar = bar
+    return bar
+end
+
+-- X à la manette : y aller, quand l'écran montre ton objectif suivi
+function OS.CanGo(win)
+    local bar = win and win.bar
+    return bar ~= nil and bar.spec.Followed ~= nil and bar.spec.Followed() == true
+end
+function OS.GoIf(win) if OS.CanGo(win) then OS.Go() end end
+
+-- (l'objectif, ses étapes, ton chemin changés : les barres montrées suivent)
+for _, e in ipairs({ "GOAL", "GOAL_STEPS", "PATH", "PATH_CLEARED", "DUNGEON_GOAL", "CRAFTS", "RAID" }) do
+    ns.On(e, function()
+        for _, bar in ipairs(OS.bars) do if bar:IsVisible() then bar:Refresh() end end
+    end)
 end
 
 ---------------------------------------------------------------------------
@@ -146,13 +232,12 @@ end
 local DS = {}
 ns.DungeonScreen = DS
 
-local W, H = 1248, 680
-local HEAD_H = 48
+local W, H = OS.W, OS.H
 local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
-local TOP = HEAD_H + GAP
-local SEC_H = H - TOP
-local MAX_DUNGEONS = 8
+local TOP = 0
+local SEC_H = OS.COL_H
+local MAX_DUNGEONS = 6
 local MAX_QUESTS = 7
 local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat = { 0.35, 0.62, 1 },
     zeppelin = { 1, 0.38, 0.32 }, portal = { 0.75, 0.45, 1 }, tram = { 0.65, 0.72, 0.8 }, teleport = { 0.45, 0.85, 1 } }
@@ -209,30 +294,6 @@ local function Section(x, w, title)
     s.title:SetWordWrap(false)
     return s
 end
-
--- Un onglet de l'en-tête : le choisi en or
-local function Tab(parent)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(24)
-    b.noGamepad = true
-    b.bg = b:CreateTexture(nil, "BACKGROUND")
-    b.bg:SetAllPoints()
-    b.edge = UI.Border(b, 1, 1, 1, 0.18)
-    local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints()
-    hl:SetColorTexture(1, 0.82, 0, 0.1)
-    b.text = UI.Text(b, "GameFontNormalSmall")
-    b.text:SetPoint("LEFT", 2, 0)
-    b.text:SetPoint("RIGHT", -2, 0)
-    b.text:SetWordWrap(false)
-    function b:SetSelected(on)
-        self.bg:SetColorTexture(on and 1 or 0, on and 0.82 or 0, 0, on and 0.18 or 0.55)
-        self.edge:SetColor(1, on and 0.82 or 1, on and 0 or 1, on and 0.9 or 0.18)
-        if on then self.text:SetTextColor(1, 1, 1) else self.text:SetTextColor(1, 0.82, 0) end
-    end
-    return b
-end
-OS.MakeTab = Tab
 
 -- Un bouton de liste (un donjon, une quête) : fond, liseré d'or quand choisi
 local function ListButton(parent, h)
@@ -432,7 +493,8 @@ local function FillNeeds(s)
     s.qFilter:SetText(showAll and L.DG_FILTER_ALL or L.DG_FILTER_TODO)
     y = y + 18
     for i, q in ipairs(quests) do
-        if i > MAX_QUESTS then break end
+        -- (autant que la colonne en tient, au-dessus de son pied)
+        if i > MAX_QUESTS or y + 46 > SEC_H - 36 then break end
         local b = qRows[i]
         if not b then
             b = ListButton(s, 46)
@@ -493,7 +555,9 @@ local function TargetPoint(q, d)
         local p = DN and DN.GiverPoint and DN.GiverPoint(q.e)
         if p then return p end
     end
-    local _, _, p = d and D().Entrance(d)
+    -- (trois valeurs : pas de « d and Entrance(d) », qui n'en garde qu'une)
+    if not d then return nil end
+    local _, _, p = D().Entrance(d)
     return p
 end
 
@@ -600,13 +664,6 @@ local function FillWhere(s)
     s.map:ClearAllPoints()
     s.map:SetPoint("LEFT", s.queue, "RIGHT", 6, 0)
     s.map:SetEnabled(d ~= nil)
-    -- (préparer ce donjon)
-    local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
-    local isGoal = d and chosen and chosen.mapID == d.mapID and ns.Goals and ns.Goals.Active() == "dungeon"
-    s.prepTitle:SetText(L.DG_PREPARE)
-    s.prepSide:SetText(isGoal and L.DG_IS_GOAL or "")
-    s.all:SetText(isGoal and L.DG_ALL_DONE or L.DG_ALL)
-    s.all:SetEnabled(d ~= nil and not isGoal)
 end
 
 ---------------------------------------------------------------------------
@@ -667,36 +724,9 @@ end
 ---------------------------------------------------------------------------
 local function Build()
     if win then return end
-    win = CreateFrame("Frame", "MyMapIsRichDungeon", UIParent)
-    -- (2.3.6 : la fenêtre grossit d'un bloc avec la taille du texte)
-    UI.Zoom(win)
-    win:SetSize(W, H)
-    win:SetPoint("CENTER")
-    win:SetFrameStrata("FULLSCREEN_DIALOG")
-    win:SetFrameLevel(8700)
-    win:SetToplevel(true)
-    win:EnableMouse(true)
-    win:Hide()
-    -- (l'en-tête)
-    local head = CreateFrame("Frame", nil, win)
-    head:SetPoint("TOPLEFT")
-    head:SetPoint("TOPRIGHT")
-    head:SetHeight(HEAD_H)
-    OS.Frame(win, head)
-    head.bg = head:CreateTexture(nil, "BACKGROUND")
-    head.bg:SetAllPoints()
-    UI.Fade(head.bg, "VERTICAL", "headerBottom", 0.97, "headerTop", 0.97)
-    UI.Border(head, "panelEdge", 1)
-    head.name = UI.Text(head, "GameFontNormalLarge")
-    head.name:SetPoint("LEFT", 16, 0)
-    head.who = UI.DimText(head, "")
-    head.who:SetPoint("LEFT", head.name, "RIGHT", 6, -1)
-    head.close = UI.CloseButton(head, 26, function() DS.Close() end)
-    head.close:SetPoint("RIGHT", -10, 0)
-    head.close.noGamepad = true
-    head.where = UI.DimText(head, "")
-    head.where:SetPoint("RIGHT", head.close, "LEFT", -12, 0)
-    win.head = head
+    -- (une page de la fenêtre de l'addon, 2.7.0 : Objectifs › Donjon)
+    win = CreateFrame("Frame", nil, OS.Host("dungeon"))
+    win:SetAllPoints()
     -- 1
     local c1 = Section(0, COL1, L.LEVEL_COL1)
     c1.label = UI.Label(c1, L.DG_IN_REACH)
@@ -782,44 +812,29 @@ local function Build()
     c3.queue:SetScript("OnClick", function() DS.QueueQuest() end)
     c3.map = Btn(L.DG_OPEN_MAP, "grey", "PAD1", half, 30)
     c3.map:SetScript("OnClick", function() DS.OpenMap() end)
-    -- (en bas : préparer ce donjon)
-    local prep = UI.Well(c3)
-    prep:SetPoint("BOTTOMLEFT", 10, 10)
-    prep:SetPoint("BOTTOMRIGHT", -10, 10)
-    prep:SetHeight(110)
-    c3.prepTitle = UI.Text(prep, "GameFontNormal")
-    c3.prepTitle:SetPoint("TOPLEFT", 12, -10)
-    c3.prepSide = UI.DimText(prep, "")
-    c3.prepSide:SetPoint("TOPRIGHT", -12, -11)
-    c3.prepText = UI.DimText(prep, L.DG_PREPARE_TEXT)
-    c3.prepText:SetPoint("TOPLEFT", 12, -30)
-    c3.prepText:SetPoint("RIGHT", prep, "RIGHT", -12, 0)
-    c3.prepText:SetJustifyH("LEFT")
-    c3.all = UI.Button(prep, L.DG_ALL, COL3 - 44, 34, "red")
-    c3.all:SetPoint("BOTTOMLEFT", 12, 10)
-    c3.all.glyph = UI.CreateGlyph(c3.all, 18)
-    c3.all.glyph:SetPoint("LEFT", 8, 0)
-    c3.all.glyph:SetKey("PADFORWARD")
-    c3.all.noGamepad = true
-    c3.all:SetScript("OnClick", function() DS.AddAll() end)
     win.c3 = c3
-    F.RegisterWindow(win, {
-        onBack = function() DS.Close() end,
+    -- (en bas : la barre d'action ; suivre ce donjon en fait ton objectif)
+    OS.Bar(win, {
+        goal = "dungeon",
+        Subject = function() local d = Selected() return d and d.name end,
+        Followed = function()
+            local d = Selected()
+            local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
+            return d ~= nil and chosen ~= nil and chosen.mapID == d.mapID and ns.Goals ~= nil and ns.Goals.Active() == "dungeon"
+        end,
+        Follow = function() DS.AddAll() end,
+        yLabel = "LEVEL_SHOW",
+        onY = function() DS.Show() end,
+    })
+    OS.Pad("dungeon", {
         onY = function() DS.Show() end,
         yHint = "LEVEL_SHOW",
         first = function() return qRows[qSel] or dRows[dSel] end,
     })
-    if ns.Map then ns.Map.Cursor.AddRoot(win) end
 end
 
 function DS.Refresh()
-    if not (win and win:IsShown()) then return end
-    local head = win.head
-    head.name:SetText(UnitName("player") or "")
-    head.who:SetText(L.LEVEL_WHO:format(UnitRace and UnitRace("player") or "", UnitClass and UnitClass("player") or "", Level()))
-    local zone, sub = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
-    head.where:SetText(sub ~= "" and sub ~= zone and (zone .. " · " .. sub) or zone)
-    OS.Tabs(head, "dungeon", Tab)
+    if not (win and win:IsVisible()) then return end
     Collect()
     if dSel > #dungeons then dSel = 1 end
     CollectQuests(Selected())
@@ -828,7 +843,7 @@ function DS.Refresh()
     FillNeeds(win.c2)
     FillWhere(win.c3)
     local pad = ns.PadUI()
-    for _, b in ipairs({ win.c3.queue, win.c3.map, win.c3.all }) do
+    for _, b in ipairs({ win.c3.queue, win.c3.map }) do
         b.glyph:SetShown(pad)
         b:GetFontString():ClearAllPoints()
         if pad then b:GetFontString():SetPoint("LEFT", 32, 0) else b:GetFontString():SetPoint("CENTER") end
@@ -840,7 +855,6 @@ end
 function DS.Open(mapID)
     if not (ns.db and D()) then return end
     Build()
-    OS.Place(win)
     -- (ce donjon-là, sinon celui de ton objectif, sinon le plus proche de ton niveau)
     pinned = type(mapID) == "number" and D().Find(mapID) or nil
     Collect()
@@ -852,20 +866,19 @@ function DS.Open(mapID)
         local gap = math.abs((d.lo or level) - level)
         if not best or gap < best then best, dSel = gap, i end
     end
-    win:Show()
-    win:Raise()
+    OS.Show("dungeon")
     DS.Refresh()
 end
 
-function DS.Close() if win then win:Hide() end end
-function DS.Shown() return win ~= nil and win:IsShown() end
+function DS.Close() OS.Close("dungeon") end
+function DS.Shown() return win ~= nil and win:IsVisible() end
 function DS.Toggle() if DS.Shown() then DS.Close() else DS.Open() end end
 
 OS.Register({ key = "dungeon", label = "GOAL_DUNGEON", order = 2, Open = DS.Open, Close = DS.Close, Shown = DS.Shown })
 
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les presse ;
 -- View la quête au chemin, Menu tout ajouter, LT / RT le filtre, LB / RB
--- l'objectif d'à côté, Y l'entrée sur la carte, B ferme
+-- l'écran d'à côté, Y l'entrée sur la carte, X y aller, B ferme
 -- (A : sur un donjon ou une quête, la ligne suit déjà la croix (OnEnter) ; A
 -- y ouvre la carte du donjon, le bouton marqué A ; ailleurs, A presse
 -- l'élément choisi)
@@ -877,7 +890,7 @@ local function OnRow()
     return false
 end
 
-P.DefineContext("dungeonscreen", 58, function() return DS.Shown() and F.Top() == win end, "window")
+P.DefineContext("dungeonscreen", 58, function() return OS.Active("dungeon") end, "window")
 P.SetAction("dungeonscreen", "PAD1", function()
     if OnRow() and Selected() then DS.OpenMap() else F.Activate("LeftButton") end
 end, function()
@@ -887,10 +900,8 @@ P.SetAction("dungeonscreen", "PADBACK", function() DS.QueueQuest() end, "LEVEL_H
 P.SetAction("dungeonscreen", "PADFORWARD", function() DS.AddAll() end, "DG_HINT_ALL")
 P.SetAction("dungeonscreen", "PADLTRIGGER", function() DS.Filter() end)
 P.SetAction("dungeonscreen", "PADRTRIGGER", function() DS.Filter() end, "DG_HINT_FILTER")
-P.SetAction("dungeonscreen", "PADLSHOULDER", function() OS.Cycle("dungeon", -1) end)
-P.SetAction("dungeonscreen", "PADRSHOULDER", function() OS.Cycle("dungeon", 1) end, function()
-    return #OS.list > 1 and "DG_HINT_GOAL" or nil
-end)
+-- (X : y aller, ton objectif suivi ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
+P.SetAction("dungeonscreen", "PAD3", function() OS.GoIf(win) end, function() return OS.CanGo(win) and "SHARE_GO" or nil end)
 P.SetAction("dungeonscreen", "PAD2", function() DS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.dungeonscreen = true
 
