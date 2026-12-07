@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.6.8
+
+**L'écran Niveau, plus clair et moins dense.** Un `/reload` suffit.
+
+- Plus rien ne se chevauche, à toutes les tailles du texte : chaque bloc prend la hauteur de son texte et le suivant se pose dessous. Avant, la description de Montée guidée sortait de son cadre, l'aide des monstres passait sous « Proposer les donjons », la première zone touchait la phrase du haut et « tu es ici » était coupé par « Pourquoi ».
+- **Ce que tu vises** : l'étiquette « Comment tu veux monter » est partie, les deux cadres suffisent. Le niveau des monstres se règle en cliquant sa case : une case sous 0 fixe le plus bas, 0 ou au-dessus le plus haut. Les flèches « de < > à < > » sont parties, « niveau 49 à 52 » reste, et l'explication est dans l'info-bulle des cases. Le rythme « Toutes les quêtes » s'appelle « Toutes » sur son onglet ; le nom entier et ce qu'il fait sont dans l'info-bulle. La phrase du bas n'apparaît plus qu'en quêtes libres.
+- **Tes zones, de 1 à 60** : une ligne par zone (la tranche, la zone, ses quêtes à droite) et une phrase d'intro plus courte. Une zone où la route te fait revenir le dit : « 13 quêtes · retour ». La légende « ou … » et la liste des donjons du bas sont parties : l'onglet Donjon les montre.
+- **La zone choisie** : l'autre zone possible de la tranche a son bouton, « Prendre Azshara à la place », sous le pourquoi (LT / RT à la manette, comme avant). Le pourquoi ne répète plus le nombre de quêtes, déjà écrit sous le nom de la zone. Ce qui ne tient pas au-dessus des boutons A et Y n'est plus montré.
+
 ## 2.6.7
 
 **L'Accueil du Guide se lit à toutes les tailles du texte.** Un `/reload` suffit.

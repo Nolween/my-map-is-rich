@@ -8,18 +8,22 @@
 --               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
 --               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
 --               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le niveau des monstres, de −6 à +3 (levelBelow,
---               levelAbove du cœur : la difficulté du Guide) ; les donjons,
+--               levelAbove du cœur : la difficulté du Guide ; 2.6.8 : on clique
+--               la case, sous 0 le bas, 0 et au-dessus le haut) ; les donjons,
 --               les rappels ; (2.6.3) les quêtes élites, pour les deux façons
 --               de monter (questElites du cœur : Quests/Offers.lua, EliteOut)
 --   2 · Ta feuille de route
 --               une ligne par tranche de niveaux (Plan.Route) : la tranche, la
---               zone, ses quêtes ; ⇄ prend l'autre zone (Plan.Swap) et la suite
---               se recalcule ; en bas, les donjons de la route
+--               zone, ses quêtes ; « retour » quand la zone est déjà plus haut
 --   3 · La zone choisie
---               pourquoi le Guide la choisit ; ce qu'il y fait (tes étapes,
---               ses propositions) ou ce que tu y feras ; les rappels ; comment
---               y aller (le trajet, par étapes) ; A Reprendre le chemin ou
---               Mettre au chemin, Y Voir sur la carte
+--               pourquoi le Guide la choisit ; « Prendre … à la place » (l'autre
+--               zone, Plan.Swap, et la suite se recalcule) ; ce qu'il y fait (tes
+--               étapes, ses propositions) ou ce que tu y feras ; les rappels ;
+--               comment y aller (le trajet, par étapes) ; A Reprendre le chemin
+--               ou Mettre au chemin, Y Voir sur la carte
+-- (2.6.8) Chaque bloc prend la hauteur de son texte, le suivant se pose dessous
+-- (comme l'Accueil du Guide en 2.6.7) : rien ne se chevauche, à toutes les
+-- tailles du texte ; ce qui ne tient plus dans la colonne n'est pas montré.
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les presse,
 -- Y voir la zone sur la carte, View la mettre au chemin, LT / RT l'autre zone,
 -- B ferme. À la souris, tout se clique.
@@ -45,8 +49,8 @@ local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
 local TOP = HEAD_H + GAP
 local SEC_H = H - TOP
-local ROW_H = 36
-local MAX_ROWS = 12
+local MAX_ROWS = 14
+local FOOT_H = 62            -- (colonne 3 : sous ce bas, la règle et les boutons A, Y)
 local PACES = { "fast", "balanced", "all" }
 local GOLD = { 1, 0.82, 0 }
 local GOOD = { 0.25, 1, 0.25 }
@@ -61,6 +65,17 @@ local route                  -- la route affichée (Plan.Route), jusqu'au 60
 
 local function Opt() return ns.db and ns.db.options or {} end
 local function Level() return UnitLevel("player") or 1 end
+
+-- (2.6.8) La hauteur d'une ligne de texte, à la taille du texte réglée ; et
+-- celle d'un texte qui passe à la ligne (au moins une ligne)
+local function LineH(fs, min)
+    local _, size = fs:GetFont()
+    return math.max(min or 0, math.ceil((size or 12) * 1.2))
+end
+local function TextH(fs, min)
+    local h = (fs:GetText() or "") ~= "" and math.ceil(fs:GetStringHeight() or 0) or 0
+    return math.max(LineH(fs, min), h)
+end
 
 ---------------------------------------------------------------------------
 -- Les petites pièces
@@ -87,21 +102,6 @@ local function Section(x, w, title)
     s.title:SetJustifyH("LEFT")
     s.title:SetWordWrap(false)
     return s
-end
-
--- Un pas à pas : < valeur > (les flèches de la maquette n'existent pas dans les polices)
-local function Stepper(parent, onDown, onUp)
-    local f = CreateFrame("Frame", nil, parent)
-    f:SetSize(86, 20)
-    f.down = UI.Button(f, "<", 22, 20, "grey")
-    f.down:SetPoint("LEFT")
-    f.down:SetScript("OnClick", onDown)
-    f.up = UI.Button(f, ">", 22, 20, "grey")
-    f.up:SetPoint("RIGHT")
-    f.up:SetScript("OnClick", onUp)
-    f.value = UI.Text(f, "GameFontHighlight")
-    f.value:SetPoint("CENTER")
-    return f
 end
 
 -- Un bouton d'onglet (le rythme) : le choisi en or
@@ -132,18 +132,26 @@ local function Changed()
     LV.Refresh()
 end
 
+local PACE_HELP = { fast = "LEVEL_PACE_FAST", balanced = "LEVEL_PACE_BALANCED", all = "LEVEL_PACE_ALL" }
+-- (le nom court sur l'onglet, le nom entier dans son info-bulle)
+local PACE_TAB = { all = "LEVEL_PACE_ALL_SHORT" }
+
+-- La phrase du niveau des monstres, selon la fourchette (dans l'info-bulle des cases)
+local function MobHelp()
+    local below, above = tonumber(Opt().levelBelow) or 6, tonumber(Opt().levelAbove) or 3
+    return above >= 3 and L.LEVEL_MOB_HARD or (below >= 5 and L.LEVEL_MOB_EASY or L.LEVEL_MOB_RANGE_HELP)
+end
+
 ---------------------------------------------------------------------------
 -- 1 · Ce que tu vises
 ---------------------------------------------------------------------------
 local function BuildAim(s)
     s.lvl = UI.Text(s, "GameFontHighlight")
-    s.lvl:SetPoint("TOPLEFT", 12, -46)
+    s.lvl:SetPoint("TOPLEFT", 12, -44)
     s.xp = UI.DimText(s, "")
-    s.xp:SetPoint("TOPRIGHT", -12, -47)
+    s.xp:SetPoint("TOPRIGHT", -12, -45)
     local bar = CreateFrame("Frame", nil, s)
     bar:SetHeight(6)
-    bar:SetPoint("TOPLEFT", 12, -66)
-    bar:SetPoint("TOPRIGHT", -12, -66)
     bar.bg = bar:CreateTexture(nil, "BACKGROUND")
     bar.bg:SetAllPoints()
     UI.Fill(bar.bg, "well", 1)
@@ -153,15 +161,12 @@ local function BuildAim(s)
     bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
     UI.Gradient(bar.fill, "VERTICAL", 0.54, 0.43, 0.16, 1, 1, 0.82, 0, 1)
     s.xpBar = bar
-    s.howLabel = UI.Label(s, L.LEVEL_HOW)
-    s.howLabel:SetPoint("TOPLEFT", 12, -86)
-    -- (les deux façons de monter : l'objectif)
+    -- (les deux façons de monter : l'objectif ; chaque cadre prend la hauteur
+    -- de sa description, FillAim)
     s.modes = {}
     for i, m in ipairs({ { "level", L.GOAL_LEVEL, L.LEVEL_GUIDED_DESC }, { "free", L.GOAL_FREE, L.LEVEL_FREE_DESC } }) do
         local b = CreateFrame("Button", nil, s)
         b:SetHeight(54)
-        b:SetPoint("TOPLEFT", 10, -(102 + (i - 1) * 59))
-        b:SetPoint("RIGHT", s, "RIGHT", -10, 0)
         b.key = m[1]
         b.bg = b:CreateTexture(nil, "BACKGROUND")
         b.bg:SetAllPoints()
@@ -173,7 +178,7 @@ local function BuildAim(s)
         b.name = UI.Text(b, "GameFontNormal", m[2])
         b.name:SetPoint("TOPLEFT", 12, -8)
         b.desc = UI.DimText(b, m[3])
-        b.desc:SetPoint("TOPLEFT", 12, -26)
+        b.desc:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
         b.desc:SetPoint("RIGHT", b, "RIGHT", -12, 0)
         b.desc:SetJustifyH("LEFT")
         b:SetScript("OnClick", function(self)
@@ -184,75 +189,52 @@ local function BuildAim(s)
     end
     -- (les réglages de la montée guidée, dans une zone en retrait)
     local well = UI.Well(s)
-    well:SetPoint("TOPLEFT", 10, -226)
-    well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
-    well:SetHeight(270)
     s.well = well
     well.paceLabel = UI.DimText(well, L.GUIDE_PACE_LABEL)
-    well.paceLabel:SetPoint("TOPLEFT", 12, -12)
     well.paces = {}
     local pw = math.floor((COL1 - 20 - 24 - 6) / 3)
     for i, pace in ipairs(PACES) do
-        local b = Tab(well, L["GUIDE_PACE_" .. pace:upper()], function()
+        local key = "GUIDE_PACE_" .. pace:upper()
+        local b = Tab(well, L[PACE_TAB[pace] or key], function()
             Opt().guidePace = pace
             Changed()
         end)
         b.pace = pace
         b:SetWidth(pw)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * (pw + 3), -28)
+        UI.Tip(b, L[key], L[PACE_HELP[pace]])
         well.paces[i] = b
     end
     well.paceHelp = UI.Text(well, "GameFontDisableSmall")
-    well.paceHelp:SetPoint("TOPLEFT", 12, -56)
     well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
     well.paceHelp:SetJustifyH("LEFT")
-    -- (le niveau des monstres : dix cases de −6 à +3, la fourchette allumée)
+    -- (le niveau des monstres : dix cases de −6 à +3, la fourchette allumée ;
+    -- 2.6.8 : une case cliquée sous 0 fixe le bas, à 0 et au-dessus le haut)
     well.mobLabel = UI.DimText(well, L.LEVEL_MOBS)
-    well.mobLabel:SetPoint("TOPLEFT", 12, -84)
     well.mobAbs = UI.Text(well, "GameFontHighlightSmall")
-    well.mobAbs:SetPoint("TOPRIGHT", -12, -84)
     well.cells = {}
     local cw = math.floor((COL1 - 20 - 24 - 9 * 2) / 10)
     for i = 1, 10 do
-        local c = CreateFrame("Frame", nil, well)
-        c:SetSize(cw, 16)
-        c:SetPoint("TOPLEFT", 12 + (i - 1) * (cw + 2), -102)
+        local c = CreateFrame("Button", nil, well)
+        c:SetSize(cw, 20)
         c.bg = c:CreateTexture(nil, "BACKGROUND")
         c.bg:SetAllPoints()
         c.edge = UI.Border(c, 1, 1, 1, 0.12)
+        local hl = c:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 1, 1, 0.18)
         c.text = UI.Text(c, "GameFontHighlightSmall")
         c.text:SetPoint("CENTER")
         c.d = i - 7
         c.text:SetText(c.d > 0 and ("+" .. c.d) or tostring(c.d))
+        c:SetScript("OnClick", function(self)
+            if self.d < 0 then Opt().levelBelow = -self.d else Opt().levelAbove = self.d end
+            Changed()
+        end)
+        UI.Tip(c, L.LEVEL_MOBS, function() return MobHelp() .. "\n\n" .. L.LEVEL_MOB_CLICK end)
         well.cells[i] = c
     end
-    well.fromLabel = UI.DimText(well, L.LEVEL_FROM)
-    well.fromLabel:SetPoint("TOPLEFT", 12, -130)
-    well.min = Stepper(well, function()
-        Opt().levelBelow = math.min(6, (tonumber(Opt().levelBelow) or 6) + 1)
-        Changed()
-    end, function()
-        Opt().levelBelow = math.max(0, (tonumber(Opt().levelBelow) or 6) - 1)
-        Changed()
-    end)
-    well.min:SetPoint("LEFT", well.fromLabel, "RIGHT", 6, 0)
-    well.toLabel = UI.DimText(well, L.LEVEL_TO)
-    well.toLabel:SetPoint("LEFT", well.min, "RIGHT", 8, 0)
-    well.max = Stepper(well, function()
-        Opt().levelAbove = math.max(0, (tonumber(Opt().levelAbove) or 3) - 1)
-        Changed()
-    end, function()
-        Opt().levelAbove = math.min(3, (tonumber(Opt().levelAbove) or 3) + 1)
-        Changed()
-    end)
-    well.max:SetPoint("LEFT", well.toLabel, "RIGHT", 6, 0)
-    well.mobHelp = UI.Text(well, "GameFontDisableSmall")
-    well.mobHelp:SetPoint("TOPLEFT", 12, -158)
-    well.mobHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
-    well.mobHelp:SetJustifyH("LEFT")
     -- (les donjons, les rappels)
     well.dungeons = UI.Check(well, L.LEVEL_OPT_DUNGEONS, "GameFontHighlightSmall", 20)
-    well.dungeons:SetPoint("TOPLEFT", 8, -196)
     well.dungeons:SetScript("OnClick", function(self)
         Opt().guideDungeons = self:GetChecked() and true or false
         -- (2.6.1 : plus de donjon, le circuit d'un donjon en cours s'arrête)
@@ -261,7 +243,6 @@ local function BuildAim(s)
         Changed()
     end)
     well.reminders = UI.Check(well, L.LEVEL_OPT_REMINDERS, "GameFontHighlightSmall", 20)
-    well.reminders:SetPoint("TOPLEFT", 8, -222)
     well.reminders:SetScript("OnClick", function(self)
         Opt().guideReminders = self:GetChecked() and true or false
         Changed()
@@ -275,13 +256,12 @@ local function BuildAim(s)
         Opt().questElites = self:GetChecked() and true or false
         Changed()
     end)
+    -- (en quêtes libres seulement : ce que valent tes zones)
     s.foot = UI.Text(s, "GameFontDisableSmall")
     s.foot:SetPoint("BOTTOMLEFT", 12, 12)
     s.foot:SetPoint("RIGHT", s, "RIGHT", -12, 0)
     s.foot:SetJustifyH("LEFT")
 end
-
-local PACE_HELP = { fast = "LEVEL_PACE_FAST", balanced = "LEVEL_PACE_BALANCED", all = "LEVEL_PACE_ALL" }
 
 local function MobColor(d)
     if d <= -6 then return 0.62, 0.62, 0.62 end
@@ -290,13 +270,69 @@ local function MobColor(d)
     return 1, 0.5, 0.25
 end
 
+-- (2.6.8) La colonne 1 de haut en bas : chaque bloc sous le précédent, à la
+-- hauteur de son texte
+local function LayoutAim(s)
+    local y = 44
+    y = y + math.max(LineH(s.lvl), LineH(s.xp)) + 6
+    s.xpBar:ClearAllPoints()
+    s.xpBar:SetPoint("TOPLEFT", 12, -y)
+    s.xpBar:SetPoint("TOPRIGHT", -12, -y)
+    y = y + 6 + 14
+    for _, b in ipairs(s.modes) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 10, -y)
+        b:SetPoint("RIGHT", s, "RIGHT", -10, 0)
+        local h = 8 + LineH(b.name) + 3 + TextH(b.desc) + 9
+        b:SetHeight(h)
+        y = y + h + 6
+    end
+    local well = s.well
+    well:ClearAllPoints()
+    well:SetPoint("TOPLEFT", 10, -(y + 4))
+    well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
+    -- (dans la zone en retrait)
+    local w = 12
+    well.paceLabel:ClearAllPoints()
+    well.paceLabel:SetPoint("TOPLEFT", 12, -w)
+    w = w + LineH(well.paceLabel) + 4
+    local tabH = LineH(well.paces[1].text, 16) + 8
+    for i, b in ipairs(well.paces) do
+        b:ClearAllPoints()
+        b:SetHeight(tabH)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * (b:GetWidth() + 3), -w)
+    end
+    w = w + tabH + 6
+    well.paceHelp:ClearAllPoints()
+    well.paceHelp:SetPoint("TOPLEFT", 12, -w)
+    well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
+    w = w + TextH(well.paceHelp) + 14
+    well.mobLabel:ClearAllPoints()
+    well.mobLabel:SetPoint("TOPLEFT", 12, -w)
+    well.mobAbs:ClearAllPoints()
+    well.mobAbs:SetPoint("TOPRIGHT", -12, -w)
+    w = w + math.max(LineH(well.mobLabel), LineH(well.mobAbs)) + 4
+    local cellH = LineH(well.cells[1].text, 16) + 6
+    for i, c in ipairs(well.cells) do
+        c:ClearAllPoints()
+        c:SetHeight(cellH)
+        c:SetPoint("TOPLEFT", 12 + (i - 1) * (c:GetWidth() + 2), -w)
+    end
+    w = w + cellH + 14
+    for _, cb in ipairs({ well.dungeons, well.reminders }) do
+        local h = LineH(cb.text, 20)
+        cb:ClearAllPoints()
+        cb:SetPoint("TOPLEFT", 8, -(w + (h - 20) / 2))
+        w = w + h + 6
+    end
+    well:SetHeight(w + 4)
+end
+
 local function FillAim(s)
     local level = Level()
     local cur, max = UnitXP("player") or 0, UnitXPMax("player") or 1
     s.lvl:SetText(L.LEVEL_N:format(level))
-    local pct = (max > 0 and level < 60) and math.max(0, math.min(1, cur / max)) or 1
     s.xp:SetText(level < 60 and L.GUIDE_XP_LEFT:format(S.Num(max - cur), level + 1) or L.GUIDE_MAX_LEVEL)
-    s.xpBar.fill:SetWidth(math.max(1, (s.xpBar:GetWidth() - 2) * pct))
     local goal = ns.Goals and ns.Goals.Active() or "free"
     local guided = goal == "level"
     for _, b in ipairs(s.modes) do
@@ -320,13 +356,14 @@ local function FillAim(s)
         if on then c.text:SetTextColor(0, 0, 0) else c.text:SetTextColor(r, g, b) end
         c:SetAlpha(on and 1 or 0.7)
     end
-    well.min.value:SetText(tostring(lo))
-    well.max.value:SetText(hi > 0 and ("+" .. hi) or tostring(hi))
-    well.mobHelp:SetText(hi >= 3 and L.LEVEL_MOB_HARD or (lo <= -5 and L.LEVEL_MOB_EASY or L.LEVEL_MOB_RANGE_HELP))
     well.dungeons:SetChecked(Opt().guideDungeons ~= false)
     well.reminders:SetChecked(Opt().guideReminders ~= false)
     s.elites:SetChecked(Opt().questElites ~= false)
-    s.foot:SetText(guided and L.LEVEL_FOOT_GUIDED or L.LEVEL_FOOT_FREE)
+    s.foot:SetText(guided and "" or L.LEVEL_FOOT_FREE)
+    LayoutAim(s)
+    -- (la barre d'XP : la largeur de la colonne, moins ses marges)
+    local pct = (max > 0 and level < 60) and math.max(0, math.min(1, cur / max)) or 1
+    s.xpBar.fill:SetWidth(math.max(1, (COL1 - 24 - 2) * pct))
 end
 
 ---------------------------------------------------------------------------
@@ -338,9 +375,6 @@ local function Row(s, i)
     local r = rows[i]
     if r then return r end
     r = CreateFrame("Button", nil, s)
-    r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", s, "TOPLEFT", 8 + 18, -(72 + (i - 1) * (ROW_H + 1)))
-    r:SetPoint("RIGHT", s, "RIGHT", -8, 0)
     r.index = i
     r.bg = r:CreateTexture(nil, "BACKGROUND")
     r.bg:SetAllPoints()
@@ -357,21 +391,20 @@ local function Row(s, i)
     r.dot:ClearAllPoints()
     r.dot:SetPoint("CENTER", r, "LEFT", -9, 0)
     r.dot:SetColorTexture(1, 1, 1, 1)
+    -- (2.6.8 : une seule ligne, la tranche, la zone, ses quêtes à droite)
     r.band = UI.Text(r, "GameFontHighlightSmall")
     r.band:SetPoint("LEFT", 8, 0)
-    r.band:SetWidth(40)
+    r.band:SetWidth(44)
     r.band:SetJustifyH("LEFT")
-    r.swap = UI.Button(r, "", 110, 22, "grey")
-    r.swap:SetPoint("RIGHT", -6, 0)
-    r.swap:SetScript("OnClick", function() LV.Swap(r.index) end)
-    r.swap.noGamepad = true
+    r.note = UI.Text(r, "GameFontHighlightSmall")
+    r.note:SetPoint("RIGHT", -10, 0)
+    r.note:SetJustifyH("RIGHT")
+    r.note:SetWordWrap(false)
     r.zone = UI.Text(r, "GameFontHighlight")
-    r.zone:SetPoint("TOPLEFT", 56, -5)
-    r.zone:SetPoint("RIGHT", r.swap, "LEFT", -6, 0)
+    r.zone:SetPoint("LEFT", 58, 0)
+    r.zone:SetPoint("RIGHT", r.note, "LEFT", -8, 0)
     r.zone:SetJustifyH("LEFT")
     r.zone:SetWordWrap(false)
-    r.note = UI.Text(r, "GameFontHighlightSmall")
-    r.note:SetPoint("TOPLEFT", r.zone, "BOTTOMLEFT", 0, -2)
     r:SetScript("OnClick", function(self) Select(self.index) end)
     r:SetScript("OnEnter", function(self) if F.PadEnter and F.PadEnter(self) then Select(self.index) end end)
     rows[i] = r
@@ -384,53 +417,56 @@ local function Band(step)
 end
 
 local function FillRoute(s)
-    local level = Level()
     for _, r in ipairs(rows) do r:Hide(); r.line:Hide(); r.dot:Hide() end
+    -- (les lignes sous l'intro, à la hauteur de son texte)
+    local y = 42 + TextH(s.intro) + 12
+    s.empty:ClearAllPoints()
+    s.empty:SetPoint("TOPLEFT", 16, -y)
+    s.empty:SetPoint("RIGHT", s, "RIGHT", -16, 0)
     if not route then
         s.side:SetText("")
         s.empty:SetText(L.GUIDE_COMPUTING)
         s.empty:Show()
-        s.foot:SetText("")
         return
     end
     s.empty:SetShown(#route == 0)
     s.empty:SetText(L.GUIDE_ROUTE_NONE)
-    local total = 0
+    local total, seen = 0, {}
     for i, step in ipairs(route) do
-        if i > MAX_ROWS then break end
-        local r = Row(s, i)
-        local here = step.here
-        r.step = step
-        r.band:SetText(Band(step))
-        if here then r.band:SetTextColor(1, 0.82, 0) elseif step.from <= 20 then r.band:SetTextColor(1, 0.5, 0.13)
-        else r.band:SetTextColor(1, 0.42, 0.31) end
-        r.zone:SetText(S.ZoneName(step.zone))
-        r.note:SetText(here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n))
-        if here then r.note:SetTextColor(1, 0.82, 0) else r.note:SetTextColor(0.65, 0.6, 0.53) end
         total = total + (step.n or 0)
-        r.swap:SetShown(step.alt ~= nil)
-        if step.alt then r.swap:SetText(L.LEVEL_SWAP:format(S.ZoneName(step.alt))) end
-        r.edge:SetShown(here or i == sel)
-        r.edge:SetColor(1, 0.82, 0, here and 0.55 or 0.9)
-        r.bg:SetColorTexture(1, 0.82, 0, i == sel and 0.12 or 0)
-        r.line:SetColorTexture(here and 0.54 or 0.18, here and 0.43 or 0.14, here and 0.16 or 0.1, 1)
-        r.line:Show()
-        r.dot:SetSize(here and 12 or 8, here and 12 or 8)
-        if here then r.dot:SetVertexColor(1, 0.82, 0, 1) else r.dot:SetVertexColor(0.35, 0.29, 0.21, 1) end
-        r.dot:Show()
-        r:Show()
+        local r = i <= MAX_ROWS and Row(s, i)
+        local rowH = r and LineH(r.zone, 18) + 14
+        -- (seulement les lignes qui tiennent dans la colonne)
+        if r and y + rowH <= SEC_H - 10 then
+            local here = step.here
+            r.step = step
+            r:ClearAllPoints()
+            r:SetHeight(rowH)
+            r:SetPoint("TOPLEFT", s, "TOPLEFT", 8 + 18, -y)
+            r:SetPoint("RIGHT", s, "RIGHT", -8, 0)
+            y = y + rowH + 2
+            r.band:SetText(Band(step))
+            if here then r.band:SetTextColor(1, 0.82, 0) elseif step.from <= 20 then r.band:SetTextColor(1, 0.5, 0.13)
+            else r.band:SetTextColor(1, 0.42, 0.31) end
+            r.zone:SetText(S.ZoneName(step.zone))
+            -- (la même zone plus haut dans la route : on y revient)
+            local note = here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n)
+            if seen[step.zone] then note = note .. " · " .. L.LEVEL_AGAIN end
+            r.note:SetText(note)
+            if here then r.note:SetTextColor(1, 0.82, 0) else r.note:SetTextColor(UI.RGB("textDim")) end
+            r.edge:SetShown(here or i == sel)
+            r.edge:SetColor(1, 0.82, 0, here and 0.55 or 0.9)
+            r.bg:SetColorTexture(1, 0.82, 0, i == sel and 0.12 or 0)
+            r.line:SetColorTexture(here and 0.54 or 0.18, here and 0.43 or 0.14, here and 0.16 or 0.1, 1)
+            r.line:Show()
+            r.dot:SetSize(here and 12 or 8, here and 12 or 8)
+            if here then r.dot:SetVertexColor(1, 0.82, 0, 1) else r.dot:SetVertexColor(0.35, 0.29, 0.21, 1) end
+            r.dot:Show()
+            r:Show()
+        end
+        seen[step.zone] = true
     end
     s.side:SetText(L.LEVEL_ROUTE_SIDE:format(total))
-    -- (les donjons de la route, en bas)
-    local last = route[#route]
-    local names = {}
-    if last then
-        for _, d in ipairs(Plan.Dungeons(level, math.floor(last.to))) do
-            names[#names + 1] = ns.Map.Coords.InstanceName(d.inst) .. " " .. d.inst[4] .. "-" .. (d.inst[5] or d.inst[4])
-            if #names >= 6 then break end
-        end
-    end
-    s.foot:SetText(L.LEVEL_ROUTE_FOOT .. (#names > 0 and (" " .. L.GUIDE_ROUTE_DUNGEONS .. " " .. table.concat(names, " · ")) or ""))
 end
 
 ---------------------------------------------------------------------------
@@ -483,7 +519,9 @@ local function PreviewStops(card)
     return previewStops
 end
 
--- (le pourquoi d'une zone : celui des propositions pour ta zone ; sinon ce que la route en sait)
+-- (le pourquoi d'une zone : celui des propositions pour ta zone ; sinon ce que
+-- la route en sait. 2.6.8 : ni le nombre de quêtes, déjà sous le nom de la
+-- zone, ni l'autre zone, qui a son bouton)
 local function Why(step)
     local out = {}
     if step.here then
@@ -496,16 +534,14 @@ local function Why(step)
         end
         if #out > 0 then return out end
     end
-    out[#out + 1] = { true, L.LEVEL_WHY_QUESTS:format(step.n or 0, Band(step)) }
     local i
     for k, st in ipairs(route or {}) do if st == step then i = k end end
     local prev = i and route[i - 1]
-    if prev then
+    if prev and prev.zone ~= step.zone then
         local a, b = Plan.Middle(prev.zone), Plan.Middle(step.zone)
         if a and b and a.cont == b.cont then out[#out + 1] = { true, L.LEVEL_WHY_NEAR:format(S.ZoneName(prev.zone)) }
         elseif a and b then out[#out + 1] = { false, L.LEVEL_WHY_FAR } end
     end
-    if step.alt then out[#out + 1] = { true, L.LEVEL_WHY_ALT:format(S.ZoneName(step.alt)) } end
     return out
 end
 
@@ -536,6 +572,18 @@ local function Line(s, k)
     return l
 end
 
+-- Une zone en retrait avec son étiquette et son texte (le pourquoi, les
+-- rappels), posée à y ; rend sa hauteur
+local function PlaceWell(s, well, text, y)
+    well:ClearAllPoints()
+    well:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
+    well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
+    local h = 8 + LineH(well.label) + 6 + TextH(text) + 10
+    well:SetHeight(h)
+    well:Show()
+    return h
+end
+
 local function FillZone(s)
     local step = route and route[sel]
     for _, l in ipairs(zoneLines) do l:Hide() end
@@ -543,6 +591,8 @@ local function FillZone(s)
     s.whyWell:Hide()
     s.remWell:Hide()
     s.legsLabel:Hide()
+    s.listHead:Hide()
+    s.swap:Hide()
     if not step then
         s.zone:SetText("")
         s.sub:SetText("")
@@ -555,28 +605,35 @@ local function FillZone(s)
     local here = step.here
     local Gl = ns.Goals
     local guided = Gl and Gl.Active() == "level"
+    local bottom = SEC_H - FOOT_H
     s.title:SetText(L.LEVEL_COL3_N:format(here and L.LEVEL_HEAD_HERE or L.LEVEL_HEAD_NEXT))
     s.side:SetText(L.LEVEL_BAND:format(Band(step)))
     s.zone:SetText(S.ZoneName(step.zone))
-    s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. " · ") or "") .. L.LEVEL_QUESTS:format(step.n or 0)
-        .. (step.alt and (" · " .. L.LEVEL_OR:format(S.ZoneName(step.alt))) or ""))
-    local y = 76
+    s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. " · ") or "") .. L.LEVEL_QUESTS:format(step.n or 0))
+    local y = 44 + LineH(s.zone) + 3 + LineH(s.sub) + 12
     -- (pourquoi)
     local why = Why(step)
     if #why > 0 then
-        s.whyWell:ClearAllPoints()
-        s.whyWell:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
-        s.whyWell:SetPoint("RIGHT", s, "RIGHT", -10, 0)
         local text = {}
         for i, w in ipairs(why) do
-            if i > 4 then break end
+            if i > 3 then break end
             text[#text + 1] = (w[1] and "|cff40ff40+|r  " or "|cffff6060-|r  ") .. UI.Hex("textDim") .. w[2] .. "|r"
         end
         s.whyText:SetText(table.concat(text, "\n"))
-        local h = 8 + 14 + 4 + math.ceil(s.whyText:GetStringHeight()) + 8
-        s.whyWell:SetHeight(h)
-        s.whyWell:Show()
-        y = y + h + 10
+        y = y + PlaceWell(s, s.whyWell, s.whyText, y) + 10
+    end
+    -- (l'autre zone de cette tranche : la route se recalcule)
+    if step.alt then
+        s.swap:SetText(L.LEVEL_SWAP_TO:format(S.ZoneName(step.alt)))
+        local fs = s.swap:GetFontString()
+        local h = LineH(fs, 16) + 10
+        -- (la largeur du texte entier, même coupé dans le bouton d'avant)
+        local tw = (fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs)
+        s.swap:SetSize(math.min(COL3 - 24, math.ceil(tw or 0) + 28), h)
+        s.swap:ClearAllPoints()
+        s.swap:SetPoint("TOPLEFT", s, "TOPLEFT", 12, -y)
+        s.swap:Show()
+        y = y + h + 14
     end
     -- (la liste : tes prochaines étapes, ou ce que tu y feras)
     local list = {}
@@ -617,10 +674,13 @@ local function FillZone(s)
     s.listHead:SetPoint("TOPLEFT", s, "TOPLEFT", 14, -y)
     s.listHead:SetText(UI.Upper(head))
     s.listHead:Show()
-    y = y + 18
+    y = y + LineH(s.listHead) + 6
     for k, it in ipairs(list) do
         local l = Line(s, k)
+        local lh = LineH(l.text, 22) + 10
+        if y + lh > bottom then break end
         l:ClearAllPoints()
+        l:SetHeight(lh)
         l:SetPoint("TOPLEFT", s, "TOPLEFT", 12, -y)
         l:SetPoint("RIGHT", s, "RIGHT", -12, 0)
         l.n:SetText(it.n)
@@ -629,7 +689,7 @@ local function FillZone(s)
         l.text:SetText(it.t)
         l.right:SetText(it.d)
         l:Show()
-        y = y + 32
+        y = y + lh + 2
     end
     -- (les rappels : les vols pas encore appris près de toi)
     if here and Opt().guideReminders ~= false and ns.TravelGraph and ns.TravelGraph.Unlearned then
@@ -638,24 +698,23 @@ local function FillZone(s)
             local t = {}
             for _, r in ipairs(list2) do t[#t + 1] = L.GUIDE_REMIND_FLIGHT:format(r.name) end
             s.remText:SetText(table.concat(t, "\n"))
-            s.remWell:ClearAllPoints()
-            s.remWell:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -(y + 6))
-            s.remWell:SetPoint("RIGHT", s, "RIGHT", -10, 0)
-            s.remWell:SetHeight(8 + 14 + 4 + math.ceil(s.remText:GetStringHeight()) + 8)
-            s.remWell:Show()
-            y = y + 6 + s.remWell:GetHeight() + 6
+            local h = PlaceWell(s, s.remWell, s.remText, y + 8)
+            if y + 8 + h > bottom then s.remWell:Hide() else y = y + 8 + h + 6 end
         end
     end
     -- (comment y aller : le trajet par étapes, sa durée)
     if not here and ns.Travel and ns.Travel.Preview then
         local point = ZonePoint(step.zone)
         local p = point and ns.Travel.Preview(point)
-        if p and p.legs and #p.legs > 0 then
+        local g1 = s.legs[1]
+        local legH = 10 + LineH(g1.how) + 2 + LineH(g1.time)
+        local labelH = LineH(s.legsLabel)
+        if p and p.legs and #p.legs > 0 and y + 10 + labelH + 6 + legH <= bottom then
             s.legsLabel:ClearAllPoints()
-            s.legsLabel:SetPoint("TOPLEFT", s, "TOPLEFT", 14, -(y + 8))
+            s.legsLabel:SetPoint("TOPLEFT", s, "TOPLEFT", 14, -(y + 10))
             s.legsLabel:SetText(UI.Upper(L.LEVEL_HOW_TO_GO:format(ns.RouteHud and ns.RouteHud.Duration(p.secs) or "")))
             s.legsLabel:Show()
-            y = y + 8 + 18
+            y = y + 10 + labelH + 6
             local total = 0
             for _, leg in ipairs(p.legs) do total = total + math.max(1, leg.secs or 1) end
             local width = COL3 - 28 - (#p.legs - 1) * 3
@@ -666,7 +725,7 @@ local function FillZone(s)
                 local w = math.max(30, math.floor(width * math.max(1, leg.secs or 1) / total))
                 g:ClearAllPoints()
                 g:SetPoint("TOPLEFT", s, "TOPLEFT", x, -y)
-                g:SetWidth(w)
+                g:SetSize(w, legH)
                 local c = KIND_COLORS[leg.kind] or KIND_COLORS.walk
                 g.bar:SetColorTexture(c[1], c[2], c[3], 1)
                 g.how:SetText(ns.Travel.LegText(leg))
@@ -820,11 +879,7 @@ local function Build()
     road.intro:SetPoint("RIGHT", road, "RIGHT", -14, 0)
     road.intro:SetJustifyH("LEFT")
     road.empty = UI.DimText(road, "", "GameFontHighlight")
-    road.empty:SetPoint("TOPLEFT", 16, -80)
-    road.foot = UI.Text(road, "GameFontDisableSmall")
-    road.foot:SetPoint("BOTTOMLEFT", 14, 10)
-    road.foot:SetPoint("RIGHT", road, "RIGHT", -14, 0)
-    road.foot:SetJustifyH("LEFT")
+    road.empty:SetJustifyH("LEFT")
     win.zone = Section(COL1 + GAP + COL2 + GAP, COL3, L.LEVEL_COL3)
     local z = win.zone
     z.zone = UI.Text(z, "GameFontNormalLarge")
@@ -835,17 +890,21 @@ local function Build()
     z.whyWell.label = UI.Label(z.whyWell, L.LEVEL_WHY_HEAD)
     z.whyWell.label:SetPoint("TOPLEFT", 12, -8)
     z.whyText = UI.Text(z.whyWell, "GameFontHighlightSmall")
-    z.whyText:SetPoint("TOPLEFT", 12, -26)
+    z.whyText:SetPoint("TOPLEFT", z.whyWell.label, "BOTTOMLEFT", 0, -6)
     z.whyText:SetPoint("RIGHT", z.whyWell, "RIGHT", -12, 0)
     z.whyText:SetJustifyH("LEFT")
     if z.whyText.SetSpacing then z.whyText:SetSpacing(3) end
     z.whyWell:Hide()
+    -- (2.6.8 : l'autre zone de cette tranche, sous le pourquoi ; LT / RT aussi)
+    z.swap = UI.Button(z, "", 200, 26, "grey")
+    z.swap:SetScript("OnClick", function() LV.Swap() end)
+    z.swap:Hide()
     z.listHead = UI.Text(z, "GameFontDisableSmall")
     z.remWell = UI.Well(z)
     z.remWell.label = UI.Label(z.remWell, L.GUIDE_REMINDERS)
     z.remWell.label:SetPoint("TOPLEFT", 12, -8)
     z.remText = UI.Text(z.remWell, "GameFontHighlightSmall")
-    z.remText:SetPoint("TOPLEFT", 12, -26)
+    z.remText:SetPoint("TOPLEFT", z.remWell.label, "BOTTOMLEFT", 0, -6)
     z.remText:SetPoint("RIGHT", z.remWell, "RIGHT", -12, 0)
     z.remText:SetJustifyH("LEFT")
     z.remWell:Hide()
