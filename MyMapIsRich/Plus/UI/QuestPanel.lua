@@ -16,8 +16,8 @@
 -- sont seulement observés (hooksecurefunc, HookScript).
 --
 -- Le panneau (1.10.0) suit ton objectif (Goals/Goals.lua) : en haut, sa
--- pastille, son nom et « Changer » (LT : la fenêtre Tes objectifs,
--- UI/GoalPicker.lua). Dessous :
+-- pastille, son nom et « Changer » (LT : la fenêtre de l'addon sur Tes objectifs,
+-- par-dessus la carte, 2.8.0 ; UI/GoalsHome.lua). Dessous :
 --   quêtes libres     les quêtes du journal, quatre tris à LB / RB (Proches,
 --                     Suivies, Par zone, Tout), une recherche ;
 --   montée guidée,    le Guide (le module MyMapIsRich_Guide) : son circuit, ou

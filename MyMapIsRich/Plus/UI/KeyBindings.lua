@@ -32,7 +32,7 @@ function _G.MyMapIsRich_Binding(id)
         ns.Map.Menu.Toggle()
         return
     end
-    -- (⇄ Objectif : la fenêtre Tes objectifs, sans ouvrir la carte)
+    -- (⇄ Objectif : la fenêtre de l'addon sur Tes objectifs, carte ouverte ou fermée)
     if id == "goal" then
         if ns.GoalPicker then ns.GoalPicker.Toggle() end
         return

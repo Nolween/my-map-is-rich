@@ -20,6 +20,7 @@
 - **La Pêche.** Dans l'objectif Métiers, la Pêche propose les zones les plus proches où chaque lancer prend (orange), ta zone d'abord ; chaque prise peut donner un point. Dans chaque zone, elle t'emmène au banc de poissons le plus proche. Plus de 1 400 bancs sont sur la carte et la minimap (une dizaine de sortes, des côtes de Strangleronce aux lacs de Féralas), au lieu d'environ 150 : ce sont les endroits où un banc peut apparaître, pas forcément là en ce moment.
 - **Les cuirs dans la liste de courses.** Le Cuir léger, le Cuir moyen et les autres ont maintenant une source « Dépeçage » : la bête la plus proche qui les donne, avec le chemin pour y aller.
 - Les crédits citent forever-db et les contributeurs de Drop Tables.
+- **« Objectif » sur la carte ouvre directement Tes objectifs.** Le bouton en haut du panneau de la carte (LT à la manette) et la touche Objectif ouvrent maintenant, carte ouverte, la même page Tes objectifs que le suivi des quêtes, par-dessus la carte. La petite fenêtre « Tes objectifs » de la carte, qui faisait doublon, est partie, avec son « ton objectif : %s. » mal rempli.
 
 ## 2.7.2
 

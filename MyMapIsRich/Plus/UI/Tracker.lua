@@ -1406,8 +1406,8 @@ end
 ---------------------------------------------------------------------------
 -- Le bouton « Objectif » (2.7.0) : la fenêtre de l'addon sur Tes objectifs
 -- (UI/GoalsHome.lua), ou refermée si elle y est déjà ; plus de menu dans le
--- suivi. La touche MYMAPISRICH_GOAL fait de même carte fermée
--- (UI/GoalPicker.lua).
+-- suivi. La touche MYMAPISRICH_GOAL fait de même, et depuis la 2.8.0 aussi
+-- carte ouverte (UI/GoalPicker.lua).
 ---------------------------------------------------------------------------
 local function OpenGoals()
     if ns.GoalsHome and ns.GoalsHome.Toggle then ns.GoalsHome.Toggle() end
