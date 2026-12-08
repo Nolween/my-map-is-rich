@@ -104,8 +104,18 @@ local REMOVED_OPTIONS = { "magnetRadius", "keyboard", "travelSpeed", "travelTerr
     "trackerAlpha", "trackerScale", "trackerItemsSide", "trackerLock",
     "guideTarget" }   -- (2.6.1 : plus de « Jusqu'au niveau », la route du Guide va jusqu'au 60)
 
+-- Une table de la sauvegarde : elle-même, ou une neuve si elle manque ou si
+-- elle est abîmée (un nombre, un texte à sa place)
+function ns.Table(t)
+    if type(t) == "table" then return t end
+    return {}
+end
+
 local function Fill(into, from)
     for k, v in pairs(from) do
+        -- (une table attendue, autre chose dans la sauvegarde : une sauvegarde
+        -- abîmée ; refaite, sinon l'addon reste inerte sur une erreur)
+        if type(v) == "table" and into[k] ~= nil and type(into[k]) ~= "table" then into[k] = nil end
         if into[k] == nil then
             if type(v) == "table" then
                 into[k] = {}
@@ -682,6 +692,48 @@ function ns.PadMapSizeHint()
 end
 
 ---------------------------------------------------------------------------
+-- Les messages des autres joueurs (Travel/Share.lua, Quests/Party.lua,
+-- Layers/MyPins.lua)
+---------------------------------------------------------------------------
+-- Le prénom seul : sur Forever, un personnage a un prénom et un nom
+-- (« Pam Aleybzez »), et le jeu ne les donne pas toujours ensemble (UnitName :
+-- le prénom ; l'expéditeur d'un message : peut-être les deux, et le royaume).
+-- Comparés par le prénom, les deux se retrouvent
+function ns.ShortName(name)
+    if type(name) ~= "string" or (issecretvalue and issecretvalue(name)) then return "" end
+    if Ambiguate then
+        local ok, s = pcall(Ambiguate, name, "short")
+        if ok and type(s) == "string" then name = s end
+    end
+    return name:match("^[^%s%-]+") or name
+end
+
+-- Toi ? (ton prénom, celui que donne UnitName)
+function ns.IsMe(name)
+    local me = UnitName and UnitName("player")
+    return name ~= nil and ns.ShortName(name) ~= "" and ns.ShortName(name) == ns.ShortName(me)
+end
+
+-- Un message venu de ton groupe : envoyé au groupe, au raid ou à l'instance,
+-- par quelqu'un qui en est (un chuchotement, la guilde ou un inconnu : non)
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+function ns.FromGroup(channel, sender)
+    if not GROUP_CHANNELS[channel] then return false end
+    local who = ns.ShortName(sender)
+    if who == "" then return false end
+    local raid = IsInRaid and IsInRaid()
+    local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+    for i = 1, n do
+        local unit = raid and ("raid" .. i) or ("party" .. i)
+        if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+            local ok, name = pcall(UnitName, unit)
+            if ok and ns.ShortName(name) == who then return true end
+        end
+    end
+    return false
+end
+
+---------------------------------------------------------------------------
 -- Les gestes de l'addon qui touchent à l'interface du jeu (rendre la manette
 -- à sa carte, choisir une quête dans son journal, reposer nos raccourcis
 -- après les siens) : chacun est noté juste avant (ns.Risky). Si le jeu bloque
@@ -749,9 +801,10 @@ events:SetScript("OnEvent", function(_, event, arg)
         -- (rien de sauvegardé : l'addon vient d'être installé, pas mis à jour
         -- ; UI/WhatsNew.lua ne montre alors rien)
         ns.freshInstall = MyMapIsRichPlusDB == nil
-        MyMapIsRichPlusDB = MyMapIsRichPlusDB or {}
+        -- (une sauvegarde abîmée, autre chose qu'une table : refaite, ns.Table)
+        MyMapIsRichPlusDB = ns.Table(MyMapIsRichPlusDB)
         ns.db = MyMapIsRichPlusDB
-        ns.db.options = ns.db.options or {}
+        ns.db.options = ns.Table(ns.db.options)
         -- (l'ancienne case « Suivre les routes » décochée : à travers champs)
         if ns.db.options.travelRoads ~= nil then
             if ns.db.options.travelRoads == false and ns.db.options.travelPath == nil then ns.db.options.travelPath = "fields" end
@@ -785,9 +838,9 @@ events:SetScript("OnEvent", function(_, event, arg)
             if ns.db.options.theme == "grey" then ns.db.options.theme = "greydark" end
             ns.db.richThemes = true
         end
-        ns.db.recent = ns.db.recent or {}
+        ns.db.recent = ns.Table(ns.db.recent)
         -- (ce qui est propre au personnage : ses vols appris, son point de destination...)
-        MyMapIsRichPlusCharDB = MyMapIsRichPlusCharDB or {}
+        MyMapIsRichPlusCharDB = ns.Table(MyMapIsRichPlusCharDB)
         ns.char = MyMapIsRichPlusCharDB
         -- (1.4.0 : l'auberge de la pierre de foyer ne sert plus aux itinéraires)
         ns.char.hearth = nil

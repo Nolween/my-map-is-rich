@@ -223,8 +223,17 @@ for i, s in ipairs(PLAIN) do ACCENTS["\195" .. string.char(127 + i)] = s end
 -- (les accents d'abord, puis les minuscules des seules lettres A à Z :
 -- string.lower dépend de la langue de la machine, et pourrait abîmer les
 -- octets d'un caractère UTF-8, russe, coréen, chinois)
+-- (les capitales cyrilliques, l'inverse de UI.Upper : А-П D0 90-9F → D0 B0-BF,
+-- Р-Я D0 A0-AF → D1 80-8F, Ё D0 81 → D1 91 ; « штормград » trouve « Штормград »)
+local function LowerCyrillic(c)
+    local b = c:byte()
+    if b == 0x81 then return "\209\145" end
+    if b <= 0x9F then return string.char(0xD0, b + 0x20) end
+    return string.char(0xD1, b - 0x20)
+end
 local function Norm(s)
     s = (s or ""):gsub("\195[\128-\191]", ACCENTS)
+    s = s:gsub("\208([\129\144-\175])", LowerCyrillic)
     return (s:gsub("[A-Z]", string.lower))
 end
 PL.Norm = Norm

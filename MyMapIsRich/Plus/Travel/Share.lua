@@ -55,10 +55,9 @@ local function Me()
     return UnitName and UnitName("player") or "?"
 end
 
-local function Short(name)
-    if Ambiguate then return Ambiguate(name or "", "short") end
-    return (name or ""):match("^[^-]+") or name
-end
+-- Le prénom seul (Core.lua : sur Forever, un prénom et un nom ; UnitName, celui
+-- des membres du groupe, ne donne que le prénom)
+local Short = ns.ShortName
 
 local function Send(...)
     local channel = Channel()
@@ -317,17 +316,29 @@ P.SetAction("invite", "PAD2", Decline, "SHARE_NO")
 ---------------------------------------------------------------------------
 -- Les messages reçus
 ---------------------------------------------------------------------------
-local function OnMessage(text, sender)
+-- (seulement de ton groupe, Core.lua ns.FromGroup : un chuchotement ou un
+-- inconnu n'ouvre rien ; une destination par joueur toutes les INVITE_GAP s)
+local INVITE_GAP = 10            -- s : (un membre qui se reprend tout de suite passe encore)
+local invitedAt = {}             -- nom court -> GetTime() de sa dernière destination
+local function OnMessage(text, sender, channel)
+    if not ns.FromGroup(channel, sender) or ns.IsMe(sender) then return end
     local who = Short(sender)
-    if who == Me() then return end
     local f = { strsplit("\t", text) }
     local kind, id = f[1], f[2]
     if kind == "D1" then
         if ns.db.options.travelShare == false or not ns.db.options.travel then return end
+        local now = GetTime()
+        if invitedAt[who] and now - invitedAt[who] < INVITE_GAP then return end
         local mapID, mx, my = tonumber(f[3]), tonumber(f[4]), tonumber(f[5])
+        -- (un point sur la carte : 0..1, ni « nan » ni l'infini)
+        if not (mx and my) or mx ~= mx or my ~= my or mx < 0 or mx > 1 or my < 0 or my > 1 then return end
         local goal = mapID and Pl.WorldOf(mapID, mx, my)
         if not goal then return end
-        local name = f[6] ~= "" and f[6] or Pl.ZoneName(goal) or L.TRAVEL_DEST
+        invitedAt[who] = now
+        -- (son nom en texte simple : ni lien, ni couleur, ni image dans la discussion)
+        local clean = ns.Map.MyPins and ns.Map.MyPins.Clean
+        local sent = f[6] and clean and clean(f[6]) or ""
+        local name = sent ~= "" and sent or Pl.ZoneName(goal) or L.TRAVEL_DEST
         goal.name, goal.rally = name, id
         local classFile
         for _, m in ipairs(GroupMembers()) do
@@ -413,7 +424,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
-events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
+events:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
     -- (en veille, OpenMap On Gamepad chargé aussi : les destinations sont les siennes)
     if ns.Conflict() then return end
     if event == "PLAYER_LOGIN" then
@@ -426,7 +437,7 @@ events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
         return
     end
     if prefix ~= PREFIX or type(text) ~= "string" then return end
-    local ok, err = pcall(OnMessage, text, sender)
+    local ok, err = pcall(OnMessage, text, sender, channel)
     if not ok and geterrorhandler then geterrorhandler()(err) end
 end)
 

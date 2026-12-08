@@ -106,7 +106,11 @@ function PW.AskShared(batch)
             E.SetAsking(false)
             ns.Print(L.PINS_ADDED, E.AddAll(batch.pins, batch.from), batch.from)
         end,
-        function() E.SetAsking(false) end)
+        function()
+            -- (« Non » : ses épingles suivantes ne demandent plus rien jusqu'au /reload)
+            E.SetAsking(false)
+            if E.Ignore then E.Ignore(batch.from) end
+        end)
 end
 
 ---------------------------------------------------------------------------

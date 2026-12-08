@@ -277,7 +277,7 @@ local dSel = 1               -- le donjon choisi dans la liste
 local quests = {}            -- les quêtes montrées (colonne 2)
 local qSel = 1               -- la quête choisie
 local showAll = false        -- LT / RT : à faire, ou toutes
-local pinned                 -- le donjon demandé à l'ouverture (la carte d'un donjon), gardé en tête
+local pinnedID               -- le donjon demandé à l'ouverture (la carte d'un donjon), gardé en tête : son mapID
 local expanded = false       -- « Tous les donjons » : les autres, après ceux à ta portée (2.8.1)
 local top = 0                -- combien de donjons avant les autres (le choisi, ceux à ta portée)
 local others = 0             -- combien d'autres donjons « Tous les donjons » ajoute
@@ -352,14 +352,16 @@ local function Collect()
     top, others = 0, 0
     if not D() then return end
     local level = Level()
+    -- (par leur mapID : les tables de DungeonData sont refaites à chaque quête
+    -- prise ou rendue et à chaque niveau, DungeonData.Forget)
     local seen = {}
     local function Add(d)
-        if d and not seen[d] then
-            seen[d] = true
+        if d and not seen[d.mapID] then
+            seen[d.mapID] = true
             dungeons[#dungeons + 1] = d
         end
     end
-    Add(pinned)
+    Add(pinnedID and D().Find(pinnedID))
     local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
     if chosen and not chosen.raid and not InReach(chosen, level) then Add(chosen) end
     for _, d in ipairs(D().List()) do
@@ -367,7 +369,7 @@ local function Collect()
     end
     top = #dungeons
     for _, d in ipairs(D().List()) do
-        if not d.raid and d.lo and not seen[d] then
+        if not d.raid and d.lo and not seen[d.mapID] then
             others = others + 1
             if expanded then Add(d) end
         end
@@ -423,6 +425,7 @@ end
 -- Les colonnes
 ---------------------------------------------------------------------------
 -- (la place d'une ligne dans la liste : les autres donjons après leur étiquette)
+local scrollToSel = false    -- (DS.Open : la liste défile jusqu'au donjon choisi)
 local function RowY(i)
     local y = (i - 1) * ROW_H
     if i > top then y = y + OTHERS_H end
@@ -446,6 +449,8 @@ local function FillDungeons(s)
     s.list:SetSize(listW, math.max(1, listH))
     list:SetSize(listW, math.max(1, contentH))
     s.list:SetShown(#dungeons > 0)
+    -- (sa barre est posée sur la colonne, pas sur la liste : cachée avec elle)
+    if s.list.bar then s.list.bar:SetShown(#dungeons > 0 and scrolls) end
     s.others:ClearAllPoints()
     s.others:SetPoint("TOPLEFT", list, "TOPLEFT", 2, -(top * ROW_H + 6))
     s.others:SetShown(expanded and #dungeons > top)
@@ -489,6 +494,19 @@ local function FillDungeons(s)
         b:Show()
     end
     if s.list.ToTop and not scrolls then s.list:ToTop() end
+    -- (à l'ouverture : le donjon choisi en vue, même au-delà des lignes visibles ;
+    -- l'image suivante, quand la liste connaît sa nouvelle hauteur)
+    if scrollToSel then
+        scrollToSel = false
+        if scrolls then
+            local y = RowY(dSel)
+            local target = (y + ROW_H > listH) and math.max(0, math.min(y, contentH - listH)) or 0
+            local scroll = s.list
+            C_Timer.After(0, function()
+                if scroll:IsVisible() then scroll:SetVerticalScroll(target) end
+            end)
+        end
+    end
     -- (sous la liste : Tous les donjons, ou Seulement ceux à ta portée)
     local y = listTop + (#dungeons > 0 and listH + 6 or 0)
     if others > 0 then
@@ -963,7 +981,7 @@ function DS.Refresh()
     local found = false
     if was then
         for i, d in ipairs(dungeons) do
-            if d == was then dSel, found = i, true break end
+            if d.mapID == was.mapID then dSel, found = i, true break end
         end
     end
     if not found and was then dSel, qSel = 1, 1 end
@@ -987,17 +1005,18 @@ function DS.Open(mapID)
     if not (ns.db and D()) then return end
     Build()
     -- (ce donjon-là, sinon celui de ton objectif, sinon le plus proche de ton niveau)
-    pinned = type(mapID) == "number" and D().Find(mapID) or nil
+    pinnedID = type(mapID) == "number" and D().Find(mapID) and mapID or nil
     expanded = false
     Collect()
     dSel, qSel = 1, 1
-    local chosen = pinned or (ns.DungeonGoal and ns.DungeonGoal.Chosen())
+    local chosen = (pinnedID and D().Find(pinnedID)) or (ns.DungeonGoal and ns.DungeonGoal.Chosen())
     local level, best = Level(), nil
     for i, d in ipairs(dungeons) do
         if chosen and d.mapID == chosen.mapID then dSel = i break end
         local gap = math.abs((d.lo or level) - level)
         if not best or gap < best then best, dSel = gap, i end
     end
+    scrollToSel = true
     OS.Show("dungeon")
     DS.Refresh()
 end

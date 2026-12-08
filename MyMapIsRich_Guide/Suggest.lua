@@ -595,6 +595,11 @@ end
 local warmToken = 0
 local function Warm(token)
     if token ~= warmToken or result or job then return end
+    -- (rien d'avance en veille, ni en Métiers, Équipement et Raid, où les quêtes
+    -- sont cachées (2.3.4) ; s'il est demandé quand même, la carte le calcule)
+    if ns.Conflict and ns.Conflict() then return end
+    local goal = ns.Goals and ns.Goals.Active()
+    if goal == "craft" or goal == "gear" or goal == "raid" then return end
     -- (en combat, en vol : plus tard ; les zones défilent sous un vol)
     if InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player")) then
         C_Timer.After(WARM_AFTER, function() Warm(token) end)

@@ -302,3 +302,11 @@ P.SetPassive("wheel", "RSTICK", "HINT_WHEEL_STICK")
 P.SetPassive("wheel", "PAD2", "HINT_CLOSE_MAP")
 
 ns.On("MAP_HIDE", AB.Hide)
+
+-- (le combat commence, la roue ouverte : elle se ferme et rend les sticks au
+-- personnage tant qu'on le peut encore, comme la liste des quêtes, QuestPanel.lua)
+local combatEvents = CreateFrame("Frame")
+combatEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+combatEvents:SetScript("OnEvent", function()
+    if AB.Shown() then AB.Hide() end
+end)

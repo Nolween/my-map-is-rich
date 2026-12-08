@@ -94,6 +94,14 @@ local function HideFrom(n)
 end
 
 -- Le rayon de vue de la minimap, en yards
+-- (un réglage du jeu : C_CVar d'abord, le global ensuite, comme ailleurs)
+local function CVar(name)
+    local get = (C_CVar and C_CVar.GetCVar) or GetCVar
+    if not get then return nil end
+    local ok, v = pcall(get, name)
+    return ok and Plain(v) or nil
+end
+
 local function ViewRadius(mm)
     if C_Minimap and C_Minimap.GetViewRadius then
         local ok, r = pcall(C_Minimap.GetViewRadius)
@@ -101,7 +109,7 @@ local function ViewRadius(mm)
         if type(r) == "number" and r > 0 then return r end
     end
     local zoom = mm:GetZoom() or 0
-    local outdoor = tonumber(GetCVar("minimapZoom")) == zoom
+    local outdoor = tonumber(CVar("minimapZoom")) == zoom
     local list = outdoor and VIEW.outdoor or VIEW.indoor
     return (list[zoom] or VIEW.outdoor[0]) / 2
 end
@@ -136,7 +144,7 @@ function MM.Viewer(on)
     local mm = _G.Minimap
     if not (mm and mm:IsVisible()) then return end
     local here = Pl.PlayerPoint()
-    local rotate = GetCVar("rotateMinimap") == "1"
+    local rotate = CVar("rotateMinimap") == "1"
     local facing = rotate and GetPlayerFacing and Plain(GetPlayerFacing()) or nil
     if not here or (rotate and not facing) then return end
     local radius = ViewRadius(mm)

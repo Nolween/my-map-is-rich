@@ -355,7 +355,19 @@ local function Refresh()
 end
 
 ns.On("TRAVEL", Refresh)
-ns.On("GOAL_STEPS", Refresh)
+-- (une étape de l'objectif faite ou changée sans que tu sois arrivé : « Juste
+-- l'entrée », un autre donjon suivi, une quête finie ailleurs. Le trajet vers
+-- l'ancienne étape part vers la nouvelle ; Drive garde la pause, le corps, tes
+-- étapes et les trajets que tu as lancés toi-même)
+ns.On("GOAL_STEPS", function()
+    Refresh()
+    local t = T()
+    local goal = t and t.Goal()
+    if not (goal and goal.path == "goal") then return end
+    local step = ns.Goals and ns.Goals.Call("Current")
+    if not (type(step) == "table" and step.point) or Same(goal, step.point) then return end
+    Path.Drive()
+end)
 -- (un nouvel objectif : ton chemin se vide (un geste du joueur), puis son
 -- chemin, et le trajet y va tout de suite : choisir, c'est partir)
 ns.On("GOAL", function(_, from)

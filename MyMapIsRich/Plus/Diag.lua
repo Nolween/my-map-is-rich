@@ -253,13 +253,34 @@ local function HasCursor()
     return false
 end
 
+local pendingClear = false     -- (nos raccourcis du test pas rendus : en combat, ils le sont à sa fin)
+
 local function EndTest(msg)
     testing = false
-    if not InCombatLockdown() then ClearOverrideBindings(testOwner) end
+    if InCombatLockdown() then
+        pendingClear = true
+    else
+        ClearOverrideBindings(testOwner)
+        pendingClear = false
+    end
     P.suspended = false
     P.Dirty()
     if msg then ns.Print(msg) end
 end
+
+-- (un combat pendant le test : le test s'arrête juste avant que le jeu verrouille
+-- les raccourcis, et ce qui n'a pas pu être rendu l'est à la fin du combat ;
+-- sinon A, B, X ou la croix restaient sans effet jusqu'au /reload)
+testOwner:RegisterEvent("PLAYER_REGEN_DISABLED")
+testOwner:RegisterEvent("PLAYER_REGEN_ENABLED")
+testOwner:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then
+        if testing then EndTest(L.TEST_ABORT) end
+    elseif pendingClear then
+        ClearOverrideBindings(testOwner)
+        pendingClear = false
+    end
+end)
 
 function Diag.Test()
     if testing then return end
@@ -293,10 +314,12 @@ function Diag.Test()
             SetOverrideBindingClick(testOwner, true, key, testButton:GetName(), "LeftButton")
         end
         C_Timer.After(TEST_WAIT, function()
+            if not testing then return end      -- (arrêté entre-temps : un combat)
             local during = HasCursor()
             if InCombatLockdown() or not ns.MapShown() then return EndTest(L.TEST_ABORT) end
             ClearOverrideBindings(testOwner)
             C_Timer.After(TEST_WAIT, function()
+                if not testing then return end
                 results[#results + 1] = { g[1], during, HasCursor() }
                 Next()
             end)
@@ -304,6 +327,7 @@ function Diag.Test()
     end
     -- (d'abord : la carte a-t-elle son curseur sans rien de l'addon ?)
     C_Timer.After(TEST_WAIT, function()
+        if not testing then return end
         if not HasCursor() then return EndTest(L.TEST_NO_FOCUS) end
         Next()
     end)

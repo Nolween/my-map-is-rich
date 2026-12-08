@@ -62,7 +62,12 @@ function DG.Choose(mapID, makeGoal, direct)
     if makeGoal and ns.Goals and ns.Goals.Active() ~= "dungeon" then
         ns.Goals.Set("dungeon")
     elseif ns.Goals then
+        -- (déjà l'objectif, un autre donjon suivi exprès : un chemin vidé se
+        -- remplit, comme quand on suit un autre objectif, 2.7.2)
+        if makeGoal and ns.Goals.Emptied and ns.Goals.Emptied() then ns.Goals.Empty(false) end
         ns.Goals.Changed()
+        -- (choisir, c'est partir : comme un nouvel objectif, Path/Path.lua)
+        if makeGoal and ns.Path then ns.Path.Drive() end
     end
     ns.Fire("DUNGEON_GOAL", mapID)
 end

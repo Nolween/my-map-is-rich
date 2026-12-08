@@ -187,16 +187,24 @@ local function OnObject(tip, data)
     if ref and ref < 0 then AddRef(tip, ref) end
 end
 
-local TDP = _G.TooltipDataProcessor
-local kinds = Enum and Enum.TooltipDataType
-if TDP and TDP.AddTooltipPostCall and kinds then
-    if kinds.Unit then TDP.AddTooltipPostCall(kinds.Unit, function(tip) pcall(OnUnit, tip) end) end
-    if kinds.Item then TDP.AddTooltipPostCall(kinds.Item, function(tip, data) pcall(OnItem, tip, data) end) end
-    if kinds.Object then TDP.AddTooltipPostCall(kinds.Object, function(tip, data) pcall(OnObject, tip, data) end) end
-else
-    GameTooltip:HookScript("OnTooltipSetUnit", function(tip) pcall(OnUnit, tip) end)
-    GameTooltip:HookScript("OnTooltipSetItem", function(tip) pcall(OnItem, tip) end)
-end
+-- (posés à la connexion, et pas en veille : OpenMap ou OpenMap On Gamepad
+-- activé, My Map Is Rich n'accroche rien, ns.Conflict)
+local tipEvents = CreateFrame("Frame")
+tipEvents:RegisterEvent("PLAYER_LOGIN")
+tipEvents:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if ns.Conflict and ns.Conflict() then return end
+    local TDP = _G.TooltipDataProcessor
+    local kinds = Enum and Enum.TooltipDataType
+    if TDP and TDP.AddTooltipPostCall and kinds then
+        if kinds.Unit then TDP.AddTooltipPostCall(kinds.Unit, function(tip) pcall(OnUnit, tip) end) end
+        if kinds.Item then TDP.AddTooltipPostCall(kinds.Item, function(tip, data) pcall(OnItem, tip, data) end) end
+        if kinds.Object then TDP.AddTooltipPostCall(kinds.Object, function(tip, data) pcall(OnObject, tip, data) end) end
+    else
+        GameTooltip:HookScript("OnTooltipSetUnit", function(tip) pcall(OnUnit, tip) end)
+        GameTooltip:HookScript("OnTooltipSetItem", function(tip) pcall(OnItem, tip) end)
+    end
+end)
 
 ---------------------------------------------------------------------------
 -- Les barres de nom

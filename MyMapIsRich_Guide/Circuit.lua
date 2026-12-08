@@ -1371,6 +1371,8 @@ function C.Active()
         restored = true
         local saved = ns.char.guideCircuit
         if type(saved) == "table" and type(saved.stops) == "table" and #saved.stops > 0 then
+            -- (sa place dans le circuit, abîmée : il reprend au début)
+            if type(saved.at) ~= "number" then saved.at = 1 end
             active = saved
             -- (2.6.1 : les phrases redites, un circuit gardé d'avant avait « Prendre · PNJ »)
             for _, s in ipairs(saved.stops) do

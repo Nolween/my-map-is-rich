@@ -393,6 +393,12 @@ local function GoalKeyPicker(ctx, cap, replace, clear, say)
         if catcher.SetPropagateKeyboardInput then catcher:SetPropagateKeyboardInput(false) end
         ctx.Refresh()
     end)
+    -- (la page ou la fenêtre fermée, ou un combat, pendant l'écoute : le capteur
+    -- s'arrête ; sinon, posé sur UIParent, il mangeait la touche suivante, et
+    -- elle devenait la touche Objectif si elle était libre)
+    cap:HookScript("OnHide", function() if listening then Stop() end end)
+    catcher:RegisterEvent("PLAYER_REGEN_DISABLED")
+    catcher:SetScript("OnEvent", function() if listening then Stop() end end)
     replace:SetScript("OnClick", function() if conflict then Apply(conflict) end end)
     clear:SetScript("OnClick", function() Apply(nil) end)
     ctx.Add(function()

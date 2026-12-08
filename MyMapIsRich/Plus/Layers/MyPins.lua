@@ -351,7 +351,8 @@ end
 -- monde de la carte, un point dessus
 local function Valid(m, x, y, color, note)
     m, x, y, color = tonumber(m), tonumber(x), tonumber(y), tonumber(color)
-    if not (m and x and y) or x < 0 or x > 1 or y < 0 or y > 1 or not K.Rect(m) then return end
+    -- (x ~= x : un « nan » reçu, que les comparaisons laissent passer)
+    if not (m and x and y) or x ~= x or y ~= y or x < 0 or x > 1 or y < 0 or y > 1 or not K.Rect(m) then return end
     return { map = m, x = Round(x), y = Round(y), color = E.COLORS[color or 1] and color or 1, note = Clean(note) }
 end
 
@@ -396,21 +397,39 @@ local incoming = {}             -- joueur -> { from, pins, at, group }
 local asking = false
 function E.SetAsking(on) asking = on and true or false end
 
+-- Ceux à qui tu as dit « Non » : leurs épingles ne demandent plus rien jusqu'au /reload
+local ignored = {}              -- prénom -> true
+function E.Ignore(from)
+    local who = ns.ShortName(from)
+    if who ~= "" then ignored[who] = true end
+end
+
+-- (la question attend la carte ouverte et la fin du combat : jamais au milieu
+-- de l'écran pendant que tu joues ; regardé deux fois par seconde)
+local WAIT_EVERY = 0.5
 local waiter = CreateFrame("Frame")
 waiter:Hide()
-waiter:SetScript("OnUpdate", function(self)
+local waited = 0
+waiter:SetScript("OnUpdate", function(self, elapsed)
+    waited = waited + elapsed
+    if waited < WAIT_EVERY then return end
+    waited = 0
     if asking then return end
     local now = GetTime()
+    local canAsk = ns.MapShown() and not InCombatLockdown()
     for from, batch in pairs(incoming) do
         if now - batch.at > ASK_AFTER then
-            incoming[from] = nil
             if batch.group and Settings.Get("pinsGroupAdd") then
+                incoming[from] = nil
                 local n = E.AddAll(batch.pins, batch.from)
                 if n > 0 then ns.Print(L.PINS_ADDED, n, batch.from) end
-            elseif ns.PinsWindow then
+            elseif ns.PinsWindow and canAsk then
+                incoming[from] = nil
                 asking = true
                 ns.PinsWindow.AskShared(batch)
                 return
+            elseif not ns.PinsWindow then
+                incoming[from] = nil
             end
         end
     end
@@ -427,7 +446,9 @@ local function OnAddonMessage(prefix, text, channel, from)
     text, from = Plain(text), Plain(from)
     if type(text) ~= "string" or type(from) ~= "string" then return end
     local name = Ambiguate(from, "none")
-    if name == UnitName("player") then return end      -- (les tiennes, envoyées à ton groupe ou ta guilde)
+    -- (les tiennes, envoyées à ton groupe ou ta guilde : comparées par le prénom,
+    -- Core.lua ; et celles de qui tu as refusé)
+    if ns.IsMe(from) or ignored[ns.ShortName(from)] then return end
     local kind, m, x, y, color, note = strsplit("\t", text, 6)
     -- (« V1 » : la version d'OpenMap de l'envoyeur, que My Map Is Rich ne lit pas)
     if kind ~= "P1" or not Settings.Get("pinsShared") then return end

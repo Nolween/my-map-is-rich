@@ -1127,6 +1127,7 @@ local function Show()
         open.hookAt, open.placeMs = nil, nil
         if view then view:Hide() end
         if built and sc and sc.Child then sc.Child:SetAlpha(1) end
+        HB.Release()            -- (les icônes de Questie, TomTom... y reviennent)
         ApplyScale()            -- (sa taille à elle)
         if open.bare then
             ns.Print(L.VIEW_BARE_NOW)
@@ -1443,7 +1444,16 @@ local function Setup()
         -- jamais pendant qu'il le fait)
         if small then C_Timer.After(0, ns.Timing("View.KeepWindow", KeepWindow)) end
     end)
-    map:HookScript("OnShow", Show)
+    -- (une erreur à l'ouverture : la carte du jeu reste lisible, rien de caché
+    -- sous une vue à moitié montrée, et l'erreur dite au jeu)
+    map:HookScript("OnShow", function(...)
+        local ok, err = pcall(Show, ...)
+        if ok then return end
+        if view then pcall(view.Hide, view) end
+        if built and sc and sc.Child then pcall(sc.Child.SetAlpha, sc.Child, 1) end
+        pcall(GameLabel, 1)
+        if geterrorhandler then geterrorhandler()(err) end
+    end)
     map:HookScript("OnHide", Hide)
     for _, method in ipairs({ "Maximize", "Minimize" }) do
         if type(map[method]) == "function" then hooksecurefunc(map, method, PlaceView) end

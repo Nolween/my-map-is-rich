@@ -521,10 +521,13 @@ local function Read()
 end
 
 local function Filtered()
-    local text = search and strtrim(search:GetText() or ""):lower() or ""
+    -- (les minuscules et les accents de la recherche des lieux, UI/Places.lua :
+    -- le cyrillique aussi ; « :lower() » ne touche qu'aux lettres A à Z)
+    local norm = ns.Places and ns.Places.Norm or string.lower
+    local text = search and norm(strtrim(search:GetText() or "")) or ""
     local out = {}
     for _, q in ipairs(entries) do
-        if (text == "" or q.title:lower():find(text, 1, true) or q.zone:lower():find(text, 1, true))
+        if (text == "" or norm(q.title):find(text, 1, true) or norm(q.zone):find(text, 1, true))
             and (sortBy ~= "watched" or Watched(q)) then
             out[#out + 1] = q
         end

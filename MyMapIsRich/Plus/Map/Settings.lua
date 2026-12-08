@@ -89,14 +89,15 @@ M.Copy = Copy
 
 -- (au chargement, Plus/Core.lua : nos tables de la carte, prêtes)
 function M.InitDB()
+    -- (ns.Table, Core.lua : une table abîmée de la sauvegarde est refaite)
     local db = ns.db
-    db.map = db.map or {}
-    db.map.settings = db.map.settings or {}
-    db.map.migrated = db.map.migrated or {}
+    db.map = ns.Table(db.map)
+    db.map.settings = ns.Table(db.map.settings)
+    db.map.migrated = ns.Table(db.map.migrated)
     local char = ns.char
-    char.map = char.map or {}
-    char.map.settings = char.map.settings or {}
-    char.map.migrated = char.map.migrated or {}
+    char.map = ns.Table(char.map)
+    char.map.settings = ns.Table(char.map.settings)
+    char.map.migrated = ns.Table(char.map.migrated)
 end
 
 -- Les anciennes sauvegardes de la carte (celles d'OpenMap), telles qu'elles

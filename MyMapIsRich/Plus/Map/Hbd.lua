@@ -373,10 +373,33 @@ function H.Setup(view, level)
     layer:SetFrameLevel(level)
 end
 
+-- (chaque bibliothèque enveloppée : fn(son fournisseur), sous pcall)
+local function EachHeld(method)
+    for _, lib in pairs(Libs()) do
+        local provider = lib.worldmapProvider
+        if type(provider) == "table" and provider.mmirView and type(provider[method]) == "function" then
+            pcall(provider[method], provider)
+        end
+    end
+end
+
+-- La carte du jeu montrée seule (hors de nos continents, /mmir carte temps nu) :
+-- les bibliothèques y reposent leurs icônes. Sans cela, une fois la vue venue,
+-- Questie, TomTom... n'avaient plus rien sur la carte du jeu jusqu'au /reload.
+local given = false               -- leurs icônes rendues à la carte du jeu (H.Release)
+function H.Release()
+    if not on then return end
+    on, given = false, true
+    EachHeld("RefreshAllData")
+end
+
 -- La vue montrée : les bibliothèques tenues, leurs icônes lues, les chemins tracés
 function H.Show()
-    on = true
+    -- (rendues à la carte du jeu juste avant : retirées de dessous la vue)
+    local released = given
+    on, given = true, false
     Hold()
+    if released then EachHeld("RemoveAllData") end
     H.Scan()
     HookPaths()
     if QP.hooked then

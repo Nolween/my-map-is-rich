@@ -31,6 +31,7 @@ local Log = ns.Quests.Log
 local PREFIX = "MMIRQuest"
 local SEND_EVERY = 0.2          -- s entre deux messages
 local RESEND_GAP = 5            -- s : plusieurs « envoyez-moi tout » rapprochés, un seul envoi
+local OTHERS_MAX = 35           -- quêtes gardées par joueur (la taille du journal du jeu)
 
 local sent = {}                 -- questID -> ce qui a été envoyé (P1 sans son questID)
 local outbox = {}               -- les messages à envoyer, dans l'ordre
@@ -55,15 +56,8 @@ local function Channel()
     if IsInGroup and IsInGroup() then return "PARTY" end
 end
 
--- Le prénom seul : sur Forever, un personnage a un prénom et un nom
--- (« Pam Aleybzez »), et le jeu ne les donne pas toujours ensemble (UnitName :
--- le prénom ; l'expéditeur d'un message : peut-être les deux, et le royaume).
--- Comparés par le prénom, les deux se retrouvent
-local function Short(name)
-    name = name or ""
-    if Ambiguate then name = Ambiguate(name, "short") or name end
-    return name:match("^[^%s%-]+") or name
-end
+-- Le prénom seul (Core.lua : sur Forever, un prénom et un nom)
+local Short = ns.ShortName
 
 -- Les membres du groupe (sans toi) : nom court -> sa classe
 local function Members()
@@ -160,6 +154,16 @@ local function ResendAll()
     local now = GetTime()
     if now - resentAt < RESEND_GAP then return end
     resentAt = now
+    -- (ce qui attendait encore est redit par le renvoi complet : la file ne
+    -- garde que les quêtes retirées, X1, et ta propre demande, R1, pour ne
+    -- pas grossir à chaque demande)
+    local keep = {}
+    for _, msg in ipairs(outbox) do
+        local kind = msg:sub(1, 2)
+        if kind == "X1" or kind == "R1" then keep[#keep + 1] = msg end
+    end
+    wipe(outbox)
+    for i, msg in ipairs(keep) do outbox[i] = msg end
     wipe(sent)
     wipe(doneSent)
     Diff(true)
@@ -192,9 +196,11 @@ end
 ---------------------------------------------------------------------------
 -- Recevoir
 ---------------------------------------------------------------------------
-local function OnMessage(text, sender)
+-- (seulement de ton groupe, Core.lua ns.FromGroup : un chuchotement ou un
+-- inconnu ne remplit rien et ne fait rien renvoyer)
+local function OnMessage(text, sender, channel)
+    if not ns.FromGroup(channel, sender) or ns.IsMe(sender) then return end
     local who = Short(sender)
-    if who == Short(UnitName("player")) then return end
     local f = { strsplit("\t", text) }
     local kind = f[1]
     known[who] = true
@@ -213,6 +219,12 @@ local function OnMessage(text, sender)
     if not id then return end
     others[who] = others[who] or {}
     if kind == "P1" then
+        -- (au plus OTHERS_MAX quêtes par joueur : une de plus est ignorée)
+        if not others[who][id] then
+            local n = 0
+            for _ in pairs(others[who]) do n = n + 1 end
+            if n >= OTHERS_MAX then return end
+        end
         local parts = {}
         for have, need in (f[4] or ""):gmatch("(%d+)/(%d+)") do parts[#parts + 1] = { tonumber(have), tonumber(need) } end
         others[who][id] = { done = f[3] == "1", parts = parts }
@@ -311,7 +323,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
-events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
+events:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
     if ns.Conflict() then return end
     if event == "PLAYER_LOGIN" then
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
@@ -325,7 +337,7 @@ events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
         return
     end
     if prefix ~= PREFIX or type(text) ~= "string" or not On() then return end
-    local ok, err = pcall(OnMessage, text, sender)
+    local ok, err = pcall(OnMessage, text, sender, channel)
     if not ok and geterrorhandler then geterrorhandler()(err) end
 end)
 

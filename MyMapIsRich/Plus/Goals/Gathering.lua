@@ -139,9 +139,27 @@ function GA.Skills()
             end
         end
     end
-    -- (sinon les lignes de compétences du jeu : les noms anglais, ou ceux que les métiers lus ont donnés)
+    -- (sinon chaque métier par son numéro, dans toutes les langues, comme la pêche
+    -- de Layers/ZoneInfo.lua)
+    local byID = C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID
+    local localized = {}
+    if not next(out) and byID then
+        for _, line in ipairs(GA.PROFS) do
+            local ok, info = pcall(byID, line)
+            if ok and type(info) == "table" then
+                if type(info.name) == "string" and info.name ~= "" then localized[info.name] = line end
+                if type(info.rank) == "number" and info.rank > 0 then
+                    out[line] = info.rank
+                    GA.lines[line] = { name = info.name, max = info.maxRank or info.max }
+                end
+            end
+        end
+    end
+    -- (sinon les lignes de compétences du jeu : les noms de ta langue, les
+    -- anglais, ou ceux que les métiers lus ont donnés)
     if not next(out) and GetNumSkillLines and GetSkillLineInfo then
         local names = { Mining = 186, Herbalism = 182, Skinning = 393, Fishing = 356 }
+        for name, line in pairs(localized) do names[name] = line end
         for _, p in pairs(ns.char and ns.char.crafts or {}) do
             if p.name and p.line then names[p.name] = p.line end
         end

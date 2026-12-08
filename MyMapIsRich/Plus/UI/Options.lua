@@ -28,7 +28,11 @@ local function Register()
     open:SetText(L.OPEN_CONFIG)
     open:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -16)
     open:SetScript("OnClick", function()
-        if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
+        -- (hors combat seulement, et noté : un geste qui touche au panneau du jeu, ns.Risky)
+        if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel and not InCombatLockdown()
+            and ns.Risky("CloseSettings") then
+            HideUIPanel(SettingsPanel)
+        end
         UI.Show("settings")
     end)
     local help = UI.Text(panel, "GameFontHighlightSmall", L.SETTINGS_HELP)
