@@ -490,17 +490,13 @@ local function CycleSub(dir)
 end
 
 ---------------------------------------------------------------------------
--- Sur la carte : la carte s'ouvre (hors combat), la fenêtre se ferme
+-- Sur la carte : la fenêtre se ferme, et run quand la carte est ouverte. La
+-- carte, c'est le jeu qui l'ouvre au clic du bouton (UI.MapOpener.Attach sur
+-- lui), ou le joueur, que la discussion prévient : jamais l'addon
 ---------------------------------------------------------------------------
 local function OnMap(run)
     if frame then frame:Hide() end
-    if ns.MapShown() then
-        if run then run() end
-        return
-    end
-    if InCombatLockdown() or not _G.ToggleWorldMap or not ns.Risky("OpenMap") then return end
-    pcall(_G.ToggleWorldMap)
-    if run then C_Timer.After(0.3, function() if ns.MapShown() then run() end end) end
+    if ns.MapOpener then ns.MapOpener.After(run) end
 end
 UI.OnMap = OnMap
 
@@ -557,6 +553,8 @@ local function MapLink(parent, icon, text, onClick)
     b.badge = UI.Badge(b)
     b.badge:SetPoint("RIGHT", -8, 0)
     b:SetScript("OnClick", onClick)
+    -- (la carte fermée, c'est le jeu qui l'ouvre au clic : UI/MapOpener.lua)
+    if ns.MapOpener then ns.MapOpener.Attach(b) end
     return b
 end
 

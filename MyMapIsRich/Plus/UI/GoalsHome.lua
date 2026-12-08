@@ -491,6 +491,11 @@ local function BuildBand(p, w)
             mv.Glide(u, v, math.max(14, zoom or 1))
         end)
     end)
+    -- (la carte fermée, c'est le jeu qui l'ouvre au clic : UI/MapOpener.lua)
+    if ns.MapOpener then
+        ns.MapOpener.Attach(b.path)
+        ns.MapOpener.Attach(b.show)
+    end
     b.go = FitButton(now, L.SHARE_GO, "red", 28, "PAD3")
     b.go:SetPoint("RIGHT", b.show, "LEFT", -8, 0)
     b.go:SetScript("OnClick", function()

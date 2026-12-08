@@ -1,7 +1,7 @@
 -- Les raccourcis du jeu (Raccourcis > My Map Is Rich, Bindings.xml) : me
 -- localiser, poser une épingle, la liste des épingles, la plume, les
--- réglages de la carte. La carte s'ouvre d'abord si elle est fermée (pas en
--- combat : c'est le jeu qui ouvre sa carte). Depuis la 0.6.0, ils remplacent
+-- réglages de la carte. La carte fermée, ils attendent qu'elle s'ouvre (2.8.1,
+-- UI/MapOpener.lua : l'addon ne l'ouvre plus). Depuis la 0.6.0, ils remplacent
 -- ceux du menu d'OpenMap (Map/Panel.lua), qui ne répondaient plus sur la
 -- carte plein écran.
 local _, root = ...
@@ -23,9 +23,6 @@ local ACTIONS = {
     quill = function() ns.Map.Sketch.Toggle(true) end,
 }
 
--- (le temps que la carte s'ouvre et se recentre : Pad/MapNav.lua)
-local OPEN_WAIT = 0.3
-
 function _G.MyMapIsRich_Binding(id)
     if not (ns.db and ns.Ready()) or ns.Conflict() then return end
     if id == "menu" then
@@ -43,7 +40,8 @@ function _G.MyMapIsRich_Binding(id)
         run()
         return
     end
-    if InCombatLockdown() or not ToggleWorldMap or not ns.Risky("OpenMap") then return end
-    pcall(ToggleWorldMap)
-    C_Timer.After(OPEN_WAIT, function() if ns.MapShown() then run() end end)
+    -- (la carte fermée : la discussion dit de l'ouvrir, et l'action suit à
+    -- son ouverture, dans la minute. Jamais ToggleWorldMap depuis l'addon :
+    -- le jeu bloquait ensuite le ciblage à la manette, UI/MapOpener.lua)
+    if ns.MapOpener then ns.MapOpener.After(run) end
 end

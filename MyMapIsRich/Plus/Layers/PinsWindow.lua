@@ -520,11 +520,10 @@ function PW.ToggleList(show)
         list:Hide()
         return
     end
-    -- (la carte ouverte d'abord, hors combat : c'est le jeu qui l'ouvre)
+    -- (la carte fermée : la discussion dit de l'ouvrir, et la liste s'y
+    -- montre ; jamais ToggleWorldMap depuis l'addon, UI/MapOpener.lua)
     if not ns.MapShown() then
-        if InCombatLockdown() or not ToggleWorldMap or not ns.Risky("OpenMap") then return end
-        pcall(ToggleWorldMap)
-        C_Timer.After(0.3, function() if ns.MapShown() then PW.ToggleList(true) end end)
+        if ns.MapOpener then ns.MapOpener.After(function() PW.ToggleList(true) end) end
         return
     end
     list:ClearAllPoints()

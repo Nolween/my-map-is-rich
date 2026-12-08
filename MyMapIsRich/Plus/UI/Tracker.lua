@@ -708,9 +708,10 @@ local function Menu(b, q)
     local qp = QP()
     local items = {}
     -- (sa fiche dans la liste des quêtes de la carte : le texte, les
-    -- objectifs, les récompenses ; la carte s'ouvre, hors combat)
+    -- objectifs, les récompenses ; la carte s'ouvre par le jeu, hors combat :
+    -- map, le voile de UI/MapOpener.lua sur la ligne du menu)
     if qp then
-        items[#items + 1] = { L.TRACKER_SHOW_LOG, function() qp.OpenID(id) end }
+        items[#items + 1] = { L.TRACKER_SHOW_LOG, function() qp.OpenID(id) end, map = true }
     end
     if Opt().travel then
         items[#items + 1] = { Where.Routed(id) and L.HINT_TRAVEL_CANCEL or L.FICHE_ROUTE, function() Where.Route(id) end, sep = true }
@@ -1380,6 +1381,20 @@ end
 -- Le pied (maquette : 24 px, liseré d'or pâle) : en montée guidée, « La suite :
 -- 4 étapes » qui déplie la liste (« Replier ») ; en quêtes libres, « Toutes tes
 -- quêtes, sur la carte », qui ouvre la carte (sa liste des quêtes)
+-- (2.6.2 : la montée guidée en quêtes n'a plus rien à déplier : la carte s'ouvre)
+local function FootFolds()
+    return (Circuit() and not Modes.guided) or GearMode() or RaidMode()
+end
+
+-- Le clic du pied ouvre-t-il la carte ? (son voile, UI/MapOpener.lua : c'est
+-- le jeu qui l'ouvre, jamais l'addon ; en Métiers, à la manette seulement,
+-- Goals.OpenSettings)
+local function FootOpensMap()
+    if Modes.Emptied() then return false end
+    if CraftMode() then return ns.PadUI and ns.PadUI() or false end
+    return not FootFolds()
+end
+
 local function FootClick()
     if Modes.Emptied() then
         ns.Path.Resume()
@@ -1389,18 +1404,15 @@ local function FootClick()
         if ns.Goals then ns.Goals.OpenSettings("craft") end
         return
     end
-    -- (2.6.2 : la montée guidée en quêtes n'a plus rien à déplier : la carte s'ouvre)
-    if (Circuit() and not Modes.guided) or GearMode() or RaidMode() then
+    if FootFolds() then
         Opt().trackerNextOpen = not Opt().trackerNextOpen
         Dirty()
         return
     end
-    if InCombatLockdown() or ns.MapShown() or not _G.ToggleWorldMap then return end
-    if ns.Risky("OpenMap") then
-        pcall(_G.ToggleWorldMap)
-        -- (Donjon sans donjon choisi : la carte montre tes quêtes, pas le panneau vide)
-        if ns.QuestPanel and ns.QuestPanel.WantList then ns.QuestPanel.WantList() end
-    end
+    -- (la carte ouverte par le clic, ou attendue ; Donjon sans donjon choisi :
+    -- la carte montre tes quêtes, pas le panneau vide)
+    local QP = ns.QuestPanel
+    if QP and QP.WantList and ns.MapOpener then ns.MapOpener.After(QP.WantList) end
 end
 
 ---------------------------------------------------------------------------
@@ -1616,6 +1628,7 @@ local function Build()
     foot.text:SetJustifyH("LEFT")
     foot.text:SetWordWrap(false)
     foot:SetScript("OnClick", FootClick)
+    if ns.MapOpener then ns.MapOpener.Attach(foot, FootOpensMap) end
     foot:Hide()
     f.foot = foot
 

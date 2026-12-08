@@ -574,12 +574,33 @@ local function PadPress(key)
     end
 end
 
+-- La dernière page de la visite (pas de Bienvenue dans la 2, qui ouvre le
+-- tutoriel) : elle ouvre la carte
+local function LastOfTour()
+    return book ~= nil and book ~= "CHANGES" and BOOKS[book] ~= nil and current == #BOOKS[book].pages
+end
+
+-- A va-t-il finir la visite (et ouvrir la carte) ? Sur Suivant, ou sans élément choisi
+local function Finishing()
+    return frame and frame:IsShown() and LastOfTour()
+        and (not (focus and focus:IsVisible()) or focus == frame.next)
+end
+
 for _, key in ipairs(PAD_KEYS) do
-    local b = CreateFrame("Button", "MyMapIsRichPlusTourPad" .. key, UIParent)
+    local b
+    if key == "PAD1" and ns.MapOpener then
+        -- (A est un bouton sécurisé, UI/MapOpener.lua : à la dernière page,
+        -- c'est le jeu qui ouvre la carte, jamais l'addon ; au relâchement)
+        b = ns.MapOpener.NewSecure("MyMapIsRichPlusTourPad" .. key)
+        b:SetScript("PreClick", function(self) ns.MapOpener.Arm(self, Finishing()) end)
+        b:SetScript("PostClick", function() PadPress(key) end)
+    else
+        b = CreateFrame("Button", "MyMapIsRichPlusTourPad" .. key, UIParent)
+        b:RegisterForClicks("AnyDown")
+        b:SetScript("OnClick", function() PadPress(key) end)
+    end
     b:SetSize(1, 1)
     b:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10, 10)
-    b:RegisterForClicks("AnyDown")
-    b:SetScript("OnClick", function() PadPress(key) end)
     padButtons[key] = b
 end
 
@@ -648,10 +669,9 @@ local function Finish()
     end
     closing = "done"
     frame:Hide()
-    if not ns.Conflict() and not InCombatLockdown() and not (ns.MapShown and ns.MapShown())
-        and ToggleWorldMap and ns.Risky("OpenMap") then
-        pcall(ToggleWorldMap)
-    end
+    -- (la carte : c'est le jeu qui l'ouvre, au clic de Suivant ou à A
+    -- (UI/MapOpener.lua) ; sinon, la discussion dit de l'ouvrir. Jamais en veille)
+    if not ns.Conflict() and ns.MapOpener then ns.MapOpener.After(nil) end
 end
 
 function Next()
@@ -818,6 +838,8 @@ local function Build()
     f.next = UI.Button(f, L.TUTO_NEXT, 200, 30)
     f.next:SetPoint("BOTTOMRIGHT", -16, 14)
     f.next:SetScript("OnClick", Next)
+    -- (la dernière page de la visite ouvre la carte : par le jeu, UI/MapOpener.lua)
+    if ns.MapOpener then ns.MapOpener.Attach(f.next, LastOfTour) end
     f.back = UI.Button(f, L.TUTO_BACK, 150, 30, "grey")
     f.back:SetPoint("RIGHT", f.next, "LEFT", -10, 0)
     f.back:SetScript("OnClick", Back)

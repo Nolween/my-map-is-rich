@@ -36,11 +36,9 @@ local function SetGuide(on, focus)
             if G.Active() == want then ns.Print(L.GOAL_NOW:format(G.Name(want))) end
         end
     end
-    -- (la carte ouverte sur le Guide, hors combat)
-    if on and focus and not ns.MapShown() and not InCombatLockdown() and _G.ToggleWorldMap
-        and ns.Risky("OpenMap") then
-        pcall(_G.ToggleWorldMap)
-    end
+    -- (la carte fermée : la discussion dit de l'ouvrir, le Guide s'y montre.
+    -- Jamais ToggleWorldMap depuis l'addon : UI/MapOpener.lua du cœur)
+    if on and focus and not ns.MapShown() and ns.MapOpener then ns.MapOpener.After(nil) end
     local QP = ns.QuestPanel
     if QP and QP.ShowBody then QP.ShowBody(focus) end
 end

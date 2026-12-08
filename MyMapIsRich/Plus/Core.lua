@@ -742,6 +742,7 @@ end
 -- et la discussion dit lequel : la fenêtre du jeu ne revient plus pour lui.
 ---------------------------------------------------------------------------
 local RISKY_WINDOW = 1.0
+local RISKY_HINT = 600       -- s : un blocage plus tardif dit quand même le dernier geste (2.8.1)
 local riskyAt, riskyOff = {}, {}
 local blockedSaid = {}       -- les fonctions bloquées déjà dites (le blocage dure jusqu'au /reload : une fois suffit)
 
@@ -766,7 +767,17 @@ blockedEvents:SetScript("OnEvent", function(_, _, addon, fn)
         ns.Print(L.BLOCKED_CUT, tostring(fn or "?"), culprit)
     elseif not blockedSaid[tostring(fn or "?")] then
         blockedSaid[tostring(fn or "?")] = true
-        ns.Print(L.BLOCKED_SEEN, tostring(fn or "?"))
+        -- (un blocage en retard : le dernier geste noté, s'il date de moins de
+        -- RISKY_HINT, est dit comme indice ; rien n'est coupé)
+        local last, lastAt = nil, -1
+        for name, t in pairs(riskyAt) do
+            if now - t <= RISKY_HINT and t > lastAt then last, lastAt = name, t end
+        end
+        if last then
+            ns.Print(L.BLOCKED_SEEN_MAYBE, tostring(fn or "?"), last, math.floor(now - lastAt))
+        else
+            ns.Print(L.BLOCKED_SEEN, tostring(fn or "?"))
+        end
     end
 end)
 
@@ -1052,13 +1063,11 @@ SlashCmdList.MYMAPISRICH = function(msg)
         if ns.Places then ns.Places.Toggle() end
     elseif cmd == "chemin" or cmd == "path" or cmd == "file" or cmd == "queue" then
         -- (ton chemin : dans le panneau de la carte, depuis la 1.16.1 ; la carte
-        -- s'ouvre d'abord, hors combat ; « file » : son nom d'avant la 1.9.0)
+        -- fermée, la discussion dit de l'ouvrir, et le chemin s'y montre :
+        -- UI/MapOpener.lua, jamais ToggleWorldMap ; « file » : son nom d'avant la 1.9.0)
         local QP = ns.QuestPanel
-        if QP and ns.MapShown() then
-            QP.ShowPath(false)
-        elseif QP and not InCombatLockdown() and ToggleWorldMap and ns.Risky("OpenMap") then
-            pcall(ToggleWorldMap)
-            C_Timer.After(0.3, function() if ns.MapShown() then QP.ShowPath(false) end end)
+        if QP and ns.MapOpener then
+            ns.MapOpener.After(function() QP.ShowPath(false) end)
         end
     elseif cmd == "chemin vider" or cmd == "path clear" or cmd == "file vider" or cmd == "queue clear" then
         -- (2.7.2 : tout ton chemin, tes étapes et celles de ton objectif, après

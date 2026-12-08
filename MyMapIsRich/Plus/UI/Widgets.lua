@@ -1610,7 +1610,8 @@ end
 -- titre grise, des lignes de 26 px (le libellé doré, le raccourci en gris à
 -- droite), un trait doré avant un groupe ; survol en voile doré. Il se ferme
 -- au clic ailleurs, ou quand on choisit.
--- items : { { texte, fonction, key = "Maj+clic", sep = true }, ... } ;
+-- items : { { texte, fonction, key = "Maj+clic", sep = true, map = true }, ... }
+-- (map : la ligne ouvre la carte du jeu, par le jeu : UI.MapOpener, s'il existe) ;
 -- x, y : en px de l'écran (GetCursorPosition) ; title : la ligne grise.
 ---------------------------------------------------------------------------
 local MENU_W, MENU_ROW = 250, 26
@@ -1635,6 +1636,7 @@ local function MenuRow(i)
             if not ok and geterrorhandler then geterrorhandler()(err) end
         end
     end)
+    if UI.MapOpener then UI.MapOpener.Attach(row, function(r) return r.opensMap end) end
     menu.rows[i] = row
     return row
 end
@@ -1683,6 +1685,7 @@ function UI.ShowMenu(items, x, y, title)
         row.text:SetText(item[1] or "")
         row.key:SetText(item.key or "")
         row.func = item[2]
+        row.opensMap = item.map and true or false
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, top)
         row:Show()

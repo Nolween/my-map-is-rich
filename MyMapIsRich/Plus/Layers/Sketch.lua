@@ -648,9 +648,13 @@ function SKM.Toggle(on, pin, dock)
     end
     if on == nil then on = not drawing end
     if on and not ns.MapShown() then
-        -- (la carte ouverte d'abord, puis la plume quand elle est dessinée)
-        waiting = { pin = pin, dock = dock }
-        if not InCombatLockdown() and ToggleWorldMap and ns.Risky("OpenMap") then pcall(ToggleWorldMap) end
+        -- (la carte ouverte d'abord, puis la plume quand elle est dessinée :
+        -- la discussion dit d'ouvrir la carte, dans la minute ; jamais
+        -- ToggleWorldMap depuis l'addon, UI/MapOpener.lua)
+        local w = { pin = pin, dock = dock }
+        waiting = w
+        if ns.MapOpener then ns.MapOpener.After(nil) end
+        C_Timer.After(60, function() if waiting == w and not ns.MapShown() then waiting = nil end end)
         return
     end
     if on and not (set and ns.Map.View.Frame()) then

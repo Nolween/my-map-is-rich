@@ -168,6 +168,8 @@ function UI.BuildHelpPage(page, height)
         UI.Hide()
         if ns.Report then ns.Report.Open() end
     end)
+    -- (la carte fermée, c'est le jeu qui l'ouvre au clic : UI/MapOpener.lua)
+    if ns.MapOpener then ns.MapOpener.Attach(report) end
     UI.Tip(report, L.REPORT_TITLE, L.REPORT_BUTTON_TIP)
 
     page:SetScript("OnShow", function() Show(current) end)

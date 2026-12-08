@@ -1854,9 +1854,10 @@ function QP.ToggleVoice(questID)
     if q then ToggleVoice(q) end
 end
 
--- La fiche d'une quête sur la carte : la carte ouverte (hors combat), puis sa
--- fiche, comme A sur la quête dans la liste
-local OPEN_TRIES = { 0.15, 0.4, 0.8 }
+-- La fiche d'une quête sur la carte : la carte ouverte, puis sa fiche, comme
+-- A sur la quête dans la liste. La carte, c'est le jeu qui l'ouvre (le clic
+-- sur « Voir au journal », UI/MapOpener.lua), ou le joueur : jamais l'addon
+local OPEN_TRIES = { 0, 0.15, 0.4, 0.8 }
 function QP.OpenID(questID)
     local function Try()
         if not QP.Shown() then return false end
@@ -1867,15 +1868,15 @@ function QP.OpenID(questID)
         return true
     end
     if Try() then return end
-    if InCombatLockdown() or not _G.ToggleWorldMap or ns.MapShown() then return end
-    if not ns.Risky("OpenMap") then return end
-    Call(_G.ToggleWorldMap)
-    local done = false
-    for _, t in ipairs(OPEN_TRIES) do
-        C_Timer.After(t, function()
-            if not done then done = Try() end
-        end)
-    end
+    if not ns.MapOpener then return end
+    ns.MapOpener.After(function()
+        local done = false
+        for _, t in ipairs(OPEN_TRIES) do
+            C_Timer.After(t, function()
+                if not done then done = Try() end
+            end)
+        end
+    end)
 end
 
 -- Les quêtes grises du journal (trop faciles pour toi), pas finies

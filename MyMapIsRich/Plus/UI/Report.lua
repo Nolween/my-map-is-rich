@@ -160,15 +160,17 @@ function RP.Keep()
     while #list > KEEP do table.remove(list, 1) end
 end
 
--- Ouvrir : l'endroit que regarde la carte (son milieu), entouré
+-- Ouvrir : l'endroit que regarde la carte (son milieu), entouré. La carte,
+-- c'est le jeu qui l'ouvre (le clic du bouton Signaler, UI/MapOpener.lua),
+-- ou le joueur, que la discussion prévient : jamais l'addon
+local OpenNow
 function RP.Open()
     if not (ns.Ready and ns.Ready()) then return end
-    if not ns.MapShown() then
-        if InCombatLockdown() or not ToggleWorldMap or not ns.Risky("OpenMap") then return end
-        pcall(ToggleWorldMap)
-        C_Timer.After(0.3, function() if ns.MapShown() then RP.Open() end end)
-        return
-    end
+    if ns.MapOpener then ns.MapOpener.After(OpenNow) end
+end
+
+OpenNow = function()
+    if not (ns.MapShown() and ns.Ready and ns.Ready()) then return end
     local u, v, zoom = ns.Map.View.Now()
     if not u then return end
     local chain = ns.Map.Coords.ChainAt(u, v) or {}

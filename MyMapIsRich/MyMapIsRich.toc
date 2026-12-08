@@ -83,6 +83,7 @@ Plus\Map\Hbd.lua
 Plus\Map\View.lua
 Plus\UI\Widgets.lua
 Plus\UI\Glyphs.lua
+Plus\UI\MapOpener.lua
 Plus\Pad\Bindings.lua
 Plus\Pad\Focus.lua
 Plus\Pad\MapNav.lua

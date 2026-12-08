@@ -239,28 +239,18 @@ local function OpenSettingsNow(key)
 end
 
 -- (à la manette, carte fermée, l'écran ne se jouerait pas : la manette n'est
--- prise que carte ouverte. La carte s'ouvre donc d'abord, et l'écran se pose
--- par-dessus à MAP_SHOW ; en combat, ou si l'ouverture est coupée, l'écran
--- s'ouvre tel quel, pour la souris)
-local settingsAfterMap = false
+-- prise que carte ouverte. Le pied du suivi fait donc ouvrir la carte par le
+-- jeu (UI/MapOpener.lua, Tracker.lua FootOpensMap), et l'écran se pose
+-- par-dessus une fois la carte posée ; la carte fermée (un combat), l'écran
+-- s'ouvre tel quel, pour la souris. Jamais ToggleWorldMap depuis l'addon.)
 function Goals.OpenSettings(key)
     key = key or Goals.Active()
-    if ns.PadUI and ns.PadUI() and not ns.MapShown() and not InCombatLockdown()
-        and _G.ToggleWorldMap and ns.Risky("OpenMap") then
-        settingsAfterMap = key
-        pcall(_G.ToggleWorldMap)
-        if ns.MapShown() then return end
-        settingsAfterMap = false
+    if ns.PadUI and ns.PadUI() and ns.MapShown() and ns.MapOpener then
+        ns.MapOpener.After(function() OpenSettingsNow(key) end)
+        return
     end
     OpenSettingsNow(key)
 end
-
-ns.On("MAP_SHOW", function()
-    local key = settingsAfterMap
-    if not key then return end
-    settingsAfterMap = false
-    C_Timer.After(0.1, function() OpenSettingsNow(key) end)
-end)
 
 -- Sa couleur : r, g, b
 function Goals.Color(key)
