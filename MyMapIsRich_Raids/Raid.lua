@@ -10,8 +10,8 @@
 --                     multiplie
 --   ce que tu as      sacs et banque (GetItemCount)
 --   où l'avoir        toi-même, si un de tes métiers lus sait le faire
---                     (Goals/Crafts.lua) ; un marchand, un monstre, un coffre
---                     (Data/Crafts.lua) ; l'hôtel des ventes, au prix relevé
+--                     (MyMapIsRich_Crafts/Crafts.lua) ; un marchand, un monstre, un coffre
+--                     (MyMapIsRich_Crafts/Data/Crafts.lua) ; l'hôtel des ventes, au prix relevé
 --                     (Goals/Prices.lua, qui relève aussi ta liste)
 -- Les étapes de l'objectif : les sources de ce qui manque, de la plus proche à
 -- la plus loin. Le choix : ns.char.raidGoal = { raid, nights, lists }.
@@ -103,7 +103,7 @@ function RG.Choose(mapID) Choice().raid = mapID; RG.Changed() end
 function RG.Nights() return math.max(1, Choice().nights or 1) end
 function RG.SetNights(n) Choice().nights = math.max(1, math.min(5, n)); RG.Changed() end
 
--- Ta spécialisation (l'arbre le plus rempli : Goals/Gear.lua) et son nom
+-- Ta spécialisation (l'arbre le plus rempli : MyMapIsRich_Gear/Gear.lua) et son nom
 local function Tree()
     local GG = ns.GearGoal
     local sp = GG and GG.Spec()
@@ -225,7 +225,7 @@ local function MadeBy(item)
     end
 end
 
--- Où l'avoir : toi-même, puis les sources des composants (Goals/Crafts.lua : marchand, monstre, coffre, hôtel des ventes)
+-- Où l'avoir : toi-même, puis les sources des composants (MyMapIsRich_Crafts/Crafts.lua : marchand, monstre, coffre, hôtel des ventes)
 function RG.Sources(item)
     local out = {}
     local prof = MadeBy(item)

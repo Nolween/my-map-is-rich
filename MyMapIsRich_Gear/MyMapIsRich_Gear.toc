@@ -1,0 +1,45 @@
+## Interface: 16001, 16002, 16003, 16100, 16101, 16200
+## Title: My Map Is Rich - Gear
+## Title-frFR: My Map Is Rich - Équipement
+## Title-deDE: My Map Is Rich - Ausrüstung
+## Title-esES: My Map Is Rich - Equipo
+## Title-esMX: My Map Is Rich - Equipo
+## Title-itIT: My Map Is Rich - Equipaggiamento
+## Title-ptBR: My Map Is Rich - Equipamento
+## Title-ruRU: My Map Is Rich - Снаряжение
+## Title-koKR: My Map Is Rich - 장비
+## Title-zhCN: My Map Is Rich - 装备
+## Title-zhTW: My Map Is Rich - 裝備
+## Notes: The Gear objective of My Map Is Rich: your best upgrades for each slot, scored for your class and talents, and where to get them (a quest, a vendor, the auction house, a dungeon, a monster); your wish list becomes your path. It also shows the gain on dungeon loot. Untick it if you don't want it.
+## Notes-frFR: L'objectif Équipement de My Map Is Rich : tes meilleures améliorations pour chaque emplacement, notées pour ta classe et tes talents, et où les avoir (une quête, un marchand, l'hôtel des ventes, un donjon, un monstre) ; ta liste ★ devient ton chemin. Il montre aussi le gain sur le butin des donjons. Décoche-le si tu n'en veux pas.
+## Notes-deDE: Das Vorhaben „Ausrüstung“ von My Map Is Rich: deine besten Verbesserungen für jeden Platz, bewertet für deine Klasse und Talente, und wo du sie bekommst (eine Quest, ein Händler, das Auktionshaus, ein Dungeon, ein Monster); deine Wunschliste wird zu deinem Weg. Es zeigt auch den Gewinn bei Dungeonbeute. Wähle es ab, wenn du es nicht willst.
+## Notes-esES: El objetivo Equipo de My Map Is Rich: tus mejores mejoras para cada ranura, puntuadas para tu clase y tus talentos, y dónde conseguirlas (una misión, un vendedor, la casa de subastas, una mazmorra, un monstruo); tu lista de deseos se vuelve tu camino. También muestra la mejora en el botín de las mazmorras. Desmárcalo si no lo quieres.
+## Notes-esMX: El objetivo Equipo de My Map Is Rich: tus mejores mejoras para cada ranura, puntuadas para tu clase y tus talentos, y dónde conseguirlas (una misión, un vendedor, la casa de subastas, un calabozo, un monstruo); tu lista de deseos se vuelve tu camino. También muestra la mejora en el botín de los calabozos. Desmárcalo si no lo quieres.
+## Notes-itIT: L'obiettivo Equipaggiamento di My Map Is Rich: i tuoi migliori miglioramenti per ogni spazio, valutati per la tua classe e i tuoi talenti, e dove ottenerli (una missione, un mercante, la casa d'aste, un'istanza, un mostro); la tua lista dei desideri diventa il tuo cammino. Mostra anche il guadagno sul bottino delle istanze. Deselezionalo se non lo vuoi.
+## Notes-ptBR: O objetivo Equipamento do My Map Is Rich: suas melhores melhorias para cada espaço, pontuadas para sua classe e seus talentos, e onde obtê-las (uma missão, um mercador, a casa de leilões, uma masmorra, um monstro); sua lista de desejos vira seu caminho. Também mostra o ganho no saque das masmorras. Desmarque-o se não quiser.
+## Notes-ruRU: Задача «Снаряжение» My Map Is Rich: лучшие улучшения для каждой ячейки, оценённые под твой класс и таланты, и где их взять (задание, торговец, аукцион, подземелье, монстр); твой список желаний становится твоим путём. Также показывает прирост от добычи в подземельях. Отключи её, если она не нужна.
+## Notes-koKR: My Map Is Rich의 장비 목표: 부위마다 가장 좋은 업그레이드를 직업과 특성에 맞춰 점수로 매기고, 얻을 곳(퀘스트, 상인, 경매장, 던전, 몬스터)을 알려 줍니다. 위시리스트가 곧 나의 길이 됩니다. 던전 전리품의 향상치도 보여 줍니다. 원하지 않으면 해제하세요.
+## Notes-zhCN: My Map Is Rich 的装备目标：每个部位的最佳提升，按你的职业和天赋评分，并告诉你去哪里获得（任务、商人、拍卖行、地下城、怪物）；你的心愿单就是你的路径。它也会显示地下城掉落的提升幅度。不需要就取消勾选。
+## Notes-zhTW: My Map Is Rich 的裝備目標：每個部位的最佳提升，依你的職業和天賦評分，並告訴你去哪裡取得（任務、商人、拍賣場、地城、怪物）；你的願望清單就是你的路徑。它也會顯示地城掉落的提升幅度。不需要就取消勾選。
+## Author: nolwe
+## Version: 3.0.0
+## Dependencies: MyMapIsRich
+## Group: MyMapIsRich
+## Category: Map
+## X-Category: Map
+## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
+## X-License: GPL-3.0-or-later (data from QuestieDB, GPLv3: see MyMapIsRich\LICENSES\QuestieDB.txt)
+## X-Website: https://github.com/Nolween/my-map-is-rich
+
+# ---------------------------------------------------------------------------------------------
+# Le module Équipement de My Map Is Rich (3.0.0, sorti du cœur) : Init.lua pose root.Plus, l'espace
+# de noms du cœur (le global MyMapIsRich), et ses fichiers le lisent comme au cœur. Il s'inscrit
+# à la fin (Module.lua). Décoché dans la liste des AddOns, rien n'en est chargé.
+# ---------------------------------------------------------------------------------------------
+Init.lua
+Data\Gear.lua
+GearWeights.lua
+Gear.lua
+GearScreen.lua
+GearPanel.lua
+Module.lua

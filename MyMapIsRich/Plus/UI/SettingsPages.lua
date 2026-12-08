@@ -783,43 +783,65 @@ K.Rubric({ id = "group", order = 5, label = "SET_GROUP", intro = "SET_GROUP_DESC
         K.Text(c, L.SET_GROUP_NOTE, true)
     end })
 
--- Objectifs : le module Guide, Questie, au démarrage, les quêtes élites (chaque
--- objectif se règle dans son écran, catégorie Objectifs, depuis la 2.7.0)
+-- Objectifs : les modules (3.0.0 : les six, un par ligne), Questie, au
+-- démarrage, les quêtes élites (chaque objectif se règle dans son écran,
+-- catégorie Objectifs, depuis la 2.7.0)
+local MODULE_COLORS = { on = "|cff40ff40", next = "|cffffd100" }
+
+-- (le nom du module dans la liste des AddOns : « My Map Is Rich - Donjons »)
+local function ModuleTitle(folder)
+    local meta = C_AddOns and C_AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
+    local ok, title = pcall(meta, folder, "Title")
+    return ok and type(title) == "string" and title or folder
+end
+
 K.Rubric({ id = "goals", order = 6, label = "SET_GOALS", intro = "SET_GOALS_DESC", icon = I .. "Ability_Hunter_Pathfinding",
     build = function(c)
         local MO = ns.Modules
-        local pending = false
-        -- (1) Le module Guide : là, coupé, à recharger
-        local well = UI.Well(c.parent)
-        well:SetPoint("TOPLEFT", c.parent, "TOPLEFT", c.x, c.y)
-        well:SetSize(c.w, 34)
-        local state = UI.Text(well, "GameFontHighlight")
-        state:SetPoint("LEFT", 10, 0)
-        local toggle = UI.Button(well, "", 140, 24, "grey")
-        toggle:SetPoint("RIGHT", -6, 0)
-        local reload = UI.Button(well, L.GUIDE_MODULE_RELOAD, 140, 24)
-        reload:SetPoint("RIGHT", toggle, "LEFT", -6, 0)
-        state:SetPoint("RIGHT", reload, "LEFT", -8, 0)
-        state:SetJustifyH("LEFT")
-        state:SetWordWrap(false)
-        UI.Tip(toggle, L.SET_GUIDE_MODULE, L.GUIDE_MODULE_TIP)
-        toggle:SetScript("OnClick", function()
-            local on = MO.State("guide") ~= "on" and MO.State("guide") ~= "next"
-            pending = MO.SetEnabled("guide", on)
-            c.ctx.Refresh()
-        end)
-        reload:SetScript("OnClick", function() ReloadUI() end)
-        c.ctx.Add(function()
-            local s = MO.State("guide")
-            local key = ({ on = "GUIDE_MODULE_ON", next = "GUIDE_MODULE_NEXT", off = "GUIDE_MODULE_OFF",
-                missing = "GUIDE_MODULE_MISSING" })[s]
-            local color = (s == "on" and "|cff40ff40") or (s == "next" and "|cffffd100") or "|cffff7060"
-            state:SetText(L.GUIDE_MODULE_STATE:format(color .. L[key] .. "|r"))
-            toggle:SetShown(s ~= "missing")
-            toggle:SetText((s == "on" or s == "next") and L.GUIDE_MODULE_CUT or L.GUIDE_MODULE_PUT)
-            reload:SetShown(pending)
-        end)
-        c.y = c.y - 40
+        -- (1) Les modules : là, coupé, à recharger ; un seul Recharger pour tous
+        K.Section(c, L.SET_MODULES)
+        for _, m in ipairs(MO.ORDER) do
+            local well = UI.Well(c.parent)
+            well:SetPoint("TOPLEFT", c.parent, "TOPLEFT", c.x, c.y)
+            well:SetSize(c.w, 34)
+            local icon = well:CreateTexture(nil, "ARTWORK")
+            icon:SetSize(22, 22)
+            icon:SetPoint("LEFT", 8, 0)
+            icon:SetTexture(m.icon)
+            icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            local state = UI.Text(well, "GameFontHighlight")
+            state:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+            local toggle = UI.Button(well, "", 150, 24, "grey")
+            toggle:SetPoint("RIGHT", -6, 0)
+            state:SetPoint("RIGHT", toggle, "LEFT", -8, 0)
+            state:SetJustifyH("LEFT")
+            state:SetWordWrap(false)
+            local function Tip() return L[m.desc] .. "\n\n" .. L.MODULE_TIP:format(ModuleTitle(m.folder)) end
+            well:EnableMouse(true)
+            UI.Tip(well, L[m.label], Tip)
+            UI.Tip(toggle, L[m.label], Tip)
+            toggle:SetScript("OnClick", function()
+                local s = MO.State(m.key)
+                MO.SetEnabled(m.key, s ~= "on" and s ~= "next")
+                c.ctx.Refresh()
+            end)
+            c.ctx.Add(function()
+                local s = MO.State(m.key)
+                local key = ({ on = "MODULE_ON", next = "MODULE_NEXT", off = "MODULE_OFF", missing = "MODULE_MISSING" })[s]
+                -- (chargé, décoché : il part au prochain rechargement)
+                if s == "off" and MO.Enabled(m.key) then key = "MODULE_LEAVING" end
+                local color = MODULE_COLORS[s] or "|cffff7060"
+                state:SetText(L.MODULE_STATE:format(L[m.label], color .. L[key] .. "|r"))
+                toggle:SetShown(s ~= "missing")
+                toggle:SetText((s == "on" or s == "next") and L.MODULE_CUT or L.MODULE_PUT)
+                icon:SetDesaturated(s ~= "on")
+            end)
+            c.y = c.y - 40
+        end
+        local reload = K.Button(c, L.MODULE_RELOAD, 220, function() ReloadUI() end, "red")
+        c.ctx.Add(function() reload:SetShown(MO.Pending()) end)
+        K.Text(c, L.SET_MODULES_NOTE, true)
+        K.Next(c)
 
         -- (2) Questie : ce qu'il ajoute ; l'addon n'en a pas besoin
         local qwell = UI.Well(c.parent)

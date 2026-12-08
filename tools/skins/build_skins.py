@@ -1,5 +1,5 @@
 """Ce que My Map Is Rich prend à forever-db : les bêtes à dépecer
-(MyMapIsRich/Plus/Data/Skins.lua) et les bancs de poissons (tools/skins/pools.json), pour le
+(MyMapIsRich_Gathering/Data/Skins.lua depuis la 3.0.0) et les bancs de poissons (tools/skins/pools.json), pour le
 calque Récolte, la minimap et l'objectif Métiers (Plus/Goals/Gathering.lua, Plus/Goals/Crafts.lua).
 
 Ni le jeu, ni QuestieDB, ni les tables du client (wago.tools, produit wowf) ne
@@ -42,7 +42,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SOURCE = os.path.join(HERE, "source")
-OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Skins.lua")
+OUT = os.path.join(ROOT, "MyMapIsRich_Gathering", "Data", "Skins.lua")
 JSON_OUT = os.path.join(HERE, "skins.json")
 
 REPO = "foreverfraddons/forever-db"

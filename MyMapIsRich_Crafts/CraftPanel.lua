@@ -1,6 +1,6 @@
 -- Les Métiers dans le panneau de droite de la carte (2.2.1, maquettes
 -- « Carte-Objectifs » et « Panneau-Metiers ») : l'objectif Métiers
--- (Goals/Crafts.lua) à la place de la liste des quêtes, logé par
+-- (MyMapIsRich_Crafts/Crafts.lua) à la place de la liste des quêtes, logé par
 -- UI/QuestPanel.lua sous son en-tête, comme le Donjon et l'Équipement :
 --   le résumé     « Minage 58 → 75 » à la couleur de l'objectif, « Régler › »
 --                 (l'écran Métiers), une phrase grise, la barre du niveau

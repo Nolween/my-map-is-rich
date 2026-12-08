@@ -132,8 +132,8 @@ end
 
 -- (2.3.5, maquette « Raid », décision du 5 décembre : la recherche prend tout
 -- objet que l'addon connaît, pas seulement le catalogue des préréglages : ce
--- que fabriquent les recettes (potions, flacons, nourriture : Data/Recipes.lua)
--- et les composants des métiers (Data/Crafts.lua). Le catalogue d'abord)
+-- que fabriquent les recettes (potions, flacons, nourriture : MyMapIsRich_Crafts/Data/Recipes.lua)
+-- et les composants des métiers (MyMapIsRich_Crafts/Data/Crafts.lua). Le catalogue d'abord)
 local pool
 local function Pool()
     if pool then return pool end

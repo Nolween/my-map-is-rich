@@ -1,7 +1,7 @@
 -- L'objectif Métiers (2.2.0, maquette « Metiers ») : monter un métier.
 -- Décisions du joueur (5 décembre 2026) : Métiers avant Raid ; d'abord un plan pas
 -- à pas d'après le jeu, puis (2.3.2) « un guide réel qui n'est pas basé que sur ce
--- que j'ai » : le plan prend toutes les recettes du métier (Goals/CraftPlan.lua).
+-- que j'ai » : le plan prend toutes les recettes du métier (MyMapIsRich_Crafts/CraftPlan.lua).
 --   tes métiers        lus à l'ouverture de leur fenêtre (C_TradeSkillUI, comme
 --                      My Auction House Is Rich sur Forever) : ns.char.crafts[métier]
 --                      = { name, skill, max, t, recipes = { [recette] = { n, i, o, q,
@@ -9,19 +9,19 @@
 --                      2 vert, 3 gris), tr (le niveau où elle devient grise, si le
 --                      jeu le dit), l (apprise) } } } ; le niveau se relit aussi par
 --                      les lignes de compétences du jeu (GetSkillLineInfo)
---   le plan (2.3.2)    Goals/CraftPlan.lua : de ton niveau à ton but, en tranches
+--   le plan (2.3.2)    MyMapIsRich_Crafts/CraftPlan.lua : de ton niveau à ton but, en tranches
 --                      « 245 › 260 · recette × 18 », avec toutes les recettes du
---                      métier (Data/Recipes.lua), celles à apprendre et les rangs du
+--                      métier (MyMapIsRich_Crafts/Data/Recipes.lua), celles à apprendre et les rangs du
 --                      maître ; sans ces données, l'ancien plan pas à pas (tes
 --                      recettes apprises qui donnent des points maintenant)
 --   ce qu'il faut      les composants de la première tranche : ce que tu as (sacs
 --   réunir             et banque), ce qui manque
---   où l'avoir         Data/Crafts.lua (QuestieDB) : ramasser (filons, plantes,
+--   où l'avoir         MyMapIsRich_Crafts/Data/Crafts.lua (QuestieDB) : ramasser (filons, plantes,
 --                      coffres), acheter (marchands, hôtel des ventes), tuer
 --                      (un monstre), le butin du monde
 --   la récolte (2.2.1) Minage et Herboristerie se montent en récoltant : leurs
 --                      étapes sont les nœuds les plus proches qui donnent encore
---                      des points (Goals/Gathering.lua) ; ils sont dans tes
+--                      des points (MyMapIsRich_Gathering/Gathering.lua) ; ils sont dans tes
 --                      métiers même sans fenêtre lue
 --   le maître (2.2.1)  aucune recette apprise ne donne plus de points : l'étape
 --                      est le maître de ton métier le plus proche ; depuis la
@@ -154,7 +154,7 @@ local function Read()
     end
     if next(recipes) then p.recipes = recipes end
     -- (2.3.3 : le jeu donne aussi les recettes pas apprises ? Alors il dit lesquelles
-    -- existent sur Forever, et le plan s'y tient : Goals/CraftPlan.lua)
+    -- existent sur Forever, et le plan s'y tient : MyMapIsRich_Crafts/CraftPlan.lua)
     local unlearned = 0
     for _, rec in pairs(recipes) do if not rec.l then unlearned = unlearned + 1 end end
     p.all = unlearned > 0
@@ -166,7 +166,7 @@ local function Read()
     return true
 end
 CG.Read = Read
--- (2.3.4 : le métier dont la fenêtre est ouverte, l'Atelier, UI/Workbench.lua)
+-- (2.3.4 : le métier dont la fenêtre est ouverte, l'Atelier, MyMapIsRich_Crafts/Workbench.lua)
 CG.OpenProfession = OpenOwn
 
 -- Un métier de récolte (il se monte en récoltant, pas en fabriquant)
@@ -315,7 +315,7 @@ end
 local plan                               -- gardé jusqu'au prochain changement
 
 -- { { id, rec, color, crafts (à faire), cost, unknown, from, to, learn } }, et les
--- lignes de rang { rank, from, level, blocked } : Goals/CraftPlan.lua ; sans ses
+-- lignes de rang { rank, from, level, blocked } : MyMapIsRich_Crafts/CraftPlan.lua ; sans ses
 -- données, les recettes apprises qui donnent encore des points, la meilleure d'abord
 function CG.Plan()
     if plan then return plan end
@@ -415,7 +415,7 @@ end
 ---------------------------------------------------------------------------
 -- Où avoir un composant
 ---------------------------------------------------------------------------
--- (2.8.0 : skin, une bête à dépecer, Goals/Gathering.lua)
+-- (2.8.0 : skin, une bête à dépecer, MyMapIsRich_Gathering/Gathering.lua)
 local ORDER = { object = 1, skin = 2, vendor = 3, ah = 4, drop = 5, world = 6 }
 
 local function Nums(s)
@@ -460,7 +460,7 @@ function CG.Sources(item)
             end
         end
     end
-    -- (2.8.0 : un cuir, une peau : la bête la plus proche qui le donne, Data/Skins.lua)
+    -- (2.8.0 : un cuir, une peau : la bête la plus proche qui le donne, MyMapIsRich_Gathering/Data/Skins.lua)
     local GA = ns.Gathering
     if Db and GA and GA.NearestSkinner then
         local ref, point = GA.NearestSkinner(item)
@@ -899,7 +899,7 @@ function CG.MarkLearned(spell)
     end
     if not hit then
         -- (une recette que la fenêtre du métier ne t'a pas encore montrée : gardée
-        -- dans le métier qui la connaît, Data/Recipes.lua)
+        -- dans le métier qui la connaît, MyMapIsRich_Crafts/Data/Recipes.lua)
         for line, data in pairs(ns.RecipeData or {}) do
             if data[spell] then
                 for id, p in pairs(all) do

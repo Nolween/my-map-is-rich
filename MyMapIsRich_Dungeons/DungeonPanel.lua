@@ -1,6 +1,6 @@
 -- Le Donjon dans le panneau de droite de la carte (1.15.1, maquettes
 -- « Carte-Objectifs » et « Panneau-Donjon ») : l'objectif Donjon
--- (Goals/Dungeon.lua) à la place de la liste des quêtes, logé par
+-- (MyMapIsRich_Dungeons/Dungeon.lua) à la place de la liste des quêtes, logé par
 -- UI/QuestPanel.lua sous son en-tête, comme « Ta route » :
 --   le résumé     « Préparer Les Mortemines » à la couleur de l'objectif et
 --                 « Régler › » (l'écran Donjon) ; dessous, en gris, « 2 sur 6

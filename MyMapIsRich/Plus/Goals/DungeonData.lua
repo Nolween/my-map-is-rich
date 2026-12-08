@@ -1,5 +1,5 @@
 -- Les donjons, pour se préparer avant d'y entrer (1.6.0 dans le module Guide ;
--- passé dans le cœur en 1.15.0 pour l'objectif Donjon, Goals/Dungeon.lua, qui
+-- passé dans le cœur en 1.15.0 pour l'objectif Donjon, MyMapIsRich_Dungeons/Dungeon.lua, qui
 -- marche le module décoché ; le Guide le reprend : MyMapIsRich_Guide/Dungeons.lua) :
 --   D.List()       tous les donjons et raids, par niveau : un par instance (les
 --                  ailes du Monastère, de Hache-Tripes, du Pic Rochenoire en

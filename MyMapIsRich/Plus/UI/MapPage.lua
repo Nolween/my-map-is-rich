@@ -146,7 +146,7 @@ K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMA
     build = function(c)
         -- (2.8.1 : tout ce que l'addon pose sur la minimap, ici : le trajet
         -- (Travel/Minimap.lua), les étapes du chemin (Layers/Path.lua), les quêtes
-        -- (Layers/QuestMinimap.lua), la récolte (Layers/GatherMinimap.lua). Les trois
+        -- (Layers/QuestMinimap.lua), la récolte (MyMapIsRich_Gathering/GatherMinimap.lua). Les trois
         -- dernières cases restent aussi dans les détails de leur calque, et la minimap
         -- ne suit plus le calque éteint ; quelles quêtes, quels métiers, quels points
         -- se choisissent toujours au calque)
@@ -159,8 +159,11 @@ K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMA
         local gq, sq = MapKey("questMinimap", true)
         K.Row(c, L.OPT_MM_QUESTS, L.OPT_MM_QUESTS_TIP, gq, sq,
             { icon = "Interface\\GossipFrame\\AvailableQuestIcon", tip = true })
-        local gg, sg = MapKey("gatherMinimap", true)
-        K.Row(c, L.OPT_MM_GATHER, L.OPT_MM_GATHER_TIP, gg, sg, { icon = I .. "Trade_Mining", tip = true })
+        -- (3.0.0 : la récolte, seulement avec son module, MyMapIsRich_Gathering)
+        if ns.Modules and ns.Modules.Enabled("gather") then
+            local gg, sg = MapKey("gatherMinimap", true)
+            K.Row(c, L.OPT_MM_GATHER, L.OPT_MM_GATHER_TIP, gg, sg, { icon = I .. "Trade_Mining", tip = true })
+        end
         K.Next(c)
         -- (la minimap du jeu mêlée à la carte, de près : Map/Close.lua)
         local gm, sm = MapKey("minimap", true)

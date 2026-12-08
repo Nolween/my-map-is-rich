@@ -36,7 +36,7 @@ local ROW_H = 32
 
 local function Icon(name) return "Interface\\Icons\\" .. name end
 
--- (« Quels points » du calque Récolte : Layers/Gathering.lua, lu à l'usage)
+-- (« Quels points » du calque Récolte : MyMapIsRich_Gathering/GatherLayer.lua, lu à l'usage)
 local function GatherRange()
     local GL = ns.Map.GatherLayer
     return GL and GL.Range() or "mine"
@@ -49,7 +49,7 @@ end
 -- Les calques. keys : les réglages qu'il allume ou éteint ensemble ;
 -- details : { libellé, clé } ou { libellé, get =, set = } ou { libellé, folk = { types } }
 -- (base = true : un détail qui demande la base des quêtes, Data/Quests.lua ;
--- prof = ligne : un détail qui demande ce métier de récolte, Goals/Gathering.lua)
+-- prof = ligne : un détail qui demande ce métier de récolte, MyMapIsRich_Gathering/Gathering.lua)
 local function Faction()
     local ok, f = pcall(UnitFactionGroup, "player")
     return ok and f or nil
@@ -91,10 +91,11 @@ local LAYERS = {
                 end },
             { "LAYER_D_QUESTIE", questie = true },
         } },
-    -- (les filons et les plantes : Layers/Gathering.lua, 2.2.1 ; 2.8.0 : les bêtes à dépecer, les
-    -- bancs de poissons, quel que soit l'objectif, et la minimap : Layers/GatherMinimap.lua ;
-    -- prof : la case d'un métier, montrée seulement si tu l'as)
-    { id = "gather", label = "LAYER_GATHER", texture = Icon("Trade_Mining"),
+    -- (les filons et les plantes : 2.2.1 ; 2.8.0 : les bêtes à dépecer, les bancs de poissons,
+    -- quel que soit l'objectif, et la minimap ; 3.0.0 : le module Récolte, MyMapIsRich_Gathering,
+    -- module = "gather" : sans lui, pas de ligne ; prof : la case d'un métier, montrée
+    -- seulement si tu l'as)
+    { id = "gather", label = "LAYER_GATHER", texture = Icon("Trade_Mining"), module = "gather",
         keys = { "gatherShown" },
         details = {
             { "LAYER_D_GATHER_MINING", "gatherMining", prof = 186 },
@@ -102,7 +103,7 @@ local LAYERS = {
             { "LAYER_D_GATHER_SKIN", "gatherSkinning", prof = 393 },
             { "LAYER_D_GATHER_FISH", "gatherFishing", prof = 356 },
             -- (« Quels points », 2.8.1 : trois choix, l'un ou l'autre ; décocher
-            -- celui qui est choisi ne fait rien, il reste choisi. Layers/Gathering.lua, GL.Range)
+            -- celui qui est choisi ne fait rien, il reste choisi. MyMapIsRich_Gathering/GatherLayer.lua, GL.Range)
             { "LAYER_D_GATHER_MINE", get = function() return GatherRange() == "mine" end,
                 set = function() SetGatherRange("mine") end },
             { "LAYER_D_GATHER_LOW", get = function() return GatherRange() == "low" end,
@@ -142,6 +143,19 @@ table.insert(LAYERS, 1, { id = "path", label = "LAYER_PATH", texture = Icon("Abi
         { "LAYER_D_PATH_LINE", "pathLine" },
         { "LAYER_D_PATH_MINIMAP", "pathMinimap" },
     } })
+
+-- (3.0.0 : le calque d'un module décoché n'est pas là. LAYERS s'écrit au
+-- chargement du cœur, avant les modules : on l'élague à la première lecture
+-- par le rail, le panneau ou LY.List, les modules alors chargés)
+local pruned
+local function Prune()
+    if pruned then return end
+    pruned = true
+    for i = #LAYERS, 1, -1 do
+        local m = LAYERS[i].module
+        if m and not (ns.Modules and ns.Modules.Enabled(m)) then table.remove(LAYERS, i) end
+    end
+end
 
 -- (un calque par son nom)
 local function LayerById(id)
@@ -428,7 +442,10 @@ local function SetDetail(d, on)
 end
 
 -- (les calques, pour qui les parcourt)
-function LY.List() return LAYERS end
+function LY.List()
+    Prune()
+    return LAYERS
+end
 LY.IsOn = IsOn
 LY.Available = Available
 LY.DetailOn = DetailOn
@@ -470,6 +487,7 @@ end
 local Show
 
 local function BuildRail(chrome)
+    Prune()
     rail = UI.Overlay(chrome)
     rail:SetWidth(TOGGLE + 12)
     -- (à gauche, sous le nom de la zone : la droite est au panneau des quêtes)
@@ -621,6 +639,7 @@ local function FillRows()
 end
 
 local function BuildPanel(chrome)
+    Prune()
     panel = UI.Overlay(chrome)
     panel:SetWidth(PANEL_W)
     panel:SetPoint("TOPLEFT", rail, "TOPRIGHT", GAP, 0)

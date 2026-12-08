@@ -1,10 +1,10 @@
 -- L'écran Équipement (2.1.0, maquette « Equipement ») : ta meilleure
 -- amélioration, et où l'avoir. Depuis la 2.7.0, une page de la fenêtre de
 -- l'addon (Objectifs › Équipement), comme les écrans Niveau et Donjon
--- (ns.ObjectiveScreens, UI/DungeonScreen.lua), avec en bas la barre d'action.
+-- (ns.ObjectiveScreens, MyMapIsRich_Dungeons/DungeonScreen.lua), avec en bas la barre d'action.
 --   1 · Ton équipement   ★ Ma liste, puis tes emplacements : ce que tu portes,
 --                        « ▲ n » : combien d'objets chargés font mieux
---   2 · L'emplacement    ce qui y va, du meilleur au moins bien (Goals/Gear.lua :
+--   2 · L'emplacement    ce qui y va, du meilleur au moins bien (MyMapIsRich_Gear/Gear.lua :
 --                        ▲▲ / ▲ / = / ▼ et le gain en %), ce que tu portes au
 --                        liseré doré ; la recherche par nom ; Niveau x à y ou
 --                        tous (Menu) ; dans Ma liste, « Toute ma liste au

@@ -410,7 +410,7 @@ function Db.SubName(id)
 end
 
 -- Son sous-titre anglais, celui de la base (« Tailoring Trainer » : le maître
--- d'un métier, Goals/Gathering.lua, quelle que soit la langue du jeu)
+-- d'un métier, MyMapIsRich_Gathering/Gathering.lua, quelle que soit la langue du jeu)
 function Db.SubNameBase(id)
     local s = data and data.services and data.services[id]
     return s and s[3] or nil

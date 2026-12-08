@@ -5,7 +5,7 @@ description: Synchronise les données de My Map Is Rich venues d'ailleurs (les q
 
 # Synchroniser les données
 
-Trois sources bougent souvent. My Map Is Rich en copie une partie dans `MyMapIsRich/Plus/Data/`, et on ne modifie jamais ces fichiers à la main. Réponds en français.
+Trois sources bougent souvent. My Map Is Rich en copie une partie dans `MyMapIsRich/Plus/Data/` (`Quests.lua`, `Loot.lua`) et, depuis la 3.0.0, dans les `Data/` des modules (`MyMapIsRich_Gear/Data/Gear.lua`, `MyMapIsRich_Crafts/Data/Crafts.lua`, `MyMapIsRich_Gathering/Data/Skins.lua`), et on ne modifie jamais ces fichiers à la main. Réponds en français.
 
 | Source | Ce qu'on en tire | Outil | Licence (notre copie) |
 |---|---|---|---|

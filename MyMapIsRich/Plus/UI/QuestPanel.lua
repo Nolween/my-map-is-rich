@@ -107,10 +107,10 @@ end
 local selected               -- le questID choisi
 local view = "list"          -- "list", "quest" (la fiche de la quête choisie), "guide" (le Guide à la place de la liste)
                              -- ou "route" (« Ta route », UI/PathView.lua, 1.13.1),
-                             -- ou "dungeon" (l'objectif Donjon, UI/DungeonPanel.lua, 1.15.1),
-                             -- ou "gear" (l'objectif Équipement, UI/GearPanel.lua, 2.1.1),
-                             -- ou "craft" (l'objectif Métiers, UI/CraftPanel.lua, 2.2.1),
-                             -- ou "raid" (l'objectif Raid, UI/RaidPanel.lua, 2.3.1)
+                             -- ou "dungeon" (l'objectif Donjon, MyMapIsRich_Dungeons/DungeonPanel.lua, 1.15.1),
+                             -- ou "gear" (l'objectif Équipement, MyMapIsRich_Gear/GearPanel.lua, 2.1.1),
+                             -- ou "craft" (l'objectif Métiers, MyMapIsRich_Crafts/CraftPanel.lua, 2.2.1),
+                             -- ou "raid" (l'objectif Raid, MyMapIsRich_Raids/RaidPanel.lua, 2.3.1)
 local readCache = {}         -- questID → ce que le journal dit de la quête (Details)
 local openedAt, userAt = -10, -10
 local focused = false        -- la manette dans le panneau (QP.Focus)
@@ -1302,19 +1302,19 @@ function ShowView(v)
     if ns.PathView then
         if v == "route" then ns.PathView.Attach(panel.routeHost) else ns.PathView.Detach(panel.routeHost) end
     end
-    -- (l'objectif Donjon : UI/DungeonPanel.lua)
+    -- (l'objectif Donjon : MyMapIsRich_Dungeons/DungeonPanel.lua)
     if ns.DungeonPanel then
         if v == "dungeon" then ns.DungeonPanel.Attach(panel.dungeonHost) else ns.DungeonPanel.Detach(panel.dungeonHost) end
     end
-    -- (l'objectif Équipement : UI/GearPanel.lua)
+    -- (l'objectif Équipement : MyMapIsRich_Gear/GearPanel.lua)
     if ns.GearPanel then
         if v == "gear" then ns.GearPanel.Attach(panel.gearHost) else ns.GearPanel.Detach(panel.gearHost) end
     end
-    -- (l'objectif Métiers : UI/CraftPanel.lua)
+    -- (l'objectif Métiers : MyMapIsRich_Crafts/CraftPanel.lua)
     if ns.CraftPanel then
         if v == "craft" then ns.CraftPanel.Attach(panel.gearHost) else ns.CraftPanel.Detach(panel.gearHost) end
     end
-    -- (l'objectif Raid : UI/RaidPanel.lua)
+    -- (l'objectif Raid : MyMapIsRich_Raids/RaidPanel.lua)
     if ns.RaidPanel then
         if v == "raid" then ns.RaidPanel.Attach(panel.gearHost) else ns.RaidPanel.Detach(panel.gearHost) end
     end
@@ -1505,22 +1505,22 @@ function QP.RouteFocused()
     return QP.Focused() and view == "route" and F.Top() == panel
 end
 
--- La manette dans le Donjon (son contexte : UI/DungeonPanel.lua)
+-- La manette dans le Donjon (son contexte : MyMapIsRich_Dungeons/DungeonPanel.lua)
 function QP.DungeonFocused()
     return QP.Focused() and view == "dungeon" and F.Top() == panel
 end
 
--- La manette dans l'Équipement (son contexte : UI/GearPanel.lua)
+-- La manette dans l'Équipement (son contexte : MyMapIsRich_Gear/GearPanel.lua)
 function QP.GearFocused()
     return QP.Focused() and view == "gear" and F.Top() == panel
 end
 
--- La manette dans les Métiers (son contexte : UI/CraftPanel.lua)
+-- La manette dans les Métiers (son contexte : MyMapIsRich_Crafts/CraftPanel.lua)
 function QP.CraftFocused()
     return QP.Focused() and view == "craft" and F.Top() == panel
 end
 
--- La manette dans le Raid (son contexte : UI/RaidPanel.lua)
+-- La manette dans le Raid (son contexte : MyMapIsRich_Raids/RaidPanel.lua)
 function QP.RaidFocused()
     return QP.Focused() and view == "raid" and F.Top() == panel
 end
@@ -2193,7 +2193,7 @@ end
 -- qui ouvre son écran grossit et monte juste sous la phrase qui le dit, pour
 -- qu'on ait envie de cliquer ; à la manette, il montre A. Réglé, il redescend
 -- en bas du panneau, à sa taille, avec View.
---   f     le cadre d'un panneau d'objectif (UI/GearPanel.lua…) : son bouton
+--   f     le cadre d'un panneau d'objectif (MyMapIsRich_Gear/GearPanel.lua…) : son bouton
 --         du bas f.main (à pastille), sa phrase f.empty, son liseré f.sep
 --   big   l'objectif n'est pas réglé
 --   w     la largeur du panneau, moins ses marges
@@ -2500,10 +2500,10 @@ local function Build(chrome)
     -- (« Ta route », au même endroit : UI/PathView.lua)
     panel.routeHost = CreateFrame("Frame", nil, panel)
     panel.routeHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
-    -- (le Donjon, au même endroit : UI/DungeonPanel.lua)
+    -- (le Donjon, au même endroit : MyMapIsRich_Dungeons/DungeonPanel.lua)
     panel.dungeonHost = CreateFrame("Frame", nil, panel)
     panel.dungeonHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
-    -- (l'Équipement, au même endroit : UI/GearPanel.lua)
+    -- (l'Équipement, au même endroit : MyMapIsRich_Gear/GearPanel.lua)
     panel.gearHost = CreateFrame("Frame", nil, panel)
     panel.gearHost:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
     -- (l'en-tête, les tris, la recherche et la liste à la taille du texte ;

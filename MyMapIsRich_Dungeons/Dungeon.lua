@@ -2,7 +2,7 @@
 -- « Suivi ») : préparer un donjon choisi. Dans le cœur : il marche le module
 -- Guide décoché (les donjons et leurs quêtes : Goals/DungeonData.lua).
 --   le donjon choisi   ns.char.goalDungeon (le mapID de son instance), dans
---                      l'écran Donjon (UI/DungeonScreen.lua) par « Préparer ce
+--                      l'écran Donjon (MyMapIsRich_Dungeons/DungeonScreen.lua) par « Préparer ce
 --                      donjon » ou « Tout ajouter au chemin »
 --   ses étapes         dans l'ordre de la maquette : la chaîne d'abord (les
 --                      quêtes à faire avant une quête du donjon), puis les

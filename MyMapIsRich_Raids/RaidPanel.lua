@@ -1,6 +1,6 @@
 -- Le Raid dans le panneau de droite de la carte (2.3.1, maquettes
 -- « Carte-Objectifs » et « Panneau-Raid », « Courses ») : l'objectif Raid
--- (Goals/Raid.lua) à la place de la liste des quêtes, logé par
+-- (MyMapIsRich_Raids/Raid.lua) à la place de la liste des quêtes, logé par
 -- UI/QuestPanel.lua sous son en-tête, comme l'Équipement :
 --   le résumé     le raid à la couleur de l'objectif, « Régler › » (l'écran
 --                 Raid) ; dessous, en gris, « 3 arrêts · 96 po » ; la barre des

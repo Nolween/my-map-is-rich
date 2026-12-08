@@ -1,0 +1,44 @@
+## Interface: 16001, 16002, 16003, 16100, 16101, 16200
+## Title: My Map Is Rich - Raids
+## Title-frFR: My Map Is Rich - Raids
+## Title-deDE: My Map Is Rich - Schlachtzüge
+## Title-esES: My Map Is Rich - Bandas
+## Title-esMX: My Map Is Rich - Bandas
+## Title-itIT: My Map Is Rich - Incursioni
+## Title-ptBR: My Map Is Rich - Raides
+## Title-ruRU: My Map Is Rich - Рейды
+## Title-koKR: My Map Is Rich - 공격대
+## Title-zhCN: My Map Is Rich - 团队副本
+## Title-zhTW: My Map Is Rich - 團隊副本
+## Notes: The Raid objective of My Map Is Rich: your shopping list for a raid night (consumables set for your class, protections against the raid's magic school), what is in your bags, where to get the rest (yourself, a vendor, the auction house), then the way there. It uses the Gear and Professions modules when they are there. Untick it if you don't want it.
+## Notes-frFR: L'objectif Raid de My Map Is Rich : ta liste de courses pour une soirée de raid (des consommables réglés pour ta classe, les protections contre l'école de magie du raid), ce que tu as dans tes sacs, où trouver le reste (toi-même, un marchand, l'hôtel des ventes), puis le chemin. Il se sert des modules Équipement et Métiers quand ils sont là. Décoche-le si tu n'en veux pas.
+## Notes-deDE: Das Vorhaben „Schlachtzug“ von My Map Is Rich: deine Einkaufsliste für einen Schlachtzugabend (Verbrauchsgüter für deine Klasse, Schutz gegen die Magieschule des Schlachtzugs), was in deinen Taschen ist, wo du den Rest bekommst (selbst, ein Händler, das Auktionshaus), dann der Weg dorthin. Es nutzt die Module Ausrüstung und Berufe, wenn sie da sind. Wähle es ab, wenn du es nicht willst.
+## Notes-esES: El objetivo Banda de My Map Is Rich: tu lista de compras para una noche de banda (consumibles ajustados a tu clase, protecciones contra la escuela de magia de la banda), lo que tienes en las bolsas, dónde conseguir el resto (tú mismo, un vendedor, la casa de subastas) y el camino. Usa los módulos Equipo y Profesiones cuando están. Desmárcalo si no lo quieres.
+## Notes-esMX: El objetivo Banda de My Map Is Rich: tu lista de compras para una noche de banda (consumibles ajustados a tu clase, protecciones contra la escuela de magia de la banda), lo que tienes en las bolsas, dónde conseguir el resto (tú mismo, un vendedor, la casa de subastas) y el camino. Usa los módulos Equipo y Profesiones cuando están. Desmárcalo si no lo quieres.
+## Notes-itIT: L'obiettivo Incursione di My Map Is Rich: la tua lista della spesa per una serata d'incursione (consumabili scelti per la tua classe, protezioni contro la scuola di magia dell'incursione), cosa hai nelle borse, dove trovare il resto (tu stesso, un mercante, la casa d'aste), poi il cammino. Usa i moduli Equipaggiamento e Professioni quando ci sono. Deselezionalo se non lo vuoi.
+## Notes-ptBR: O objetivo Raide do My Map Is Rich: sua lista de compras para uma noite de raide (consumíveis ajustados à sua classe, proteções contra a escola de magia da raide), o que há nas suas bolsas, onde conseguir o resto (você mesmo, um mercador, a casa de leilões) e o caminho até lá. Usa os módulos Equipamento e Profissões quando estão presentes. Desmarque-o se não quiser.
+## Notes-ruRU: Задача «Рейд» My Map Is Rich: твой список покупок на рейдовый вечер (расходники под твой класс, защита от школы магии рейда), что есть в сумках, где взять остальное (сам, торговец, аукцион), затем путь туда. Использует модули «Снаряжение» и «Профессии», если они есть. Отключи её, если она не нужна.
+## Notes-koKR: My Map Is Rich의 공격대 목표: 공격대 하룻밤을 위한 장보기 목록(직업에 맞춘 소모품, 공격대 마법 계열에 대한 보호), 가방에 있는 것, 나머지를 얻을 곳(직접 제작, 상인, 경매장), 그리고 가는 길. 장비와 전문 기술 모듈이 있으면 함께 씁니다. 원하지 않으면 해제하세요.
+## Notes-zhCN: My Map Is Rich 的团队副本目标：一个团队副本之夜的购物清单（按职业准备的消耗品、针对副本魔法系的抗性），背包里已有的，其余去哪里拿（自己制作、商人、拍卖行），以及前往的路线。有装备和专业模块时会一起使用。不需要就取消勾选。
+## Notes-zhTW: My Map Is Rich 的團隊副本目標：一個團隊副本之夜的購物清單（依職業準備的消耗品、針對副本魔法系的抗性），背包裡已有的，其餘去哪裡拿（自己製作、商人、拍賣場），以及前往的路線。有裝備和專業模組時會一起使用。不需要就取消勾選。
+## Author: nolwe
+## Version: 3.0.0
+## Dependencies: MyMapIsRich
+## OptionalDeps: MyMapIsRich_Gear, MyMapIsRich_Crafts
+## Group: MyMapIsRich
+## Category: Map
+## X-Category: Map
+## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
+## X-License: GPL-3.0-or-later
+## X-Website: https://github.com/Nolween/my-map-is-rich
+
+# ---------------------------------------------------------------------------------------------
+# Le module Raids de My Map Is Rich (3.0.0, sorti du cœur) : Init.lua pose root.Plus, l'espace
+# de noms du cœur (le global MyMapIsRich), et ses fichiers le lisent comme au cœur. Il s'inscrit
+# à la fin (Module.lua). Décoché dans la liste des AddOns, rien n'en est chargé.
+# ---------------------------------------------------------------------------------------------
+Init.lua
+Raid.lua
+RaidScreen.lua
+RaidPanel.lua
+Module.lua

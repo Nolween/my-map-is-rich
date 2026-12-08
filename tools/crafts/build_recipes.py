@@ -1,4 +1,4 @@
-"""Les recettes des métiers (MyMapIsRich/Plus/Data/Recipes.lua), pour le plan de montée de
+"""Les recettes des métiers (MyMapIsRich_Crafts/Data/Recipes.lua depuis la 3.0.0), pour le plan de montée de
 l'objectif Métiers (Plus/Goals/CraftPlan.lua, depuis la 2.3.2).
 
 Le jeu ne dit, d'un métier ouvert, que les recettes que tu connais et leur couleur du
@@ -31,7 +31,7 @@ laissées, et celles de tools/crafts/fixes.json (« skip » : des numéros de so
 la main).
 
 L'outil écrit aussi tools/crafts/items.json : les composants, outils, objets de recette et
-livres de rang, que tools/quests/build_quests.py garde dans Plus/Data/Crafts.lua (où les
+livres de rang, que tools/quests/build_quests.py garde dans MyMapIsRich_Crafts/Data/Crafts.lua (où les
 avoir).
 
     py tools/crafts/build_recipes.py [--fetch]
@@ -48,7 +48,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SOURCE = os.path.join(HERE, "source", "wowf")
-OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Recipes.lua")
+OUT = os.path.join(ROOT, "MyMapIsRich_Crafts", "Data", "Recipes.lua")
 ITEMS = os.path.join(HERE, "items.json")
 FIXES = os.path.join(HERE, "fixes.json")
 PRODUCT = "wowf"

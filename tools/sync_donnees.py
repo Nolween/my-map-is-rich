@@ -34,9 +34,15 @@ QSOURCE = os.path.join(ROOT, "tools", "quests", "source")
 SSOURCE = os.path.join(ROOT, "tools", "skins", "source")
 SKINS_JSON = os.path.join(ROOT, "tools", "skins", "skins.json")
 
+# (depuis la 3.0.0, Skins, Gear et Crafts sont dans les modules Récolte, Équipement et Métiers)
 FILES = [
-    os.path.join(DATA, n) for n in ("Skins.lua", "Quests.lua", "Gear.lua", "Crafts.lua", "Loot.lua")
-] + [os.path.join(ROOT, "MyMapIsRich_Guide", "Data", "Zones.lua")]
+    os.path.join(ROOT, "MyMapIsRich_Gathering", "Data", "Skins.lua"),
+    os.path.join(DATA, "Quests.lua"),
+    os.path.join(ROOT, "MyMapIsRich_Gear", "Data", "Gear.lua"),
+    os.path.join(ROOT, "MyMapIsRich_Crafts", "Data", "Crafts.lua"),
+    os.path.join(DATA, "Loot.lua"),
+    os.path.join(ROOT, "MyMapIsRich_Guide", "Data", "Zones.lua"),
+]
 
 
 def questiedb_version():

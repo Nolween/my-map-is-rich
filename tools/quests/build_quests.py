@@ -24,7 +24,7 @@ Ce qui est gardé :
   - les citadins (aubergistes, marchands, maîtres, banquiers, esprits soigneurs...,
     avec leur sous-titre traduit), les monstres rares et les boîtes aux lettres :
     le calque Citadins (Plus/Layers/Townsfolk.lua) et « Le plus proche ».
-Et, depuis la 2.1.0, l'équipement (MyMapIsRich/Plus/Data/Gear.lua, l'objectif
+Et, depuis la 2.1.0, l'équipement (MyMapIsRich_Gear/Data/Gear.lua depuis la 3.0.0, l'objectif
 Équipement : Plus/Goals/Gear.lua) : les armes et armures qui ont une source
 (lâchées par un PNJ, ramassées sur un objet du monde, vendues, données par une
 quête), avec leur niveau requis, leur niveau d'objet, leur classe et sous-classe ;
@@ -265,11 +265,12 @@ def signed(v):
     return [x for x in lua_list(v) if isinstance(x, int) and x != 0]
 
 
-GEAR_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Gear.lua")
+# (depuis la 3.0.0, dans le module Équipement)
+GEAR_OUT = os.path.join(ROOT, "MyMapIsRich_Gear", "Data", "Gear.lua")
 
 
 def write_gear(db, gear, npcs, objects, quests):
-    """Plus/Data/Gear.lua : une chaîne par objet, lue à la demande (Plus/Goals/Gear.lua)."""
+    """MyMapIsRich_Gear/Data/Gear.lua : une chaîne par objet, lue à la demande (Plus/Goals/Gear.lua)."""
     def num(v):
         return v if isinstance(v, int) else 0
     out = [
@@ -405,11 +406,12 @@ def write_loot(db, area_inst):
         print("  boss non trouvé (loot_bosses.json) : %s" % x)
 
 
-CRAFTS_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Crafts.lua")
+# (depuis la 3.0.0, dans le module Métiers)
+CRAFTS_OUT = os.path.join(ROOT, "MyMapIsRich_Crafts", "Data", "Crafts.lua")
 
 
 def write_crafts(db, crafts, npcs, objects):
-    """Plus/Data/Crafts.lua : où trouver chaque composant des métiers (Plus/Goals/Crafts.lua)."""
+    """MyMapIsRich_Crafts/Data/Crafts.lua : où trouver chaque composant des métiers (Plus/Goals/Crafts.lua)."""
     out = [
         "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).",
         "-- Les composants des métiers : où les trouver (Plus/Goals/Crafts.lua, l'objectif Métiers).",

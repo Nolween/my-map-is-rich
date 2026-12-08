@@ -6,7 +6,7 @@
 --                            fenêtre une fois), leur niveau et sa barre ;
 --                            « Monter jusqu'à » (LT / RT) ; la barre d'action :
 --                            Monter ce métier (Menu) en fait ton objectif
---   2 · Ce qu'il faut réunir le plan (Goals/CraftPlan.lua, 2.3.2 : en tranches
+--   2 · Ce qu'il faut réunir le plan (MyMapIsRich_Crafts/CraftPlan.lua, 2.3.2 : en tranches
 --                            « 245 › 260 », leur couleur au départ, la recette,
 --                            combien de fois ; celles à apprendre, les rangs du
 --                            maître) ; ce qu'il te faut pour la première (sacs

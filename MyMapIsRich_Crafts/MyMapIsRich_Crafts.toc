@@ -1,0 +1,48 @@
+## Interface: 16001, 16002, 16003, 16100, 16101, 16200
+## Title: My Map Is Rich - Professions
+## Title-frFR: My Map Is Rich - Métiers
+## Title-deDE: My Map Is Rich - Berufe
+## Title-esES: My Map Is Rich - Profesiones
+## Title-esMX: My Map Is Rich - Profesiones
+## Title-itIT: My Map Is Rich - Professioni
+## Title-ptBR: My Map Is Rich - Profissões
+## Title-ruRU: My Map Is Rich - Профессии
+## Title-koKR: My Map Is Rich - 전문 기술
+## Title-zhCN: My Map Is Rich - 专业
+## Title-zhTW: My Map Is Rich - 專業
+## Notes: The Professions objective of My Map Is Rich: level a profession step by step, with what to craft now, your shopping list, where each reagent comes from, the trainer and the recipes to learn, and the Workbench next to your profession window. Gathering professions need the Gathering module. Untick it if you don't want it.
+## Notes-frFR: L'objectif Métiers de My Map Is Rich : monter un métier pas à pas, avec quoi fabriquer maintenant, ta liste de courses, d'où vient chaque composant, le maître et les recettes à apprendre, et l'Atelier à côté de la fenêtre de ton métier. Les métiers de récolte demandent le module Récolte. Décoche-le si tu n'en veux pas.
+## Notes-deDE: Das Vorhaben „Berufe“ von My Map Is Rich: einen Beruf Schritt für Schritt steigern, mit dem, was du jetzt herstellen sollst, deiner Einkaufsliste, der Herkunft jeder Zutat, dem Lehrer und den zu lernenden Rezepten, und der Werkbank neben deinem Berufsfenster. Sammelberufe brauchen das Modul Sammeln. Wähle es ab, wenn du es nicht willst.
+## Notes-esES: El objetivo Profesiones de My Map Is Rich: subir una profesión paso a paso, con qué fabricar ahora, tu lista de compras, de dónde sale cada componente, el instructor y las recetas que aprender, y el Taller junto a la ventana de tu profesión. Las profesiones de recolección necesitan el módulo Recolección. Desmárcalo si no lo quieres.
+## Notes-esMX: El objetivo Profesiones de My Map Is Rich: subir una profesión paso a paso, con qué fabricar ahora, tu lista de compras, de dónde sale cada componente, el instructor y las recetas que aprender, y el Taller junto a la ventana de tu profesión. Las profesiones de recolección necesitan el módulo Recolección. Desmárcalo si no lo quieres.
+## Notes-itIT: L'obiettivo Professioni di My Map Is Rich: far salire una professione passo per passo, con cosa creare adesso, la tua lista della spesa, da dove viene ogni reagente, l'istruttore e le ricette da imparare, e il Laboratorio accanto alla finestra della tua professione. Le professioni di raccolta richiedono il modulo Raccolta. Deselezionalo se non lo vuoi.
+## Notes-ptBR: O objetivo Profissões do My Map Is Rich: subir uma profissão passo a passo, com o que fabricar agora, sua lista de compras, de onde vem cada reagente, o instrutor e as receitas a aprender, e a Oficina ao lado da janela da sua profissão. As profissões de coleta precisam do módulo Coleta. Desmarque-o se não quiser.
+## Notes-ruRU: Задача «Профессии» My Map Is Rich: прокачка профессии шаг за шагом — что создавать сейчас, список покупок, откуда берётся каждый реагент, наставник и рецепты для изучения, и Мастерская рядом с окном профессии. Для собирательских профессий нужен модуль «Сбор». Отключи её, если она не нужна.
+## Notes-koKR: My Map Is Rich의 전문 기술 목표: 전문 기술을 단계별로 올립니다. 지금 만들 것, 장보기 목록, 재료마다 얻는 곳, 전문 기술 상급자와 배울 도안, 전문 기술 창 옆의 작업대. 채집 전문 기술에는 채집 모듈이 필요합니다. 원하지 않으면 해제하세요.
+## Notes-zhCN: My Map Is Rich 的专业目标：一步步提升一门专业：现在该制作什么、你的购物清单、每种材料的来源、训练师和要学的配方，以及专业窗口旁的工作台。采集专业需要采集模块。不需要就取消勾选。
+## Notes-zhTW: My Map Is Rich 的專業目標：一步步提升一門專業：現在該製作什麼、你的購物清單、每種材料的來源、訓練師和要學的配方，以及專業視窗旁的工作台。採集專業需要採集模組。不需要就取消勾選。
+## Author: nolwe
+## Version: 3.0.0
+## Dependencies: MyMapIsRich
+## OptionalDeps: MyMapIsRich_Gathering
+## Group: MyMapIsRich
+## Category: Map
+## X-Category: Map
+## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
+## X-License: GPL-3.0-or-later (data from QuestieDB, GPLv3: see MyMapIsRich\LICENSES\QuestieDB.txt)
+## X-Website: https://github.com/Nolween/my-map-is-rich
+
+# ---------------------------------------------------------------------------------------------
+# Le module Métiers de My Map Is Rich (3.0.0, sorti du cœur) : Init.lua pose root.Plus, l'espace
+# de noms du cœur (le global MyMapIsRich), et ses fichiers le lisent comme au cœur. Il s'inscrit
+# à la fin (Module.lua). Décoché dans la liste des AddOns, rien n'en est chargé.
+# ---------------------------------------------------------------------------------------------
+Init.lua
+Data\Crafts.lua
+Data\Recipes.lua
+Crafts.lua
+CraftPlan.lua
+CraftScreen.lua
+CraftPanel.lua
+Workbench.lua
+Module.lua

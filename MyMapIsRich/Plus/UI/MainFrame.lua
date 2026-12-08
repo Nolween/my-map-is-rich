@@ -12,7 +12,7 @@
 --                de l'objectif suivi porte ◆ et où tu en es. Réglages :
 --                L'essentiel puis ses rubriques (UI/SettingsPages.lua, UI/MapPage.lua)
 --   le contenu   1248 × 614 : les écrans d'objectif y sont posés
---                (ns.ObjectiveScreens, UI/DungeonScreen.lua), les autres
+--                (ns.ObjectiveScreens, MyMapIsRich_Dungeons/DungeonScreen.lua), les autres
 --                pages se construisent à leur première ouverture
 --   en bas       la barre d'état, ce que font les boutons de la manette, la version
 -- Elle s'ouvre aussi par-dessus la carte (« Régler › », la carte d'un

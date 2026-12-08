@@ -1,5 +1,5 @@
 # Vérification du code à chaque envoi : les erreurs de syntaxe Lua (réglages
-# dans .luacheckrc, qui laisse de côté les données générées : Data/Map, Plus/Data)
+# dans .luacheckrc, qui laisse de côté les données générées : Data/Map, Plus/Data, les Data/ des modules)
 name: Vérification du code
 
 on:
@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: lunarmodules/luacheck@v1
         with:
-          args: MyMapIsRich MyMapIsRich_Guide
+          args: MyMapIsRich MyMapIsRich_Guide MyMapIsRich_Dungeons MyMapIsRich_Raids MyMapIsRich_Crafts MyMapIsRich_Gear MyMapIsRich_Gathering

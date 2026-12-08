@@ -3,8 +3,8 @@
 --   ce que tu portes      GetInventoryItemLink, ses caractéristiques par
 --                         GetItemStats (celles du lien : un « … de l'Ours » compte)
 --   ta spécialisation     l'arbre de talents le plus rempli (sinon celui qu'on
---                         suppose en montant : Goals/GearWeights.lua)
---   ce qui va à un        les armes et armures de la base (Data/Gear.lua,
+--                         suppose en montant : MyMapIsRich_Gear/GearWeights.lua)
+--   ce qui va à un        les armes et armures de la base (MyMapIsRich_Gear/Data/Gear.lua,
 --   emplacement           tirée de QuestieDB) que ta classe peut porter, autour
 --                         de ton niveau ; leur emplacement vient du jeu
 --                         (GetItemInfoInstant, sans attendre le serveur), leurs

@@ -1,24 +1,30 @@
 -- Le tutoriel (1.16.4, maquette « Tuto ») : une fois par personnage (2.3.5 ;
--- et une fois pour tous à chaque T.VERSION : la 2.0, la 2.8.1), une fenêtre
--- de 980 × 560 en huit étapes. À gauche, l'image de l'étape, dessinée par
--- l'addon ; à droite, le texte (l'étape, le titre en or, une phrase, des
--- points, une note pâle) ; en bas, la progression (huit points), Précédent
+-- et une fois pour tous à chaque T.VERSION : la 2.0, la 2.8.1, la 3.0.0), une
+-- fenêtre de 980 × 560 en neuf étapes. À gauche, l'image de l'étape, dessinée
+-- par l'addon ; à droite, le texte (l'étape, le titre en or, une phrase, des
+-- points, une note pâle) ; en bas, la progression (neuf points), Précédent
 -- et Suivant.
 --   1 Bienvenue           une ligne d'or et des étapes numérotées
---   2 Ce que tu peux couper  (2.8.1) ce que l'addon fait déjà, et les addons
---                         actifs qui font la même chose, cochés : Suivant
---                         devient « Couper et recharger » (le jeu les coupe
---                         pour ce personnage, l'interface recharge et le
---                         tutoriel reprend à l'étape 3 : ns.db.tutorialResume)
---   3 Tu joues avec…      manette ou clavier et souris (la manette sur la
+--   2 Ce que tu veux      (3.0.0) les modules de l'addon (Plus/Modules.lua),
+--                         cochés comme ils sont : on décoche ce qu'on ne veut
+--                         pas ; rien ne bouge avant l'étape 3
+--   3 Ce que tu peux couper  (2.8.1) ce que l'addon fait déjà, et les addons
+--                         actifs qui font la même chose, cochés (selon les
+--                         modules gardés à l'étape 2) : Suivant devient
+--                         « Couper et recharger » (le jeu coupe ces addons et
+--                         les modules décochés pour ce personnage, remet ceux
+--                         recochés, l'interface recharge une seule fois et le
+--                         tutoriel reprend à l'étape 4 : ns.db.tutorialResume)
+--   4 Tu joues avec…      manette ou clavier et souris (la manette sur la
 --                         carte suit le choix : le réglage enabled)
---   4 Ton objectif        montée guidée, quêtes libres, métiers, donjon, raid,
---                         équipement, en deux colonnes (Goals.Set)
---   5 Ta carte, ton chemin  le chemin sur la carte, le panneau Ta route
---   6 En jeu              le suivi selon l'objectif
---   7 La touche Objectif  choisie au clavier (SetBinding + SaveBindings, hors
+--   5 Ton objectif        montée guidée, quêtes libres, métiers, donjon, raid,
+--                         équipement, en deux colonnes (Goals.Set) : ceux des
+--                         modules chargés
+--   6 Ta carte, ton chemin  le chemin sur la carte, le panneau Ta route
+--   7 En jeu              le suivi selon l'objectif
+--   8 La touche Objectif  choisie au clavier (SetBinding + SaveBindings, hors
 --                         combat ; une touche du jeu demande « Remplacer »)
---   8 C'est parti         le récapitulatif et le suivi des quêtes ;
+--   9 C'est parti         le récapitulatif et le suivi des quêtes ;
 --                         « Faire la visite » finit et ouvre la visite (2.5.0,
 --                         UI/Tour.lua)
 -- Rouvert par /mmir tuto et le bouton « Revoir le tutoriel » de l'onglet
@@ -42,8 +48,9 @@ local T = {}
 ns.Tutorial = T
 
 -- (à monter quand le tutoriel change assez pour être remontré à tous : 2, la
--- 2.0 ; 3, la 2.8.1 : la page des addons en double, la récolte)
-T.VERSION = 3
+-- 2.0 ; 3, la 2.8.1 : la page des addons en double, la récolte ; 4, la 3.0.0 :
+-- les modules à choisir)
+T.VERSION = 4
 
 local W, H = 980, 560
 local TITLE_H = 37
@@ -62,8 +69,9 @@ local IDEAS = { "O", "J", "F5", "SHIFT-O" }
 
 local frame, current, finished, reloading
 local Show, Next, Back
-local usePad = true              -- (l'étape 3 : la manette, ou le clavier et la souris)
-local cutOff = {}                -- (l'étape 2 : les addons cochés, à couper)
+local usePad = true              -- (l'étape 4 : la manette, ou le clavier et la souris)
+local cutOff = {}                -- (l'étape 3 : les addons cochés, à couper)
+local wanted = {}                -- (l'étape 2 : les modules voulus, par clé ; nil : comme il est)
 
 local function Opt() return ns.db.options end
 -- (2.3.5 : vu par personnage, ns.char.tutorialSeen ; ns.db.tutorialSeen dit
@@ -112,8 +120,17 @@ local KINDS = {
 
 local function Kind(why) return why == "DORMANT" and "MAP" or why end
 
--- (sans le module Guide, pas de guide de montée à remplacer)
-local function GuideOn() return ns.Modules and ns.Modules.Enabled and ns.Modules.Enabled("guide") or false end
+-- (3.0.0) Un module voulu : ce qu'a dit l'étape 2, sinon s'il est chargé
+local function Wants(key)
+    if wanted[key] ~= nil then return wanted[key] end
+    return ns.Modules and ns.Modules.Enabled and ns.Modules.Enabled(key) or false
+end
+
+-- (une sorte d'addons en double ne compte que si son module est gardé : sans
+-- le Guide, pas de guide de montée à remplacer ; sans la Récolte, GatherMate2
+-- reste utile)
+local KIND_MODULE = { GUIDE = "guide", GATHER = "gather" }
+local function KindWanted(kind) return not KIND_MODULE[kind] or Wants(KIND_MODULE[kind]) end
 
 local function Loaded(name)
     local fn = C_AddOns and C_AddOns.IsAddOnLoaded or _G.IsAddOnLoaded
@@ -134,9 +151,8 @@ end
 -- Ceux qui sont là : { { name, why, title } }
 function T.Similar()
     local out = {}
-    local guide = GuideOn()
     for _, s in ipairs(SIMILAR) do
-        if (s[2] ~= "GUIDE" or guide) and Loaded(s[1]) then
+        if KindWanted(s[2]) and Loaded(s[1]) then
             out[#out + 1] = { name = s[1], why = s[2], title = Title(s[1]) }
         end
     end
@@ -265,7 +281,7 @@ local function ArtAddons(a)
     for _, s in ipairs(T.Similar()) do here[Kind(s.why)] = true end
     local y = 22
     for _, k in ipairs(KINDS) do
-        if k.key ~= "GUIDE" or GuideOn() then
+        if KindWanted(k.key) then
             local dot = UI.Disc(a, 10, "ARTWORK")
             dot:ClearAllPoints()
             dot:SetPoint("CENTER", a, "TOPLEFT", 28, -(y + 8))
@@ -289,6 +305,51 @@ local function ArtAddons(a)
         end
     end
     Caption(a, L.TUTO_ADDONS_ART)
+end
+
+-- (3.0.0, l'étape 2) Les modules : une ligne par module présent, son icône,
+-- son nom, sa phrase ; « coupé » sur ceux qu'on a décochés
+local function Present()
+    local out = {}
+    for _, m in ipairs(ns.Modules and ns.Modules.ORDER or {}) do
+        if ns.Modules.State(m.key) ~= "missing" then out[#out + 1] = m end
+    end
+    return out
+end
+
+local function ArtParts(a)
+    local tags = {}
+    local y = 22
+    for _, m in ipairs(Present()) do
+        local icon = a:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(30, 30)
+        icon:SetPoint("TOPLEFT", 16, -(y + 2))
+        icon:SetTexture(m.icon)
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local name = UI.Text(a, "GameFontNormal", L[m.label])
+        name:SetPoint("TOPLEFT", 58, -y)
+        name:SetPoint("RIGHT", a, "RIGHT", -110, 0)
+        name:SetJustifyH("LEFT")
+        name:SetWordWrap(false)
+        local ex = UI.DimText(a, L[m.desc])
+        ex:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -5)
+        ex:SetPoint("RIGHT", a, "RIGHT", -16, 0)
+        ex:SetJustifyH("LEFT")
+        ex:SetWordWrap(false)
+        local tag = UI.Text(a, "GameFontNormalSmall", L.MODULE_OFF)
+        tag:SetPoint("TOPRIGHT", a, "TOPRIGHT", -16, -(y + 2))
+        tag:SetTextColor(1, 0.44, 0.38)
+        tags[#tags + 1] = { tag = tag, icon = icon, key = m.key }
+        y = y + 60
+    end
+    a.refresh = function()
+        for _, t in ipairs(tags) do
+            local on = Wants(t.key)
+            t.tag:SetShown(not on)
+            t.icon:SetDesaturated(not on)
+        end
+    end
+    Caption(a, L.TUTO_PARTS_ART)
 end
 
 local function ArtInput(a)
@@ -675,7 +736,40 @@ local function Checks(e, list, rowH, font)
     return 12 + #rows * rowH
 end
 
--- (2.8.1, l'étape 2) Les addons actifs qui font la même chose, cochés
+-- (3.0.0, l'étape 2) Les modules, cochés comme ils sont (chargés, ou cochés
+-- pour le prochain rechargement)
+local function BuildParts(e)
+    local list = {}
+    for _, m in ipairs(Present()) do
+        local key = m.key
+        if wanted[key] == nil then
+            local st = ns.Modules.State(key)
+            wanted[key] = st == "on" or st == "next"
+        end
+        list[#list + 1] = {
+            text = L[m.label],
+            get = function() return wanted[key] end,
+            set = function(on) wanted[key] = on end,
+        }
+    end
+    return Checks(e, list, 28)
+end
+
+-- Les modules à changer : { { key, on } }, ceux dont l'état diffère du choix
+local function PartsToChange()
+    local out = {}
+    for _, m in ipairs(Present()) do
+        local want = wanted[m.key]
+        if want ~= nil then
+            local st = ns.Modules.State(m.key)
+            local now = st == "on" or st == "next"
+            if want ~= now then out[#out + 1] = { key = m.key, on = want } end
+        end
+    end
+    return out
+end
+
+-- (2.8.1, l'étape 3) Les addons actifs qui font la même chose, cochés
 -- d'office ; OpenMap et OpenMap On Gamepad en orange (avec eux, l'addon
 -- reste en veille)
 local function BuildAddons(e)
@@ -730,7 +824,9 @@ end
 ---------------------------------------------------------------------------
 local STEPS = {
     { key = "WELCOME", art = ArtWelcome, kicker = "TUTO_KICK_WELCOME", next = "TUTO_START" },
-    { key = "ADDONS", art = ArtAddons, extra = BuildAddons, noPoints = true },
+    { key = "PARTS", art = ArtParts, extra = BuildParts, noPoints = true },
+    -- (refaite à chaque passage : ce qu'elle montre suit les modules de l'étape 2)
+    { key = "ADDONS", art = ArtAddons, extra = BuildAddons, noPoints = true, rebuild = true },
     { key = "INPUT", art = ArtInput },
     { key = "GOAL", art = ArtGoals },
     { key = "MAP", art = ArtMap },
@@ -755,8 +851,11 @@ function T.Refresh()
     if step.extraFrame and step.extraFrame.refresh then step.extraFrame.refresh() end
     -- (l'étape de la touche : la note dépend de la manette)
     if step.key == "KEY" then frame.foot:SetText(usePad and L.TUTO_KEY_FOOT_PAD or L.TUTO_KEY_FOOT) end
-    -- (l'étape des addons : un addon coché, Suivant coupe et recharge)
-    if step.key == "ADDONS" then SetNext(AnyCut() and L.TUTO_ADDONS_CUT or L.TUTO_NEXT) end
+    -- (l'étape des addons : un addon coché, Suivant coupe et recharge ; un
+    -- module changé à l'étape 2, Suivant l'applique et recharge)
+    if step.key == "ADDONS" then
+        SetNext((#PartsToChange() > 0 and L.TUTO_PARTS_APPLY) or (AnyCut() and L.TUTO_ADDONS_CUT) or L.TUTO_NEXT)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -937,16 +1036,20 @@ end
 ---------------------------------------------------------------------------
 -- La fenêtre
 ---------------------------------------------------------------------------
--- (2.8.1, l'étape 2) Les addons cochés : coupés pour ce personnage, puis
--- l'interface recharge et le tutoriel reprend à l'étape suivante (T.MaybeShow,
--- à la connexion, lit ns.db.tutorialResume). Rend vrai si l'interface recharge,
--- ou si rien ne doit bouger (en combat).
+-- (2.8.1, l'étape 3) Les addons cochés : coupés pour ce personnage ; (3.0.0)
+-- les modules décochés à l'étape 2 aussi, et ceux recochés remis. Puis
+-- l'interface recharge une seule fois et le tutoriel reprend à l'étape
+-- suivante (T.MaybeShow, à la connexion, lit ns.db.tutorialResume). Rend vrai
+-- si l'interface recharge, ou si rien ne doit bouger (en combat).
 local function CutNow()
     if InCombatLockdown() then
         ns.Print(L.KEY_COMBAT)
         return true
     end
     local any, failed = false, {}
+    for _, c in ipairs(PartsToChange()) do
+        if ns.Modules.SetEnabled(c.key, c.on) then any = true end
+    end
     for _, a in ipairs(T.Similar()) do
         if cutOff[a.name] then
             if Disable(a.name) then any = true else failed[#failed + 1] = a.title end
@@ -977,9 +1080,10 @@ end
 
 function Next()
     local step = STEPS[current]
-    -- (l'étape 2 : les addons cochés sont coupés, l'interface recharge)
-    if step.key == "ADDONS" and AnyCut() and CutNow() then return end
-    -- (l'étape 3 : la manette sur la carte suit le choix)
+    -- (l'étape 3 : les addons cochés sont coupés, les modules changés à
+    -- l'étape 2 aussi, l'interface recharge)
+    if step.key == "ADDONS" and (AnyCut() or #PartsToChange() > 0) and CutNow() then return end
+    -- (l'étape 4 : la manette sur la carte suit le choix)
     if step.key == "INPUT" and ns.db then
         Opt().enabled = usePad
         ns.Fire("OPTIONS")
@@ -1007,6 +1111,10 @@ function Show(i)
     for _, s in ipairs(STEPS) do
         if s.artFrame then s.artFrame:Hide() end
         if s.extraFrame then s.extraFrame:Hide() end
+    end
+    -- (une étape à refaire : son image et ses cases suivent ce qui a changé)
+    if step.rebuild then
+        step.artFrame, step.extraFrame = nil, nil
     end
     -- (l'image : faite une fois)
     if not step.artFrame then
@@ -1244,6 +1352,7 @@ function T.Open(step)
     end
     reloading = false
     usePad = PadEnabled()
+    wanted = {}
     frame:Show()
     Show(index)
     UpdatePad()
@@ -1279,7 +1388,14 @@ function T.MaybeShow()
         waiter:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
-    local resume = ns.db.tutorialResume
-    ns.db.tutorialResume = nil
+    T.Resume()
+end
+
+-- Ouvre le tutoriel où il s'était arrêté avant un rechargement (Couper et
+-- recharger), sinon au début ; aussi depuis la fin de Bienvenue dans la 3
+-- (UI/Tour.lua, 3.0.0)
+function T.Resume()
+    local resume = ns.db and ns.db.tutorialResume
+    if ns.db then ns.db.tutorialResume = nil end
     T.Open(type(resume) == "number" and resume or 1)
 end

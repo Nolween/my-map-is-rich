@@ -336,7 +336,8 @@ end
 ---------------------------------------------------------------------------
 -- /mmir sonde memoire (1.6.1) : la mémoire après un nettoyage complet (ce que
 -- la liste des AddOns montre compte aussi les déchets pas encore ramassés),
--- celle du cœur et du Guide, puis ce que gardent leurs caches
+-- celle du cœur et de ses modules (3.0.0 : chacun, s'il est chargé), puis ce
+-- que gardent leurs caches
 ---------------------------------------------------------------------------
 local function AddonMemory(name)
     local get = GetAddOnMemoryUsage or (C_AddOns and C_AddOns.GetAddOnMemoryUsage)
@@ -352,7 +353,16 @@ function Diag.ProbeMemory()
     local update = UpdateAddOnMemoryUsage or (C_AddOns and C_AddOns.UpdateAddOnMemoryUsage)
     if update then pcall(update) end
     local function Mb(kb) return kb and ("%.1f"):format(kb / 1024) or "-" end
-    ns.Print(L.PROBE_MEMORY, Mb(AddonMemory("MyMapIsRich")), Mb(AddonMemory("MyMapIsRich_Guide")), Mb(freed))
+    local total, parts = 0, {}
+    for _, m in ipairs(ns.Modules and ns.Modules.ORDER or {}) do
+        local kb = ns.Modules.Enabled(m.key) and AddonMemory(m.folder)
+        if kb then
+            total = total + kb
+            parts[#parts + 1] = ("%s %s"):format(L[m.label] or m.key, Mb(kb))
+        end
+    end
+    ns.Print(L.PROBE_MEMORY, Mb(AddonMemory("MyMapIsRich")), Mb(total), Mb(freed))
+    if #parts > 0 then ns.Print(L.PROBE_MEMORY_MODULES, table.concat(parts, ", ")) end
     local nq, np = 0, 0
     if ns.Quests and ns.Quests.Db and ns.Quests.Db.Stats then nq, np = ns.Quests.Db.Stats() end
     local grid = ns.TravelNav and ns.TravelNav.Stats and ns.TravelNav.Stats() or "-"

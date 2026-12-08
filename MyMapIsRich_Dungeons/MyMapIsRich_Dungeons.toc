@@ -1,0 +1,43 @@
+## Interface: 16001, 16002, 16003, 16100, 16101, 16200
+## Title: My Map Is Rich - Dungeons
+## Title-frFR: My Map Is Rich - Donjons
+## Title-deDE: My Map Is Rich - Dungeons
+## Title-esES: My Map Is Rich - Mazmorras
+## Title-esMX: My Map Is Rich - Mazmorras
+## Title-itIT: My Map Is Rich - Istanze
+## Title-ptBR: My Map Is Rich - Masmorras
+## Title-ruRU: My Map Is Rich - Подземелья
+## Title-koKR: My Map Is Rich - 던전
+## Title-zhCN: My Map Is Rich - 地下城
+## Title-zhTW: My Map Is Rich - 地城
+## Notes: The Dungeon objective of My Map Is Rich: pick a dungeon, and it tells you what to gather before going in (the level, the quest chains, the quests to pick up), then leads you there, step by step. Without it, the map still shows dungeon entrances and their maps. Untick it if you don't want it.
+## Notes-frFR: L'objectif Donjon de My Map Is Rich : choisis un donjon, il te dit ce qu'il faut réunir avant d'entrer (le niveau, les chaînes, les quêtes à prendre), puis t'y mène, étape par étape. Sans lui, la carte montre toujours les entrées des donjons et leurs plans. Décoche-le si tu n'en veux pas.
+## Notes-deDE: Das Vorhaben „Dungeon“ von My Map Is Rich: Wähle einen Dungeon, und es sagt dir, was du vor dem Betreten brauchst (die Stufe, die Questreihen, die anzunehmenden Quests), und führt dich dann Schritt für Schritt hin. Ohne es zeigt die Karte weiterhin die Dungeoneingänge und ihre Karten. Wähle es ab, wenn du es nicht willst.
+## Notes-esES: El objetivo Mazmorra de My Map Is Rich: elige una mazmorra y te dice qué reunir antes de entrar (el nivel, las cadenas, las misiones que aceptar) y luego te lleva hasta ella, paso a paso. Sin él, el mapa sigue mostrando las entradas de las mazmorras y sus planos. Desmárcalo si no lo quieres.
+## Notes-esMX: El objetivo Mazmorra de My Map Is Rich: elige un calabozo y te dice qué reunir antes de entrar (el nivel, las cadenas, las misiones que aceptar) y luego te lleva hasta él, paso a paso. Sin él, el mapa sigue mostrando las entradas de los calabozos y sus planos. Desmárcalo si no lo quieres.
+## Notes-itIT: L'obiettivo Istanza di My Map Is Rich: scegli un'istanza e ti dice cosa riunire prima di entrare (il livello, le catene, le missioni da prendere), poi ti ci porta, passo per passo. Senza di esso, la mappa mostra sempre gli ingressi delle istanze e le loro mappe. Deselezionalo se non lo vuoi.
+## Notes-ptBR: O objetivo Masmorra do My Map Is Rich: escolha uma masmorra e ele diz o que reunir antes de entrar (o nível, as cadeias, as missões a pegar), depois leva você até lá, passo a passo. Sem ele, o mapa continua mostrando as entradas das masmorras e seus mapas. Desmarque-o se não quiser.
+## Notes-ruRU: Задача «Подземелье» My Map Is Rich: выбери подземелье, и она скажет, что собрать перед входом (уровень, цепочки, задания, которые нужно взять), а затем проведёт тебя туда шаг за шагом. Без неё карта по-прежнему показывает входы в подземелья и их планы. Отключи её, если она не нужна.
+## Notes-koKR: My Map Is Rich의 던전 목표: 던전을 고르면 들어가기 전에 갖출 것(레벨, 퀘스트 연계, 받을 퀘스트)을 알려 주고, 단계별로 데려다 줍니다. 없어도 지도에는 던전 입구와 던전 지도가 그대로 나옵니다. 원하지 않으면 해제하세요.
+## Notes-zhCN: My Map Is Rich 的地下城目标：选择一个地下城，它会告诉你进入前要准备什么（等级、任务链、要接的任务），然后一步步带你过去。没有它，地图仍会显示地下城入口及其地图。不需要就取消勾选。
+## Notes-zhTW: My Map Is Rich 的地城目標：選擇一個地城，它會告訴你進入前要準備什麼（等級、任務鏈、要接的任務），然後一步步帶你過去。沒有它，地圖仍會顯示地城入口及其地圖。不需要就取消勾選。
+## Author: nolwe
+## Version: 3.0.0
+## Dependencies: MyMapIsRich
+## Group: MyMapIsRich
+## Category: Map
+## X-Category: Map
+## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
+## X-License: GPL-3.0-or-later
+## X-Website: https://github.com/Nolween/my-map-is-rich
+
+# ---------------------------------------------------------------------------------------------
+# Le module Donjons de My Map Is Rich (3.0.0, sorti du cœur) : Init.lua pose root.Plus, l'espace
+# de noms du cœur (le global MyMapIsRich), et ses fichiers le lisent comme au cœur. Il s'inscrit
+# à la fin (Module.lua). Décoché dans la liste des AddOns, rien n'en est chargé.
+# ---------------------------------------------------------------------------------------------
+Init.lua
+Dungeon.lua
+DungeonScreen.lua
+DungeonPanel.lua
+Module.lua

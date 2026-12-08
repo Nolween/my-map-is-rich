@@ -815,6 +815,11 @@ events:SetScript("OnEvent", function(_, event, arg)
         -- (une sauvegarde abîmée, autre chose qu'une table : refaite, ns.Table)
         MyMapIsRichPlusDB = ns.Table(MyMapIsRichPlusDB)
         ns.db = MyMapIsRichPlusDB
+        -- (3.0.0 : installé à l'instant, la version est retenue tout de suite.
+        -- Sinon, un rechargement pendant le tutoriel (Couper et recharger) ou
+        -- en veille la laissait vide, et Bienvenue dans la 3 s'ouvrait à un
+        -- nouveau joueur : UI/Tour.lua, R.ChangesPending)
+        if ns.freshInstall and ns.db.lastVersion == nil then ns.db.lastVersion = ns.VERSION end
         ns.db.options = ns.Table(ns.db.options)
         -- (l'ancienne case « Suivre les routes » décochée : à travers champs)
         if ns.db.options.travelRoads ~= nil then
@@ -889,14 +894,13 @@ events:SetScript("OnEvent", function(_, event, arg)
             C_Timer.After(6, function() if ns.Tutorial then ns.Tutorial.MaybeShow() end end)
             return
         end
-        -- (l'écran de chargement passé : la visite demandée avant un
-        -- rechargement, ou Bienvenue dans la 2 pour qui venait d'avant la
-        -- 2.0, UI/Tour.lua, puis le tutoriel à sa fermeture ; sinon le
-        -- tutoriel au premier lancement, UI/Tutorial.lua ; sinon, après une
+        -- (l'écran de chargement passé : Bienvenue dans la 3 pour qui venait
+        -- d'avant la 2.0, UI/Tour.lua, puis le tutoriel à sa fermeture ; sinon
+        -- le tutoriel au premier lancement, UI/Tutorial.lua ; sinon, après une
         -- mise à jour, les nouveautés, UI/WhatsNew.lua. Le tutoriel fermé,
         -- les nouveautés suivent.)
         C_Timer.After(6, function()
-            if ns.Tour and (ns.Tour.MaybeShowTour() or ns.Tour.MaybeShowChanges()) then
+            if ns.Tour and ns.Tour.MaybeShowChanges() then
                 return
             elseif ns.Tutorial and ns.Tutorial.Pending() then
                 ns.Tutorial.MaybeShow()
@@ -994,11 +998,11 @@ SlashCmdList.MYMAPISRICH = function(msg)
         -- (tes quêtes du journal dans la base des quêtes : Layers/QuestMarks.lua)
         if ns.Quests and ns.Quests.Marks then ns.Quests.Marks.Probe() end
     elseif cmd == "sonde equipement" or cmd == "sonde équipement" or cmd == "probe gear" then
-        -- (ce que le jeu dit de ton équipement, ta spécialisation : Goals/Gear.lua)
-        if ns.GearGoal then ns.GearGoal.Probe() end
+        -- (ce que le jeu dit de ton équipement, ta spécialisation : le module Équipement)
+        if ns.GearGoal then ns.GearGoal.Probe() else ns.Modules.Say("gear") end
     elseif cmd == "sonde metiers" or cmd == "sonde métiers" or cmd == "probe crafts" then
-        -- (ce que le jeu donne de tes métiers et de leurs recettes : Goals/Crafts.lua)
-        if ns.CraftGoal then ns.CraftGoal.Probe() end
+        -- (ce que le jeu donne de tes métiers et de leurs recettes : le module Métiers)
+        if ns.CraftGoal then ns.CraftGoal.Probe() else ns.Modules.Say("craft") end
     elseif cmd == "objectifs" or cmd == "goals" then
         -- (2.7.0 : Tes objectifs, la première page de la fenêtre : UI/GoalsHome.lua)
         if ns.UI and ns.UI.ShowPage then ns.UI.ShowPage("goals", "home") end
@@ -1010,17 +1014,17 @@ SlashCmdList.MYMAPISRICH = function(msg)
         if G and G.OpenLevel then G.OpenLevel()
         elseif ns.UI and ns.UI.ShowPage then ns.UI.ShowPage("goals", "home") end
     elseif cmd == "donjon" or cmd == "dungeon" then
-        -- (l'écran Donjon : UI/DungeonScreen.lua)
-        if ns.DungeonScreen then ns.DungeonScreen.Open() end
+        -- (l'écran Donjon : le module MyMapIsRich_Dungeons ; 3.0.0 : décoché, on le dit)
+        if ns.DungeonScreen then ns.DungeonScreen.Open() else ns.Modules.Say("dungeon") end
     elseif cmd == "raid" then
-        -- (l'écran Raid : UI/RaidScreen.lua)
-        if ns.RaidScreen then ns.RaidScreen.Open() end
+        -- (l'écran Raid : le module MyMapIsRich_Raids)
+        if ns.RaidScreen then ns.RaidScreen.Open() else ns.Modules.Say("raid") end
     elseif cmd == "metiers" or cmd == "métiers" or cmd == "crafts" or cmd == "professions" then
-        -- (l'écran Métiers : UI/CraftScreen.lua)
-        if ns.CraftScreen then ns.CraftScreen.Open() end
+        -- (l'écran Métiers : le module MyMapIsRich_Crafts)
+        if ns.CraftScreen then ns.CraftScreen.Open() else ns.Modules.Say("craft") end
     elseif cmd == "equipement" or cmd == "équipement" or cmd == "gear" then
-        -- (l'écran Équipement : UI/GearScreen.lua)
-        if ns.GearScreen then ns.GearScreen.Open() end
+        -- (l'écran Équipement : le module MyMapIsRich_Gear)
+        if ns.GearScreen then ns.GearScreen.Open() else ns.Modules.Say("gear") end
     elseif cmd == "quetes export" or cmd == "quêtes export" or cmd == "quests export" then
         -- (ce que la base ne savait pas, appris en jouant : Quests/Learn.lua)
         if ns.Quests and ns.Quests.Learn then ns.Quests.Learn.ShowExport() end
@@ -1032,7 +1036,7 @@ SlashCmdList.MYMAPISRICH = function(msg)
         -- « /mmir guide pourquoi » : ses choix et leurs raisons, « /mmir guide sonde » : ses calculs)
         local G = ns.Modules.Get("guide")
         if not G then
-            ns.Print(ns.Modules.State("guide") == "missing" and L.GUIDE_MODULE_MISSING_SAY or L.GUIDE_MODULE_OFF_SAY)
+            ns.Modules.Say("guide")
         elseif G.Command then
             G.Command(rest and rest:lower() or "")
         end

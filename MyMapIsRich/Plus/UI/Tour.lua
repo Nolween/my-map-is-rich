@@ -664,7 +664,9 @@ local function Finish()
     if book == "CHANGES" then
         closing = "setup"
         frame:Hide()
-        if ns.Tutorial then ns.Tutorial.Open(1) end
+        -- (3.0.0 : à l'étape où il s'était arrêté avant un rechargement, s'il y
+        -- en a une ; avant, il repartait au début et revenait à la connexion)
+        if ns.Tutorial then ns.Tutorial.Resume() end
         return
     end
     closing = "done"
@@ -865,10 +867,16 @@ local function Build()
         if how ~= "done" and how ~= "setup" and book and BOOKS[book].reopen then
             ns.Print(L[BOOKS[book].reopen])
         end
-        -- (Bienvenue dans la 2 fermée : le tutoriel, s'il attend, 1 s après)
+        -- (Bienvenue dans la 3 fermée : le tutoriel, s'il attend, 1 s après)
         if book == "CHANGES" and how ~= "setup" and ns.Tutorial then
             C_Timer.After(1, function()
                 if not ns.Conflict() and not R.Shown() then ns.Tutorial.MaybeShow() end
+            end)
+        end
+        -- (3.0.0 : la visite fermée, les nouveautés qui attendaient derrière elle)
+        if book == "TOUR" and ns.WhatsNew then
+            C_Timer.After(1, function()
+                if not ns.Conflict() and not R.Shown() then ns.WhatsNew.MaybeShow() end
             end)
         end
     end)
@@ -954,15 +962,3 @@ function R.MaybeShowChanges()
     return true
 end
 
--- À la connexion : la visite demandée à la fin du tutoriel, si des addons
--- coupés ont rechargé l'interface entre-temps (UI/Tutorial.lua)
-function R.MaybeShowTour()
-    if not (ns.db and ns.db.tourAfterReload) then return false end
-    if InCombatLockdown() then
-        AfterCombat(R.MaybeShowTour)
-        return true
-    end
-    ns.db.tourAfterReload = nil
-    R.Open("TOUR", 1)
-    return true
-end

@@ -1,6 +1,6 @@
 -- L'Équipement dans le panneau de droite de la carte (2.1.1, maquettes
 -- « Carte-Objectifs » et « Panneau-Equipement ») : l'objectif Équipement
--- (Goals/Gear.lua) à la place de la liste des quêtes, logé par
+-- (MyMapIsRich_Gear/Gear.lua) à la place de la liste des quêtes, logé par
 -- UI/QuestPanel.lua sous son en-tête, comme le Donjon :
 --   le résumé     « Ta liste · 4 objets » à la couleur de l'objectif et
 --                 « Régler › » (l'écran Équipement) ; dessous, en gris, « Rangés

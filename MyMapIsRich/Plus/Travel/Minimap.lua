@@ -179,7 +179,7 @@ end
 
 -- Un point du monde (u, v) vers les yards d'un continent du jeu : la projection
 -- est linéaire (Map/Coords.lua : FromYards), inversée une fois par appel
--- (les icônes de la minimap : Layers/QuestMinimap.lua, Layers/GatherMinimap.lua)
+-- (les icônes de la minimap : Layers/QuestMinimap.lua, MyMapIsRich_Gathering/GatherMinimap.lua)
 function MM.Projector(cont)
     local K = ns.Map.Coords
     local x0, y0 = K.FromYards(cont, 0, 0)

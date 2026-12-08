@@ -1,7 +1,7 @@
 -- L'Atelier (2.3.4, demandé par le joueur le 5 décembre 2026 : « une véritable
 -- aide pour monter ce métier ») : un petit panneau à droite de la fenêtre de
 -- ton métier, quand Métiers est ton objectif et que ce métier est celui que tu
--- vises. Il dit quoi faire maintenant (Goals/Crafts.lua, CG.Now) :
+-- vises. Il dit quoi faire maintenant (MyMapIsRich_Crafts/Crafts.lua, CG.Now) :
 --   « Fais celle-ci »  la recette de la tranche en cours, combien de fois, ce
 --                      que tu peux en faire avec tes sacs, jusqu'à quel niveau ;
 --                      ou ce qui manque, la recette à apprendre, la suite
@@ -242,7 +242,7 @@ end
 events:SetScript("OnEvent", function(_, event)
     if event == "TRADE_SKILL_SHOW" then
         open = true
-        -- (le jeu lit le métier un instant après : Goals/Crafts.lua aussi)
+        -- (le jeu lit le métier un instant après : MyMapIsRich_Crafts/Crafts.lua aussi)
         C_Timer.After(0.6, Update)
     elseif event == "TRADE_SKILL_CLOSE" then
         open = false

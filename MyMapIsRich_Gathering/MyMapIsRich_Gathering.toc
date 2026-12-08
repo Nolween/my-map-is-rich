@@ -1,0 +1,44 @@
+## Interface: 16001, 16002, 16003, 16100, 16101, 16200
+## Title: My Map Is Rich - Gathering
+## Title-frFR: My Map Is Rich - Récolte
+## Title-deDE: My Map Is Rich - Sammeln
+## Title-esES: My Map Is Rich - Recolección
+## Title-esMX: My Map Is Rich - Recolección
+## Title-itIT: My Map Is Rich - Raccolta
+## Title-ptBR: My Map Is Rich - Coleta
+## Title-ruRU: My Map Is Rich - Сбор
+## Title-koKR: My Map Is Rich - 채집
+## Title-zhCN: My Map Is Rich - 采集
+## Title-zhTW: My Map Is Rich - 採集
+## Notes: The Gathering layer of My Map Is Rich: veins, herbs, beasts to skin and fishing pools for your gathering professions, coloured for your skill, on the map and the minimap, whatever your objective. The Professions objective also needs it to level Mining, Herbalism, Skinning and Fishing. Untick it if you don't want it.
+## Notes-frFR: Le calque Récolte de My Map Is Rich : les filons, les plantes, les bêtes à dépecer et les bancs de poissons de tes métiers de récolte, à la couleur de ton niveau, sur la carte et la minimap, quel que soit ton objectif. L'objectif Métiers en a aussi besoin pour monter le Minage, l'Herboristerie, le Dépeçage et la Pêche. Décoche-le si tu n'en veux pas.
+## Notes-deDE: Die Ebene „Sammeln“ von My Map Is Rich: Vorkommen, Kräuter, häutbare Tiere und Fischschwärme für deine Sammelberufe, gefärbt nach deiner Fertigkeit, auf der Karte und der Minikarte, egal welches Vorhaben. Das Vorhaben „Berufe“ braucht sie auch, um Bergbau, Kräuterkunde, Kürschnerei und Angeln zu steigern. Wähle es ab, wenn du es nicht willst.
+## Notes-esES: La capa Recolección de My Map Is Rich: vetas, hierbas, bestias para desollar y bancos de peces de tus profesiones de recolección, del color de tu nivel, en el mapa y el minimapa, sea cual sea tu objetivo. El objetivo Profesiones también la necesita para subir Minería, Herboristería, Desuello y Pesca. Desmárcalo si no lo quieres.
+## Notes-esMX: La capa Recolección de My Map Is Rich: vetas, hierbas, bestias para desollar y bancos de peces de tus profesiones de recolección, del color de tu nivel, en el mapa y el minimapa, sea cual sea tu objetivo. El objetivo Profesiones también la necesita para subir Minería, Herboristería, Desuello y Pesca. Desmárcalo si no lo quieres.
+## Notes-itIT: Il livello Raccolta di My Map Is Rich: filoni, erbe, bestie da scuoiare e banchi di pesci delle tue professioni di raccolta, colorati secondo la tua abilità, sulla mappa e sulla minimappa, qualunque sia il tuo obiettivo. Anche l'obiettivo Professioni ne ha bisogno per far salire Estrazione, Erbalismo, Scuoiatura e Pesca. Deselezionalo se non lo vuoi.
+## Notes-ptBR: A camada Coleta do My Map Is Rich: veios, ervas, feras para esfolar e cardumes das suas profissões de coleta, na cor do seu nível, no mapa e no minimapa, seja qual for seu objetivo. O objetivo Profissões também precisa dela para subir Mineração, Herborismo, Esfolamento e Pesca. Desmarque-o se não quiser.
+## Notes-ruRU: Слой «Сбор» My Map Is Rich: жилы, травы, звери для снятия шкур и косяки рыбы для твоих собирательских профессий, окрашенные по твоему навыку, на карте и миникарте, какая бы ни была задача. Задаче «Профессии» он тоже нужен, чтобы качать горное дело, травничество, снятие шкур и рыбную ловлю. Отключи его, если он не нужен.
+## Notes-koKR: My Map Is Rich의 채집 레이어: 채집 전문 기술의 광맥, 약초, 무두질할 야수, 물고기 떼를 숙련도에 맞는 색으로 지도와 미니맵에 보여 줍니다. 목표와 상관없이 나옵니다. 전문 기술 목표로 채광, 약초채집, 무두질, 낚시를 올릴 때도 필요합니다. 원하지 않으면 해제하세요.
+## Notes-zhCN: My Map Is Rich 的采集图层：你的采集专业的矿脉、草药、可剥皮的野兽和鱼群，按你的技能着色，显示在地图和小地图上，与目标无关。专业目标提升采矿、草药学、剥皮和钓鱼时也需要它。不需要就取消勾选。
+## Notes-zhTW: My Map Is Rich 的採集圖層：你的採集專業的礦脈、草藥、可剝皮的野獸和魚群，依你的技能著色，顯示在地圖和小地圖上，與目標無關。專業目標提升採礦、草藥學、剝皮和釣魚時也需要它。不需要就取消勾選。
+## Author: nolwe
+## Version: 3.0.0
+## Dependencies: MyMapIsRich
+## Group: MyMapIsRich
+## Category: Map
+## X-Category: Map
+## IconTexture: Interface\AddOns\MyMapIsRich\Media\Icon
+## X-License: GPL-3.0-or-later (beasts to skin from forever-db, GPLv3: see MyMapIsRich\LICENSES\ForeverDB.txt)
+## X-Website: https://github.com/Nolween/my-map-is-rich
+
+# ---------------------------------------------------------------------------------------------
+# Le module Récolte de My Map Is Rich (3.0.0, sorti du cœur) : Init.lua pose root.Plus, l'espace
+# de noms du cœur (le global MyMapIsRich), et ses fichiers le lisent comme au cœur. Il s'inscrit
+# à la fin (Module.lua). Décoché dans la liste des AddOns, rien n'en est chargé.
+# ---------------------------------------------------------------------------------------------
+Init.lua
+Data\Skins.lua
+Gathering.lua
+GatherLayer.lua
+GatherMinimap.lua
+Module.lua

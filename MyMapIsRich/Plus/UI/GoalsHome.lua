@@ -219,7 +219,11 @@ GH.Follow = Follow
 local function OpenScreen(key)
     local sub = UI.SCREEN_OF and UI.SCREEN_OF[key]
     if key == "free" then sub = "level" end
-    if sub then UI.Show("goals", sub) end
+    -- (3.0.0 : l'écran d'un module décoché n'est pas là ; Tes objectifs restent)
+    local OS = ns.ObjectiveScreens
+    local there = false
+    for _, o in ipairs(OS and OS.list or {}) do if o.key == sub then there = true end end
+    if sub and there then UI.Show("goals", sub) end
 end
 
 local function ScreenName(key)
@@ -281,8 +285,17 @@ local function FillList()
         r:Show()
     end
     for i = #keys + 1, #rows do rows[i]:Hide() end
-    -- (le module Guide décoché : pas de montée guidée, on le dit)
-    list.noGuide:SetShown(not Gl.Get("level"))
+    -- (3.0.0 : des modules d'objectif décochés, leurs objectifs ne sont pas là :
+    -- on le dit, et un bouton mène à Réglages › Objectifs, qui les remet. La
+    -- Récolte n'est pas un objectif : la liste a alors toutes ses lignes)
+    local names = {}
+    for _, m in ipairs(ns.Modules and ns.Modules.Off() or {}) do
+        if m.goal then names[#names + 1] = L[m.label] or m.key end
+    end
+    local off = #names > 0
+    list.noGuide:SetText(off and L.GOAL_MODULES_OFF:format(table.concat(names, ", ")) or "")
+    list.noGuide:SetShown(off)
+    list.modules:SetShown(off)
 end
 
 ---------------------------------------------------------------------------
@@ -572,10 +585,15 @@ local function BuildList(p, h)
     list.foot:SetPoint("BOTTOMLEFT", 12, 10)
     list.foot:SetPoint("RIGHT", list, "RIGHT", -12, 0)
     list.foot:SetJustifyH("LEFT")
-    list.noGuide = UI.Text(list, "GameFontDisableSmall", L.GOAL_NO_GUIDE)
+    list.noGuide = UI.Text(list, "GameFontDisableSmall", "")
     list.noGuide:SetPoint("BOTTOMLEFT", list.foot, "TOPLEFT", 0, 8)
     list.noGuide:SetPoint("RIGHT", list, "RIGHT", -12, 0)
     list.noGuide:SetJustifyH("LEFT")
+    -- (les modules décochés : Réglages › Objectifs les remet)
+    list.modules = UI.Button(list, L.GOAL_MODULES_BUTTON, LIST_W - 24, 24, "grey")
+    list.modules:SetPoint("BOTTOMLEFT", list.noGuide, "TOPLEFT", 0, 6)
+    list.modules:SetScript("OnClick", function() if UI.SelectRubric then UI.SelectRubric("goals") end end)
+    list.modules:Hide()
     p.list = list
 end
 

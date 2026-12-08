@@ -7,7 +7,7 @@
 -- (les « Équipé : » des objets de 1.12) vaut ce qu'il rapporte à peu près en
 -- points de cette caractéristique. Les clés sont celles de GetItemStats (les
 -- noms ITEM_MOD_…_SHORT du jeu). Le score d'un objet est la somme de ses
--- caractéristiques par leur poids (Goals/Gear.lua) ; il sert à classer, pas à
+-- caractéristiques par leur poids (MyMapIsRich_Gear/Gear.lua) ; il sert à classer, pas à
 -- dire une vérité de théorie : ▲▲ / ▲ / = / ▼.
 --   DPS   les dégâts par seconde d'une arme, en main droite (ou à deux mains)
 --   ODPS  ceux d'une arme en main gauche

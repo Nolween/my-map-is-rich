@@ -52,7 +52,7 @@ local function On()
 end
 
 -- Un point du monde (u, v) vers les yards du continent, et sa case
--- (2.8.0 : partagés avec Layers/GatherMinimap.lua, dans Travel/Minimap.lua)
+-- (2.8.0 : partagés avec MyMapIsRich_Gathering/GatherMinimap.lua, dans Travel/Minimap.lua)
 local function Projector(cont) return ns.TravelMinimap.Projector(cont) end
 local function CellOf(x, y) return ns.TravelMinimap.CellOf(x, y, CELL) end
 

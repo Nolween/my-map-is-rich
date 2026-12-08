@@ -10,7 +10,7 @@
 --                        COMMODITY_SEARCH_RESULTS_UPDATED (le prix à l'unité)
 -- Gardé par royaume et par faction : ns.db.prices["Royaume-Faction"][objet] =
 -- { p = prix à l'unité en cuivre, t = time() }. Les objets de tes listes : ta
--- liste ★ de l'Équipement (Goals/Gear.lua) ; Métiers et Raid viendront.
+-- liste ★ de l'Équipement (MyMapIsRich_Gear/Gear.lua) ; Métiers et Raid viendront.
 -- Un relevé de plus de 14 jours ne compte plus.
 local _, root = ...
 local ns = root.Plus

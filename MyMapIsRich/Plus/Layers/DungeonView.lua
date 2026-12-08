@@ -11,12 +11,12 @@
 --   Pour toi     « Ce qui t'intéresse ici » : tes quêtes du donjon (celles de
 --                ton journal, à finir dedans ; celles à prendre avant d'entrer,
 --                et après une chaîne), le groupe et les niveaux ; « Préparer ce
---                donjon » ouvre l'écran Donjon (UI/DungeonScreen.lua) ; ta
+--                donjon » ouvre l'écran Donjon (MyMapIsRich_Dungeons/DungeonScreen.lua) ; ta
 --                meilleure amélioration dans son butin.
 --   Boss         un clic (A) : son butin ; sur la carte aussi.
 --   Butin        (2.5.0) ce que lâche chaque boss (Data/Loot.lua, DN.Loot),
 --                par boss puis par qualité ; en vert, une amélioration pour
---                ta spé (Goals/Gear.lua) ; un clic (A), dans ta liste ★ ou
+--                ta spé (MyMapIsRich_Gear/Gear.lua) ; un clic (A), dans ta liste ★ ou
 --                hors d'elle ; Maj+clic, le lien ; Ctrl+clic, l'essayer.
 -- Sans carte de ce donjon dans le jeu, une page grise le dit ; le panneau reste.
 -- Souris : la molette zoome autour du curseur, tirer déplace, un clic droit
@@ -529,7 +529,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Le butin (2.5.0) : DN.Loot, et ce que l'objectif Équipement en dit
--- (Goals/Gear.lua : ta spé, le gain, ta liste ★)
+-- (MyMapIsRich_Gear/Gear.lua : ta spé, le gain, ta liste ★)
 ---------------------------------------------------------------------------
 local GetItemInfo = ns.Item.Info
 

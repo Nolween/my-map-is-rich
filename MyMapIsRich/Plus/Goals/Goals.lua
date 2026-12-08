@@ -12,10 +12,10 @@
 --   none    Aucun · suivi du jeu (1.12.0, maquette « Suivi ») : notre suivi
 --           s'efface et celui du jeu revient (UI/Tracker.lua) ; sur la carte,
 --           le panneau propose quoi faire (le Guide), sinon la liste des quêtes
---   dungeon Donjon (1.15.0, Goals/Dungeon.lua) : préparer un donjon
---   gear    Équipement (2.1.0, Goals/Gear.lua) : ta liste ★, de source en source
---   craft   Métiers (2.2.0, Goals/Crafts.lua) : monter un métier, pas à pas
---   raid    Raid (2.3.0, Goals/Raid.lua) : ta liste de courses pour un raid
+--   dungeon Donjon (1.15.0, MyMapIsRich_Dungeons/Dungeon.lua) : préparer un donjon
+--   gear    Équipement (2.1.0, MyMapIsRich_Gear/Gear.lua) : ta liste ★, de source en source
+--   craft   Métiers (2.2.0, MyMapIsRich_Crafts/Crafts.lua) : monter un métier, pas à pas
+--   raid    Raid (2.3.0, MyMapIsRich_Raids/Raid.lua) : ta liste de courses pour un raid
 -- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter le garde
 -- (le Guide propose la suite).
 -- 1.12.0 : « none » voulait dire « le Guide propose quoi faire » ; ce sens est

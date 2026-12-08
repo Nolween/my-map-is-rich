@@ -8,5 +8,5 @@
 std = "lua51"
 max_line_length = false
 ignore = { "1", "2", "3", "4", "5", "6" }
--- (les données générées : Data/Map, par les outils d'OpenMap ; Plus/Data, par tools/)
-exclude_files = { "MyMapIsRich/Data/**", "MyMapIsRich/Plus/Data/**", "MyMapIsRich_Guide/Data/**", "MyMapIsRich_Nav0/**", "MyMapIsRich_Nav1/**" }
+-- (les données générées : Data/Map, par les outils d'OpenMap ; Plus/Data et les Data/ des modules, par tools/)
+exclude_files = { "MyMapIsRich/Data/**", "MyMapIsRich/Plus/Data/**", "MyMapIsRich_Guide/Data/**", "MyMapIsRich_Crafts/Data/**", "MyMapIsRich_Gear/Data/**", "MyMapIsRich_Gathering/Data/**", "MyMapIsRich_Nav0/**", "MyMapIsRich_Nav1/**" }

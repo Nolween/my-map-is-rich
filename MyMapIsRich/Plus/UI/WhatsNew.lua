@@ -22,13 +22,13 @@ ns.WhatsNew = W
 -- ancienne (clé du texte dans les Locales). À chaque version : on l'ajoute en
 -- tête, et au-delà de 5, on retire la dernière.
 local NOTES = {
+    { version = "3.0.0", text = "WHATSNEW_MMIR_3_0_0" },
     { version = "2.8.1", text = "WHATSNEW_MMIR_2_8_1" },
     { version = "2.8.0", text = "WHATSNEW_MMIR_2_8_0" },
     { version = "2.7.2", text = "WHATSNEW_MMIR_2_7_2" },
     { version = "2.7.1", text = "WHATSNEW_MMIR_2_7_1" },
-    { version = "2.7.0", text = "WHATSNEW_MMIR_2_7_0" },
 }
--- (qui vient d'avant la 2.0 voit à la place Bienvenue dans la 2, UI/Tour.lua)
+-- (qui vient d'avant la 2.0 voit à la place Bienvenue dans la 3, UI/Tour.lua)
 
 
 -- (la version d'avant celle qui a introduit cette fenêtre : ce qu'on
@@ -269,6 +269,10 @@ function W.MaybeShow()
         waiting:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
+    -- (pas par-dessus Bienvenue dans la 3 ou la visite, UI/Tour.lua : la
+    -- version n'est pas retenue, la visite fermée les redemande ; 3.0.0, avant
+    -- elle était retenue et les nouveautés perdues)
+    if ns.Tour and ns.Tour.Shown() then return end
     local current, last = ns.VERSION, ns.db.lastVersion
     ns.db.lastVersion = current
     if last == nil then
@@ -277,7 +281,5 @@ function W.MaybeShow()
         if ns.freshInstall then return end
         last = BEFORE
     end
-    -- (pas par-dessus Bienvenue dans la 2 ou la visite, UI/Tour.lua)
-    if ns.Tour and ns.Tour.Shown() then return end
     if Newer(current, last) and W.Enabled() then W.Open(last) end
 end

@@ -2,7 +2,7 @@
 -- Rouleau d'étoffe runique × 18 »). Demande du joueur (5 décembre 2026) : « un
 -- guide réel qui n'est pas basé que sur ce que j'ai ». Le plan prend toutes les
 -- recettes du métier, pas seulement celles que tu connais :
---   les recettes       Data/Recipes.lua (tools/crafts/build_recipes.py) : les
+--   les recettes       MyMapIsRich_Crafts/Data/Recipes.lua (tools/crafts/build_recipes.py) : les
 --                      tables du client de WoW Forever (2.3.3 ; leurs paliers
 --                      jaune, vert, gris ; leurs composants ; l'objet de recette
 --                      qui les apprend et le niveau qu'il demande)
@@ -109,7 +109,7 @@ end
 CP.Parse = Parse
 
 -- (2.3.4) La recette de ce métier qui fait cet objet (la moins haute), ou nil :
--- un composant que tu peux fabriquer toi-même (Goals/Crafts.lua, la tournée)
+-- un composant que tu peux fabriquer toi-même (MyMapIsRich_Crafts/Crafts.lua, la tournée)
 local madeBy = {}
 function CP.MadeBy(line, item)
     local idx = madeBy[line]

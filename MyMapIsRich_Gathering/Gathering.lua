@@ -5,7 +5,7 @@
 --   les sortes      ref < 0 : un objet du monde de la base (Data/Quests.lua,
 --                   gardé par tools/quests/build_quests.py), filon, plante ou
 --                   banc, reconnu par son nom anglais (NODES) ; ref > 0 : une
---                   bête à dépecer (Data/Skins.lua, tiré de forever-db par
+--                   bête à dépecer (MyMapIsRich_Gathering/Data/Skins.lua, tiré de forever-db par
 --                   tools/skins/build_skins.py), ses niveaux dans la base
 --   le niveau       des filons et des plantes : celui du jeu (NODES) ; d'une
 --   demandé         bête : d'après son niveau le plus bas (1 jusqu'au niveau 10,
@@ -20,9 +20,9 @@
 --   tes niveaux     Minage (186), Herboristerie (182), Dépeçage (393), Pêche
 --                   (356) : GetProfessions / GetProfessionInfo, sinon les lignes
 --                   de compétences du jeu ; sans le métier, rien n'est montré
--- Le calque Récolte (Layers/Gathering.lua), la minimap (Layers/GatherMinimap.lua),
--- le panneau Métiers de la carte (UI/CraftPanel.lua) et l'objectif Métiers
--- (Goals/Crafts.lua) s'en servent.
+-- Le calque Récolte (MyMapIsRich_Gathering/GatherLayer.lua), la minimap (MyMapIsRich_Gathering/GatherMinimap.lua),
+-- le panneau Métiers de la carte (MyMapIsRich_Crafts/CraftPanel.lua) et l'objectif Métiers
+-- (MyMapIsRich_Crafts/Crafts.lua) s'en servent.
 local _, root = ...
 local ns = root.Plus
 
@@ -189,7 +189,7 @@ function GA.Fresh() skillsCache = nil end
 -- Pistage des bêtes (et Découverte de poissons, si le jeu l'a). Actif, le jeu
 -- montre sur la minimap ses petits points, là où il y a vraiment quelque chose ;
 -- nos marqueurs de ce métier s'y effacent pour les laisser voir
--- (Layers/GatherMinimap.lua). Le jeu ne dit pas aux addons où sont ses points :
+-- (MyMapIsRich_Gathering/GatherMinimap.lua). Le jeu ne dit pas aux addons où sont ses points :
 -- seulement quel pistage est actif. Trois façons de le savoir, selon ce que le
 -- client a : l'icône du pistage (GetTrackingTexture), la liste des pistages
 -- (C_Minimap), l'aura du pistage sur toi.
@@ -391,7 +391,7 @@ end
 
 -- Les plus proches de toi, pour un métier (ou tous) :
 -- { { key, ref, prof, req, color, point, d, name, fish } } ; d : le carré de la distance
--- (sur la carte du monde). key : la clé d'une étape (Goals/Crafts.lua)
+-- (sur la carte du monde). key : la clé d'une étape (MyMapIsRich_Crafts/Crafts.lua)
 local near = {}                 -- [métier ou 0] = { list, at, max }
 function GA.Nearby(max, prof)
     -- (gardé 2 secondes : le panneau et le suivi le demandent souvent)
@@ -467,7 +467,7 @@ function GA.NearbyNow(max, prof)
         local d = (u - hu) ^ 2 + (v - hv) ^ 2
         local x = best[ref]
         if not x then
-            -- (la clé d'une bête ne se confond pas avec un objet passé : Goals/Crafts.lua, Skipped)
+            -- (la clé d'une bête ne se confond pas avec un objet passé : MyMapIsRich_Crafts/Crafts.lua, Skipped)
             best[ref] = { key = ref < 0 and ref or ("npc" .. ref), ref = ref, prof = n.prof, req = req, color = color, u = u, v = v, d = d }
         elseif d < x.d then
             x.u, x.v, x.d = u, v, d
@@ -488,7 +488,7 @@ function GA.NearbyNow(max, prof)
 end
 
 ---------------------------------------------------------------------------
--- La liste de courses : où dépecer un cuir (Goals/Crafts.lua)
+-- La liste de courses : où dépecer un cuir (MyMapIsRich_Crafts/Crafts.lua)
 ---------------------------------------------------------------------------
 local byItem                    -- [cuir] = { bêtes }, une fois
 function GA.SkinnersOf(item)

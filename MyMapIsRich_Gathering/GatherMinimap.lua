@@ -1,6 +1,6 @@
 -- La récolte sur la minimap (2.8.0) : les filons, les plantes, les bêtes à
 -- dépecer et les bancs de poissons de tes métiers, comme sur la carte
--- (Layers/Gathering.lua : les mêmes cases, la même couleur, la même info-bulle),
+-- (MyMapIsRich_Gathering/GatherLayer.lua : les mêmes cases, la même couleur, la même info-bulle),
 -- ceux qui sont dans sa vue, les plus proches d'abord. Quel que soit l'objectif
 -- suivi ; sans métier de récolte, rien.
 -- Comme les quêtes sur la minimap (Layers/QuestMinimap.lua) : le placement est

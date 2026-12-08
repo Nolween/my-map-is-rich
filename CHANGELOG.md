@@ -1,5 +1,22 @@
 # Journal des versions — My Map Is Rich
 
+## 3.0.0
+
+**Tu choisis ce que My Map Is Rich charge : la montée guidée, les donjons, les raids, les métiers, l'équipement et la récolte deviennent des parties que tu peux décocher.** Cinq addons s'ajoutent à la liste des AddOns : **relance le jeu** (un `/reload` ne suffit pas). L'archive contient maintenant 9 dossiers, tous à mettre dans `Interface\AddOns` (l'application CurseForge le fait pour toi).
+
+- **Six parties à part.** Dans la liste des AddOns de l'écran des personnages, sous My Map Is Rich : **Montée guidée** (le Guide, déjà à part depuis la 1.5), **Donjons**, **Raids**, **Métiers** (avec l'Atelier à côté de la fenêtre de ton métier), **Équipement** et **Récolte** (les filons, plantes, bêtes à dépecer et bancs de poissons, sur la carte et la minimap). Une partie décochée n'est pas chargée du tout : ni son code ni ses données ne prennent de mémoire. `/mmir sonde memoire` donne la part de chacune.
+- **Ce qui reste toujours là** : la carte, les trajets, les lieux et Aller à…, les quêtes sur la carte, le suivi des quêtes et la Boussole, les épingles, le groupe. Les entrées des donjons et leur butin restent aussi sur la carte (le calque Donjons), même sans la partie Donjons.
+- **Dans `/mmir`, Réglages › Objectifs** a une ligne par partie : son icône, son état (actif, coupé, ou ce qu'elle sera au prochain rechargement) et un bouton **Couper le module** ou **Remettre le module**. Un seul bouton **Recharger** applique tout. L'info-bulle dit ce que fait chaque partie et son nom dans la liste des AddOns. Tout se fait aussi à la manette.
+- **Tes objectifs dit ce qui manque.** Quand une partie d'objectif n'est pas chargée, une ligne grise le dit (« Pas chargés : Raids. »), avec un bouton **Les modules…** qui mène à Réglages › Objectifs.
+- **Ton objectif est gardé.** Si tu suivais un raid et que tu coupes la partie Raids, tu passes aux quêtes libres ; ton choix revient quand tu la remets. Les commandes d'une partie coupée (`/mmir raid`, `/mmir metiers`…) disent qu'elle est coupée et où la remettre.
+- **Métiers sans Récolte** : les métiers d'artisanat se montent comme avant, mais le Minage, l'Herboristerie, le Dépeçage et la Pêche demandent la partie Récolte. L'info-bulle et le tutoriel le rappellent.
+- **Le tutoriel gagne l'étape « Ce que tu veux ».** Dès l'étape 2, les six parties, cochées comme elles le sont, chacune avec son icône et une phrase. L'étape suivante, « Ce que tu peux couper », suit tes choix : elle ne propose pas de couper GatherMate2 si tu décoches la Récolte, ni ton guide de montée si tu décoches la montée guidée. Un seul rechargement fait tout (**Appliquer et recharger**, ou **Couper et recharger** s'il n'y a que des addons à couper), les parties et les addons en double, et le tutoriel reprend à l'étape suivante. Il a 9 étapes et se remontre une fois à tous.
+- **Tu viens de la 1.7 ?** « Bienvenue dans la 3 » te montre ce qui a changé (les objectifs, ton chemin, la fenêtre `/mmir`, les parties à décocher), puis le tutoriel. Tout ce qui est arrivé depuis la 1.7.2 est détaillé plus bas, de la 1.8.0 à la 2.8.1.
+- **Un accueil qui ne se perd plus.**
+  - Un nouveau joueur qui coupait un addon pendant le tutoriel recevait « Bienvenue dans la 2 » après le rechargement : ce n'est plus le cas.
+  - Le tutoriel ouvert depuis Bienvenue reprend à l'étape où il s'était arrêté, au lieu de repartir au début et de revenir à la connexion suivante.
+  - Les Nouveautés ne se perdent plus derrière la visite : elles s'ouvrent quand tu la fermes.
+
 ## 2.8.1
 
 **L'écran Donjon montre tous les donjons, et tu peux aller droit à l'entrée sans faire les quêtes.** Une image s'ajoute : **relance le jeu** (un `/reload` ne suffit pas).

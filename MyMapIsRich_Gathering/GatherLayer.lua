@@ -2,14 +2,14 @@
 -- les filons, les plantes, les bêtes à dépecer et les bancs de poissons de tes
 -- métiers de récolte, sur la carte ; depuis la 2.8.0 quel que soit l'objectif
 -- suivi, d'office pour les métiers que tu as (sans le métier, rien), et sur la
--- minimap (Layers/GatherMinimap.lua). Les 150 plus proches de toi seulement
+-- minimap (MyMapIsRich_Gathering/GatherMinimap.lua). Les 150 plus proches de toi seulement
 -- (tout le monde, c'était des milliers d'icônes : la carte ramait), et pas plus
 -- de BEAST_SPOTS points pour une même bête. Chaque icône a ta couleur : orange
 -- (un point sûr), jaune, vert ; gris, plus rien à gagner, et rouge, trop haut
 -- pour toi, selon « Quels points » (GL.Range, 2.8.1) : À ton niveau, Aussi plus
 -- bas (les gris en plus, effacés, après les points utiles : GREY_PINS de plus
 -- au plus), Tous (les rouges aussi).
--- Les nœuds et leur niveau : Goals/Gathering.lua. Ses réglages : gatherShown
+-- Les nœuds et leur niveau : MyMapIsRich_Gathering/Gathering.lua. Ses réglages : gatherShown
 -- (le calque), gatherMining, gatherHerbs, gatherSkinning, gatherFishing,
 -- gatherMyLevel et gatherLow (« Quels points »), gatherMinimap (ses détails, le rail des calques :
 -- UI/Layers.lua) ; l'info-bulle de chaque icône (carte et minimap) dit comment les cacher.

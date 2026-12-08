@@ -1192,7 +1192,7 @@ end
 -- ton but (2.3.3, demandé par le joueur), chacune avec ses composants dessous
 -- (ce que tu as / ce qu'il faut ; tes sacs servent d'abord aux premières
 -- recettes) ; un clic sur un composant lance le chemin vers le plus proche
--- endroit où le ramasser (Goals/Crafts.lua, CG.GoGet). En récolte, « AUTOUR DE
+-- endroit où le ramasser (MyMapIsRich_Crafts/Crafts.lua, CG.GoGet). En récolte, « AUTOUR DE
 -- TOI ». Rend les lignes et le nombre de recettes du plan.
 -- 2.3.4 (le joueur : « une véritable aide ») : d'abord « Ensuite : … » (la
 -- Boussole dit quoi faire maintenant), puis TA TOURNÉE jusqu'au prochain maître,

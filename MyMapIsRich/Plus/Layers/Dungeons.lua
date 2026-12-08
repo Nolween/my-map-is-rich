@@ -329,7 +329,7 @@ local function GiverPoint(q)
     return point
 end
 
--- (1.15.0 : pour l'objectif Donjon, Goals/Dungeon.lua)
+-- (1.15.0 : pour l'objectif Donjon, MyMapIsRich_Dungeons/Dungeon.lua)
 DN.GiverPoint = GiverPoint
 
 -- La zone où se trouve ce donneur (le nom du jeu)

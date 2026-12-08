@@ -2,8 +2,9 @@
 #   .\build.ps1
 # La version vient du .toc (## Version). Le dossier MyMapIsRich est mis
 # dans le zip tel quel, avec le journal des versions, et à côté les dossiers
-# des modules ($modules : MyMapIsRich_Guide, et depuis la 1.7.0 la grille de marche de chaque
-# continent, MyMapIsRich_Nav0 et _Nav1, chargées à la demande), qui ont la même version.
+# des modules ($modules : MyMapIsRich_Guide ; depuis la 1.7.0 la grille de marche de chaque
+# continent, MyMapIsRich_Nav0 et _Nav1, chargées à la demande ; depuis la 3.0.0 les objectifs
+# qu'on peut décocher, Donjons, Raids, Métiers, Équipement, et la Récolte), qui ont la même version.
 # Les chemins du zip sont écrits avec des « / » : Compress-Archive de
 # PowerShell 5.1 écrit des « \ », que certains gestionnaires d'addons
 # lisent mal.
@@ -11,7 +12,8 @@ $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
 $addon = 'MyMapIsRich'
-$modules = @('MyMapIsRich_Guide', 'MyMapIsRich_Nav0', 'MyMapIsRich_Nav1')
+$modules = @('MyMapIsRich_Guide', 'MyMapIsRich_Dungeons', 'MyMapIsRich_Raids', 'MyMapIsRich_Crafts',
+             'MyMapIsRich_Gear', 'MyMapIsRich_Gathering', 'MyMapIsRich_Nav0', 'MyMapIsRich_Nav1')
 $source = Join-Path $root $addon
 $toc = Join-Path $source "$addon.toc"
 
@@ -53,7 +55,7 @@ try {
             $zip, $file.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
         $count++
     }
-    # (les modules, des sous-addons a cote du coeur : MyMapIsRich_Guide ; meme version)
+    # (les modules, des sous-addons a cote du coeur : le Guide, les objectifs, la Recolte, les grilles ; meme version)
     foreach ($module in $modules) {
         $msource = Join-Path $root $module
         if (-not (Test-Path $msource)) { throw "Module introuvable : $msource" }
