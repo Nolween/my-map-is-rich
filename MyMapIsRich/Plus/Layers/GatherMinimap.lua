@@ -18,6 +18,9 @@
 -- minimap, sous tout cadre posé dessus, et le jeu ne dit pas aux addons où ils sont. Les
 -- marqueurs de ce métier deviennent alors un anneau vide de leur couleur (RING) : le point
 -- jaune, s'il y est, se voit au milieu. Sans pistage, il n'y a pas de point : l'icône pleine.
+-- Discrets (2.8.1) : un anneau fin et à demi transparent, des icônes un peu effacées, et un
+-- seul marqueur là où plusieurs se toucheraient (GAP px) ; celui qui reste est choisi dans
+-- un ordre fixe (ta couleur, puis le point), pour qu'il ne saute pas quand tu marches.
 local _, root = ...
 local ns = root.Plus
 
@@ -31,10 +34,15 @@ Settings.Own("gatherMinimap", true)
 
 local EVERY = 0.1               -- s entre deux mises à jour
 local MAX_ICONS = 30
-local SIZE = 12                 -- px
--- (l'anneau d'un métier pisté : celui du calque Groupe, assez large pour le point jaune du jeu au milieu)
-local RING = "Interface\\AddOns\\MyMapIsRich\\Media\\Textures\\GroupRing.tga"
-local RING_SIZE = 18            -- px
+local SIZE = 11                 -- px
+local ICON_ALPHA = 0.8
+-- (l'anneau d'un métier pisté : fin, assez large pour le point jaune du jeu au milieu)
+local RING = "Interface\\AddOns\\MyMapIsRich\\Media\\Textures\\GatherRing.tga"
+local RING_SIZE = 14            -- px
+local RING_ALPHA = 0.55
+local GAP = 13                  -- px : plus près d'un marqueur montré, un point ne l'est pas
+-- (l'ordre du marqueur qui reste : orange, jaune, vert, puis rouge)
+local RANK = { [0] = 0, [1] = 1, [2] = 2, [-1] = 3 }
 local CELL = 200                -- yards : le côté d'une case où les points sont rangés
 local STILL = 1                 -- yards : moins que ça, les icônes ne bougent pas
 local CONTINENT_MAP = { [0] = 1415, [1] = 1414 }   -- continent du jeu -> sa carte (comme Map/Coords.lua)
@@ -82,7 +90,8 @@ local function Read(cont, red)
                     list = {}
                     out[key] = list
                 end
-                list[#list + 1] = { x, y, ref, node.prof, color, req }
+                -- (7 : l'ordre fixe du choix entre marqueurs voisins)
+                list[#list + 1] = { x, y, ref, node.prof, color, req, (RANK[color] or 3) * 1e7 + n }
             end
         end
         n = n + 1
@@ -151,6 +160,8 @@ end
 
 local NONE = {}
 local function Nearer(a, b) return a[4] < b[4] end
+local function First(a, b) return a[1][7] < b[1][7] end
+local kept = {}
 
 local function Update()
     local mm = _G.Minimap
@@ -205,10 +216,32 @@ local function Update()
         end
     end
     for i = #near, count + 1, -1 do near[i] = nil end
-    table.sort(near, Nearer)
+    -- (un seul marqueur là où plusieurs se toucheraient : le premier dans l'ordre fixe)
+    table.sort(near, First)
+    local k = 0
+    local gap = GAP * GAP
+    local s = viewer.scale
+    for _, it in ipairs(near) do
+        local x, y = it[2] * s, it[3] * s
+        local free = true
+        for j = 1, k do
+            local o = kept[j]
+            local dx, dy = o[2] * s - x, o[3] * s - y
+            if dx * dx + dy * dy < gap then
+                free = false
+                break
+            end
+        end
+        if free then
+            k = k + 1
+            kept[k] = it
+        end
+    end
+    for i = #kept, k + 1, -1 do kept[i] = nil end
+    table.sort(kept, Nearer)
     local n = 0
     local G = GL()
-    for _, it in ipairs(near) do
+    for _, it in ipairs(kept) do
         if n >= MAX_ICONS then break end
         local p, sx, sy = it[1], it[2], it[3]
         n = n + 1
@@ -223,10 +256,10 @@ local function Update()
             -- (un anneau laisse la souris au jeu : son info-bulle nomme le vrai nœud dessous)
             if b.SetMouseMotionEnabled then b:SetMouseMotionEnabled(not ring) else b:EnableMouse(not ring) end
             if ring then
-                b.Ring:SetVertexColor(c[1], c[2], c[3], 0.9)
+                b.Ring:SetVertexColor(c[1], c[2], c[3], RING_ALPHA)
             else
                 b.Icon:SetTexture(G.LOOKS[p[4]])
-                b.Icon:SetVertexColor(c[1], c[2], c[3], 1)
+                b.Icon:SetVertexColor(c[1], c[2], c[3], ICON_ALPHA)
             end
             b.gather = { ref = p[3], req = p[6] }
             b.point = p
