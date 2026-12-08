@@ -7,7 +7,7 @@
 --                            ton objectif
 --   2 · Ce qu'il faut réunir ajouter un objet (la recherche) ; ta liste (ce que
 --                            tu as / ce qu'il faut, la quantité par soirée :
---                            LT / RT ou − / +, X retire) ; le coût de ce qui
+--                            LT / RT ou − / + ; LT à 1, ou x, retire) ; le coût de ce qui
 --                            manque, aux prix relevés ; Remettre les préréglages
 --   3 · Où l'avoir           l'objet choisi : toi-même (un de tes métiers),
 --                            un marchand, un monstre, l'hôtel des ventes ; le
@@ -15,7 +15,7 @@
 -- Écarts à la maquette : pas de date de raid ni d'« écrit par toi » ; pas de
 -- « Faire faire » à un ami ni de réputation ; pas de chemin « Avant le raid »
 -- (banque, boîte aux lettres, pierre de rencontre) ; View ajoute au chemin (la
--- maquette dit X, qui retire ici, comme dans sa liste).
+-- maquette disait X ; X y va depuis la 2.7.0, et LT à 1 retire de la liste).
 local _, root = ...
 local ns = root.Plus
 local GetItemInfo = ns.Item.Info

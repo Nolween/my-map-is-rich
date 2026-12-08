@@ -56,6 +56,9 @@ local function Tip(self)
     GameTooltip:SetOwner(self, self.side == "left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
     pcall(GameTooltip.SetHyperlink, GameTooltip, it.link)
     if self.title then GameTooltip:AddLine(L.QUESTBTN_ITEM_TIP:format(self.title), 0.6, 0.6, 0.6, true) end
+    -- (où les cacher : la rubrique Suivi des quêtes de /mmir, 3.0.2)
+    GameTooltip:AddLine(L.QUESTBTN_HIDE_TRACKER:format(L.TAB_SETTINGS, L.SET_TRACKER, L.OPT_TRACKER_ITEMS),
+        0.6, 0.6, 0.6, true)
     GameTooltip:Show()
 end
 

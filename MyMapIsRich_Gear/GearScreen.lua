@@ -10,10 +10,11 @@
 --                        tous (Menu) ; dans Ma liste, « Toute ma liste au
 --                        chemin » (Menu) en fait ton objectif
 --   3 · Où l'avoir       l'objet choisi : ce qu'il change, sa meilleure source,
---                        le trajet ; View au chemin, X ★ Ma liste, Y la carte
--- Écart à la maquette : View ajoute au chemin et X met l'étoile (la maquette
--- dit l'inverse ; « au chemin » est sur View partout dans l'addon, décision du
--- 5 décembre 2026). Les chances de butin ne sont pas connues.
+--                        le trajet ; View au chemin, A ★ Ma liste, Y la carte
+-- Écart à la maquette : View ajoute au chemin et A met l'étoile (la maquette
+-- disait X ; « au chemin » est sur View partout dans l'addon, décision du
+-- 5 décembre 2026, et X y va depuis la 2.7.0). Les chances de butin ne sont
+-- pas connues.
 local _, root = ...
 local ns = root.Plus
 local GetItemInfo = ns.Item.Info

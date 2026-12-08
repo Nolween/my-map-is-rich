@@ -160,6 +160,12 @@ local function Drag(b)
 
 end
 
+-- Où les cacher, au bas de leur info-bulle (3.0.2 : un joueur ne trouvait pas
+-- la case ; ses noms sont ceux du calque, pour qu'ils suivent ses changements)
+local function HideLine()
+    GameTooltip:AddLine(L.QUESTBTN_HIDE:format(L.LAYER_QUESTS, L.LAYER_D_QBUTTONS), 0.6, 0.6, 0.6, true)
+end
+
 -- (une case d'action protégée : UI/Widgets.lua)
 local function Button(name, icon, cooldown)
     local b = UI.ActionSlot(frame, SIZE, name, true, cooldown)
@@ -190,6 +196,7 @@ local function Build()
         pcall(GameTooltip.SetHyperlink, GameTooltip, shown.item.link)
         GameTooltip:AddLine(L.QUESTBTN_ITEM_TIP:format(ns.Quests.Db.Title(shown.item.quest)), 0.6, 0.6, 0.6, true)
         GameTooltip:AddLine(L.QUESTBTN_MOVE, 0.6, 0.6, 0.6)
+        HideLine()
         GameTooltip:Show()
     end)
     target = Button("MyMapIsRichQuestTarget", TARGET_ICON)
@@ -202,6 +209,7 @@ local function Build()
         GameTooltip:AddLine(ns.Quests.Db.Title(shown.target.quest), 1, 1, 1)
         if shown.target.text then GameTooltip:AddLine(shown.target.text, 0.8, 0.8, 0.8, true) end
         GameTooltip:AddLine(L.QUESTBTN_MOVE, 0.6, 0.6, 0.6)
+        HideLine()
         GameTooltip:Show()
     end)
     frame:Hide()

@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 3.0.2
+
+**Les boutons de quête disent où les cacher.** Un `/reload` suffit après une 3.0.0 ou une 3.0.1 ; depuis une version d'avant, **relance le jeu**.
+
+- **Deux séries de boutons, deux réglages : leur info-bulle le dit maintenant.** Au survol de l'objet ou de la cible de quête, sous le centre de l'écran : « Pour les cacher : sur la carte, clic droit sur le calque Quêtes (ou Y), puis décoche « Boutons de la quête (objet, cible) » ». Au survol d'un objet de quête à côté du suivi des quêtes : « Pour les cacher : /mmir, Réglages, Le suivi des quêtes, décoche « Montrer les objets de quête » ». (Un joueur cherchait la case et ne la trouvait pas.)
+- **Les bons boutons dans les aides de l'Équipement et des Raids.** Ta liste vide de l'Équipement dit que c'est A qui met l'étoile sur un objet (elle disait X) ; la liste d'un raid dit que LT à 1, ou le bouton x, retire un objet (elle disait X, qui va ailleurs depuis la 2.7.0).
+
 ## 3.0.1
 
 **Les bêtes à dépecer à jour.** Un `/reload` suffit après une 3.0.0 ; depuis une version d'avant, **relance le jeu** (la 3.0.0 ajoute cinq addons).
