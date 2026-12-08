@@ -409,6 +409,28 @@ local function Details(q)
     end)
 end
 
+-- (2.7.2, demandé par le joueur) Le résumé des objectifs d'une quête du
+-- journal, comme le jeu l'écrit : le suivi des quêtes le montre sous la quête
+-- de l'étape en cours. Lu une fois par quête, hors combat (la quête choisie un
+-- instant dans le journal du jeu, comme pour la fiche), puis gardé : il ne
+-- change pas. nil s'il n'y en a pas
+QP.summaries = {}
+function QP.Summary(questID, index)
+    if not questID then return nil end
+    local s = QP.summaries[questID]
+    if s ~= nil then return s or nil end
+    if InCombatLockdown() then return nil end
+    -- (le choix coupé par la garde de Plus/Core.lua : le jeu rendrait le
+    -- résumé de la quête déjà choisie, peut-être une autre ; rien plutôt)
+    if not ns.Risky("SelectQuest") then return nil end
+    local text = WithSelected({ questID = questID, index = index }, function(i)
+        local _, summary = Call(_G.GetQuestLogQuestText, i)
+        return Str(summary)
+    end)
+    QP.summaries[questID] = (type(text) == "string" and text ~= "") and text or false
+    return QP.summaries[questID] or nil
+end
+
 -- (ce que la fiche montre, lu une fois par ouverture : relu à chaque
 -- changement du journal, choisir une quête pourrait en annoncer un)
 local function Read1(q, fresh)

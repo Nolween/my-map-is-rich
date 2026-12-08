@@ -1,4 +1,4 @@
--- Généré par tools/guide/build_guide.py : ne pas modifier à la main (à relancer après /sync-quetes).
+-- Généré par tools/guide/build_guide.py : ne pas modifier à la main (refait par /sync-donnees).
 -- Les quêtes qui se prennent dans chaque carte du jeu, d'après la base des quêtes de l'addon
 -- (MyMapIsRich/Plus/Data/Quests.lua : la base Forever de QuestieDB, sous GPLv3, voir
 -- LICENSES/QuestieDB.txt). zones[uiMapID] = { questID, ... } ; une ville, une grotte gardent leur

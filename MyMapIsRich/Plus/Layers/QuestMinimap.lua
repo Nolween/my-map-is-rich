@@ -49,25 +49,10 @@ local function On()
         and not (ns.Conflict and ns.Conflict()) and not QM().Quiet()
 end
 
--- Un point du monde (u, v) vers les yards du continent : la projection est
--- linéaire (Map/Coords.lua : FromYards), inversée une fois par continent
-local function Projector(cont)
-    local x0, y0 = K.FromYards(cont, 0, 0)
-    local x1, y1 = K.FromYards(cont, 1000, 0)
-    local x2, y2 = K.FromYards(cont, 0, 1000)
-    if not (x0 and x1 and x2) then return end
-    local ax, ay, bx, by = (x1 - x0) / 1000, (y1 - y0) / 1000, (x2 - x0) / 1000, (y2 - y0) / 1000
-    local det = ax * by - bx * ay
-    if det == 0 then return end
-    return function(u, v)
-        local du, dv = u - x0, v - y0
-        return (du * by - bx * dv) / det, (ax * dv - du * ay) / det
-    end
-end
-
-local function CellOf(x, y)
-    return (math.floor(x / CELL) + 1000) * 4096 + math.floor(y / CELL) + 1000
-end
+-- Un point du monde (u, v) vers les yards du continent, et sa case
+-- (2.8.0 : partagés avec Layers/GatherMinimap.lua, dans Travel/Minimap.lua)
+local function Projector(cont) return ns.TravelMinimap.Projector(cont) end
+local function CellOf(x, y) return ns.TravelMinimap.CellOf(x, y, CELL) end
 
 -- (dans un long travail, ns.Job : les camps de chaque marqueur, par tranches ;
 -- seulement les points sur la carte de ce continent)

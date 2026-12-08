@@ -278,10 +278,9 @@ Fill = function()
         f.bar.fill:SetWidth(math.max(1, (bw - 2) * math.min(1, (p.skill or 0) / math.max(1, target))))
         f.bar:Show()
         if CG().Gathering(id) then
-            f.sub:SetText(L.CRAFT_SUB_GATHER)
-            local near = ns.Gathering and ns.Gathering.Nearby(6) or {}
-            local mine = {}
-            for _, x in ipairs(near) do if x.prof == id then mine[#mine + 1] = x end end
+            -- (2.8.0 : la pêche, par zones)
+            f.sub:SetText(id == ns.Gathering.FISHING and L.CRAFT_SUB_FISH or L.CRAFT_SUB_GATHER)
+            local mine = ns.Gathering and ns.Gathering.Nearby(6, id) or {}
             if Head(L.CRAFT_AROUND:format(#mine)) then
                 for _, x in ipairs(mine) do
                     picks[#picks + 1] = { point = x.point, name = x.name }

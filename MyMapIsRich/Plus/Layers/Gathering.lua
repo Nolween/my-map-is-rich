@@ -1,15 +1,20 @@
 -- Le calque Récolte (2.2.1, maquettes « Carte-Calques » et « Carte-Objectifs ») :
--- les filons et les plantes de tes métiers de récolte, sur la carte, quand
--- l'objectif Métiers est actif ; les 150 plus proches de toi seulement (tout le
--- monde, c'était des milliers d'icônes : la carte ramait). Chaque icône a ta couleur : orange (un point
--- sûr), jaune, vert ; rouge, trop haut pour toi (montré seulement si
+-- les filons, les plantes, les bêtes à dépecer et les bancs de poissons de tes
+-- métiers de récolte, sur la carte ; depuis la 2.8.0 quel que soit l'objectif
+-- suivi, d'office pour les métiers que tu as (sans le métier, rien), et sur la
+-- minimap (Layers/GatherMinimap.lua). Les 150 plus proches de toi seulement
+-- (tout le monde, c'était des milliers d'icônes : la carte ramait), et pas plus
+-- de BEAST_SPOTS points pour une même bête. Chaque icône a ta couleur : orange
+-- (un point sûr), jaune, vert ; rouge, trop haut pour toi (montré seulement si
 -- « seulement ceux de ton niveau » est décoché) ; les gris ne sont pas montrés.
 -- Les nœuds et leur niveau : Goals/Gathering.lua. Ses réglages : gatherShown
--- (le calque), gatherMining, gatherHerbs, gatherMyLevel (ses détails, le rail
--- des calques : UI/Layers.lua). Rien n'est accroché au jeu.
+-- (le calque), gatherMining, gatherHerbs, gatherSkinning, gatherFishing,
+-- gatherMyLevel, gatherMinimap (ses détails, le rail des calques :
+-- UI/Layers.lua). Rien n'est accroché au jeu.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
+local GetItemInfo = ns.Item.Info
 
 local GL = {}
 ns.Map.GatherLayer = GL
@@ -18,28 +23,53 @@ local Settings = ns.Map.Settings
 Settings.Own("gatherShown", true)
 Settings.Own("gatherMining", true)
 Settings.Own("gatherHerbs", true)
+Settings.Own("gatherSkinning", true)
+Settings.Own("gatherFishing", true)
 Settings.Own("gatherMyLevel", true)
 
-local LOOKS = { [186] = "Interface\\Icons\\Trade_Mining", [182] = "Interface\\Icons\\Trade_Herbalism" }
-local COLORS = { [-1] = { 1, 0.3, 0.3 }, [0] = { 1, 0.6, 0.3 }, [1] = { 1, 1, 0.3 }, [2] = { 0.4, 0.9, 0.4 } }
+GL.LOOKS = { [186] = "Interface\\Icons\\Trade_Mining", [182] = "Interface\\Icons\\Trade_Herbalism",
+    [393] = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", [356] = "Interface\\Icons\\Trade_Fishing" }
+GL.COLORS = { [-1] = { 1, 0.3, 0.3 }, [0] = { 1, 0.6, 0.3 }, [1] = { 1, 1, 0.3 }, [2] = { 0.4, 0.9, 0.4 } }
+-- (la case de chaque métier dans les réglages)
+GL.KEYS = { [186] = "gatherMining", [182] = "gatherHerbs", [393] = "gatherSkinning", [356] = "gatherFishing" }
 local SIZE = 14
 local MAX_PINS = 150
+local BEAST_SPOTS = 6
 
 local set
 
 local function On(key) return Settings.Get(key) ~= false end
 
--- Le calque est-il à l'œuvre : allumé, et l'objectif Métiers actif
+-- Le calque est-il à l'œuvre : allumé (quel que soit l'objectif, depuis la 2.8.0)
 function GL.Active()
-    return On("gatherShown") and ns.Goals ~= nil and ns.Goals.Active() == "craft" and ns.Gathering ~= nil
+    return On("gatherShown") and ns.Gathering ~= nil and not (ns.Conflict and ns.Conflict())
 end
 
-local function Enter(pin)
+-- Les métiers à montrer : { [ligne] = vrai } (leur case cochée ; sans le métier, rien n'est montré)
+function GL.Want()
+    local want = {}
+    for line, key in pairs(GL.KEYS) do want[line] = On(key) end
+    return want
+end
+
+-- L'info-bulle d'une icône (la carte et la minimap) : pin.gather = { ref, req }
+function GL.Enter(pin)
     local d = pin.gather
     if not d then return end
+    local GA = ns.Gathering
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:SetText(d.name or "", 1, 0.82, 0)
-    GameTooltip:AddLine(L.GATHER_TIP:format(d.req), 1, 1, 1)
+    GameTooltip:SetText(GA.Name(d.ref) or "", 1, 0.82, 0)
+    if d.req then GameTooltip:AddLine(L.GATHER_TIP:format(d.req), 1, 1, 1) end
+    local n = GA.Nodes()[d.ref]
+    if n and n.items then
+        local lo, hi = tonumber(n.minLevel), tonumber(n.maxLevel)
+        local level = lo and (hi and hi > lo and (lo .. "-" .. hi) or tostring(lo)) or "?"
+        local names = {}
+        for _, it in ipairs(n.items) do
+            names[#names + 1] = GetItemInfo(it) or ("#" .. it)
+        end
+        GameTooltip:AddLine(L.GATHER_TIP_BEAST:format(level, table.concat(names, ", ")), 0.8, 0.8, 0.8, true)
+    end
     GameTooltip:Show()
 end
 
@@ -51,34 +81,30 @@ local function Redraw()
     local here = Pl and Pl.PlayerPoint()
     local hu, hv
     if here and Pl.UV then hu, hv = Pl.UV(here) end
+    local GA = ns.Gathering
     if GL.Active() and hu then
-        local GA = ns.Gathering
-        local db = ns.Quests and ns.Quests.Db
-        local myLevel = On("gatherMyLevel")
-        local want = { [GA.MINING] = On("gatherMining"), [GA.HERBALISM] = On("gatherHerbs") }
         -- (les points à ta portée, puis les plus proches de toi seulement)
         local spots = {}
-        for id, n in pairs(GA.Nodes()) do
-            local color = want[n.prof] and GA.Color(n.prof, n.req)
-            if color and color < 3 and (color >= 0 or not myLevel) then
-                for _, p in ipairs(db and db.Places(-id) or {}) do
-                    if not p.inside then
-                        spots[#spots + 1] = { id = id, n = n, color = color, u = p[1], v = p[2],
-                            d = (p[1] - hu) ^ 2 + (p[2] - hv) ^ 2 }
-                    end
-                end
-            end
-        end
+        GA.EachSpot(GL.Want(), not On("gatherMyLevel"), function(ref, n, u, v, color, req)
+            spots[#spots + 1] = { ref = ref, prof = n.prof, color = color, req = req, u = u, v = v,
+                d = (u - hu) ^ 2 + (v - hv) ^ 2 }
+        end)
         table.sort(spots, function(a, b) return a.d < b.d end)
-        for i = 1, math.min(MAX_PINS, #spots) do
-            local x = spots[i]
-            local c = COLORS[x.color]
-            local pin = P.Add(set, x.u, x.v, { texture = LOOKS[x.n.prof], size = SIZE, color = { c[1], c[2], c[3], 1 } })
-            if pin then
-                pin.gather = { name = db and db.Name(-x.id), req = x.n.req }
-                pin:SetScript("OnEnter", Enter)
-                pin:SetScript("OnLeave", GameTooltip_Hide)
-                pin.openmapNoPress = true
+        local per, shown = {}, 0
+        for _, x in ipairs(spots) do
+            if shown >= MAX_PINS then break end
+            local k = per[x.ref] or 0
+            if x.ref < 0 or k < BEAST_SPOTS then
+                per[x.ref] = k + 1
+                shown = shown + 1
+                local c = GL.COLORS[x.color]
+                local pin = P.Add(set, x.u, x.v, { texture = GL.LOOKS[x.prof], size = SIZE, color = { c[1], c[2], c[3], 1 } })
+                if pin then
+                    pin.gather = { ref = x.ref, req = x.req }
+                    pin:SetScript("OnEnter", GL.Enter)
+                    pin:SetScript("OnLeave", GameTooltip_Hide)
+                    pin.openmapNoPress = true
+                end
             end
         end
     end
@@ -102,6 +128,5 @@ local function Soon()
     end)
 end
 ns.On("MAP_REFRESH", Soon)
-ns.On("GOAL", Soon)
 ns.On("CRAFTS", function() if ns.MapShown() then Soon() end end)
 ns.On("MAP_SHOW", function() C_Timer.After(0, ns.Timing("Gathering.Redraw", Redraw)) end)

@@ -15,7 +15,7 @@ Pas de quête que l'addon ne propose jamais (champ 17), ni sans donneur dans le
 monde. La faction, la race, la classe et le niveau se regardent en jeu.
 
     py tools/guide/build_guide.py
-À relancer après chaque /sync-quetes.
+À relancer après chaque /sync-donnees, qui le fait.
 """
 
 import os
@@ -182,7 +182,7 @@ def main():
         kept += 1
 
     lines = [
-        "-- Généré par tools/guide/build_guide.py : ne pas modifier à la main (à relancer après /sync-quetes).",
+        "-- Généré par tools/guide/build_guide.py : ne pas modifier à la main (refait par /sync-donnees).",
         "-- Les quêtes qui se prennent dans chaque carte du jeu, d'après la base des quêtes de l'addon",
         "-- (MyMapIsRich/Plus/Data/Quests.lua : la base Forever de QuestieDB, sous GPLv3, voir",
         "-- LICENSES/QuestieDB.txt). zones[uiMapID] = { questID, ... } ; une ville, une grotte gardent leur",

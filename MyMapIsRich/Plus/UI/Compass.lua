@@ -449,13 +449,16 @@ local function Paint()
     local f = band
     local s = state
     local combat = InCombatLockdown()
+    -- (2.7.2 : le suivi qui reste en combat, « Il reste », la garde entière :
+    -- ni pâlie ni sans sa sous-ligne ; sa hauteur ne bouge pas, comme avant)
+    local dim = combat and not (ns.db and ns.db.options.trackerCombatMode == "show")
     local a = s.accent or GOLD
     local e = s.edge
     if e then f.edge:SetColor(e[1], e[2], e[3], 1) else f.edge:SetColor(0.23, 0.18, 0.13, 1) end
     f.ring.edge:SetVertexColor(a[1], a[2], a[3], 1)
     f.line:SetText(s.line or "")
     f.sub:SetText(s.sub or "")
-    f.sub:SetShown(not combat)
+    f.sub:SetShown(not dim)
     -- (la sous-ligne : grise ; la ligne d'une destination du groupe, bleue)
     f.sub:SetTextColor(UI.RGB("textDim"))
     if s.kind == "group" then f.line:SetTextColor(a[1], a[2], a[3]) else f.line:SetTextColor(1, 1, 1) end
@@ -515,7 +518,7 @@ local function Paint()
         end
         y = y + 5 + DOT_H
     end
-    f:SetAlpha(combat and 0.55 or 1)
+    f:SetAlpha(dim and 0.55 or 1)
     -- (en combat, la hauteur d'avant : rien ne bouge sous elle)
     if not combat then f:SetHeight(y) end
 end

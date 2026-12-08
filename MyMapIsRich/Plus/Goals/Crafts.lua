@@ -172,7 +172,7 @@ CG.OpenProfession = OpenOwn
 -- Un métier de récolte (il se monte en récoltant, pas en fabriquant)
 local function Gathering(id)
     local GA = ns.Gathering
-    return GA ~= nil and (id == GA.MINING or id == GA.HERBALISM)
+    return GA ~= nil and (id == GA.MINING or id == GA.HERBALISM or id == GA.SKINNING or id == GA.FISHING)
 end
 CG.Gathering = Gathering
 
@@ -415,7 +415,8 @@ end
 ---------------------------------------------------------------------------
 -- Où avoir un composant
 ---------------------------------------------------------------------------
-local ORDER = { object = 1, vendor = 2, ah = 3, drop = 4, world = 5 }
+-- (2.8.0 : skin, une bête à dépecer, Goals/Gathering.lua)
+local ORDER = { object = 1, skin = 2, vendor = 3, ah = 4, drop = 5, world = 6 }
 
 local function Nums(s)
     local t = {}
@@ -459,6 +460,14 @@ function CG.Sources(item)
             end
         end
     end
+    -- (2.8.0 : un cuir, une peau : la bête la plus proche qui le donne, Data/Skins.lua)
+    local GA = ns.Gathering
+    if Db and GA and GA.NearestSkinner then
+        local ref, point = GA.NearestSkinner(item)
+        if ref then
+            out[#out + 1] = { kind = "skin", ref = ref, name = Db.Name(ref), where = Db.Name(ref), point = point }
+        end
+    end
     local P = ns.Prices
     local price, age = P and P.Get(item)
     if price then
@@ -480,14 +489,14 @@ end
 
 -- Le chemin vers le plus proche endroit où avoir un composant (un clic dans
 -- le suivi, 2.3.3, demandé par le joueur) : à ramasser (un filon, une plante,
--- un coffre), le plus proche à ramasser ; sinon la source la plus proche (un
--- marchand, un monstre, l'hôtel des ventes). Vrai si le trajet est lancé
+-- un coffre) ou à dépecer (2.8.0), le plus proche ; sinon la source la plus
+-- proche (un marchand, un monstre, l'hôtel des ventes). Vrai si le trajet est lancé
 function CG.GoGet(item)
     if not (item and ns.Travel) then return false end
     local best
     for _, s in ipairs(CG.Sources(item)) do
         if s.point then
-            if s.kind == "object" then
+            if s.kind == "object" or s.kind == "skin" then
                 best = s
                 break
             end
@@ -707,10 +716,12 @@ function CG.Steps()
                     trainer = true, where = point.name, secs = secs, learn = "rank" }
             end
         end
-        for _, x in ipairs(ns.Gathering.Nearby(5)) do
-            if x.prof == id and x.point and not Skipped(-x.id) then
-                out[#out + 1] = { kind = "go", label = L.CRAFT_STEP_GATHER:format(x.name or "?"), point = x.point, key = -x.id,
-                    node = x, where = x.name, secs = x.d }
+        -- (2.8.0 : la pêche, les zones où chaque lancer prend ; key : la ref, ou « fish » et la carte)
+        local fish = id == ns.Gathering.FISHING
+        for _, x in ipairs(ns.Gathering.Nearby(5, id)) do
+            if x.point and not Skipped(x.key) then
+                out[#out + 1] = { kind = "go", label = (fish and L.CRAFT_STEP_FISH or L.CRAFT_STEP_GATHER):format(x.name or "?"),
+                    point = x.point, key = x.key, node = x, where = x.name, secs = x.d }
             end
         end
     elseif p and left and #CG.Plan() == 0 and ns.Gathering then

@@ -60,7 +60,8 @@ local DEFAULTS = {
     distances = "yards",   -- les distances écrites : yards (l'unité du jeu) ou meters (UI/RouteHud.lua : H.Yards)
     levelBelow = 6,        -- la difficulté du guide, le niveau des monstres : tant de niveaux en dessous,
     levelAbove = 3,        -- ... et au-dessus (l'écran Niveau, MyMapIsRich_Guide : les quêtes dont
-                           -- les monstres sont dans cette fourchette)
+                           -- les monstres sont dans cette fourchette ; 2.7.2 : levelAbove peut
+                           -- être négatif, le haut sous ton niveau)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     guideReminders = true, -- ... les rappels (les vols pas encore appris près de toi)
@@ -90,8 +91,9 @@ local DEFAULTS = {
     trackerParty = true,   -- ... l'avancée du groupe sous les quêtes communes (Quests/Party.lua)
     trackerItems = true,   -- ... les objets de quête en face de leur quête (UI/TrackerItems.lua)
     trackerCombat = false, -- ... caché en combat (tenu par trackerCombatMode ; lu par UI/TrackerItems.lua)
-    trackerCombatMode = "fold", -- ... en combat : show (il reste), fold (replié, 1.11.1 ; pas s'il montre
-                           -- des objets de quête), hide (caché)
+    trackerCombatMode = "show", -- ... en combat : show (il reste ; le défaut depuis la 2.7.2, demandé
+                           -- par le joueur), fold (replié, 1.11.1 ; pas s'il montre des objets
+                           -- de quête), hide (caché)
     trackerNextOpen = false, -- ... en montée guidée : « La suite » dépliée (1.12.0)
     trackerFolded = false, -- ... replié : l'en-tête seul
     trackerWidth = 276,    -- ... sa largeur, de 276 à 500 (2.7.1 : la poignée du bord gauche, Réglages › Suivi des quêtes)
@@ -770,6 +772,13 @@ events:SetScript("OnEvent", function(_, event, arg)
             ns.db.options.trackerCombatMode = "hide"
         end
         Fill(ns.db.options, DEFAULTS)
+        -- (2.7.2, demandé par le joueur : le suivi reste en combat. « Replié »
+        -- était le défaut : il passe une fois à « Il reste » ; « Caché », un
+        -- choix du joueur, est gardé)
+        if not ns.db.trackerCombatShow then
+            ns.db.trackerCombatShow = true
+            if ns.db.options.trackerCombatMode == "fold" then ns.db.options.trackerCombatMode = "show" end
+        end
         -- (1.8.0 : les thèmes de Rich UI ; l'ancien Gris, sombre, est le Gris
         -- foncé, et le nouveau Gris clair l'est vraiment : on garde ce qu'on voyait)
         if not ns.db.richThemes then

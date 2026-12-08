@@ -148,6 +148,9 @@ K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMA
         K.Row(c, L.OPT_MAP_MINIMAP, L.OPT_MAP_MINIMAP_TIP, gm, sm)
         K.OptRow(c, "travelMinimap", L.OPT_TRAVEL_MINIMAP, L.OPT_TRAVEL_MINIMAP_TIP)
         K.Next(c)
+        -- (2.8.0 : la récolte de tes métiers sur la minimap, Layers/GatherMinimap.lua)
+        local gg, sg = MapKey("gatherMinimap", true)
+        K.Row(c, L.OPT_GATHER_MINIMAP, L.OPT_GATHER_MINIMAP_TIP, gg, sg)
         -- (le bouton autour de la minimap : réglé par MinimapButton.lua)
         K.Row(c, L.OPT_MINIMAP, L.OPT_MINIMAP_TIP,
             function() return not ns.MinimapButton or ns.MinimapButton.IsShown() end,

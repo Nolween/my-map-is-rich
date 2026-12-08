@@ -109,7 +109,7 @@ def questie_items():
     from questiedb import QuestieDB
     folder = build_quests.newest()
     if not folder:
-        sys.exit("pas de QuestieDB dans tools/quests/source : lancer /sync-quetes")
+        sys.exit("pas de QuestieDB dans tools/quests/source : lancer /sync-donnees")
     db = QuestieDB(folder)
     keep = set()
     for it in db.ids("Item"):

@@ -696,7 +696,7 @@ K.Rubric({ id = "tracker", order = 4, label = "SET_TRACKER", intro = "SET_TRACKE
         K.OptRow(c, "trackerParty", L.OPT_TRACKER_PARTY, L.OPT_TRACKER_PARTY_TIP, { enabled = TrackerOn })
         local g, s = K.Opt("trackerCombatMode")
         K.Stepper(c, L.OPT_TRACKER_COMBAT, {
-            { "fold", L.TRACKER_COMBAT_FOLD }, { "show", L.TRACKER_COMBAT_SHOW }, { "hide", L.TRACKER_COMBAT_HIDE },
+            { "show", L.TRACKER_COMBAT_SHOW }, { "fold", L.TRACKER_COMBAT_FOLD }, { "hide", L.TRACKER_COMBAT_HIDE },
         }, g, s, { labelW = 200, enabled = TrackerOn, after = function(v) ns.db.options.trackerCombat = v == "hide" end })
         -- (2.7.1 : sa largeur, en part de celle d'origine ; à la souris, la
         -- poignée de son bord gauche fait de même)

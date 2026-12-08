@@ -38,7 +38,8 @@ local function Icon(name) return "Interface\\Icons\\" .. name end
 
 -- Les calques. keys : les réglages qu'il allume ou éteint ensemble ;
 -- details : { libellé, clé } ou { libellé, get =, set = } ou { libellé, folk = { types } }
--- (base = true : un détail qui demande la base des quêtes, Data/Quests.lua)
+-- (base = true : un détail qui demande la base des quêtes, Data/Quests.lua ;
+-- prof = ligne : un détail qui demande ce métier de récolte, Goals/Gathering.lua)
 local function Faction()
     local ok, f = pcall(UnitFactionGroup, "player")
     return ok and f or nil
@@ -80,13 +81,18 @@ local LAYERS = {
                 end },
             { "LAYER_D_QUESTIE", questie = true },
         } },
-    -- (les filons et les plantes, quand l'objectif Métiers est actif : Layers/Gathering.lua, 2.2.1)
+    -- (les filons et les plantes : Layers/Gathering.lua, 2.2.1 ; 2.8.0 : les bêtes à dépecer, les
+    -- bancs de poissons, quel que soit l'objectif, et la minimap : Layers/GatherMinimap.lua ;
+    -- prof : la case d'un métier, montrée seulement si tu l'as)
     { id = "gather", label = "LAYER_GATHER", texture = Icon("Trade_Mining"),
         keys = { "gatherShown" },
         details = {
-            { "LAYER_D_GATHER_MINING", "gatherMining" },
-            { "LAYER_D_GATHER_HERBS", "gatherHerbs" },
+            { "LAYER_D_GATHER_MINING", "gatherMining", prof = 186 },
+            { "LAYER_D_GATHER_HERBS", "gatherHerbs", prof = 182 },
+            { "LAYER_D_GATHER_SKIN", "gatherSkinning", prof = 393 },
+            { "LAYER_D_GATHER_FISH", "gatherFishing", prof = 356 },
             { "LAYER_D_GATHER_LEVEL", "gatherMyLevel" },
+            { "LAYER_D_GATHER_MINIMAP", "gatherMinimap" },
         } },
     { id = "townsfolk", label = "LAYER_TOWNSFOLK", texture = Icon("INV_Misc_Bag_10"),
         folk = { "vendor", "repair", "innkeeper", "stable", "banker", "mailbox", "classTrainer", "profTrainer",
@@ -373,6 +379,7 @@ end
 local function DetailAvailable(layer, d)
     if d.questie then return QuestieProfile() ~= nil end
     if d.base then return ns.Quests.Db.Has() end
+    if d.prof then return ns.Gathering ~= nil and ns.Gathering.Skills()[d.prof] ~= nil end
     return Available(layer)
 end
 

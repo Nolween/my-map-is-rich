@@ -76,7 +76,7 @@ def main():
     spf = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SPF
     folder = build_quests.newest()
     if not folder:
-        raise SystemExit("pas de QuestieDB dans tools/quests/source : lancer d'abord /sync-quetes")
+        raise SystemExit("pas de QuestieDB dans tools/quests/source : lancer d'abord /sync-donnees")
     db = QuestieDB(folder)
     rects = zone_rects(spf)
     print("QuestieDB %s, %d zones" % (db.version, len(rects)))

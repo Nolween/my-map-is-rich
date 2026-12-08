@@ -1,5 +1,17 @@
 # Journal des versions — My Map Is Rich
 
+## 2.8.0
+
+**Tes ressources de récolte sur la carte et la minimap, dépeçage et pêche compris : plus besoin d'un autre addon.** Deux fichiers s'ajoutent : **relance le jeu** (un `/reload` ne suffit pas).
+
+- **Toujours là, quel que soit l'objectif.** Les filons, les plantes, les bêtes à dépecer et les bancs de poissons de tes métiers s'affichent sur la carte (le calque Récolte) même si tu suis la montée guidée, un donjon ou ton équipement. Avant, ils n'apparaissaient qu'avec l'objectif Métiers. Chaque icône garde ta couleur : orange, un point presque sûr ; jaune ; vert ; les grises ne sont pas montrées.
+- **Aussi sur la minimap.** Les 30 plus proches de toi, avec la même couleur et la même info-bulle. « Aussi sur la minimap », dans le calque Récolte ou dans Réglages › La minimap, les retire.
+- **D'office selon tes métiers.** Chaque métier de récolte que tu as est allumé tout seul ; un métier que tu n'as pas ne montre rien, et sa case n'apparaît pas. Décoche un métier dans les détails du calque Récolte pour le cacher.
+- **Le Dépeçage.** Les bêtes à dépecer sont sur la carte, avec le niveau qu'elles demandent, leur niveau et ce qu'elles donnent (dans l'info-bulle). Dans l'objectif Métiers, le Dépeçage se monte comme le Minage : les bêtes les plus proches à ton niveau, puis la sorte suivante. La liste vient de forever-db (relevée sur WoW Forever, d'après Drop Tables) : une bête très rare peut manquer.
+- **La Pêche.** Dans l'objectif Métiers, la Pêche propose les zones les plus proches où chaque lancer prend (orange), ta zone d'abord ; chaque prise peut donner un point. Les quelques bancs de poissons connus sont sur la carte.
+- **Les cuirs dans la liste de courses.** Le Cuir léger, le Cuir moyen et les autres ont maintenant une source « Dépeçage » : la bête la plus proche qui les donne, avec le chemin pour y aller.
+- Les crédits citent forever-db et les contributeurs de Drop Tables.
+
 ## 2.7.2
 
 **Vider vide vraiment ton chemin, après te l'avoir demandé.** Un `/reload` suffit.
@@ -8,6 +20,9 @@
 - **Puis tout part** : tes étapes, le trajet en cours, et les étapes de ton objectif (ses quêtes, ses objectifs). Avant, seules tes étapes partaient, et celles de l'objectif revenaient aussitôt. La Boussole, Ta route, le tracé sur la carte et le suivi des quêtes se vident ; aucun trajet ne repart tout seul.
 - **Ton objectif reste choisi, son chemin vide.** Le suivi des quêtes dit « Ton chemin est vide », avec **Reprendre le chemin** en bas ; le panneau de la carte, Tes objectifs et les panneaux Donjon, Métiers, Raid et Équipement le proposent aussi. Lancer un circuit du Guide ou suivre un autre objectif remet aussi un chemin plein. Le chemin reste vide après un `/reload` ou une reconnexion.
 - **Annuler** remet tout pendant 10 secondes, comme avant. Une étape que tu ajoutes toi-même après avoir vidé part comme d'habitude.
+- **Le suivi des quêtes reste en combat.** Avant, il se repliait : la liste, la barre et le pied s'effaçaient, le reste et la Boussole pâlissaient. Il reste maintenant entier, et la Boussole garde sa ligne du dessous. Si tu préfères l'ancien comportement : Réglages › Le suivi des quêtes › En combat, « Replié » ou « Caché ». Qui l'avait laissé replié (le réglage d'origine) passe une fois à « Il reste » ; « Caché » est gardé.
+- **La quête en cours est mieux décrite dans le suivi**, en montée guidée. Sous ses objectifs, elle dit maintenant ce qu'elle demande, avec le texte de ton journal, puis à qui la rendre (« Puis à rendre à … »). Avant, elle n'avait que ses objectifs, et c'était la moins décrite de la liste. Les autres quêtes restent courtes.
+- **Le niveau des monstres change vraiment les zones du Guide** (écran Niveau). Le haut de la fourchette peut maintenant descendre sous ton niveau : de −4 à −1, par exemple, tu ne combats que des monstres plus bas que toi, et le Guide va chercher des zones plus faciles. Un clic sur une case y amène le bord le plus proche de la fourchette (pour −4 à −1 depuis −3 à +3 : clique −4, puis 0, puis −1). Et le Guide préfère maintenant le bas de la fourchette : une quête facile compte plus qu'une quête du haut qui rapporterait un peu plus d'XP. La montée est un peu plus lente, plus tranquille. Le rythme « Le plus rapide » garde ses propositions à l'XP seule ; ta route de 1 à 60 préfère le bas dans tous les cas.
 
 ## 2.7.1
 

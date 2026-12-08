@@ -40,7 +40,7 @@ local RANK_ICON = "Interface\\Icons\\INV_Misc_Book_11"
 local KIND = {
     object = { "GEAR_KIND_OBJECT", { 0.36, 0.83, 0.36 } }, vendor = { "GEAR_KIND_VENDOR", { 0.78, 0.75, 0.69 } },
     ah = { "GEAR_KIND_AH", { 0.78, 0.75, 0.69 } }, drop = { "GEAR_KIND_DROP", { 1, 0.38, 0.38 } },
-    world = { "GEAR_KIND_WORLD", { 0.78, 0.75, 0.69 } },
+    world = { "GEAR_KIND_WORLD", { 0.78, 0.75, 0.69 } }, skin = { "GEAR_KIND_SKIN", { 0.36, 0.83, 0.36 } },
 }
 local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat = { 0.35, 0.62, 1 },
     zeppelin = { 1, 0.38, 0.32 }, portal = { 0.75, 0.45, 1 }, tram = { 0.65, 0.72, 0.8 }, teleport = { 0.45, 0.85, 1 } }
@@ -270,6 +270,7 @@ local function FillWhere(s)
         if x.kind == "object" then why = L.CRAFT_WHY_OBJECT:format(x.name or "?")
         elseif x.kind == "vendor" then why = L.CRAFT_WHY_VENDOR:format(x.name or "?")
         elseif x.kind == "drop" then why = L.CRAFT_WHY_DROP:format(x.name or "?")
+        elseif x.kind == "skin" then why = L.CRAFT_WHY_SKIN:format(x.name or "?")
         elseif x.kind == "ah" then
             why = L.GEAR_WHY_AH:format(Money(x.price), ns.RouteHud and ns.RouteHud.Duration(x.age or 0) or "")
         else why = L.CRAFT_WHY_WORLD:format(x.count or 0) end

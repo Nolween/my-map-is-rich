@@ -169,6 +169,29 @@ function MM.Moved(last, v, yards)
     return moved
 end
 
+-- Un point du monde (u, v) vers les yards d'un continent du jeu : la projection
+-- est linéaire (Map/Coords.lua : FromYards), inversée une fois par appel
+-- (les icônes de la minimap : Layers/QuestMinimap.lua, Layers/GatherMinimap.lua)
+function MM.Projector(cont)
+    local K = ns.Map.Coords
+    local x0, y0 = K.FromYards(cont, 0, 0)
+    local x1, y1 = K.FromYards(cont, 1000, 0)
+    local x2, y2 = K.FromYards(cont, 0, 1000)
+    if not (x0 and x1 and x2) then return end
+    local ax, ay, bx, by = (x1 - x0) / 1000, (y1 - y0) / 1000, (x2 - x0) / 1000, (y2 - y0) / 1000
+    local det = ax * by - bx * ay
+    if det == 0 then return end
+    return function(u, v)
+        local du, dv = u - x0, v - y0
+        return (du * by - bx * dv) / det, (ax * dv - du * ay) / det
+    end
+end
+
+-- La case (de cell yards de côté) d'un point en yards : la clé où il est rangé
+function MM.CellOf(x, y, cell)
+    return (math.floor(x / cell) + 1000) * 4096 + math.floor(y / cell) + 1000
+end
+
 local function Update()
     local mm = _G.Minimap
     local T = ns.Travel

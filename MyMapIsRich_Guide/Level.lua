@@ -8,8 +8,9 @@
 --               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
 --               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
 --               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le niveau des monstres, de −6 à +3 (levelBelow,
---               levelAbove du cœur : la difficulté du Guide ; 2.6.8 : on clique
---               la case, sous 0 le bas, 0 et au-dessus le haut) ; les donjons,
+--               levelAbove du cœur : la difficulté du Guide ; 2.7.2 : on clique
+--               une case, le bord le plus proche y vient, le haut peut passer
+--               sous 0 ; le Guide préfère le bas, Plan.Ease) ; les donjons,
 --               les rappels ; (2.6.3) les quêtes élites, pour les deux façons
 --               de monter (questElites du cœur : Quests/Offers.lua, EliteOut)
 --   2 · Ta feuille de route
@@ -136,10 +137,19 @@ local PACE_HELP = { fast = "LEVEL_PACE_FAST", balanced = "LEVEL_PACE_BALANCED", 
 -- (le nom court sur l'onglet, le nom entier dans son info-bulle)
 local PACE_TAB = { all = "LEVEL_PACE_ALL_SHORT" }
 
--- La phrase du niveau des monstres, selon la fourchette (dans l'info-bulle des cases)
+-- La fourchette, autour de ton niveau : lo, hi (de −6 à +3 ; le haut jamais
+-- sous le bas, comme Plan.Window)
+local function Bounds()
+    local lo, hi = -(tonumber(Opt().levelBelow) or 6), tonumber(Opt().levelAbove) or 3
+    return lo, math.max(lo, hi)
+end
+
+-- La phrase du niveau des monstres, selon la fourchette (dans l'info-bulle des
+-- cases ; 2.7.2 : le haut sous 0, des monstres toujours plus bas que toi)
 local function MobHelp()
-    local below, above = tonumber(Opt().levelBelow) or 6, tonumber(Opt().levelAbove) or 3
-    return above >= 3 and L.LEVEL_MOB_HARD or (below >= 5 and L.LEVEL_MOB_EASY or L.LEVEL_MOB_RANGE_HELP)
+    local lo, hi = Bounds()
+    if hi < 0 then return L.LEVEL_MOB_LOW end
+    return hi >= 3 and L.LEVEL_MOB_HARD or (lo <= -5 and L.LEVEL_MOB_EASY or L.LEVEL_MOB_RANGE_HELP)
 end
 
 ---------------------------------------------------------------------------
@@ -208,7 +218,7 @@ local function BuildAim(s)
     well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
     well.paceHelp:SetJustifyH("LEFT")
     -- (le niveau des monstres : dix cases de −6 à +3, la fourchette allumée ;
-    -- 2.6.8 : une case cliquée sous 0 fixe le bas, à 0 et au-dessus le haut)
+    -- 2.7.2 : une case cliquée y amène le bord le plus proche)
     well.mobLabel = UI.DimText(well, L.LEVEL_MOBS)
     well.mobAbs = UI.Text(well, "GameFontHighlightSmall")
     well.cells = {}
@@ -227,7 +237,15 @@ local function BuildAim(s)
         c.d = i - 7
         c.text:SetText(c.d > 0 and ("+" .. c.d) or tostring(c.d))
         c:SetScript("OnClick", function(self)
-            if self.d < 0 then Opt().levelBelow = -self.d else Opt().levelAbove = self.d end
+            -- (2.7.2 : le bord le plus proche vient sur la case ; à égalité le
+            -- haut, vers plus facile ; le haut peut passer sous 0)
+            local lo, hi = Bounds()
+            local d = self.d
+            if d < lo or (d <= hi and d - lo < hi - d) then
+                Opt().levelBelow = -d
+            elseif d ~= lo or d > hi then
+                Opt().levelAbove = d
+            end
             Changed()
         end)
         UI.Tip(c, L.LEVEL_MOBS, function() return MobHelp() .. "\n\n" .. L.LEVEL_MOB_CLICK end)
@@ -345,9 +363,9 @@ local function FillAim(s)
     local pace = Opt().guidePace or "balanced"
     for _, b in ipairs(well.paces) do b:SetSelected(b.pace == pace) end
     well.paceHelp:SetText(L[PACE_HELP[pace] or "LEVEL_PACE_BALANCED"])
-    local below, above = tonumber(Opt().levelBelow) or 6, tonumber(Opt().levelAbove) or 3
-    local lo, hi = -below, above
-    well.mobAbs:SetText(L.LEVEL_MOB_RANGE:format(math.max(1, level + lo), level + hi))
+    local lo, hi = Bounds()
+    local wlo, whi = Plan.Window(level)
+    well.mobAbs:SetText(L.LEVEL_MOB_RANGE:format(wlo, whi))
     for _, c in ipairs(well.cells) do
         local r, g, b = MobColor(c.d)
         local on = c.d >= lo and c.d <= hi

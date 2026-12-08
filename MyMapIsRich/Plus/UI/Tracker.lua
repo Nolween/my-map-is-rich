@@ -35,8 +35,10 @@
 --                La barre d'or : la quête de l'itinéraire en cours ; le fond
 --                doré : celle que le jeu suit en priorité
 --   en bas       « 3 quêtes masquées » : un clic les montre (pâles)
---   en combat    à 60 % : l'en-tête, le titre et la Boussole ; le reste
---                s'efface (sans rien déplacer s'il y a des objets de quête)
+--   en combat    il reste tel quel (le défaut depuis la 2.7.2, demandé par le
+--                joueur) ; « Replié » : à 60 %, l'en-tête, le titre et la
+--                Boussole, le reste s'efface (sans rien déplacer s'il y a des
+--                objets de quête) ; « Caché »
 --   « Aucun · suivi du jeu » (l'objectif) : le nôtre s'efface, celui du jeu revient
 -- À la souris : un clic, l'itinéraire jusqu'au plus proche (encore : annulé) ;
 -- Maj+clic, le lien dans la discussion ; un clic droit, le menu de la quête.
@@ -496,8 +498,23 @@ local function DistText(q)
     return ""
 end
 
--- Les lignes sous le titre : { texte, police }
-local function Lines(q, now)
+-- (2.7.2, demandé par le joueur) Sous la quête de l'étape en cours, montée
+-- guidée : le résumé du jeu (ce qu'elle demande, QP.Summary), puis à qui la
+-- rendre (la base des quêtes). Elle était la moins décrite de la liste : ses
+-- objectifs seuls, quand celles à prendre disent chez qui et où
+local function CurrentLines(q, out)
+    local QP = ns.QuestPanel
+    local summary = QP and QP.Summary and QP.Summary(q.id, q.index)
+    if summary then out[#out + 1] = UI.Hex("textDim") .. summary .. "|r" end
+    local d = Db.Quest(q.id)
+    local ref = d and d.ends[1]
+    local name = ref and Db.Name(ref)
+    if name then out[#out + 1] = UI.Hex("textDim") .. L.TRACKER_THEN_TURNIN:format(name) .. "|r" end
+end
+
+-- Les lignes sous le titre : { texte, police } ; current : la quête de
+-- l'étape en cours, montée guidée (CurrentLines)
+local function Lines(q, now, current)
     local out = {}
     -- (2.6.2 : une quête à prendre, montée guidée : chez qui, où)
     if q.take then
@@ -539,6 +556,7 @@ local function Lines(q, now)
                 out[#out + 1] = "|cffc8c0b0" .. o.text .. "|r"
             end
         end
+        if current then CurrentLines(q, out) end
     end
     local ends = timerEnd[q.id]
     if ends then out[#out + 1] = { timer = true, text = "|cffffd100" .. L.TRACKER_TIME_LEFT:format(Duration(ends - now)) .. "|r" } end
@@ -851,7 +869,7 @@ local function FillQuest(b, q, now, row)
     b.timer = nil
     -- (ses objectifs, dans tous les tris depuis la 2.3.3 : les choses à tuer
     -- ou à ramasser, « À rendre à… », la minuterie, le groupe)
-    for _, line in ipairs(Lines(q, now)) do
+    for _, line in ipairs(Lines(q, now, row.current)) do
         k = k + 1
         local fs = Line(b, k)
         local text, indent = line, INDENT
@@ -1180,7 +1198,7 @@ end
 -- un arrêt par ligne (un clic : le chemin vers lui), puis le plan, chaque
 -- tranche avec sa plage « 245 › 260 » et sa couleur
 local DIFF_COLORS = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 } }
-local STOP_SIGN = { vendor = "$", ah = "$", object = "◆", drop = "×", none = "?" }
+local STOP_SIGN = { vendor = "$", ah = "$", object = "◆", skin = "◆", drop = "×", none = "?" }
 local function CraftRows()
     local CG = ns.CraftGoal
     local rows = {}
@@ -1192,10 +1210,7 @@ local function CraftRows()
     local _, _, after = CG.NowText()
     if after then rows[#rows + 1] = { note = after } end
     if CG.Gathering(id) then
-        local mine = {}
-        for _, x in ipairs(ns.Gathering and ns.Gathering.Nearby(6) or {}) do
-            if x.prof == id then mine[#mine + 1] = x end
-        end
+        local mine = ns.Gathering and ns.Gathering.Nearby(6, id) or {}
         if #mine > 0 then
             rows[#rows + 1] = { head = L.CRAFT_AROUND:format(#mine) }
             for i, x in ipairs(mine) do
@@ -1868,7 +1883,8 @@ Draw = function()
     local now = GetTime()
     local combat = InCombatLockdown()
     local items = ns.TrackerItems ~= nil and ns.TrackerItems.Any()
-    -- (en combat, maquette « Suivi » : à 60 %, l'en-tête, le titre et la
+    -- (en combat, « Replié » (la maquette « Suivi » ; plus le défaut depuis
+    -- la 2.7.2, le suivi reste) : à 60 %, l'en-tête, le titre et la
     -- Boussole ; les tris, la barre, la liste et le pied s'effacent. Avec des
     -- objets de quête (protégés, ils ne peuvent pas bouger), la liste reste à
     -- sa place et le reste s'efface sans rien déplacer)

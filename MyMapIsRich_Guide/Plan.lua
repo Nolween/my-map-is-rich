@@ -3,7 +3,8 @@
 -- difficulté, la zone d'un point, l'XP d'un niveau à l'autre).
 --
 -- La route est calculée, pas écrite : depuis ta zone et ton niveau, on prend
--- la zone qui te ferait gagner le plus d'XP avec les quêtes qui te restent
+-- la zone qui te ferait gagner le plus d'XP (2.7.2 : pesée par Plan.Ease, le
+-- bas de ta difficulté compte plus que le haut) avec les quêtes qui te restent
 -- (celles de ta faction, de ta race et de ta classe, pas encore faites ni
 -- fermées par une autre ; sans celles de donjon ni les répétables, ni les élites
 -- si le joueur les a écartées, 2.6.3), un peu moins si elle est loin ou sur un
@@ -16,6 +17,8 @@
 --                         cœur, réglé dans l'écran Niveau)
 --   Plan.Fit(id, lo, hi)  une quête dans la difficulté : "ok", "easy" (trop
 --                         facile, ou grise) ou "hard" (ses monstres trop hauts)
+--   Plan.Ease(id, lo, hi) (2.7.2) ce que compte son XP pour choisir : 1 au bas
+--                         de la fourchette, EASE_TOP au haut
 --   Plan.MobLevel(id)     le niveau du plus haut des monstres à tuer, ou nil
 --   Plan.ZoneOf(mapID)    la zone d'une carte (une ville, une grotte : celle
 --                         qui a des niveaux, Data/Map/Levels.lua), ou nil
@@ -48,6 +51,8 @@ local FAR_CONTINENT = 0.75   -- une zone d'un autre continent compte pour autant
 local FAR_PENALTY = 1.5      -- ... et la distance (en largeurs du monde) la baisse ainsi, au plus de FAR_MAX
 local FAR_MAX = 0.35
 local SLICE_EVERY = 40       -- quêtes passées en revue entre deux ns.Slice
+local EASE_TOP = 0.6         -- (2.7.2) ce que compte l'XP d'une quête au haut de la fourchette (1 au bas : Plan.Ease)
+Plan.EASE_TOP = EASE_TOP
 
 -- L'XP pour passer chaque niveau (celle du jeu : de 1 à 2, de 2 à 3...)
 Plan.XP_LEVEL = { 400, 900, 1400, 2100, 2800, 3600, 4500, 5400, 6500, 7600, 8800, 10100, 11400, 12900, 14400,
@@ -65,11 +70,13 @@ local function Level() return Plain(UnitLevel("player")) or 1 end
 ---------------------------------------------------------------------------
 -- La difficulté
 ---------------------------------------------------------------------------
+-- (2.7.2 : le haut peut être sous ton niveau, levelAbove négatif ; jamais sous le bas)
 function Plan.Window(level)
     level = level or Level()
     local o = ns.db and ns.db.options or {}
     local below, above = tonumber(o.levelBelow) or 6, tonumber(o.levelAbove) or 3
-    return math.max(1, level - below), level + above
+    local lo = math.max(1, level - below)
+    return lo, math.max(lo, level + above)
 end
 
 -- (le plus haut des monstres à tuer d'une quête : ses cibles, PNJ de la base)
@@ -99,6 +106,19 @@ function Plan.Fit(id, lo, hi)
     local mob = Plan.MobLevel(id)
     if (mob and mob > hi) or level > hi then return "hard" end
     return "ok"
+end
+
+-- (2.7.2) Le Guide préfère le bas de la fourchette : l'XP d'une quête compte
+-- en entier au bas, pour EASE_TOP au haut (entre les deux, en ligne droite ;
+-- son plus haut monstre ou son niveau). Seulement pour choisir : l'XP gagnée
+-- reste la vraie.
+function Plan.Ease(id, lo, hi)
+    if hi <= lo then return 1 end
+    local q = Db.Quest(id)
+    if not q then return 1 end
+    local d = math.max(q.level > 0 and q.level or q.minLevel, Plan.MobLevel(id) or 0)
+    local pos = math.max(0, math.min(1, (d - lo) / (hi - lo)))
+    return 1 - (1 - EASE_TOP) * pos
 end
 
 ---------------------------------------------------------------------------
@@ -246,8 +266,10 @@ end
 -- dont un monstre est au-dessus de la difficulté aussi ; une quête trop haute
 -- arrête la zone : les suivantes le sont aussi.
 -- (mark : les quêtes faites sont notées dans taken, pour les étapes suivantes)
+-- (2.7.2 : en cinquième, l'XP pesée par Plan.Ease, qui note la zone : le bas
+-- de la fourchette passe devant)
 local function Simulate(pool, level, xpIn, taken, mark)
-    local n, total = 0, 0
+    local n, total, eased = 0, 0, 0
     for _, e in ipairs(pool) do
         if not taken[e.id] then
             local lo, hi = Plan.Window(level)
@@ -258,6 +280,7 @@ local function Simulate(pool, level, xpIn, taken, mark)
                 local xp = Db.XP(e.id, level) or 0
                 if xp > 0 then
                     n, total = n + 1, total + xp
+                    eased = eased + xp * Plan.Ease(e.id, lo, hi)
                     if mark then taken[e.id] = true end
                     local _, lv, rest = Plan.Gain(level, xpIn, xp / QUEST_SHARE)
                     level, xpIn = lv, rest
@@ -266,7 +289,7 @@ local function Simulate(pool, level, xpIn, taken, mark)
             end
         end
     end
-    return level, xpIn, n, total
+    return level, xpIn, n, total, eased
 end
 
 local function Near(a, b)
@@ -295,13 +318,17 @@ local function Build()
     for step = 1, MAX_STEPS do
         if level >= MAX_LEVEL then break end
         local best, second, small, mine
+        -- (les zones autour de ton niveau ; 2.7.2 : autour du haut de la
+        -- fourchette quand il est sous ton niveau, des zones plus basses entrent)
+        local _, top = Plan.Window(level)
+        top = math.min(level, top)
         for zone, pool in pairs(pools) do
             ns.Slice()
             local zlo, zhi = Plan.Levels(zone)
-            if zlo and zhi >= level - 2 and zlo <= level + 4 and (zone == here or not Plan.StartZone(zone)) then
-                local lv, rest, n, total = Simulate(pool, level, xpIn, taken)
+            if zlo and zhi >= top - 2 and zlo <= top + 4 and (zone == here or not Plan.StartZone(zone)) then
+                local lv, rest, n, _, eased = Simulate(pool, level, xpIn, taken)
                 local gain = (lv + rest / (Plan.XP_LEVEL[lv] or 1)) - (level + xpIn / (Plan.XP_LEVEL[level] or 1))
-                local c = n > 0 and { zone = zone, score = total * Near(prev or here, zone), level = lv, xpIn = rest, n = n }
+                local c = n > 0 and { zone = zone, score = eased * Near(prev or here, zone), level = lv, xpIn = rest, n = n }
                 if c and (gain >= MIN_GAIN or lv >= MAX_LEVEL) then
                     if not best or c.score > best.score then
                         best, second = c, best

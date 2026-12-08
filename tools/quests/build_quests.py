@@ -6,7 +6,7 @@ officielle non plus. Ils viennent de la base Forever de QuestieDB
 (https://github.com/Questie/QuestieDB : ses données sont sous GPLv3, voir son
 LICENSE.md ; relevées en jeu par la communauté de Questie avec QuestieTrace, et
 revues pour WoW Forever). Les joueurs n'ont rien à installer : la base est
-copiée dans l'addon à chaque mise à jour (commande /sync-quetes de Claude Code).
+copiée dans l'addon à chaque mise à jour (commande /sync-donnees de Claude Code, tools/sync_donnees.py).
 
 Ce qui est gardé :
   - les quêtes : niveaux, races et classes, qui les donne et qui les reprend,
@@ -32,6 +32,9 @@ leurs PNJ et objets du monde sont gardés dans la base des quêtes. L'emplacemen
 et les caractéristiques viennent du jeu (GetItemInfoInstant, GetItemStats).
 Depuis la 2.5.0, le butin des boss des donjons (MyMapIsRich/Plus/Data/Loot.lua, l'onglet
 Butin de la carte d'un donjon) : write_loot, avec loot_bosses.json.
+Depuis la 2.8.0, les bêtes à dépecer (la liste de tools/skins/skins.json, écrite par
+tools/skins/build_skins.py : à lancer avant) et les bancs de poissons (FISH_POOLS) sont
+gardés avec leurs points : le calque Récolte (Plus/Goals/Gathering.lua).
 S'y ajoute la liste des quêtes que Questie ne propose jamais sur Forever (sa liste
 noire et ses fêtes), et les étiquettes qu'il corrige (élite, donjon, raid : là où le
 jeu se trompe), lues comme des données : questie_hidden.py.
@@ -44,7 +47,6 @@ Les corrections à nous sont dans forever_fixes.json (une entrée de l'outil,
 """
 
 import base64
-import datetime
 import io
 import json
 import os
@@ -74,7 +76,14 @@ QUEST_ORDER = (1, 3, 2, 7, 9, 8, 30, 5, 11, 23, 24, 29, 6, 28, 10, 17, 13, 16, 1
                19, 27, 21, 26, 31, 22)
 
 
-ZERO_IS_EMPTY = (4, 5, 6)     # niveau maxi, races, classes : 0 veut dire « aucun » (Db.lua lit « ou 0 »)
+# (2.8.0) Les bancs de poissons, par leur nom anglais : gardés avec leurs points (le calque Récolte)
+FISH_POOLS = {
+    "School of Fish", "School of Tastyfish", "School of Deviate Fish", "Sagefish School", "Greater Sagefish School",
+    "Oily Blackmouth School", "Firefin Snapper School", "Stonescale Eel Swarm", "Floating Wreckage",
+    "Floating Debris", "Oil Spill", "Patch of Elemental Water", "Shipwreck Debris",
+}
+
+ZERO_IS_EMPTY = (4, 5, 6)    # niveau maxi, races, classes : 0 veut dire « aucun » (Db.lua lit « ou 0 »)
 
 
 def quest_row(rec):
@@ -263,7 +272,7 @@ def write_gear(db, gear, npcs, objects, quests):
     def num(v):
         return v if isinstance(v, int) else 0
     out = [
-        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).",
+        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).",
         "-- L'équipement : les armes et armures qui ont une source (Plus/Goals/Gear.lua, l'objectif Équipement).",
         "-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]),
         "-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.",
@@ -347,7 +356,7 @@ def write_loot(db, area_inst):
         return cands[:1]
 
     out = [
-        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).",
+        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).",
         "-- Le butin des boss des donjons (Plus/Layers/DungeonView.lua, l'onglet Butin de la carte d'un donjon).",
         "-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]),
         "-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.",
@@ -401,7 +410,7 @@ CRAFTS_OUT = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Crafts.lua")
 def write_crafts(db, crafts, npcs, objects):
     """Plus/Data/Crafts.lua : où trouver chaque composant des métiers (Plus/Goals/Crafts.lua)."""
     out = [
-        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).",
+        "-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).",
         "-- Les composants des métiers : où les trouver (Plus/Goals/Crafts.lua, l'objectif Métiers).",
         "-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]),
         "-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.",
@@ -659,6 +668,18 @@ def main():
             mailboxes.add(e)
             need_obj.add(e)
 
+    # --- la récolte (2.8.0) : les bêtes à dépecer, d'après tools/skins/skins.json (écrit par
+    # tools/skins/build_skins.py, depuis forever-db), et les bancs de poissons (des objets du
+    # monde, reconnus par leur nom anglais ; Plus/Goals/Gathering.lua a la même liste)
+    skins_json = os.path.join(ROOT, "tools", "skins", "skins.json")
+    if os.path.exists(skins_json):
+        with open(skins_json, encoding="utf-8") as f:
+            need_npc.update(n for n in json.load(f).get("npcs", []) if db.row("Npc", n))
+    for e in db.ids("Object"):
+        r = db.row("Object", e)
+        if r and r.get(4) and r.get(1) in FISH_POOLS:
+            need_obj.add(e)
+
     # --- les apparitions
     lost = [0]
 
@@ -731,7 +752,7 @@ def main():
     # --- l'écriture
     lines = []
     w = lines.append
-    w("-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).")
+    w("-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).")
     w("-- Les quêtes, leurs donneurs, leurs objectifs et où les trouver (Plus/Quests/, Layers/QuestMarks.lua).")
     w("-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]))
     w("-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu (noms, titres) appartient")
@@ -851,11 +872,8 @@ def main():
     write_gear(db, gear, npcs, objects, quests)
     write_crafts(db, crafts, npcs, objects)
     write_loot(db, area_inst)
-    # (la date de la dernière synchronisation avec GitHub : le crochet de fin de tâche de Claude Code
-    # la regarde, .claude/settings.local.json)
-    if "--fetch" in sys.argv:
-        with open(os.path.join(SOURCE, "last_sync.txt"), "w", encoding="ascii") as f:
-            f.write(datetime.date.today().isoformat())
+    # (la date de la dernière synchronisation, tools/quests/source/last_sync.txt, est écrite par
+    # tools/sync_donnees.py quand toutes les étapes ont réussi)
 
 
 if __name__ == "__main__":

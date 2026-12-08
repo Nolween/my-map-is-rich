@@ -1,4 +1,4 @@
--- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-quetes).
+-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).
 -- Le butin des boss des donjons (Plus/Layers/DungeonView.lua, l'onglet Butin de la carte d'un donjon).
 -- Source : la base Forever de QuestieDB 1.1.11 (https://github.com/Questie/QuestieDB, commit 35440608),
 -- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.

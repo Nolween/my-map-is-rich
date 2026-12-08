@@ -14,6 +14,8 @@
 -- Le rythme (guidePace) : fast, l'XP à l'heure (les quêtes qui rapportent peu
 -- pour leur temps sont laissées) ; balanced, le même, avec un plus pour les
 -- chaînes commencées et ta route ; all, toutes les quêtes (aussi les faciles).
+-- (2.7.2) Sauf au plus rapide, les quêtes du bas de ta difficulté pèsent plus
+-- que celles du haut (Plan.Ease) : le Guide va vers les zones plus faciles.
 -- Et « À prendre » : les donneurs des quêtes que tu peux prendre, dans ta
 -- difficulté, du plus proche au plus loin.
 --   S.Get(done)      { cards, take, level, lo, hi, pace } ; nil tant qu'il se
@@ -189,9 +191,10 @@ local function Weigh(b, pace, level)
         kept = list
     end
     b.chosen = kept
-    local xp, chains, elite = 0, 0, 0
+    local xp, chains, elite, eased, nEased = 0, 0, 0, 0, 0
     for _, o in ipairs(kept) do
         xp = xp + o.xp
+        eased, nEased = eased + o.xp * (o.ease or 1), nEased + (o.ease or 1)
         local _, total = Db.ChainPlace(o.id)
         if total > 1 then chains = chains + 1 end
         if Db.IsElite(o.id) then elite = elite + 1 end
@@ -199,11 +202,13 @@ local function Weigh(b, pace, level)
     local turnin = 0
     for _, e in ipairs(b.log) do
         xp = xp + e.xp
+        eased = eased + e.xp
         if e.done then turnin = turnin + 1 end
         local q = Db.Quest(e.id)
         if q and q.nextInChain then chains = chains + 1 end
     end
     b.xp, b.chains, b.elite = xp, chains, elite
+    b.eased, b.nEased = eased, nEased
     b.n, b.nLog, b.nTurnin = #kept, #b.log, turnin
     b.secs = #kept * QUEST_SECS + (#b.log - turnin) * LOG_SECS + turnin * TURNIN_SECS
     -- (le donneur qui a le plus de quêtes : là où l'on va en arrivant)
@@ -218,8 +223,10 @@ end
 
 local function Score(b, pace, nextZone, hereZone)
     local secs = math.max(60, b.secs + (b.travel or 0))
-    if pace == "all" then return (b.n + b.nLog) / (1 + secs / 3600) end
-    local s = b.xp / secs
+    -- (2.7.2 : sauf au plus rapide, les quêtes du bas de ta difficulté comptent
+    -- plus, Plan.Ease ; celles de ton journal comptent en entier)
+    if pace == "all" then return ((b.nEased or b.n) + b.nLog) / (1 + secs / 3600) end
+    local s = (pace == "balanced" and b.eased or b.xp) / secs
     if pace == "balanced" then
         s = s * (1 + math.min(CHAIN_MAX, CHAIN_BONUS * b.chains))
         if b.zone == nextZone then s = s * ROUTE_BONUS end
@@ -376,7 +383,8 @@ local function Compute()
                 if zone and not instance then
                     local b = Bucket(zones, zone)
                     if fit == "ok" then
-                        b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0 }
+                        b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0,
+                            ease = Plan.Ease(id, lo, hi) }
                     elseif fit == "hard" then
                         b.hard = b.hard + 1
                         b.hardTop = math.max(b.hardTop, Plan.MobLevel(id) or q.level)
@@ -449,6 +457,8 @@ local function Compute()
         -- (un donjon se compare en XP par seconde, comme une zone au plus rapide)
         dungeon.score = pace == "all" and (dungeon.n + dungeon.nLog) / (1 + dungeon.secs / 3600)
             or dungeon.xp / DUNGEON_SHARE * QUEST_SHARE / dungeon.secs
+        -- (2.7.2 : sauf au plus rapide, pesé comme une quête au milieu de ta difficulté)
+        if pace ~= "fast" then dungeon.score = dungeon.score * (1 + Plan.EASE_TOP) / 2 end
         cards[#cards + 1] = dungeon
     end
     if #cards < 3 and others[2] then
