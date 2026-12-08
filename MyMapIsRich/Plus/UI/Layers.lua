@@ -36,6 +36,16 @@ local ROW_H = 32
 
 local function Icon(name) return "Interface\\Icons\\" .. name end
 
+-- (« Quels points » du calque Récolte : Layers/Gathering.lua, lu à l'usage)
+local function GatherRange()
+    local GL = ns.Map.GatherLayer
+    return GL and GL.Range() or "mine"
+end
+local function SetGatherRange(range)
+    local GL = ns.Map.GatherLayer
+    if GL then GL.SetRange(range) end
+end
+
 -- Les calques. keys : les réglages qu'il allume ou éteint ensemble ;
 -- details : { libellé, clé } ou { libellé, get =, set = } ou { libellé, folk = { types } }
 -- (base = true : un détail qui demande la base des quêtes, Data/Quests.lua ;
@@ -91,7 +101,14 @@ local LAYERS = {
             { "LAYER_D_GATHER_HERBS", "gatherHerbs", prof = 182 },
             { "LAYER_D_GATHER_SKIN", "gatherSkinning", prof = 393 },
             { "LAYER_D_GATHER_FISH", "gatherFishing", prof = 356 },
-            { "LAYER_D_GATHER_LEVEL", "gatherMyLevel" },
+            -- (« Quels points », 2.8.1 : trois choix, l'un ou l'autre ; décocher
+            -- celui qui est choisi ne fait rien, il reste choisi. Layers/Gathering.lua, GL.Range)
+            { "LAYER_D_GATHER_MINE", get = function() return GatherRange() == "mine" end,
+                set = function() SetGatherRange("mine") end },
+            { "LAYER_D_GATHER_LOW", get = function() return GatherRange() == "low" end,
+                set = function() SetGatherRange("low") end },
+            { "LAYER_D_GATHER_ALL", get = function() return GatherRange() == "all" end,
+                set = function() SetGatherRange("all") end },
             { "LAYER_D_GATHER_MINIMAP", "gatherMinimap" },
         } },
     { id = "townsfolk", label = "LAYER_TOWNSFOLK", texture = Icon("INV_Misc_Bag_10"),

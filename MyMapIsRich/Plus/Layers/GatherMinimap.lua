@@ -41,8 +41,8 @@ local RING = "Interface\\AddOns\\MyMapIsRich\\Media\\Textures\\GatherRing.tga"
 local RING_SIZE = 14            -- px
 local RING_ALPHA = 0.55
 local GAP = 13                  -- px : plus près d'un marqueur montré, un point ne l'est pas
--- (l'ordre du marqueur qui reste : orange, jaune, vert, puis rouge)
-local RANK = { [0] = 0, [1] = 1, [2] = 2, [-1] = 3 }
+-- (l'ordre du marqueur qui reste : orange, jaune, vert, puis rouge, puis gris)
+local RANK = { [0] = 0, [1] = 1, [2] = 2, [-1] = 3, [3] = 4 }
 local CELL = 200                -- yards : le côté d'une case où les points sont rangés
 local STILL = 1                 -- yards : moins que ça, les icônes ne bougent pas
 local CONTINENT_MAP = { [0] = 1415, [1] = 1414 }   -- continent du jeu -> sa carte (comme Map/Coords.lua)
@@ -70,11 +70,11 @@ local function Signature()
     local sig = tostring(GA.Gen())
     local want = GL().Want()
     for _, line in ipairs(GA.PROFS) do sig = sig .. (want[line] and "1" or "0") end
-    return sig .. (Settings.Get("gatherMyLevel") ~= false and "1" or "0")
+    return sig .. GL().Range()
 end
 
 -- (dans un long travail, ns.Job : seulement les points sur la carte de ce continent)
-local function Read(cont, red)
+local function Read(cont, red, grey)
     local out = {}
     local To = ns.TravelMinimap.Projector(cont)
     local l, r, t, b = K.Rect(CONTINENT_MAP[cont])
@@ -96,7 +96,7 @@ local function Read(cont, red)
         end
         n = n + 1
         if n % 50 == 0 then ns.Slice() end
-    end)
+    end, grey)
     return out
 end
 
@@ -108,9 +108,10 @@ local function StartRead(cont, sig)
         reading.Cancel()
         reading = nil
     end
-    local red = Settings.Get("gatherMyLevel") == false
+    -- (« Quels points » du calque : les rouges, les gris)
+    local red, grey = GL().Red(), GL().Grey()
     local job
-    job = ns.Job(function() return Read(cont, red) end, function(out)
+    job = ns.Job(function() return Read(cont, red, grey) end, function(out)
         if reading ~= job then return end
         reading = nil
         points, pointsCont, pointsSig = out, cont, sig
@@ -250,16 +251,18 @@ local function Update()
         if restyle or b.point ~= p then
             local ring = tracked[p[4]] and true or false
             local c = G.COLORS[p[5]] or G.COLORS[2]
+            -- (un gris, plus rien à gagner : effacé)
+            local fade = p[5] == 3 and G.GREY_ALPHA or 1
             b:SetSize(ring and RING_SIZE or SIZE, ring and RING_SIZE or SIZE)
             b.Icon:SetShown(not ring)
             b.Ring:SetShown(ring)
             -- (un anneau laisse la souris au jeu : son info-bulle nomme le vrai nœud dessous)
             if b.SetMouseMotionEnabled then b:SetMouseMotionEnabled(not ring) else b:EnableMouse(not ring) end
             if ring then
-                b.Ring:SetVertexColor(c[1], c[2], c[3], RING_ALPHA)
+                b.Ring:SetVertexColor(c[1], c[2], c[3], RING_ALPHA * fade)
             else
                 b.Icon:SetTexture(G.LOOKS[p[4]])
-                b.Icon:SetVertexColor(c[1], c[2], c[3], ICON_ALPHA)
+                b.Icon:SetVertexColor(c[1], c[2], c[3], ICON_ALPHA * fade)
             end
             b.gather = { ref = p[3], req = p[6] }
             b.point = p

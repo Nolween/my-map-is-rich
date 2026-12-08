@@ -331,9 +331,10 @@ end
 ---------------------------------------------------------------------------
 -- Chaque point à montrer, pour les métiers de want ({ [ligne] = vrai }) :
 -- fn(ref, n, u, v, color, req, p). red : les points trop hauts aussi (rouges) ;
--- les gris (plus rien à gagner) ne le sont jamais. Les points d'une bête ou
+-- grey : ceux qui ne font plus monter le métier aussi (gris, couleur 3 ; le
+-- calque Récolte, « Aussi plus bas » et « Tous »). Les points d'une bête ou
 -- d'un nœud ne sont décodés qu'une fois (Db.Places les garde).
-function GA.EachSpot(want, red, fn)
+function GA.EachSpot(want, red, fn, grey)
     local db = Db()
     if not db then return end
     for ref, n in pairs(GA.Nodes()) do
@@ -341,7 +342,7 @@ function GA.EachSpot(want, red, fn)
             local fixed
             if n.prof ~= GA.FISHING then fixed = GA.Color(n.prof, n.req) end
             local fish = n.prof == GA.FISHING and GA.Skills()[GA.FISHING] ~= nil
-            if fish or (fixed and fixed < 3 and (fixed >= 0 or red)) then
+            if fish or (fixed and (fixed < 3 or grey) and (fixed >= 0 or red)) then
                 for _, p in ipairs(db.Places(ref)) do
                     if not p.inside then
                         local color, req = fixed, n.req
@@ -350,7 +351,7 @@ function GA.EachSpot(want, red, fn)
                             color = GA.FishColor(base)
                             req = base and FishReq(base)
                         end
-                        if color and color < 3 and (color >= 0 or red) then fn(ref, n, p[1], p[2], color, req, p) end
+                        if color and (color < 3 or grey) and (color >= 0 or red) then fn(ref, n, p[1], p[2], color, req, p) end
                     end
                 end
             end

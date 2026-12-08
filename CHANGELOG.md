@@ -9,6 +9,7 @@
 - **Juste l'entrée.** En bas de l'écran Donjon, à côté de « Suivre », le bouton « Juste l'entrée » suit le donjon sans sa chaîne ni ses quêtes : ton chemin n'a qu'une étape, l'entrée. « Avant d'entrer » ne compte plus que le niveau, le groupe et l'entrée. Les quêtes restent dans la liste, pour information.
 - **Une fois le donjon suivi**, le même bouton passe de « Juste l'entrée » à « Avec ses quêtes ». Ce choix est gardé pour chaque donjon. Le panneau Donjon de la carte et le suivi des quêtes le suivent aussi.
 - **La récolte se fait discrète sur la minimap.** Là où plusieurs marqueurs se touchaient (une rangée de filons, un bosquet de plantes), il n'en reste qu'un, toujours le même : il ne saute pas quand tu marches. Avec le pistage, les anneaux sont fins et à demi transparents ; sans lui, les icônes sont un peu plus petites et effacées. Le point jaune du jeu se voit toujours au milieu.
+- **Les points de récolte plus bas que ton métier.** Ils n'apparaissaient jamais : seuls ceux qui te font encore gagner des points étaient montrés. Dans les détails du calque Récolte (clic droit, ou Y à la manette), « Quels points » remplace la case « Seulement ceux de ton niveau de métier » : **À ton niveau** (comme avant), **Aussi plus bas** (les points gris en plus, effacés, pour le cuivre ou la pacifique dont tu as encore besoin) ou **Tous** (aussi ceux trop hauts, en rouge). Sur la carte, les gris ne prennent jamais la place d'un point utile ; sur la minimap, ils passent en dernier quand plusieurs marqueurs se touchent.
 
 ## 2.8.0
 

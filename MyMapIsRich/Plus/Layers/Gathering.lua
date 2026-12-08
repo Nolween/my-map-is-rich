@@ -5,11 +5,13 @@
 -- minimap (Layers/GatherMinimap.lua). Les 150 plus proches de toi seulement
 -- (tout le monde, c'était des milliers d'icônes : la carte ramait), et pas plus
 -- de BEAST_SPOTS points pour une même bête. Chaque icône a ta couleur : orange
--- (un point sûr), jaune, vert ; rouge, trop haut pour toi (montré seulement si
--- « seulement ceux de ton niveau » est décoché) ; les gris ne sont pas montrés.
+-- (un point sûr), jaune, vert ; gris, plus rien à gagner, et rouge, trop haut
+-- pour toi, selon « Quels points » (GL.Range, 2.8.1) : À ton niveau, Aussi plus
+-- bas (les gris en plus, effacés, après les points utiles : GREY_PINS de plus
+-- au plus), Tous (les rouges aussi).
 -- Les nœuds et leur niveau : Goals/Gathering.lua. Ses réglages : gatherShown
 -- (le calque), gatherMining, gatherHerbs, gatherSkinning, gatherFishing,
--- gatherMyLevel, gatherMinimap (ses détails, le rail des calques :
+-- gatherMyLevel et gatherLow (« Quels points »), gatherMinimap (ses détails, le rail des calques :
 -- UI/Layers.lua). C'est leur seule place : l'info-bulle de chaque icône (carte et
 -- minimap) dit comment les cacher, et Réglages › La minimap renvoie ici.
 -- Rien n'est accroché au jeu.
@@ -28,14 +30,18 @@ Settings.Own("gatherHerbs", true)
 Settings.Own("gatherSkinning", true)
 Settings.Own("gatherFishing", true)
 Settings.Own("gatherMyLevel", true)
+Settings.Own("gatherLow", false)
 
 GL.LOOKS = { [186] = "Interface\\Icons\\Trade_Mining", [182] = "Interface\\Icons\\Trade_Herbalism",
     [393] = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01", [356] = "Interface\\Icons\\Trade_Fishing" }
-GL.COLORS = { [-1] = { 1, 0.3, 0.3 }, [0] = { 1, 0.6, 0.3 }, [1] = { 1, 1, 0.3 }, [2] = { 0.4, 0.9, 0.4 } }
+GL.COLORS = { [-1] = { 1, 0.3, 0.3 }, [0] = { 1, 0.6, 0.3 }, [1] = { 1, 1, 0.3 }, [2] = { 0.4, 0.9, 0.4 },
+    [3] = { 0.62, 0.62, 0.62 } }
+GL.GREY_ALPHA = 0.7             -- (un point gris, plus rien à gagner : effacé)
 -- (la case de chaque métier dans les réglages)
 GL.KEYS = { [186] = "gatherMining", [182] = "gatherHerbs", [393] = "gatherSkinning", [356] = "gatherFishing" }
 local SIZE = 14
 local MAX_PINS = 150
+local GREY_PINS = 60            -- les gris les plus proches, en plus des points utiles (« Aussi plus bas », « Tous »)
 local BEAST_SPOTS = 6
 
 local set
@@ -53,6 +59,22 @@ function GL.Want()
     for line, key in pairs(GL.KEYS) do want[line] = On(key) end
     return want
 end
+
+-- « Quels points » (2.8.1) : "mine" (à ton niveau), "low" (aussi plus bas, les
+-- gris), "all" (tous, les rouges aussi). Gardé par deux réglages : gatherMyLevel
+-- décoché (l'ancienne case, décochée avant la 2.8.1) vaut Tous ; gatherLow, Aussi plus bas
+function GL.Range()
+    if not On("gatherMyLevel") then return "all" end
+    if Settings.Get("gatherLow") == true then return "low" end
+    return "mine"
+end
+function GL.SetRange(range)
+    Settings.Set("gatherMyLevel", range ~= "all")
+    Settings.Set("gatherLow", range == "low")
+end
+-- (les rouges, les gris : à montrer ?)
+function GL.Red() return GL.Range() == "all" end
+function GL.Grey() return GL.Range() ~= "mine" end
 
 -- L'info-bulle d'une icône (la carte et la minimap) : pin.gather = { ref, req }
 function GL.Enter(pin)
@@ -93,20 +115,25 @@ local function Redraw()
     if GL.Active() and hu then
         -- (les points à ta portée, puis les plus proches de toi seulement)
         local spots = {}
-        GA.EachSpot(GL.Want(), not On("gatherMyLevel"), function(ref, n, u, v, color, req)
+        GA.EachSpot(GL.Want(), GL.Red(), function(ref, n, u, v, color, req)
             spots[#spots + 1] = { ref = ref, prof = n.prof, color = color, req = req, u = u, v = v,
                 d = (u - hu) ^ 2 + (v - hv) ^ 2 }
-        end)
+        end, GL.Grey())
         table.sort(spots, function(a, b) return a.d < b.d end)
-        local per, shown = {}, 0
+        -- (les points utiles d'abord, MAX_PINS au plus ; les gris en plus, GREY_PINS au plus :
+        -- ils ne prennent jamais la place d'un point qui fait monter ton métier)
+        local per, shown, greys = {}, 0, 0
         for _, x in ipairs(spots) do
-            if shown >= MAX_PINS then break end
+            if shown >= MAX_PINS and greys >= GREY_PINS then break end
+            local grey = x.color == 3
+            local room = grey and greys < GREY_PINS or (not grey and shown < MAX_PINS)
             local k = per[x.ref] or 0
-            if x.ref < 0 or k < BEAST_SPOTS then
+            if room and (x.ref < 0 or k < BEAST_SPOTS) then
                 per[x.ref] = k + 1
-                shown = shown + 1
-                local c = GL.COLORS[x.color]
-                local pin = P.Add(set, x.u, x.v, { texture = GL.LOOKS[x.prof], size = SIZE, color = { c[1], c[2], c[3], 1 } })
+                if grey then greys = greys + 1 else shown = shown + 1 end
+                local c = GL.COLORS[x.color] or GL.COLORS[2]
+                local pin = P.Add(set, x.u, x.v, { texture = GL.LOOKS[x.prof], size = SIZE,
+                    color = { c[1], c[2], c[3], grey and GL.GREY_ALPHA or 1 } })
                 if pin then
                     pin.gather = { ref = x.ref, req = x.req }
                     pin:SetScript("OnEnter", GL.Enter)
