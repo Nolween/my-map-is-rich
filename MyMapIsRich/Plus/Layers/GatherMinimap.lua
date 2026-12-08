@@ -10,8 +10,9 @@
 -- cases de CELL yards, et rien n'est refait si tu n'as pas bougé ni tourné.
 -- Ils sont relus quand tu changes de continent, quand un de tes niveaux change
 -- (GA.Gen) ou quand une case du calque change.
--- Le réglage « gatherMinimap » (« Aussi sur la minimap », dans les détails du calque Récolte : sa
--- seule place) l'allume.
+-- Le réglage « gatherMinimap » l'allume (« Aussi sur la minimap », dans les détails du calque
+-- Récolte, et « La récolte » de Réglages › La minimap) ; depuis la 2.8.1, il ne suit plus le
+-- calque de la carte (GL.Ready) : la carte sans récolte la garde sur la minimap.
 -- Nos marqueurs disent où un nœud peut être. Quand le pistage du jeu d'un métier est actif
 -- (Découverte de gisements, d'herbes, Pistage des bêtes : GA.Tracked), le jeu montre ses
 -- vrais points jaunes, là où il y a vraiment quelque chose ; ils sont dessinés dans la
@@ -59,7 +60,7 @@ local reading
 local function GL() return ns.Map.GatherLayer end
 
 local function On()
-    return Settings.Get("gatherMinimap") ~= false and GL() ~= nil and GL().Active()
+    return Settings.Get("gatherMinimap") ~= false and GL() ~= nil and GL().Ready()
         and ns.Quests and ns.Quests.Db and ns.Quests.Db.Has()
 end
 

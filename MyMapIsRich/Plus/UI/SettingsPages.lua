@@ -98,7 +98,10 @@ end
 K.Enable = Enable
 
 -- Une case en retrait : la case à cocher, le réglage, son aide dessous
--- opts : enabled() (grisé sinon), after(on) (après le changement)
+-- opts : enabled() (grisé sinon), after(on) (après le changement) ;
+-- icon : une icône devant le libellé (une texture) ; tip : l'aide en info-bulle
+-- plutôt que dessous (2.8.1, la rubrique La minimap : moins de texte)
+local ROW_ICON = 20
 function K.Row(c, label, help, get, set, opts)
     opts = opts or {}
     local w = UI.Well(c.parent)
@@ -106,11 +109,24 @@ function K.Row(c, label, help, get, set, opts)
     w:SetWidth(c.w)
     local cb = UI.Check(w, "")
     cb:SetPoint("TOPLEFT", 4, -4)
+    local left = 32
+    if opts.icon then
+        local ic = w:CreateTexture(nil, "ARTWORK")
+        ic:SetSize(ROW_ICON, ROW_ICON)
+        ic:SetPoint("TOPLEFT", left, -6)
+        ic:SetTexture(opts.icon)
+        if opts.icon:find("Interface\\Icons\\", 1, true) then ic:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+        left = left + ROW_ICON + 8
+    end
     local title = UI.Text(w, "GameFontHighlight", label)
-    title:SetPoint("TOPLEFT", 32, -8)
-    title:SetWidth(c.w - 42)
+    title:SetPoint("TOPLEFT", left, -8)
+    title:SetWidth(c.w - left - 10)
     title:SetJustifyH("LEFT")
     local h = 8 + math.ceil(title:GetStringHeight() or 14)
+    if opts.tip then
+        if help and help ~= "" then UI.Tip(cb, label, help) end
+        help = nil
+    end
     if help and help ~= "" then
         local hp = UI.DimText(w, help)
         hp:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)

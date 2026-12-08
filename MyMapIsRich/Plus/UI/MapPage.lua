@@ -6,8 +6,9 @@
 --   Carte      à l'ouverture, la taille de la carte réduite, le zoom maximal,
 --              la taille des icônes, les zones inexplorées ; ce qu'elle écrit
 --              (niveaux, grottes), Ctrl+clic, les donjons ; les quêtes cachées
---   Minimap    la minimap mêlée à la carte de près, l'itinéraire dessus, le
---              bouton autour d'elle
+--   Minimap    ce que l'addon pose dessus (le trajet, les étapes du chemin, les
+--              quêtes, la récolte : 2.8.1), la minimap mêlée à la carte de
+--              près, le bouton autour d'elle
 --   Interface  la police, les distances, les nouveautés
 -- Chaque réglage passe par ns.Map (Map/Api.lua, Map/Settings.lua) ou
 -- ns.db.options, et la carte se redessine aussitôt. Les pièces : le jeu de
@@ -143,17 +144,32 @@ K.Rubric({ id = "map", order = 1, label = "SET_MAP_RUBRIC", intro = "SET_MAP_DES
 ---------------------------------------------------------------------------
 K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMAP_DESC", icon = I .. "INV_Misc_Spyglass_02",
     build = function(c)
+        -- (2.8.1 : tout ce que l'addon pose sur la minimap, ici : le trajet
+        -- (Travel/Minimap.lua), les étapes du chemin (Layers/Path.lua), les quêtes
+        -- (Layers/QuestMinimap.lua), la récolte (Layers/GatherMinimap.lua). Les trois
+        -- dernières cases restent aussi dans les détails de leur calque, et la minimap
+        -- ne suit plus le calque éteint ; quelles quêtes, quels métiers, quels points
+        -- se choisissent toujours au calque)
+        -- (une icône par case, celle de son calque ; l'aide au survol : peu de texte)
+        K.Section(c, L.SET_ON_MINIMAP)
+        K.OptRow(c, "travelMinimap", L.OPT_TRAVEL_MINIMAP, L.OPT_TRAVEL_MINIMAP_TIP,
+            { icon = I .. "Ability_Hunter_Pathfinding", tip = true })
+        local gp, sp = MapKey("pathMinimap", true)
+        K.Row(c, L.OPT_MM_PATH, L.OPT_MM_PATH_TIP, gp, sp, { icon = I .. "Ability_Rogue_Sprint", tip = true })
+        local gq, sq = MapKey("questMinimap", true)
+        K.Row(c, L.OPT_MM_QUESTS, L.OPT_MM_QUESTS_TIP, gq, sq,
+            { icon = "Interface\\GossipFrame\\AvailableQuestIcon", tip = true })
+        local gg, sg = MapKey("gatherMinimap", true)
+        K.Row(c, L.OPT_MM_GATHER, L.OPT_MM_GATHER_TIP, gg, sg, { icon = I .. "Trade_Mining", tip = true })
+        K.Next(c)
         -- (la minimap du jeu mêlée à la carte, de près : Map/Close.lua)
         local gm, sm = MapKey("minimap", true)
-        K.Row(c, L.OPT_MAP_MINIMAP, L.OPT_MAP_MINIMAP_TIP, gm, sm)
-        K.OptRow(c, "travelMinimap", L.OPT_TRAVEL_MINIMAP, L.OPT_TRAVEL_MINIMAP_TIP)
-        K.Next(c)
+        K.Row(c, L.OPT_MAP_MINIMAP, L.OPT_MAP_MINIMAP_TIP, gm, sm, { icon = I .. "INV_Misc_Spyglass_02", tip = true })
         -- (le bouton autour de la minimap : réglé par MinimapButton.lua)
         K.Row(c, L.OPT_MINIMAP, L.OPT_MINIMAP_TIP,
             function() return not ns.MinimapButton or ns.MinimapButton.IsShown() end,
-            function(on) if ns.MinimapButton then ns.MinimapButton.SetShown(on) end end)
-        -- (2.8.0 : la récolte de tes métiers sur la minimap, Layers/GatherMinimap.lua, se
-        -- règle avec le reste de la récolte au calque Récolte : un réglage n'a qu'une place)
+            function(on) if ns.MinimapButton then ns.MinimapButton.SetShown(on) end end,
+            { icon = "Interface\\AddOns\\MyMapIsRich\\Media\\Icon", tip = true })
         K.Text(c, L.SET_MINIMAP_NOTE, true)
     end })
 

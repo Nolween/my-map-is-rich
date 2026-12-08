@@ -12,7 +12,8 @@
 -- la main hors du chemin n'est pas redessinée ici.
 -- Le premier calque du rail (UI/Layers.lua, réglage pathShown), avec trois
 -- détails : les étapes numérotées (pathNumbers), le tracé qui les relie
--- (pathLine), le chemin sur la minimap (pathMinimap). Ses icônes ne prennent ni
+-- (pathLine), le chemin sur la minimap (pathMinimap, aussi dans Réglages › La
+-- minimap ; depuis la 2.8.1, la minimap ne suit plus le calque). Ses icônes ne prennent ni
 -- la souris ni le A : la carte et ses vraies icônes restent dessous.
 local _, root = ...
 local ns = root.Plus
@@ -311,7 +312,7 @@ mmDriver:SetScript("OnUpdate", function(_, elapsed)
     end
 end)
 
--- (la minimap : seulement avec des étapes, le calque et son détail allumés)
+-- (la minimap : seulement avec des étapes et sa case cochée)
 local function MiniRefresh()
     local mm = _G.Minimap
     if not mmFrame and mm then
@@ -329,7 +330,8 @@ local function MiniRefresh()
             if s.source ~= "travel" and s.point then steps = steps + 1 end
         end
     end
-    local on = steps > 0 and Shown() and On("pathMinimap") and not (ns.Conflict and ns.Conflict())
+    -- (2.8.1 : sans suivre le calque de la carte ; sa case est aussi dans Réglages › La minimap)
+    local on = steps > 0 and On("pathMinimap") and not (ns.Conflict and ns.Conflict())
     mmDriver:SetShown(on and true or false)
     if not on then
         mmFrame:Hide()

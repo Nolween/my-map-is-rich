@@ -6,7 +6,9 @@
 -- Le placement est celui du trajet sur la minimap (Travel/Minimap.lua :
 -- TravelMinimap.Viewer). Rien n'est écrit dans la minimap du jeu : nos icônes
 -- sont sur un cadre à nous, posé par-dessus.
--- Le réglage « questMinimap » (les détails du calque Quêtes) l'allume.
+-- Le réglage « questMinimap » l'allume (les détails du calque Quêtes, et « Les
+-- quêtes » de Réglages › La minimap) ; depuis la 2.8.1, il ne suit plus le calque
+-- de la carte (QM.Want(what, true)), mais le niveau choisi et ses détails, oui.
 -- Les points sont relus quand les marqueurs changent (« QUEST_MARKS ») ou
 -- quand tu changes de continent, en yards de ton continent.
 -- (1.6.1) Seuls ceux de ton continent sont gardés, rangés par cases de CELL
@@ -62,7 +64,7 @@ local function Read(qm, all, cont)
     local l, r, t, b = K.Rect(CONTINENT_MAP[cont])
     if not (To and l) then return out end
     for _, what in ipairs({ "goal", "end", "offer" }) do
-        if qm.Want(what) then
+        if qm.Want(what, true) then
             for _, e in ipairs(all[what] or {}) do
                 local spots, look = qm.Spots(e)
                 for _, p in ipairs(spots) do

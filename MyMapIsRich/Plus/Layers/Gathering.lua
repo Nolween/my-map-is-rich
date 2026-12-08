@@ -12,8 +12,9 @@
 -- Les nœuds et leur niveau : Goals/Gathering.lua. Ses réglages : gatherShown
 -- (le calque), gatherMining, gatherHerbs, gatherSkinning, gatherFishing,
 -- gatherMyLevel et gatherLow (« Quels points »), gatherMinimap (ses détails, le rail des calques :
--- UI/Layers.lua). C'est leur seule place : l'info-bulle de chaque icône (carte et
--- minimap) dit comment les cacher, et Réglages › La minimap renvoie ici.
+-- UI/Layers.lua) ; l'info-bulle de chaque icône (carte et minimap) dit comment les cacher.
+-- La minimap a sa case aussi dans Réglages › La minimap, et ne suit pas le calque
+-- (2.8.1 : GL.Ready) ; les métiers et « Quels points » valent pour les deux.
 -- Rien n'est accroché au jeu.
 local _, root = ...
 local ns = root.Plus
@@ -48,9 +49,14 @@ local set
 
 local function On(key) return Settings.Get(key) ~= false end
 
+-- La récolte peut-elle se montrer (la carte ou la minimap) : hors veille, avec ses données
+function GL.Ready()
+    return ns.Gathering ~= nil and not (ns.Conflict and ns.Conflict())
+end
+
 -- Le calque est-il à l'œuvre : allumé (quel que soit l'objectif, depuis la 2.8.0)
 function GL.Active()
-    return On("gatherShown") and ns.Gathering ~= nil and not (ns.Conflict and ns.Conflict())
+    return On("gatherShown") and GL.Ready()
 end
 
 -- Les métiers à montrer : { [ligne] = vrai } (leur case cochée ; sans le métier, rien n'est montré)

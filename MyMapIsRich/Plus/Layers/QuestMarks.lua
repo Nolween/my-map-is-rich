@@ -611,8 +611,14 @@ local function WarmSoon()
 end
 
 -- Un jeu montré : le calque Quêtes allumé, et le détail de ce jeu
-function QM.Want(what)
-    if not On() then return false end
+-- (minimap : sans le calque de la carte, 2.8.1 ; la minimap a sa case, questMinimap,
+-- aussi dans Réglages › La minimap ; le niveau choisi au calque vaut pour les deux)
+function QM.Want(what, minimap)
+    if minimap then
+        if not Db.Has() or Quiet() then return false end
+    elseif not On() then
+        return false
+    end
     if what == "goal" then return Settings.Get("questGoals") ~= false end
     if what == "end" then return Settings.Get("questEnds") ~= false end
     return Settings.Get("questOffers") ~= false
