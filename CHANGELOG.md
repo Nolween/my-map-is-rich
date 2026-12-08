@@ -1,5 +1,11 @@
 # Journal des versions — My Map Is Rich
 
+## 3.0.1
+
+**Les bêtes à dépecer à jour.** Un `/reload` suffit après une 3.0.0 ; depuis une version d'avant, **relance le jeu** (la 3.0.0 ajoute cinq addons).
+
+- **7 créatures de plus** donnent un cuir ou une peau (452 en tout, d'après forever-db du 8 décembre 2026) : elles s'affichent dans le calque Récolte et sur la minimap, et la liste de courses de l'objectif Métiers les propose pour le Cuir léger et les autres.
+
 ## 3.0.0
 
 **Tu choisis ce que My Map Is Rich charge : la montée guidée, les donjons, les raids, les métiers, l'équipement et la récolte deviennent des parties que tu peux décocher.** Cinq addons s'ajoutent à la liste des AddOns : **relance le jeu** (un `/reload` ne suffit pas). L'archive contient maintenant 9 dossiers, tous à mettre dans `Interface\AddOns` (l'application CurseForge le fait pour toi).

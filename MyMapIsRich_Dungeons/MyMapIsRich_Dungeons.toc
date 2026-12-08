@@ -22,7 +22,7 @@
 ## Notes-zhCN: My Map Is Rich 的地下城目标：选择一个地下城，它会告诉你进入前要准备什么（等级、任务链、要接的任务），然后一步步带你过去。没有它，地图仍会显示地下城入口及其地图。不需要就取消勾选。
 ## Notes-zhTW: My Map Is Rich 的地城目標：選擇一個地城，它會告訴你進入前要準備什麼（等級、任務鏈、要接的任務），然後一步步帶你過去。沒有它，地圖仍會顯示地城入口及其地圖。不需要就取消勾選。
 ## Author: nolwe
-## Version: 3.0.0
+## Version: 3.0.1
 ## Dependencies: MyMapIsRich
 ## Group: MyMapIsRich
 ## Category: Map
