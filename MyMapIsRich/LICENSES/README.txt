@@ -14,6 +14,8 @@ Data that come from the Forever database of QuestieDB (GPLv3; its notice: Questi
 Data that come from forever-db (GPLv3) and Drop Tables (CC BY-SA 4.0; their notices: ForeverDB.txt):
   Plus/Data/Skins.lua                    the beasts to skin and what they give, ids only
                                          (made by tools/skins/build_skins.py)
+  Plus/Data/Quests.lua                   the fishing pools' positions (forever-db, from VMaNGOS and
+                                         cMaNGOS classic-db; tools/skins/pools.json)
 
 Figures and rules taken up from Polestar (GPL-3.0, https://github.com/fitzforge/polestar), no code copied:
   Plus/Travel/Nav.lua                    the walking styles (Fastest, Balanced, Roads): the price of a

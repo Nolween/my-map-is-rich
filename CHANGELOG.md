@@ -8,7 +8,7 @@
 - **Aussi sur la minimap.** Les 30 plus proches de toi, avec la même couleur et la même info-bulle. « Aussi sur la minimap », dans le calque Récolte ou dans Réglages › La minimap, les retire.
 - **D'office selon tes métiers.** Chaque métier de récolte que tu as est allumé tout seul ; un métier que tu n'as pas ne montre rien, et sa case n'apparaît pas. Décoche un métier dans les détails du calque Récolte pour le cacher.
 - **Le Dépeçage.** Les bêtes à dépecer sont sur la carte, avec le niveau qu'elles demandent, leur niveau et ce qu'elles donnent (dans l'info-bulle). Dans l'objectif Métiers, le Dépeçage se monte comme le Minage : les bêtes les plus proches à ton niveau, puis la sorte suivante. La liste vient de forever-db (relevée sur WoW Forever, d'après Drop Tables) : une bête très rare peut manquer.
-- **La Pêche.** Dans l'objectif Métiers, la Pêche propose les zones les plus proches où chaque lancer prend (orange), ta zone d'abord ; chaque prise peut donner un point. Les quelques bancs de poissons connus sont sur la carte.
+- **La Pêche.** Dans l'objectif Métiers, la Pêche propose les zones les plus proches où chaque lancer prend (orange), ta zone d'abord ; chaque prise peut donner un point. Dans chaque zone, elle t'emmène au banc de poissons le plus proche. Plus de 1 400 bancs sont sur la carte et la minimap (une dizaine de sortes, des côtes de Strangleronce aux lacs de Féralas), au lieu d'environ 150 : ce sont les endroits où un banc peut apparaître, pas forcément là en ce moment.
 - **Les cuirs dans la liste de courses.** Le Cuir léger, le Cuir moyen et les autres ont maintenant une source « Dépeçage » : la bête la plus proche qui les donne, avec le chemin pour y aller.
 - Les crédits citent forever-db et les contributeurs de Drop Tables.
 

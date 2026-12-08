@@ -34,7 +34,8 @@ Depuis la 2.5.0, le butin des boss des donjons (MyMapIsRich/Plus/Data/Loot.lua, 
 Butin de la carte d'un donjon) : write_loot, avec loot_bosses.json.
 Depuis la 2.8.0, les bêtes à dépecer (la liste de tools/skins/skins.json, écrite par
 tools/skins/build_skins.py : à lancer avant) et les bancs de poissons (FISH_POOLS) sont
-gardés avec leurs points : le calque Récolte (Plus/Goals/Gathering.lua).
+gardés avec leurs points : le calque Récolte (Plus/Goals/Gathering.lua). Les points d'un
+banc que forever-db connaît viennent de tools/skins/pools.json, écrit par le même outil.
 S'y ajoute la liste des quêtes que Questie ne propose jamais sur Forever (sa liste
 noire et ses fêtes), et les étiquettes qu'il corrige (élite, donjon, raid : là où le
 jeu se trompe), lues comme des données : questie_hidden.py.
@@ -679,6 +680,16 @@ def main():
         r = db.row("Object", e)
         if r and r.get(4) and r.get(1) in FISH_POOLS:
             need_obj.add(e)
+    # (les bancs de forever-db, en % de carte : tools/skins/pools.json. Il en connaît dix fois plus
+    # que QuestieDB, avec ceux de QuestieDB : ses points remplacent les leurs, sans doublon)
+    pools_json = os.path.join(ROOT, "tools", "skins", "pools.json")
+    pools = {}
+    if os.path.exists(pools_json):
+        with open(pools_json, encoding="utf-8") as f:
+            for e, p in json.load(f).get("pools", {}).items():
+                if p.get("name") in FISH_POOLS and p.get("spawns"):
+                    pools[int(e)] = p
+        need_obj.update(pools)
 
     # --- les apparitions
     lost = [0]
@@ -729,6 +740,14 @@ def main():
         npcs[e] = [a.get("name") or "", 0, 0, 0, a.get("react") or 0, enc or None, None]
     for e in sorted(need_obj):
         r = db.row("Object", e)
+        if e in pools:
+            sp, inst = defaultdict(list), set()
+            for ui, pts in pools[e]["spawns"].items():
+                sp[int(ui)].extend(tuple(p) for p in pts)
+            enc = placed("objects", e, sp)
+            npoints += sum(len(s) // 6 for s in enc.values())
+            objects[e] = [(r and r.get(1)) or pools[e]["name"], react_object(r and r.get(6)), enc or None, None]
+            continue
         if not r:
             continue
         sp, inst = spawns(r.get(4))
@@ -755,8 +774,9 @@ def main():
     w("-- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).")
     w("-- Les quêtes, leurs donneurs, leurs objectifs et où les trouver (Plus/Quests/, Layers/QuestMarks.lua).")
     w("-- Source : la base Forever de QuestieDB %s (https://github.com/Questie/QuestieDB, commit %s)," % (db.version, db.commit[:8]))
-    w("-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu (noms, titres) appartient")
-    w("-- à Blizzard Entertainment.")
+    w("-- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; les points des bancs de poissons viennent de")
+    w("-- forever-db (GPL v3, d'après VMaNGOS et cMaNGOS classic-db : LICENSES/ForeverDB.txt). Le contenu du")
+    w("-- jeu (noms, titres) appartient à Blizzard Entertainment.")
     w("--   order = les champs d'une quête, dans l'ordre où ses lignes les écrivent (les plus remplis d'abord)")
     w("--   quests[id] = { 1 titre anglais, 2 niveau, 3 niveau requis, 4 niveau maxi, 5 races, 6 classes,")
     w("--     7 zone (zoneOrSort), 8 donneurs, 9 preneurs, 10 cibles, 11 objets, 12 prérequis (toutes), 13 exclusives,")

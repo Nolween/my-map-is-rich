@@ -12,6 +12,12 @@ creature gives which item), not the chances. This adaptation is shared under the
 Creative Commons lists as compatible with CC BY-SA 4.0. The creatures' names, levels and positions
 come from QuestieDB (QuestieDB.txt). The game content belongs to Blizzard Entertainment.
 
+The fishing pool positions (the pools in the objects of Plus/Data/Quests.lua) also come from
+forever-db (its "obj", "spw" and "spm" tables, placed on the maps with its "umaa" table, the game's
+UiMapAssignment), under the same GNU General Public License v3.0. forever-db takes them from the
+VMaNGOS world database (https://github.com/vmangos/core, GPL v2 or any later version) and from
+cMaNGOS classic-db (https://github.com/cmangos/classic-db, GPL v3), cross-checked with QuestieDB.
+
 The notices of forever-db (LICENSE-DATA.txt) and of Drop Tables (LICENSE-DropTables.txt) follow,
 as they are.
 

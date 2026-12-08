@@ -1,5 +1,6 @@
-"""Les bêtes à dépecer (MyMapIsRich/Plus/Data/Skins.lua), pour le calque Récolte, la
-minimap et l'objectif Métiers (Plus/Goals/Gathering.lua, Plus/Goals/Crafts.lua).
+"""Ce que My Map Is Rich prend à forever-db : les bêtes à dépecer
+(MyMapIsRich/Plus/Data/Skins.lua) et les bancs de poissons (tools/skins/pools.json), pour le
+calque Récolte, la minimap et l'objectif Métiers (Plus/Goals/Gathering.lua, Plus/Goals/Crafts.lua).
 
 Ni le jeu, ni QuestieDB, ni les tables du client (wago.tools, produit wowf) ne
 disent quelles créatures se dépècent. forever-db le dit
@@ -13,6 +14,11 @@ numéro ; pas les chances. Les créatures elles-mêmes (leur nom, leurs niveaux,
 points) viennent de la base des quêtes : tools/quests/build_quests.py les garde
 d'après tools/skins/skins.json, écrit ici. Relancer build_quests.py après cet outil
 (tools/sync_donnees.py, la commande /sync-donnees, fait tout dans l'ordre).
+
+Les bancs de poissons (2.8.0) : QuestieDB n'en place qu'environ 150, forever-db plus de
+1 400 (repris de VMaNGOS, GPL v2 ou ultérieure, et de cMaNGOS classic-db, GPL v3, croisés
+avec QuestieDB). Leurs yards sont placés ici sur la carte de leur zone (read_pools), et
+build_quests.py les ajoute à ceux de QuestieDB, d'après tools/skins/pools.json.
 
 Le fichier de forever-db n'est jamais exécuté : ses lignes « t[n]={...} » sont lues
 par une expression régulière. forever-db publie plusieurs versions par jour, sans
@@ -52,6 +58,21 @@ ROW = re.compile(r"^t\[(\d+)\]=\{([\d,]*)\}\s*$")
 # en dessous, la table a changé de forme ou s'est vidée, et rien n'est écrit
 MIN_ITEMS, MIN_NPCS = 20, 300
 KNOWN = {2318: "Light Leather", 2934: "Ruined Leather Scraps", 783: "Light Hide"}
+
+# Les bancs de poissons (2.8.0) : la même liste que FISH_POOLS de tools/quests/build_quests.py et
+# que NODES de Plus/Goals/Gathering.lua
+FISH_POOLS = {
+    "School of Fish", "School of Tastyfish", "School of Deviate Fish", "Sagefish School",
+    "Greater Sagefish School", "Oily Blackmouth School", "Firefin Snapper School", "Stonescale Eel Swarm",
+    "Floating Wreckage", "Floating Debris", "Oil Spill", "Patch of Elemental Water", "Shipwreck Debris",
+}
+POOLS_OUT = os.path.join(HERE, "pools.json")
+# (la version du 8 décembre 2026 : 1 439 bancs, 54 cartes placées)
+MIN_POOL_POINTS, MIN_ASSIGN = 800, 40
+OBJ_ROW = re.compile(r'^t\[(\d+)\]=\{"((?:[^"\\]|\\.)*)"')
+SPAWN_ROW = re.compile(r'^t\["o(\d+)"\]=\{(.*)\}\s*$')
+ASSIGN_ROW = re.compile(r"^t\[\d+\]=\{([-\d.,]+)\}\s*$")
+MAP_ROW = re.compile(r'^t\[(\d+)\]=\{"(?:[^"\\]|\\.)*",(\d+),(\d+),')
 
 
 def get(url):
@@ -132,6 +153,103 @@ def read_skin(folder):
     return skin, odd, found
 
 
+def read_tables(folder, names):
+    """Les lignes des tables nommées, par table : { nom: [ligne, ...] }"""
+    out = {n: [] for n in names}
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".lua"):
+            continue
+        cur = None
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            for line in f:
+                m = TABLE.match(line)
+                if m:
+                    cur = m.group(1) if m.group(1) in out else None
+                elif cur and line.startswith("t["):
+                    out[cur].append(line)
+    return out
+
+
+def read_pools(folder):
+    """Les bancs de poissons : { objet: { "name", "spawns": { carte: [[x, y], ...] } } } en % de la
+    carte de leur zone ; et les problèmes de forme.
+
+    forever-db range les apparitions d'un objet en yards du monde (spw : { { continent, X, Y, X, Y,
+    ... } }), parfois en ‰ d'une carte (spm : { [carte] = { x, y, ... } }). Les yards se placent sur
+    une carte par la table du jeu UiMapAssignment (umaa : carte, continent, zone, coins de la carte
+    0..1, coins de la région en yards, X puis Y puis Z) : la plus petite zone qui contient le point,
+    sinon son continent ; comme le jeu, X va vers le nord (le haut de la carte), Y vers l'ouest."""
+    t = read_tables(folder, ("obj", "spw", "spm", "umaa", "umap"))
+    bad = []
+    kind = {}
+    for line in t["umap"]:
+        m = MAP_ROW.match(line)
+        if m:
+            kind[int(m.group(1))] = int(m.group(3))     # (2 continent, 3 zone)
+    assign = []                                         # (aire, continent, carte, uiMin, uiMax, région)
+    for line in t["umaa"]:
+        m = ASSIGN_ROW.match(line)
+        v = [float(x) for x in m.group(1).split(",")] if m else []
+        if len(v) != 13:
+            bad.append("umaa : ligne de forme inconnue : %s" % line[:80])
+            continue
+        ui, cont = int(v[0]), int(v[1])
+        if kind.get(ui) not in (2, 3) or cont not in (0, 1):
+            continue
+        x0, y0, x1, y1 = v[7], v[8], v[10], v[11]
+        if x1 <= x0 or y1 <= y0:
+            continue
+        assign.append(((x1 - x0) * (y1 - y0), cont, ui, v[3:5], v[5:7], (x0, y0, x1, y1)))
+    assign.sort()
+    if len(assign) < MIN_ASSIGN:
+        bad.append("umaa : %d cartes placées en yards (au moins %d)" % (len(assign), MIN_ASSIGN))
+
+    def place(cont, X, Y):
+        for _, c, ui, umin, umax, (x0, y0, x1, y1) in assign:
+            if c == cont and x0 <= X <= x1 and y0 <= Y <= y1:
+                fx, fy = (y1 - Y) / (y1 - y0), (x1 - X) / (x1 - x0)
+                return ui, round((umin[0] + fx * (umax[0] - umin[0])) * 100, 2), \
+                    round((umin[1] + fy * (umax[1] - umin[1])) * 100, 2)
+        return None
+
+    names = {}
+    for line in t["obj"]:
+        m = OBJ_ROW.match(line)
+        if m and m.group(2) in FISH_POOLS:
+            names[int(m.group(1))] = m.group(2)
+    pools, lost = {}, 0
+    for line in t["spw"]:
+        m = SPAWN_ROW.match(line)
+        if not m or int(m.group(1)) not in names:
+            continue
+        oid = int(m.group(1))
+        for grp in re.findall(r"\{([-\d.,]*)\}", m.group(2)):
+            v = [float(x) for x in grp.split(",") if x]
+            if len(v) < 3 or len(v) % 2 == 0:
+                bad.append("spw : o%d de forme inconnue" % oid)
+                continue
+            for i in range(1, len(v), 2):
+                p = place(int(v[0]), v[i], v[i + 1])
+                if not p:
+                    lost += 1
+                    continue
+                sp = pools.setdefault(oid, {"name": names[oid], "spawns": {}})["spawns"]
+                sp.setdefault(p[0], []).append([p[1], p[2]])
+    for line in t["spm"]:
+        m = SPAWN_ROW.match(line)
+        if not m or int(m.group(1)) not in names or int(m.group(1)) in pools:
+            continue
+        oid = int(m.group(1))
+        for ui, grp in re.findall(r"\[(\d+)\]=\{([\d,]*)\}", m.group(2)):
+            v = [int(x) for x in grp.split(",") if x]
+            sp = pools.setdefault(oid, {"name": names[oid], "spawns": {}})["spawns"]
+            sp.setdefault(int(ui), []).extend([v[i] / 10, v[i + 1] / 10] for i in range(0, len(v) - 1, 2))
+    n = sum(len(p) for o in pools.values() for p in o["spawns"].values())
+    if n < MIN_POOL_POINTS:
+        bad.append("trop peu de bancs : %d points (au moins %d)" % (n, MIN_POOL_POINTS))
+    return pools, n, lost, bad
+
+
 def check(skin, odd, found):
     """La forme de la table : une liste de problèmes (vide : tout va bien)"""
     bad = []
@@ -159,9 +277,10 @@ def main():
         raise SystemExit("pas de forever-db : lancer avec --fetch")
     tag = os.path.basename(folder)
     skin, odd, found = read_skin(folder)
-    bad = check(skin, odd, found)
+    pools, npools, lost, pbad = read_pools(folder)
+    bad = check(skin, odd, found) + pbad
     if bad:
-        print("forever-db %s : la forme de la table « skin » a changé, rien n'est écrit." % tag)
+        print("forever-db %s : la forme de ses tables a changé, rien n'est écrit." % tag)
         for b in bad:
             print("  - " + b)
         raise SystemExit(2)
@@ -196,10 +315,15 @@ def main():
     with open(JSON_OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"tag": tag, "npcs": npcs}, f)
         f.write("\n")
+    with open(POOLS_OUT, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"tag": tag, "pools": {str(k): pools[k] for k in sorted(pools)}}, f, separators=(",", ":"))
+        f.write("\n")
     print("forever-db %s" % tag + (" (avant : %s, %d créatures)" % before if before else ""))
     print(OUT)
     print("  %d cuirs et peaux, %d créatures, %.0f Ko" % (len(skin), len(npcs), len(body.encode("utf-8")) / 1024))
     print(JSON_OUT)
+    print(POOLS_OUT)
+    print("  %d sortes de bancs, %d points (%d hors des cartes connues)" % (len(pools), npools, lost))
 
 
 if __name__ == "__main__":

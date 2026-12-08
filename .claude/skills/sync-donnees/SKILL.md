@@ -11,7 +11,7 @@ Trois sources bougent souvent. My Map Is Rich en copie une partie dans `MyMapIsR
 |---|---|---|---|
 | QuestieDB, base Forever (https://github.com/Questie/QuestieDB) | `Quests.lua`, `Gear.lua`, `Crafts.lua`, `Loot.lua` | `tools/quests/build_quests.py` | GPLv3 (`LICENSES/QuestieDB.txt`) |
 | Questie : liste noire, fêtes, étiquettes corrigées (https://github.com/Questie/Questie) | les quêtes cachées, les élites | `tools/quests/questie_hidden.py`, lu comme des données | GPLv3 (fin de `LICENSES/QuestieDB.txt`) |
-| forever-db, table `skin` (https://github.com/foreverfraddons/forever-db) | `Skins.lua` : quelle bête donne quel cuir | `tools/skins/build_skins.py` | GPL v3 et Drop Tables en CC BY-SA 4.0 (`LICENSES/ForeverDB.txt`) |
+| forever-db (https://github.com/foreverfraddons/forever-db) : tables `skin`, `obj`, `spw`, `spm`, `umaa`, `umap` | `Skins.lua` : quelle bête donne quel cuir ; `tools/skins/pools.json` : les bancs de poissons, que la base des quêtes reprend | `tools/skins/build_skins.py` | GPL v3, et Drop Tables en CC BY-SA 4.0 (`LICENSES/ForeverDB.txt`) |
 
 Le Guide (`MyMapIsRich_Guide/Data/Zones.lua`, `tools/guide/build_guide.py`) se refait d'après la base des quêtes.
 
@@ -24,7 +24,7 @@ Les recettes (`tools/crafts`, tables du jeu de wago.tools) et les données de Sh
    py tools/sync_donnees.py
    ```
    Elle fait tout dans l'ordre et s'arrête à la première étape qui échoue, sauf la première.
-   1. **Les bêtes.** La plus récente étiquette datée de forever-db (`vAAAA.MM.JJ.N`, plusieurs par jour) est téléchargée dans `tools/skins/source/`, un dossier ignoré par git. Le fichier n'est jamais exécuté : ses lignes sont lues par une expression régulière. L'outil vérifie d'abord la forme de la table : la table `skin` existe, ses lignes sont des paires créature et chance, il y a au moins 20 cuirs et 300 créatures, et le Cuir léger, les Débris de cuir abîmé et la Peau légère ont des bêtes. Si la forme a changé, il n'écrit rien et dit pourquoi. La commande continue alors avec la liste d'avant (`tools/skins/skins.json`).
+   1. **Les bêtes.** La plus récente étiquette datée de forever-db (`vAAAA.MM.JJ.N`, plusieurs par jour) est téléchargée dans `tools/skins/source/`, un dossier ignoré par git. Le fichier n'est jamais exécuté : ses lignes sont lues par une expression régulière. L'outil vérifie d'abord la forme de la table : la table `skin` existe, ses lignes sont des paires créature et chance, il y a au moins 20 cuirs et 300 créatures, et le Cuir léger, les Débris de cuir abîmé et la Peau légère ont des bêtes. Il lit aussi les bancs de poissons : leurs yards du monde, placés sur la carte de leur zone par la table du jeu `umaa`. Il faut au moins 40 cartes placées et 800 points de bancs (1 439 en décembre 2026), et aucun ne doit tomber hors des cartes connues. Si la forme a changé, il n'écrit rien et dit pourquoi. La commande continue alors avec les listes d'avant (`tools/skins/skins.json` et `pools.json`).
    2. **Les quêtes.** La dernière archive Forever de QuestieDB et la dernière version de Questie sont téléchargées dans `tools/quests/source/`. La base est écrite avec les bêtes de l'étape 1 (les créatures de `skins.json` gardent leurs points et leurs niveaux) et les bancs de poissons. Puis `Gear.lua`, `Crafts.lua` et `Loot.lua`. Si la version est déjà là, l'outil le dit et régénère quand même : `forever_fixes.json` a pu changer.
    3. **Le Guide.** `MyMapIsRich_Guide/Data/Zones.lua`.
 
@@ -43,6 +43,7 @@ Les recettes (`tools/crafts`, tables du jeu de wago.tools) et les données de Sh
    - **Les étiquettes de Questie** : la ligne « étiquettes de Questie : N quêtes (E élites), M valeurs illisibles ». M reste à 0, avec la même conduite que pour la liste noire. E tourne autour de 630.
    - **L'XP des quêtes** : la ligne « XP des quêtes : N quêtes sur M ». N tourne autour de 4 700. Une forte baisse veut dire que les fichiers `support/Forever/QuestXP/` ont changé de forme.
    - **Le butin** : les « boss non trouvé » de `Loot.lua`. Un nom changé se corrige dans `tools/quests/loot_bosses.json`. Les boss des donjons propres à Forever que QuestieDB n'a pas encore restent dans cette liste, c'est normal.
+   - **Les bancs** : la ligne « N sortes de bancs, M points (K hors des cartes connues) ». M tourne autour de 1 400 ; K reste à 0. Sinon, une carte manque dans `umaa` ou ses coins ont changé : montre lesquels.
    - **Les bêtes** : leur nombre bouge peu d'une étiquette à l'autre, quelques créatures de plus. Si forever-db a refusé d'écrire, montre les raisons données. Ouvre la table `skin` de la nouvelle version (`tools/skins/source/<étiquette>/ForeverDB*.lua`) et propose la correction de `read_skin` ou de `check` dans `build_skins.py`, sans rien publier.
    - **Un saut de taille** de plus de 20 % se signale.
    - **Le format de QuestieDB.** S'il a changé (une erreur du décodeur `tools/quests/questiedb.py`, une clé `X-…` absente, des champs déplacés dans `src/meta/*Meta.lua` de l'archive), arrête-toi, explique ce qui a changé et propose la correction du décodeur, sans rien publier.
