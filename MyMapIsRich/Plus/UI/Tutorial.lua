@@ -1,20 +1,24 @@
 -- Le tutoriel (1.16.4, maquette « Tuto ») : une fois par personnage (2.3.5 ;
--- et une fois pour tous à la 2.0 : T.VERSION), une fenêtre de 980 × 560 en
--- sept étapes. À gauche, l'image de l'étape, dessinée par l'addon ; à droite,
--- le texte (l'étape, le titre en or, une phrase, des points, une note pâle) ;
--- en bas, la progression (sept points), Précédent et Suivant.
+-- et une fois pour tous à chaque T.VERSION : la 2.0, la 2.8.1), une fenêtre
+-- de 980 × 560 en huit étapes. À gauche, l'image de l'étape, dessinée par
+-- l'addon ; à droite, le texte (l'étape, le titre en or, une phrase, des
+-- points, une note pâle) ; en bas, la progression (huit points), Précédent
+-- et Suivant.
 --   1 Bienvenue           une ligne d'or et des étapes numérotées
---   2 Tu joues avec…      manette ou clavier et souris (la manette sur la
+--   2 Ce que tu peux couper  (2.8.1) ce que l'addon fait déjà, et les addons
+--                         actifs qui font la même chose, cochés : Suivant
+--                         devient « Couper et recharger » (le jeu les coupe
+--                         pour ce personnage, l'interface recharge et le
+--                         tutoriel reprend à l'étape 3 : ns.db.tutorialResume)
+--   3 Tu joues avec…      manette ou clavier et souris (la manette sur la
 --                         carte suit le choix : le réglage enabled)
---   3 Ton objectif        montée guidée, quêtes libres, métiers, donjon, raid,
+--   4 Ton objectif        montée guidée, quêtes libres, métiers, donjon, raid,
 --                         équipement, en deux colonnes (Goals.Set)
---   4 Ta carte, ton chemin  le chemin sur la carte, le panneau Ta route
---   5 En jeu              le suivi selon l'objectif
---   6 La touche Objectif  choisie au clavier (SetBinding + SaveBindings, hors
+--   5 Ta carte, ton chemin  le chemin sur la carte, le panneau Ta route
+--   6 En jeu              le suivi selon l'objectif
+--   7 La touche Objectif  choisie au clavier (SetBinding + SaveBindings, hors
 --                         combat ; une touche du jeu demande « Remplacer »)
---   7 C'est parti         le récapitulatif ; le suivi des quêtes, et les
---                         addons qui font la même chose à couper (le jeu les
---                         coupe pour ce personnage, puis l'interface recharge) ;
+--   8 C'est parti         le récapitulatif et le suivi des quêtes ;
 --                         « Faire la visite » finit et ouvre la visite (2.5.0,
 --                         UI/Tour.lua)
 -- Rouvert par /mmir tuto et le bouton « Revoir le tutoriel » de l'onglet
@@ -37,8 +41,9 @@ local UI = ns.UI
 local T = {}
 ns.Tutorial = T
 
--- (à monter quand le tutoriel change assez pour être remontré à tous : 2, la 2.0)
-T.VERSION = 2
+-- (à monter quand le tutoriel change assez pour être remontré à tous : 2, la
+-- 2.0 ; 3, la 2.8.1 : la page des addons en double, la récolte)
+T.VERSION = 3
 
 local W, H = 980, 560
 local TITLE_H = 37
@@ -57,8 +62,8 @@ local IDEAS = { "O", "J", "F5", "SHIFT-O" }
 
 local frame, current, finished, reloading
 local Show, Next, Back
-local usePad = true              -- (l'étape 2 : la manette, ou le clavier et la souris)
-local similarOff = {}            -- (l'étape 7 : les addons à couper)
+local usePad = true              -- (l'étape 3 : la manette, ou le clavier et la souris)
+local cutOff = {}                -- (l'étape 2 : les addons cochés, à couper)
 
 local function Opt() return ns.db.options end
 -- (2.3.5 : vu par personnage, ns.char.tutorialSeen ; ns.db.tutorialSeen dit
@@ -77,15 +82,38 @@ end
 
 ---------------------------------------------------------------------------
 -- Les addons qui font la même chose : ceux qui sont chargés ; why : la
--- raison montrée (TUTO_WHY_<why>)
+-- raison montrée (TUTO_WHY_<why>), et la ligne de l'image de l'étape 2
+-- (KINDS ; DORMANT est une carte). Un nom de dossier absent ne gêne pas :
+-- l'addon n'est simplement pas chargé.
 ---------------------------------------------------------------------------
 local SIMILAR = {
     { "OpenMap", "DORMANT" }, { "OpenMapOnGamepad", "DORMANT" },
-    { "Questie", "QUESTS" }, { "pfQuest", "QUESTS" },
     { "Leatrix_Maps", "MAP" }, { "Mapster", "MAP" }, { "Magnify", "MAP" }, { "BetterMaps", "MAP" },
     { "HighFidelityWorldMap", "MAP" }, { "HiddenMaps", "MAP" },
+    { "Questie", "QUESTS" }, { "pfQuest", "QUESTS" },
     { "EllesmereUIQuestTracker", "TRACKER" }, { "TomTom", "ARROW" },
+    -- (2.8.1 : les guides de montée, seulement avec le module Guide)
+    { "Guidelime", "GUIDE" }, { "RXPGuides", "GUIDE" }, { "ZygorGuidesViewerClassic", "GUIDE" },
+    { "WoWPro", "GUIDE" }, { "TourGuide", "GUIDE" },
+    -- (2.8.1 : la récolte, sur la carte et la minimap depuis la 2.8.0)
+    { "GatherMate2", "GATHER" }, { "Gatherer", "GATHER" }, { "GatherLite", "GATHER" },
 }
+
+-- Les lignes de l'image de l'étape 2 : ce que My Map Is Rich fait déjà, et
+-- des addons qui le font aussi (leurs noms ne se traduisent pas)
+local KINDS = {
+    { key = "MAP", names = "OpenMap, Leatrix Maps, Mapster, Magnify" },
+    { key = "QUESTS", names = "Questie, pfQuest" },
+    { key = "TRACKER", names = "EllesmereUI Quest Tracker" },
+    { key = "ARROW", names = "TomTom" },
+    { key = "GUIDE", names = "Guidelime, RestedXP, Zygor, WoW-Pro" },
+    { key = "GATHER", names = "GatherMate2, Gatherer, GatherLite" },
+}
+
+local function Kind(why) return why == "DORMANT" and "MAP" or why end
+
+-- (sans le module Guide, pas de guide de montée à remplacer)
+local function GuideOn() return ns.Modules and ns.Modules.Enabled and ns.Modules.Enabled("guide") or false end
 
 local function Loaded(name)
     local fn = C_AddOns and C_AddOns.IsAddOnLoaded or _G.IsAddOnLoaded
@@ -106,8 +134,11 @@ end
 -- Ceux qui sont là : { { name, why, title } }
 function T.Similar()
     local out = {}
+    local guide = GuideOn()
     for _, s in ipairs(SIMILAR) do
-        if Loaded(s[1]) then out[#out + 1] = { name = s[1], why = s[2], title = Title(s[1]) } end
+        if (s[2] ~= "GUIDE" or guide) and Loaded(s[1]) then
+            out[#out + 1] = { name = s[1], why = s[2], title = Title(s[1]) }
+        end
     end
     return out
 end
@@ -225,6 +256,39 @@ T.Art = { Line = Line, Dot = Dot, Path = Path, Caption = Caption, Card = Card }
 local function ArtWelcome(a)
     Path(a, { { 210, 110 }, { 150, 230 }, { 300, 330 } })
     Caption(a, L.TUTO_WELCOME_ART)
+end
+
+-- (2.8.1) Ce que l'addon fait déjà : une ligne par chose, des addons qui la
+-- font aussi en gris, « chez toi » quand l'un d'eux est actif
+local function ArtAddons(a)
+    local here = {}
+    for _, s in ipairs(T.Similar()) do here[Kind(s.why)] = true end
+    local y = 22
+    for _, k in ipairs(KINDS) do
+        if k.key ~= "GUIDE" or GuideOn() then
+            local dot = UI.Disc(a, 10, "ARTWORK")
+            dot:ClearAllPoints()
+            dot:SetPoint("CENTER", a, "TOPLEFT", 28, -(y + 8))
+            dot:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+            local name = UI.Text(a, "GameFontNormal", L["TUTO_ADDONS_KIND_" .. k.key])
+            name:SetPoint("TOPLEFT", 46, -y)
+            name:SetPoint("RIGHT", a, "RIGHT", -110, 0)
+            name:SetJustifyH("LEFT")
+            name:SetWordWrap(false)
+            local ex = UI.DimText(a, k.names)
+            ex:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -5)
+            ex:SetPoint("RIGHT", a, "RIGHT", -16, 0)
+            ex:SetJustifyH("LEFT")
+            ex:SetWordWrap(false)
+            if here[k.key] then
+                local tag = UI.Text(a, "GameFontNormalSmall", L.TUTO_ADDONS_HERE)
+                tag:SetPoint("TOPRIGHT", a, "TOPRIGHT", -16, -(y + 2))
+                tag:SetTextColor(1, 0.69, 0.44)
+            end
+            y = y + 60
+        end
+    end
+    Caption(a, L.TUTO_ADDONS_ART)
 end
 
 local function ArtInput(a)
@@ -470,7 +534,7 @@ local function ArtDone(a)
 end
 
 ---------------------------------------------------------------------------
--- Ce qui va sous les points, à droite : la touche (étape 6), les réglages (7)
+-- Ce qui va sous les points, à droite : les addons (étape 2), la touche (7), les réglages (8)
 ---------------------------------------------------------------------------
 local catcher
 local listening, conflict = false, nil
@@ -584,38 +648,81 @@ local function BuildKey(e)
     return 120
 end
 
-local function BuildOptions(e)
+-- Des cases dans un puits : list = { { text, get, set, color } } ; rend la hauteur
+local function Checks(e, list, rowH, font)
     e.focus = {}
     local w = UI.Well(e)
     w:SetPoint("TOPLEFT", 0, 0)
     w:SetPoint("RIGHT", e, "RIGHT", 0, 0)
     local rows = {}
-    local function Row(text, get, set)
-        local cb = UI.Check(w, text)
-        cb:SetPoint("TOPLEFT", 8, -6 - #rows * 28)
+    for _, r in ipairs(list) do
+        local cb = UI.Check(w, r.text, font)
+        cb:SetPoint("TOPLEFT", 8, -6 - #rows * rowH)
         cb.text:SetWidth(TEXT_W - 50)
         cb.text:SetJustifyH("LEFT")
         cb.text:SetWordWrap(false)
+        if r.color then cb.text:SetTextColor(r.color[1], r.color[2], r.color[3]) end
+        local set = r.set
         cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) T.Refresh() end)
-        cb.get = get
+        cb.get = r.get
         rows[#rows + 1] = cb
         e.focus[#e.focus + 1] = cb
     end
-    Row(L.TUTO_OPT_TRACKER, function() return Opt().tracker ~= false end, function(on)
-        Opt().tracker = on
-        ns.Fire("OPTIONS")
-        if ns.Tracker and ns.Tracker.Refresh then ns.Tracker.Refresh() end
-    end)
-    for _, a in ipairs(T.Similar()) do
-        similarOff[a.name] = true
-        Row(L.TUTO_OPT_OFF:format(a.title, L["TUTO_WHY_" .. a.why]), function() return similarOff[a.name] end,
-            function(on) similarOff[a.name] = on end)
-    end
-    w:SetHeight(12 + #rows * 28)
+    w:SetHeight(12 + #rows * rowH)
     e.refresh = function()
         for _, cb in ipairs(rows) do cb:SetChecked(cb.get() and true or false) end
     end
-    return 12 + #rows * 28
+    return 12 + #rows * rowH
+end
+
+-- (2.8.1, l'étape 2) Les addons actifs qui font la même chose, cochés
+-- d'office ; OpenMap et OpenMap On Gamepad en orange (avec eux, l'addon
+-- reste en veille)
+local function BuildAddons(e)
+    local found = T.Similar()
+    if #found == 0 then
+        e.focus = {}
+        local none = UI.DimText(e, L.TUTO_ADDONS_NONE, "GameFontHighlight")
+        none:SetPoint("TOPLEFT", 0, 0)
+        none:SetWidth(TEXT_W)
+        none:SetJustifyH("LEFT")
+        e.refresh = function() end
+        return 40
+    end
+    local list = {}
+    for _, a in ipairs(found) do
+        cutOff[a.name] = true
+        local name = a.name
+        list[#list + 1] = {
+            text = L.TUTO_OPT_OFF:format(a.title, L["TUTO_WHY_" .. a.why]),
+            get = function() return cutOff[name] end,
+            set = function(on) cutOff[name] = on end,
+            color = a.why == "DORMANT" and { 1, 0.69, 0.44 } or nil,
+        }
+    end
+    -- (beaucoup d'addons : des lignes plus serrées, pour tenir au-dessus de la note)
+    local tight = #list > 7
+    return Checks(e, list, tight and 22 or 28, tight and "GameFontHighlightSmall" or nil)
+end
+
+-- Au moins un addon coché ?
+local function AnyCut()
+    for _, a in ipairs(T.Similar()) do
+        if cutOff[a.name] then return true end
+    end
+    return false
+end
+
+local function BuildOptions(e)
+    return Checks(e, { {
+        text = L.TUTO_OPT_TRACKER,
+        get = function() return Opt().tracker ~= false end,
+        set = function(on)
+            Opt().tracker = on
+            ns.Fire("OPTIONS")
+            if ns.Tracker and ns.Tracker.Refresh then ns.Tracker.Refresh() end
+        end,
+    } }, 28)
 end
 
 ---------------------------------------------------------------------------
@@ -623,6 +730,7 @@ end
 ---------------------------------------------------------------------------
 local STEPS = {
     { key = "WELCOME", art = ArtWelcome, kicker = "TUTO_KICK_WELCOME", next = "TUTO_START" },
+    { key = "ADDONS", art = ArtAddons, extra = BuildAddons, noPoints = true },
     { key = "INPUT", art = ArtInput },
     { key = "GOAL", art = ArtGoals },
     { key = "MAP", art = ArtMap },
@@ -631,6 +739,15 @@ local STEPS = {
     { key = "DONE", art = ArtDone, extra = BuildOptions, noPoints = true, kicker = "TUTO_KICK_GO", next = "TUTO_FINISH" },
 }
 
+-- Le texte de Suivant ; le bouton s'élargit s'il ne tient pas (en allemand,
+-- « Couper et recharger »), la pastille A comprise
+local function SetNext(text)
+    frame.next:SetText(text)
+    local fs = frame.next:GetFontString()
+    local need = fs and math.ceil(fs:GetStringWidth()) + 64 or 0
+    frame.next:SetWidth(math.max(200, need))
+end
+
 function T.Refresh()
     if not (frame and current) then return end
     local step = STEPS[current]
@@ -638,6 +755,8 @@ function T.Refresh()
     if step.extraFrame and step.extraFrame.refresh then step.extraFrame.refresh() end
     -- (l'étape de la touche : la note dépend de la manette)
     if step.key == "KEY" then frame.foot:SetText(usePad and L.TUTO_KEY_FOOT_PAD or L.TUTO_KEY_FOOT) end
+    -- (l'étape des addons : un addon coché, Suivant coupe et recharge)
+    if step.key == "ADDONS" then SetNext(AnyCut() and L.TUTO_ADDONS_CUT or L.TUTO_NEXT) end
 end
 
 ---------------------------------------------------------------------------
@@ -802,26 +921,35 @@ end
 ---------------------------------------------------------------------------
 -- La fenêtre
 ---------------------------------------------------------------------------
--- thenTour : « Faire la visite » (l'étape 7) ouvre la visite au lieu de la carte
-local function Finish(thenTour)
-    finished = true
-    Mark()
-    -- (les addons cochés : coupés pour ce personnage, puis l'interface recharge)
+-- (2.8.1, l'étape 2) Les addons cochés : coupés pour ce personnage, puis
+-- l'interface recharge et le tutoriel reprend à l'étape suivante (T.MaybeShow,
+-- à la connexion, lit ns.db.tutorialResume). Rend vrai si l'interface recharge,
+-- ou si rien ne doit bouger (en combat).
+local function CutNow()
+    if InCombatLockdown() then
+        ns.Print(L.KEY_COMBAT)
+        return true
+    end
     local any, failed = false, {}
     for _, a in ipairs(T.Similar()) do
-        if similarOff[a.name] then
+        if cutOff[a.name] then
             if Disable(a.name) then any = true else failed[#failed + 1] = a.title end
         end
     end
     if #failed > 0 then ns.Print(L.TUTO_ADDONS_FAILED:format(table.concat(failed, ", "))) end
+    if not any then return false end
+    ns.db.tutorialResume = current + 1
+    reloading = true
     frame:Hide()
-    if any and not InCombatLockdown() then
-        reloading = true
-        -- (la visite attendra le rechargement : Core.lua, ns.Tour.MaybeShowTour)
-        if thenTour then ns.db.tourAfterReload = true end
-        ReloadUI()
-        return
-    end
+    ReloadUI()
+    return true
+end
+
+-- thenTour : « Faire la visite » (la dernière étape) ouvre la visite au lieu de la carte
+local function Finish(thenTour)
+    finished = true
+    Mark()
+    frame:Hide()
     if thenTour and ns.Tour then
         ns.Tour.Open("TOUR", 1)
         return
@@ -834,7 +962,9 @@ end
 
 function Next()
     local step = STEPS[current]
-    -- (l'étape 2 : la manette sur la carte suit le choix)
+    -- (l'étape 2 : les addons cochés sont coupés, l'interface recharge)
+    if step.key == "ADDONS" and AnyCut() and CutNow() then return end
+    -- (l'étape 3 : la manette sur la carte suit le choix)
     if step.key == "INPUT" and ns.db then
         Opt().enabled = usePad
         ns.Fire("OPTIONS")
@@ -906,7 +1036,7 @@ function Show(i)
     frame.foot:SetText(L["TUTO_" .. step.key .. "_FOOT"] or "")
     -- (sans le module Guide, pas de montée guidée à conseiller)
     if step.key == "GOAL" and not (ns.Goals and ns.Goals.Get("level")) then frame.foot:SetText("") end
-    -- (en bas : les sept points, Précédent, Suivant)
+    -- (en bas : les huit points, Précédent, Suivant)
     for n, d in ipairs(frame.dots) do
         d:SetWidth(n == current and 28 or 8)
         if n == current then d.tex:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
@@ -917,7 +1047,7 @@ function Show(i)
     frame.count:SetText(("%d / %d"):format(current, #STEPS))
     frame.back:SetShown(current > 1)
     frame.tour:SetShown(current == #STEPS and ns.Tour ~= nil)
-    frame.next:SetText(L[step.next or "TUTO_NEXT"])
+    SetNext(L[step.next or "TUTO_NEXT"])
     T.Refresh()
     if OwnPad() then SetFocus(frame.next) else SetFocus(nil) end
 end
@@ -1018,7 +1148,7 @@ local function Build()
     f.back = UI.Button(f, L.TUTO_BACK, 150, 30, "grey")
     f.back:SetPoint("RIGHT", f.next, "LEFT", -10, 0)
     f.back:SetScript("OnClick", Back)
-    -- (2.5.0, l'étape 7 seulement : finir et faire la visite, UI/Tour.lua)
+    -- (2.5.0, la dernière étape seulement : finir et faire la visite, UI/Tour.lua)
     f.tour = UI.Button(f, L.TUTO_TOUR, 170, 30, "grey")
     f.tour:SetPoint("RIGHT", f.back, "LEFT", -10, 0)
     f.tour:SetScript("OnClick", function() Finish(true) end)

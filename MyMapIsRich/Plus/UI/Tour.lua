@@ -277,18 +277,47 @@ local function ArtKeys(a)
     A.Caption(a, L.WHATSNEW_V2_KEYS_ART)
 end
 
--- Tes réglages : /mmir et ses quatre onglets, puis la taille du texte
+-- Tes réglages : /mmir, sa colonne de catégories à gauche (2.7.0 : Objectifs,
+-- Réglages, puis Aide et Découvrir en bas), Réglages choisi et L'essentiel
+-- en haut ; puis la taille du texte
 local function ArtSettings(a)
-    local p = Box(a, ART_W - 60, 150, "TOP", 0, -36)
+    local BW = ART_W - 60
+    local p = Box(a, BW, 170, "TOP", 0, -30)
     local title = UI.Text(p, "GameFontNormalLarge", "/mmir")
     title:SetPoint("TOPLEFT", 14, -12)
-    Tabs(p, 14, -44, { "TAB_ESSENTIAL", "TAB_SETTINGS", "TAB_HELP", "TAB_DONATE" })
+    -- (la colonne : la catégorie choisie en or, sur un fond)
+    local COL = 118
+    local col = CreateFrame("Frame", nil, p)
+    col:SetPoint("TOPLEFT", 10, -40)
+    col:SetSize(COL, 120)
+    local cbg = col:CreateTexture(nil, "BACKGROUND")
+    cbg:SetAllPoints()
+    cbg:SetColorTexture(0, 0, 0, 0.3)
+    for i, c in ipairs({ { "WIN_GOALS", 8 }, { "TAB_SETTINGS", 32, true }, { "TAB_HELP", 76 }, { "TAB_DONATE", 98 } }) do
+        local t = UI.Text(col, i <= 2 and "GameFontNormalSmall" or "GameFontHighlightSmall", L[c[1]] or "")
+        t:SetPoint("TOPLEFT", 10, -c[2])
+        t:SetPoint("RIGHT", col, "RIGHT", -4, 0)
+        t:SetJustifyH("LEFT")
+        t:SetWordWrap(false)
+        if c[3] then
+            local mark = col:CreateTexture(nil, "ARTWORK")
+            mark:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+            mark:SetSize(2, 14)
+            mark:SetPoint("RIGHT", t, "LEFT", -5, 0)
+            t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        else
+            t:SetTextColor(UI.RGB("textDim"))
+        end
+    end
+    -- (en haut, les écrans de la catégorie : L'essentiel choisi)
+    local right = COL + 22
+    Tabs(p, right, -44, { "TAB_ESSENTIAL", "SET_MAP_RUBRIC" })
     -- (L'essentiel : des cartes d'un seul choix)
-    local cw = math.floor((ART_W - 60 - 28 - 20) / 3)
+    local cw = math.floor((BW - right - 14 - 20) / 3)
     for i = 1, 3 do
         local c = CreateFrame("Frame", nil, p)
         c:SetSize(cw, 56)
-        c:SetPoint("TOPLEFT", 14 + (i - 1) * (cw + 10), -74)
+        c:SetPoint("TOPLEFT", right + (i - 1) * (cw + 10), -74)
         local bg = c:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.35)
