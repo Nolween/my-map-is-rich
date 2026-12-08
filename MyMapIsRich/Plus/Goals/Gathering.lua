@@ -166,6 +166,91 @@ function GA.Gen() return gen end
 -- (2.3.4 : un point gagné, tes niveaux relus tout de suite)
 function GA.Fresh() skillsCache = nil end
 
+---------------------------------------------------------------------------
+-- Le pistage du jeu (2.8.0) : Découverte de gisements, Découverte d'herbes,
+-- Pistage des bêtes (et Découverte de poissons, si le jeu l'a). Actif, le jeu
+-- montre sur la minimap ses petits points, là où il y a vraiment quelque chose ;
+-- nos marqueurs de ce métier s'y effacent pour les laisser voir
+-- (Layers/GatherMinimap.lua). Le jeu ne dit pas aux addons où sont ses points :
+-- seulement quel pistage est actif. Trois façons de le savoir, selon ce que le
+-- client a : l'icône du pistage (GetTrackingTexture), la liste des pistages
+-- (C_Minimap), l'aura du pistage sur toi.
+---------------------------------------------------------------------------
+GA.TRACKING = { [186] = 2580, [182] = 2383, [393] = 1494, [356] = 43308 }
+
+local function SpellTexture(spell)
+    if C_Spell and C_Spell.GetSpellTexture then
+        local ok, t = pcall(C_Spell.GetSpellTexture, spell)
+        if ok and t then return t end
+    end
+    if GetSpellTexture then
+        local ok, t = pcall(GetSpellTexture, spell)
+        if ok and t then return t end
+    end
+end
+
+-- Les pistages actifs dans la liste du jeu : { [texture] = vrai, [sort] = vrai }
+local function ListedActive()
+    local out = {}
+    if not (C_Minimap and C_Minimap.GetNumTrackingTypes and C_Minimap.GetTrackingInfo) then return out end
+    local ok, n = pcall(C_Minimap.GetNumTrackingTypes)
+    for i = 1, (ok and type(n) == "number") and n or 0 do
+        local okI, a, b, c = pcall(C_Minimap.GetTrackingInfo, i)
+        if okI and type(a) == "table" then
+            if a.active then
+                if a.texture then out[a.texture] = true end
+                if a.spellID then out[a.spellID] = true end
+            end
+        elseif okI and c and b then
+            out[b] = true          -- (nom, texture, actif)
+        end
+    end
+    return out
+end
+
+local trackedCache, trackedAt, trackedSig = {}, -10, ""
+-- Les métiers dont le pistage du jeu est actif : { [ligne] = vrai } ; et sa signature
+function GA.Tracked()
+    local now = GetTime and GetTime() or 0
+    if now - trackedAt < 1 then return trackedCache, trackedSig end
+    local out, sig = {}, ""
+    local icon
+    if GetTrackingTexture then
+        local ok, t = pcall(GetTrackingTexture)
+        if ok then icon = t end
+    end
+    local listed = ListedActive()
+    for _, line in ipairs(GA.PROFS) do
+        local spell = GA.TRACKING[line]
+        local tex = spell and SpellTexture(spell)
+        local on = tex ~= nil and (icon == tex or listed[tex]) or (spell and listed[spell])
+        if not on and spell and C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
+            local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, spell)
+            on = ok and aura ~= nil
+        end
+        if on then out[line] = true end
+        sig = sig .. (on and "1" or "0")
+    end
+    trackedCache, trackedAt, trackedSig = out, now, sig
+    return out, sig
+end
+
+-- Le nom du pistage d'un métier, si tu le connais et qu'il n'est pas actif (l'info-bulle)
+function GA.TrackHint(line)
+    local spell = GA.TRACKING[line]
+    if not spell or GA.Tracked()[line] then return end
+    local known = (IsPlayerSpell and IsPlayerSpell(spell)) or (IsSpellKnown and IsSpellKnown(spell))
+    if not known then return end
+    if C_Spell and C_Spell.GetSpellName then
+        local ok, name = pcall(C_Spell.GetSpellName, spell)
+        if ok and name then return name end
+    end
+    if GetSpellInfo then
+        local ok, name = pcall(GetSpellInfo, spell)
+        if ok and name then return name end
+    end
+end
+
 -- Ta couleur sur un nœud : 0 orange, 1 jaune, 2 vert, 3 gris, -1 trop haut ; nil sans le métier
 function GA.Color(prof, req)
     local skill = GA.Skills()[prof]

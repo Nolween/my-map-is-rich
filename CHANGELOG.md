@@ -5,8 +5,17 @@
 **Tes ressources de récolte sur la carte et la minimap, dépeçage et pêche compris : plus besoin d'un autre addon.** Deux fichiers s'ajoutent : **relance le jeu** (un `/reload` ne suffit pas).
 
 - **Toujours là, quel que soit l'objectif.** Les filons, les plantes, les bêtes à dépecer et les bancs de poissons de tes métiers s'affichent sur la carte (le calque Récolte) même si tu suis la montée guidée, un donjon ou ton équipement. Avant, ils n'apparaissaient qu'avec l'objectif Métiers. Chaque icône garde ta couleur : orange, un point presque sûr ; jaune ; vert ; les grises ne sont pas montrées.
-- **Aussi sur la minimap.** Les 30 plus proches de toi, avec la même couleur et la même info-bulle. « Aussi sur la minimap », dans le calque Récolte ou dans Réglages › La minimap, les retire.
-- **D'office selon tes métiers.** Chaque métier de récolte que tu as est allumé tout seul ; un métier que tu n'as pas ne montre rien, et sa case n'apparaît pas. Décoche un métier dans les détails du calque Récolte pour le cacher.
+- **Aussi sur la minimap.** Les 30 plus proches de toi, avec la même couleur et la même info-bulle. Ces marqueurs disent où un filon, une plante ou une bête **peut** être.
+- **Le vrai point jaune quand il y a vraiment quelque chose.** Lance le pistage de ton métier (Découverte de gisements, Découverte d'herbes, ou Pistage des bêtes pour un chasseur dépeceur) : le jeu montre alors ses petits points jaunes, là où il y a vraiment quelque chose à récolter. Sur la minimap, les marqueurs de ce métier deviennent des anneaux vides de leur couleur :
+  - un anneau avec le point jaune au milieu : la plante (ou le filon, la bête) est vraiment là ;
+  - un anneau vide : elle peut y apparaître, mais pas en ce moment.
+
+  Le survol d'un anneau donne l'info-bulle du jeu sur le vrai nœud. Sans pistage, les icônes pleines reviennent. Sur la carte, rien ne change. L'info-bulle d'un marqueur te le rappelle quand tu connais le pistage sans l'avoir lancé.
+- **D'office selon tes métiers.** Chaque métier de récolte que tu as est allumé tout seul ; un métier que tu n'as pas ne montre rien. Un personnage sans métier de récolte ne voit aucune icône.
+- **Tout se règle au même endroit : le calque Récolte**, à gauche de la carte.
+  - Un clic sur son bouton cache toute la récolte, sur la carte et la minimap.
+  - Un clic droit (ou Y à la manette) ouvre ses détails : une case par métier que tu as, « Seulement ceux de ton niveau de métier » et « Aussi sur la minimap ».
+  - L'info-bulle de chaque icône, sur la carte comme sur la minimap, le rappelle. Réglages › La minimap aussi, d'une ligne grise.
 - **Le Dépeçage.** Les bêtes à dépecer sont sur la carte, avec le niveau qu'elles demandent, leur niveau et ce qu'elles donnent (dans l'info-bulle). Dans l'objectif Métiers, le Dépeçage se monte comme le Minage : les bêtes les plus proches à ton niveau, puis la sorte suivante. La liste vient de forever-db (relevée sur WoW Forever, d'après Drop Tables) : une bête très rare peut manquer.
 - **La Pêche.** Dans l'objectif Métiers, la Pêche propose les zones les plus proches où chaque lancer prend (orange), ta zone d'abord ; chaque prise peut donner un point. Dans chaque zone, elle t'emmène au banc de poissons le plus proche. Plus de 1 400 bancs sont sur la carte et la minimap (une dizaine de sortes, des côtes de Strangleronce aux lacs de Féralas), au lieu d'environ 150 : ce sont les endroits où un banc peut apparaître, pas forcément là en ce moment.
 - **Les cuirs dans la liste de courses.** Le Cuir léger, le Cuir moyen et les autres ont maintenant une source « Dépeçage » : la bête la plus proche qui les donne, avec le chemin pour y aller.

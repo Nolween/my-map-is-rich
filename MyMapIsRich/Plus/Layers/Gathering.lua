@@ -10,7 +10,9 @@
 -- Les nœuds et leur niveau : Goals/Gathering.lua. Ses réglages : gatherShown
 -- (le calque), gatherMining, gatherHerbs, gatherSkinning, gatherFishing,
 -- gatherMyLevel, gatherMinimap (ses détails, le rail des calques :
--- UI/Layers.lua). Rien n'est accroché au jeu.
+-- UI/Layers.lua). C'est leur seule place : l'info-bulle de chaque icône (carte et
+-- minimap) dit comment les cacher, et Réglages › La minimap renvoie ici.
+-- Rien n'est accroché au jeu.
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -70,6 +72,12 @@ function GL.Enter(pin)
         end
         GameTooltip:AddLine(L.GATHER_TIP_BEAST:format(level, table.concat(names, ", ")), 0.8, 0.8, 0.8, true)
     end
+    local r, g, b = ns.UI.RGB("textDim")
+    -- (le pistage du jeu de ce métier, connu et pas lancé : avec lui, les vrais points sur la minimap)
+    local track = n and GA.TrackHint(n.prof)
+    if track then GameTooltip:AddLine(L.GATHER_TIP_TRACK:format(track), r, g, b, true) end
+    -- (comment les cacher : le calque Récolte, leur seule place)
+    GameTooltip:AddLine(L.GATHER_TIP_HIDE, r, g, b, true)
     GameTooltip:Show()
 end
 

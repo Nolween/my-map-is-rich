@@ -10,7 +10,14 @@
 -- cases de CELL yards, et rien n'est refait si tu n'as pas bougé ni tourné.
 -- Ils sont relus quand tu changes de continent, quand un de tes niveaux change
 -- (GA.Gen) ou quand une case du calque change.
--- Le réglage « gatherMinimap » (le calque Récolte et Réglages › Minimap) l'allume.
+-- Le réglage « gatherMinimap » (« Aussi sur la minimap », dans les détails du calque Récolte : sa
+-- seule place) l'allume.
+-- Nos marqueurs disent où un nœud peut être. Quand le pistage du jeu d'un métier est actif
+-- (Découverte de gisements, d'herbes, Pistage des bêtes : GA.Tracked), le jeu montre ses
+-- vrais points jaunes, là où il y a vraiment quelque chose ; ils sont dessinés dans la
+-- minimap, sous tout cadre posé dessus, et le jeu ne dit pas aux addons où ils sont. Les
+-- marqueurs de ce métier deviennent alors un anneau vide de leur couleur (RING) : le point
+-- jaune, s'il y est, se voit au milieu. Sans pistage, il n'y a pas de point : l'icône pleine.
 local _, root = ...
 local ns = root.Plus
 
@@ -25,6 +32,9 @@ Settings.Own("gatherMinimap", true)
 local EVERY = 0.1               -- s entre deux mises à jour
 local MAX_ICONS = 30
 local SIZE = 12                 -- px
+-- (l'anneau d'un métier pisté : celui du calque Groupe, assez large pour le point jaune du jeu au milieu)
+local RING = "Interface\\AddOns\\MyMapIsRich\\Media\\Textures\\GroupRing.tga"
+local RING_SIZE = 18            -- px
 local CELL = 200                -- yards : le côté d'une case où les points sont rangés
 local STILL = 1                 -- yards : moins que ça, les icônes ne bougent pas
 local CONTINENT_MAP = { [0] = 1415, [1] = 1414 }   -- continent du jeu -> sa carte (comme Map/Coords.lua)
@@ -34,7 +44,7 @@ local icons = {}
 local points                    -- { [case] = { { x, y, ref, prof, color, req }, ... } } sur le continent pointsCont
 local pointsCont, pointsSig
 local lastView = {}
-local drawnPoints
+local drawnPoints, drawnTrack
 local near = {}
 local reading
 
@@ -116,6 +126,10 @@ local function Icon(i)
     b = CreateFrame("Button", nil, frame)
     b.Icon = b:CreateTexture(nil, "ARTWORK")
     b.Icon:SetAllPoints()
+    b.Ring = b:CreateTexture(nil, "ARTWORK")
+    b.Ring:SetAllPoints()
+    b.Ring:SetTexture(RING)
+    b.Ring:Hide()
     b.noClick = true
     -- (le survol pour l'info-bulle, les clics à la minimap dessous)
     if b.SetMouseClickEnabled then
@@ -156,11 +170,14 @@ local function Update()
         frame:Hide()
         return
     end
-    -- (rien n'a bougé, ni les points : les icônes restent)
+    -- (le pistage du jeu actif pour un métier : ses vrais points jaunes sur la minimap ; nos
+    -- marqueurs de ce métier deviennent des anneaux, le point se voit au milieu)
+    local tracked, trackSig = ns.Gathering.Tracked()
+    -- (rien n'a bougé, ni les points, ni le pistage : les icônes restent)
     local moved = ns.TravelMinimap.Moved(lastView, viewer, STILL)
-    if not moved and frame:IsShown() and drawnPoints == points then return end
-    local restyle = drawnPoints ~= points
-    drawnPoints = points
+    if not moved and frame:IsShown() and drawnPoints == points and drawnTrack == trackSig then return end
+    local restyle = drawnPoints ~= points or drawnTrack ~= trackSig
+    drawnPoints, drawnTrack = points, trackSig
     frame:SetFrameStrata(mm:GetFrameStrata())
     frame:SetFrameLevel(mm:GetFrameLevel() + 5)
     frame:Show()
@@ -198,10 +215,19 @@ local function Update()
         local b = Icon(n)
         -- (le style seulement si l'icône montre un autre point)
         if restyle or b.point ~= p then
-            b:SetSize(SIZE, SIZE)
-            b.Icon:SetTexture(G.LOOKS[p[4]])
+            local ring = tracked[p[4]] and true or false
             local c = G.COLORS[p[5]] or G.COLORS[2]
-            b.Icon:SetVertexColor(c[1], c[2], c[3], 1)
+            b:SetSize(ring and RING_SIZE or SIZE, ring and RING_SIZE or SIZE)
+            b.Icon:SetShown(not ring)
+            b.Ring:SetShown(ring)
+            -- (un anneau laisse la souris au jeu : son info-bulle nomme le vrai nœud dessous)
+            if b.SetMouseMotionEnabled then b:SetMouseMotionEnabled(not ring) else b:EnableMouse(not ring) end
+            if ring then
+                b.Ring:SetVertexColor(c[1], c[2], c[3], 0.9)
+            else
+                b.Icon:SetTexture(G.LOOKS[p[4]])
+                b.Icon:SetVertexColor(c[1], c[2], c[3], 1)
+            end
             b.gather = { ref = p[3], req = p[6] }
             b.point = p
         end
