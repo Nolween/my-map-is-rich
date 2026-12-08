@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 2.8.1
+
+**L'écran Donjon montre tous les donjons, et tu peux aller droit à l'entrée sans faire les quêtes.** Un `/reload` suffit.
+
+- **Tous ceux à ta portée.** La liste de gauche (Objectifs › Donjon) s'arrêtait à 6 donjons : à partir du niveau 50, Hache-Tripes, Stratholme ou Scholomance n'y figuraient pas. Elle défile maintenant (à la molette, ou à la croix de la manette) et les montre tous.
+- **« Tous les donjons », sous la liste**, ajoute les autres après « Les autres donjons » : ceux qui sont trop bas pour toi (marqués « trop bas ») et ceux qui sont pour plus tard. « Seulement ceux à ta portée » replie la liste. Le donjon que tu suis reste en tête, même hors de ta portée.
+- **Juste l'entrée.** En bas de l'écran Donjon, à côté de « Suivre », le bouton « Juste l'entrée » suit le donjon sans sa chaîne ni ses quêtes : ton chemin n'a qu'une étape, l'entrée. « Avant d'entrer » ne compte plus que le niveau, le groupe et l'entrée. Les quêtes restent dans la liste, pour information.
+- **Une fois le donjon suivi**, le même bouton passe de « Juste l'entrée » à « Avec ses quêtes ». Ce choix est gardé pour chaque donjon. Le panneau Donjon de la carte et le suivi des quêtes le suivent aussi.
+
 ## 2.8.0
 
 **Tes ressources de récolte sur la carte et la minimap, dépeçage et pêche compris : plus besoin d'un autre addon.** Deux fichiers s'ajoutent : **relance le jeu** (un `/reload` ne suffit pas).

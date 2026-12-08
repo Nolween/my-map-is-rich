@@ -9,6 +9,9 @@
 --                      quêtes à prendre, puis l'entrée. Le chemin (Path/Path.lua)
 --                      les suit après tes étapes ; elles se refont quand le
 --                      journal change
+--   juste l'entrée     (2.8.1) DG.Direct / DG.SetDirect, gardé par donjon
+--                      (ns.char.dungeonDirect) : une seule étape, l'entrée ;
+--                      les quêtes ne comptent plus avant d'entrer
 --   avant d'entrer     DG.Ready(d, entrance) : le niveau conseillé, la chaîne,
 --                      les quêtes à prendre, le groupe de 5, et l'entrée pour
 --                      le panneau et le suivi (1.15.1) ; « 2 sur 6 prêts »
@@ -35,11 +38,26 @@ function DG.Chosen()
     return id and D() and D().Find(id) or nil
 end
 
--- Choisir un donjon (et, s'il le faut, en faire l'objectif)
-function DG.Choose(mapID, makeGoal)
+-- « Juste l'entrée » (2.8.1) : ce donjon se suit sans sa chaîne ni ses
+-- quêtes à prendre ; le choix est gardé par donjon (ns.char.dungeonDirect)
+function DG.Direct(d)
+    local id = d and d.mapID
+    return id ~= nil and ns.char ~= nil and ns.char.dungeonDirect ~= nil and ns.char.dungeonDirect[id] == true
+end
+
+local function StoreDirect(mapID, on)
+    if not (ns.char and mapID) then return end
+    ns.char.dungeonDirect = ns.char.dungeonDirect or {}
+    ns.char.dungeonDirect[mapID] = on and true or nil
+end
+
+-- Choisir un donjon (et, s'il le faut, en faire l'objectif) ; direct (non
+-- nil) : avec ses quêtes (false) ou juste l'entrée (true)
+function DG.Choose(mapID, makeGoal, direct)
     if not ns.char then return end
     ns.char.goalDungeon = mapID
     ns.char.dungeonSkip = {}
+    if direct ~= nil then StoreDirect(mapID, direct) end
     cache = nil
     if makeGoal and ns.Goals and ns.Goals.Active() ~= "dungeon" then
         ns.Goals.Set("dungeon")
@@ -77,7 +95,8 @@ function DG.Steps()
     local d = DG.Chosen()
     local Db = ns.Quests.Db
     if d and D() then
-        local list = D().Quests(d).list
+        -- (juste l'entrée : ni la chaîne ni les quêtes à prendre)
+        local list = DG.Direct(d) and {} or D().Quests(d).list
         local seen = {}
         -- (la chaîne : les quêtes à faire avant une quête du donjon qu'on n'a pas encore)
         for _, e in ipairs(list) do
@@ -148,7 +167,8 @@ function DG.Ready(d, entrance)
     local lo = d.lo or level
     out[#out + 1] = { kind = "level", ok = level >= lo, text = L.DG_PRE_LEVEL:format(lo),
         state = level >= lo and L.DG_STATE_OK or L.DG_STATE_LEVEL:format(level) }
-    local list = D().Quests(d).list
+    -- (juste l'entrée : les quêtes ne comptent pas)
+    local list = DG.Direct(d) and {} or D().Quests(d).list
     for _, e in ipairs(list) do
         if e.status == "lock" then
             local road = D().Road(e.id)
@@ -189,6 +209,14 @@ function DG.Remaining()
         end
     end
     return secs
+end
+
+-- Avec ses quêtes, ou juste l'entrée (le bouton de la barre d'action de l'écran Donjon)
+function DG.SetDirect(mapID, on)
+    StoreDirect(mapID, on)
+    Forget()
+    if ns.Goals then ns.Goals.Changed() end
+    ns.Fire("DUNGEON_GOAL", mapID)
 end
 
 -- Passer une étape (View dans le panneau) : mise de côté pour ce donjon

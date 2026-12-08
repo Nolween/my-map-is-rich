@@ -3,8 +3,10 @@
 -- d'objectif : ns.ObjectiveScreens, plus bas), trois colonnes et la barre
 -- d'action en bas (suivre ce donjon, y aller, arrêter).
 --   1 · Ce que tu vises      les donjons à ta portée (par niveau, leur zone, tes
---                            quêtes, conseillé / loin / plus tard) ; le donjon
---                            choisi : sa zone, ses niveaux, ses quêtes en clair
+--                            quêtes, conseillé / loin / plus tard / trop bas),
+--                            qui défilent ; Tous les donjons y ajoute les autres
+--                            (2.8.1) ; le donjon choisi : sa zone, ses niveaux,
+--                            ses quêtes en clair
 --   2 · Ce qu'il faut réunir avant d'entrer (Goals/Dungeon.lua, DG.Ready : le
 --                            niveau conseillé, les chaînes, les quêtes à prendre,
 --                            le groupe) ; toutes les quêtes du donjon (LT / RT :
@@ -15,8 +17,10 @@
 --                            donjon (A)
 --   la barre d'action        (OS.Bar, 2.7.0) Suivre ce donjon (Menu) en fait ton
 --                            objectif Donjon, dont le chemin suit les étapes (la
---                            chaîne, les quêtes à prendre, l'entrée) ; suivi : Y
---                            aller (X), l'entrée sur la carte (Y), Arrêter
+--                            chaîne, les quêtes à prendre, l'entrée) ; Juste
+--                            l'entrée (2.8.1) le suit sans ses quêtes ; suivi :
+--                            Avec ses quêtes / Juste l'entrée, Y aller (X),
+--                            l'entrée sur la carte (Y), Arrêter
 -- Le butin est dans la carte du donjon (onglet Butin, 2.5.0) ; l'addon ne monte pas ton groupe.
 local _, root = ...
 local ns = root.Plus
@@ -92,7 +96,9 @@ end
 --              pas. » et Suivre : X (Suivre plutôt : X, le même objectif)
 --   Annuler    les 10 s après un changement d'objectif, ton chemin d'avant
 -- spec = { goal, Subject() (ce que l'écran montre, ou nil), Followed() (vrai :
--- c'est ton objectif, ce choix-là), Follow(), yLabel (clé L), onY() }
+-- c'est ton objectif, ce choix-là), Follow(), yLabel (clé L), onY(),
+-- Alt(followed) et OnAlt() (un second choix, à gauche ; 2.8.1), altTip
+-- ({ clé du titre, clé du texte }) }
 ---------------------------------------------------------------------------
 local function BarButton(bar, text, style, key, h)
     local b = UI.Button(bar, text, 120, h or 30, style)
@@ -150,6 +156,14 @@ function OS.Bar(win, spec)
     end)
     bar.undo = BarButton(bar, "", "grey")
     bar.undo:SetScript("OnClick", function() if ns.Path then ns.Path.Undo() end end)
+    -- (un second choix, pour l'écran qui le demande : spec.Alt(followed) rend
+    -- son libellé ou nil, spec.OnAlt() agit ; l'écran Donjon : juste l'entrée)
+    bar.alt = BarButton(bar, "", "grey")
+    bar.alt:SetScript("OnClick", function()
+        if spec.OnAlt then spec.OnAlt() end
+        bar:Refresh()
+    end)
+    if spec.altTip then UI.Tip(bar.alt, L[spec.altTip[1]], L[spec.altTip[2]]) end
 
     function bar:Refresh()
         local G = ns.Goals
@@ -168,6 +182,11 @@ function OS.Bar(win, spec)
             shown[#shown + 1] = self.undo
         end
         self.dia:SetShown(followed)
+        local alt = spec.Alt and spec.Alt(followed) or nil
+        if alt then
+            self.alt:Fit(alt)
+            shown[#shown + 1] = self.alt
+        end
         if followed then
             self.title:SetText(L.WIN_BAR_FOLLOWING:format(name))
             local GP = ns.GoalPicker
@@ -188,7 +207,7 @@ function OS.Bar(win, spec)
             shown[#shown + 1] = self.follow
         end
         -- (à droite, de droite à gauche ; le texte prend ce qui reste)
-        for _, b in ipairs({ self.go, self.y, self.stop, self.follow, self.undo }) do b:Hide() end
+        for _, b in ipairs({ self.go, self.y, self.stop, self.follow, self.undo, self.alt }) do b:Hide() end
         local prev
         for i = #shown, 1, -1 do
             local b = shown[i]
@@ -237,7 +256,9 @@ local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
 local TOP = 0
 local SEC_H = OS.COL_H
-local MAX_DUNGEONS = 6
+local LIST_ROWS = 5           -- les donjons qu'on voit avant de faire défiler
+local ROW_H = 48               -- (une ligne de donjon : 44, et 4 d'écart)
+local OTHERS_H = 24            -- (l'étiquette « Les autres donjons »)
 local MAX_QUESTS = 7
 local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat = { 0.35, 0.62, 1 },
     zeppelin = { 1, 0.38, 0.32 }, portal = { 0.75, 0.45, 1 }, tram = { 0.65, 0.72, 0.8 }, teleport = { 0.45, 0.85, 1 } }
@@ -257,6 +278,9 @@ local quests = {}            -- les quêtes montrées (colonne 2)
 local qSel = 1               -- la quête choisie
 local showAll = false        -- LT / RT : à faire, ou toutes
 local pinned                 -- le donjon demandé à l'ouverture (la carte d'un donjon), gardé en tête
+local expanded = false       -- « Tous les donjons » : les autres, après ceux à ta portée (2.8.1)
+local top = 0                -- combien de donjons avant les autres (le choisi, ceux à ta portée)
+local others = 0             -- combien d'autres donjons « Tous les donjons » ajoute
 local dRows, qRows, preRows, chainRows = {}, {}, {}, {}
 
 local function D() return ns.DungeonPlan end
@@ -315,17 +339,37 @@ end
 ---------------------------------------------------------------------------
 -- Ce qu'il montre
 ---------------------------------------------------------------------------
--- Les donjons à ta portée : pas les raids, de quelques niveaux sous toi à
--- quelques niveaux au-dessus ; le choisi en tête s'il y en a un
+-- À ta portée : de quelques niveaux sous toi à quelques niveaux au-dessus
+local function InReach(d, level)
+    return d.lo ~= nil and (d.hi or d.lo) >= level - 3 and d.lo <= level + 10
+end
+
+-- Les donjons montrés : le demandé en tête, puis celui que tu suis s'il n'est
+-- pas à ta portée, puis tous ceux à ta portée (pas les raids) ; déplié
+-- (« Tous les donjons »), les autres ensuite, par niveau
 local function Collect()
     wipe(dungeons)
+    top, others = 0, 0
     if not D() then return end
     local level = Level()
-    if pinned then dungeons[1] = pinned end
-    for _, d in ipairs(D().List()) do
-        if d ~= pinned and not d.raid and d.lo and (d.hi or d.lo) >= level - 3 and d.lo <= level + 10 then
+    local seen = {}
+    local function Add(d)
+        if d and not seen[d] then
+            seen[d] = true
             dungeons[#dungeons + 1] = d
-            if #dungeons >= MAX_DUNGEONS then break end
+        end
+    end
+    Add(pinned)
+    local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
+    if chosen and not chosen.raid and not InReach(chosen, level) then Add(chosen) end
+    for _, d in ipairs(D().List()) do
+        if not d.raid and InReach(d, level) then Add(d) end
+    end
+    top = #dungeons
+    for _, d in ipairs(D().List()) do
+        if not d.raid and d.lo and not seen[d] then
+            others = others + 1
+            if expanded then Add(d) end
         end
     end
 end
@@ -339,8 +383,10 @@ local function Note(d)
     local _, zone = D().Away(d)
     if zone then parts[#parts + 1] = zone end
     parts[#parts + 1] = L.DG_N_QUESTS:format((c.log or 0) + (c.offer or 0) + (c.lock or 0))
-    if d.lo > level + 3 then
+    if d.lo and d.lo > level + 3 then
         parts[#parts + 1] = L.DG_LATER
+    elseif (d.hi or d.lo or level) < level - 3 then
+        parts[#parts + 1] = L.DG_LOW
     else
         local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
         local _, _, p = D().Entrance(d)
@@ -376,15 +422,37 @@ end
 ---------------------------------------------------------------------------
 -- Les colonnes
 ---------------------------------------------------------------------------
+-- (la place d'une ligne dans la liste : les autres donjons après leur étiquette)
+local function RowY(i)
+    local y = (i - 1) * ROW_H
+    if i > top then y = y + OTHERS_H end
+    return y
+end
+
 local function FillDungeons(s)
     for _, b in ipairs(dRows) do b:Hide() end
-    local level = Level()
+    local list = s.list.child
+    -- (rien à ta portée : la phrase en gris, la liste dessous)
+    s.empty:SetShown(top == 0)
+    local listTop = 62
+    if top == 0 then listTop = 64 + math.ceil(s.empty:GetStringHeight()) + 10 end
+    local contentH = #dungeons > 0 and (RowY(#dungeons) + ROW_H - 4) or 0
+    local listH = math.min(contentH, LIST_ROWS * ROW_H - 4)
+    local scrolls = contentH > listH + 0.5
+    -- (la barre de défilement prend 12 px à droite, seulement quand il le faut)
+    local listW = COL1 - 20 - (scrolls and 12 or 0)
+    s.list:ClearAllPoints()
+    s.list:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -listTop)
+    s.list:SetSize(listW, math.max(1, listH))
+    list:SetSize(listW, math.max(1, contentH))
+    s.list:SetShown(#dungeons > 0)
+    s.others:ClearAllPoints()
+    s.others:SetPoint("TOPLEFT", list, "TOPLEFT", 2, -(top * ROW_H + 6))
+    s.others:SetShown(expanded and #dungeons > top)
     for i, d in ipairs(dungeons) do
         local b = dRows[i]
         if not b then
-            b = ListButton(s, 44)
-            b:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -(62 + (i - 1) * 48))
-            b:SetPoint("RIGHT", s, "RIGHT", -10, 0)
+            b = ListButton(list, 44)
             b.name = UI.Text(b, "GameFontHighlight")
             b.name:SetPoint("TOPLEFT", 10, -7)
             b.lvl = UI.Text(b, "GameFontHighlightSmall")
@@ -410,6 +478,9 @@ local function FillDungeons(s)
             dRows[i] = b
         end
         b.index = i
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -RowY(i))
+        b:SetPoint("RIGHT", list, "RIGHT", 0, 0)
         b.name:SetText(d.name)
         b.lvl:SetText((d.lo or "?") .. "-" .. (d.hi or d.lo or "?"))
         b.lvl:SetTextColor(LevelColor(d.lo))
@@ -417,10 +488,22 @@ local function FillDungeons(s)
         b:SetSelected(i == dSel)
         b:Show()
     end
-    s.empty:SetShown(#dungeons == 0)
+    if s.list.ToTop and not scrolls then s.list:ToTop() end
+    -- (sous la liste : Tous les donjons, ou Seulement ceux à ta portée)
+    local y = listTop + (#dungeons > 0 and listH + 6 or 0)
+    if others > 0 then
+        s.more:ClearAllPoints()
+        s.more:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
+        s.more:SetPoint("RIGHT", s, "RIGHT", -10, 0)
+        s.more:SetText(expanded and L.DG_SHOW_REACH or L.DG_SHOW_ALL:format(others))
+        s.more:Show()
+        y = y + 30 + 8
+    else
+        s.more:Hide()
+        y = y + 2
+    end
     -- (le donjon choisi : sa zone, ses niveaux, ses quêtes en clair)
     local d = Selected()
-    local y = 62 + #dungeons * 48 + 8
     s.well:ClearAllPoints()
     s.well:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
     s.well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
@@ -480,7 +563,9 @@ local function FillNeeds(s)
         r.state:SetTextColor(cr, cg, cb)
         r:Show()
     end
-    s.side:SetText(L.DG_TODO:format(todo))
+    -- (juste l'entrée : les quêtes restent listées, mais ne comptent pas)
+    local direct = ns.DungeonGoal and ns.DungeonGoal.Direct(d)
+    s.side:SetText(direct and L.DG_DIRECT_SIDE or L.DG_TODO:format(todo))
     local n = math.min(6, #list)
     s.preWell:SetHeight(8 + n * 28)
     s.preWell:Show()
@@ -694,8 +779,30 @@ end
 function DS.AddAll()
     local d = Selected()
     if not (d and ns.DungeonGoal) then return end
-    ns.DungeonGoal.Choose(d.mapID, true)
+    ns.DungeonGoal.Choose(d.mapID, true, false)
     ns.Print(L.DG_GOAL_SET:format(d.name))
+    DS.Refresh()
+end
+
+-- Juste l'entrée (2.8.1) : pas suivi, ce donjon devient ton objectif sans ses
+-- quêtes ; suivi, on passe de l'un à l'autre (avec ses quêtes, juste l'entrée)
+function DS.Direct()
+    local d = Selected()
+    local DG = ns.DungeonGoal
+    if not (d and DG) then return end
+    local chosen = DG.Chosen()
+    if chosen and chosen.mapID == d.mapID and ns.Goals and ns.Goals.Active() == "dungeon" then
+        DG.SetDirect(d.mapID, not DG.Direct(d))
+    else
+        DG.Choose(d.mapID, true, true)
+        ns.Print(L.DG_GOAL_SET_DIRECT:format(d.name))
+    end
+    DS.Refresh()
+end
+
+-- Tous les donjons, ou seulement ceux à ta portée
+function DS.ToggleAll()
+    expanded = not expanded
     DS.Refresh()
 end
 
@@ -735,6 +842,12 @@ local function Build()
     c1.empty:SetPoint("TOPLEFT", 14, -64)
     c1.empty:SetPoint("RIGHT", c1, "RIGHT", -14, 0)
     c1.empty:SetJustifyH("LEFT")
+    -- (la liste défile au-delà de LIST_ROWS ; 2.8.1)
+    c1.list = UI.Scroll(c1, nil, ROW_H)
+    c1.others = UI.Label(c1.list.child, L.DG_OTHERS)
+    -- (Tous les donjons / Seulement ceux à ta portée : un bouton rouge, qu'on voit)
+    c1.more = UI.Button(c1, "", COL1 - 20, 30, "red")
+    c1.more:SetScript("OnClick", function() DS.ToggleAll() end)
     c1.well = UI.Well(c1)
     c1.well.name = UI.Text(c1.well, "GameFontNormal")
     c1.well.name:SetPoint("TOPLEFT", 12, -12)
@@ -823,6 +936,15 @@ local function Build()
             return d ~= nil and chosen ~= nil and chosen.mapID == d.mapID and ns.Goals ~= nil and ns.Goals.Active() == "dungeon"
         end,
         Follow = function() DS.AddAll() end,
+        -- (juste l'entrée : pas suivi, une autre façon de le suivre ; suivi, l'une ou l'autre)
+        Alt = function(followed)
+            local d = Selected()
+            if not d then return nil end
+            if followed and ns.DungeonGoal and ns.DungeonGoal.Direct(d) then return L.DG_WITH_QUESTS end
+            return L.DG_DIRECT
+        end,
+        OnAlt = function() DS.Direct() end,
+        altTip = { "DG_DIRECT", "DG_DIRECT_TIP" },
         yLabel = "LEVEL_SHOW",
         onY = function() DS.Show() end,
     })
@@ -835,7 +957,16 @@ end
 
 function DS.Refresh()
     if not (win and win:IsVisible()) then return end
+    -- (le donjon choisi le reste, même si la liste a bougé)
+    local was = Selected()
     Collect()
+    local found = false
+    if was then
+        for i, d in ipairs(dungeons) do
+            if d == was then dSel, found = i, true break end
+        end
+    end
+    if not found and was then dSel, qSel = 1, 1 end
     if dSel > #dungeons then dSel = 1 end
     CollectQuests(Selected())
     if qSel > #quests then qSel = 1 end
@@ -857,6 +988,7 @@ function DS.Open(mapID)
     Build()
     -- (ce donjon-là, sinon celui de ton objectif, sinon le plus proche de ton niveau)
     pinned = type(mapID) == "number" and D().Find(mapID) or nil
+    expanded = false
     Collect()
     dSel, qSel = 1, 1
     local chosen = pinned or (ns.DungeonGoal and ns.DungeonGoal.Chosen())
