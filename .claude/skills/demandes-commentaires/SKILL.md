@@ -7,13 +7,15 @@ description: Lit les commentaires de la page CurseForge de My Map Is Rich (https
 
 But : savoir ce que les joueurs demandent sur la page des commentaires, juger chaque demande, et proposer quoi faire. Réponds en français. **Rien n'est codé, publié ni posté** pendant cette commande : on propose, le joueur (l'auteur de l'addon) décide.
 
+Cette commande est la même dans chaque addon de l'auteur (My Map Is Rich, My Gamepad Is Rich, My Guild Is Rich, My Minigame Is Rich, My Interface Is Rich, My Auction House Is Rich, OpenMap On Gamepad) : seuls changent la page, les fichiers à lire et l'esprit de l'addon. Un changement de fond se reporte dans toutes.
+
 La page : https://www.curseforge.com/wow/addons/my-map-is-rich-forever/comments (projet CurseForge n° 1821280). L'auteur de l'addon y écrit sous le nom **cashandrick** : ses messages sont des réponses, pas des demandes.
 
 Si un argument est donné (une autre adresse de page de commentaires, par exemple celle d'un autre addon « … Is Rich »), lis cette page-là à la place.
 
 ## 1. Ce qui a déjà été vu
 
-Lis [DEMANDES.md](../../../DEMANDES.md) à la racine du dépôt : c'est le registre des commentaires déjà traités (auteur, date, résumé, verdict, suite donnée). Un commentaire déjà présent n'est pas refait, sauf si quelqu'un y a répondu depuis ou si son verdict était « À creuser ».
+Lis [DEMANDES.md](../../../DEMANDES.md) à la racine du dépôt : c'est le registre des commentaires déjà traités (auteur, date, résumé, verdict, suite donnée). Un commentaire déjà présent n'est pas refait, sauf si quelqu'un y a répondu depuis ou si son verdict était « À creuser ». En bas du registre, « Commentaires laissés sur d'autres pages » suit les messages que l'auteur a postés chez d'autres addons : si la session a un navigateur, regarde si une réponse est arrivée, et mets la ligne à jour, sans jamais rien y poster.
 
 ## 2. Lire les commentaires
 
@@ -41,7 +43,7 @@ Un seul commentaire peut porter plusieurs demandes : sépare-les.
 
 ## 4. Juger chaque demande, idée ou bogue
 
-Avant de juger, **regarde dans le code** si ça existe déjà : le [README.md](../../../README.md) (les fonctions), le [CHANGELOG.md](../../../CHANGELOG.md), les réglages (`DEFAULTS` de `MyMapIsRich/Plus/Core.lua`, l'onglet Carte), les commandes `/mmir`, et une recherche dans `MyMapIsRich/Plus/`. Beaucoup de demandes sont déjà faites mais mal connues.
+Avant de juger, **regarde dans le code** si ça existe déjà : le [README.md](../../../README.md) (les fonctions), le [CHANGELOG.md](../../../CHANGELOG.md), les réglages (`DEFAULTS` de `MyMapIsRich/Plus/Core.lua`, Réglages de `/mmir`), les commandes `/mmir`, et une recherche dans `MyMapIsRich/Plus/` et les modules `MyMapIsRich_*/`. Beaucoup de demandes sont déjà faites mais mal connues.
 
 Puis, pour chacune :
 - **Ce que le joueur veut**, en une phrase, avec ses mots à lui.
@@ -61,13 +63,18 @@ Pour un **bogue**, cherche la cause probable dans le code (le fichier et la lign
 
 ### La fin de chaque réponse : les autres addons
 
-Chaque réponse prête à coller (celles du rapport, étape 5, et celles d'après une version, étape 7) finit par **une seule phrase** sur les autres addons de l'auteur, pour que le joueur sache qu'il trouvera d'autres choses sympas pour le jeu. On ne donne **qu'un lien, la page de l'auteur** (`UI.PROJECTS_URL`), jamais un lien par addon : ce serait trop long (décidé par l'auteur le 2026-12-10).
+Chaque réponse prête à coller (celles du rapport, étape 5, et celles d'après une version, étape 7) finit par **une seule phrase** sur les autres addons de l'auteur, pour que le joueur sache qu'il trouvera d'autres choses sympas pour le jeu. On ne donne **qu'un lien, la page de l'auteur** (`UI.PROJECTS_URL`, https://www.curseforge.com/members/cashandrick/projects), jamais un lien par addon : ce serait trop long (décidé par l'auteur le 2026-12-10).
 
 - **Ce qu'on résume se lit à chaque fois** dans `UI.PROJECTS` de [Projects.lua](../../../MyMapIsRich/Plus/UI/Projects.lua), la liste de l'onglet Découvrir, la même dans tous les addons et tenue à jour. On n'en garde pas de copie ici. Les phrases `PROJECT_…` des Locales (`MyMapIsRich/Plus/Locales/<code>.lua`) aident à dire en quelques mots ce que fait chacun.
 - **Le résumé** : ce qu'on y trouve, en quelques mots, sans les noms des addons. Par exemple « for your controller, your guild, your whole interface and minigames with your group ». On l'écrit dans la langue du commentaire, avec les mots des phrases `PROJECT_…` de cette langue.
-- **On n'y compte pas l'addon de la page commentée** (My Map Is Rich, ou l'autre addon si un argument a donné une autre page), **ni ceux qui se gênent avec lui**. Sur la page de My Map Is Rich, c'est OpenMap On Gamepad : My Map Is Rich le contient en entier et se met en veille s'il est activé (`ns.Conflict()`, CLAUDE.md). On ne le cite pas, même s'il est sur la page de l'auteur.
+- **On n'y compte pas l'addon de la page commentée** (My Map Is Rich, ou l'autre addon si un argument a donné une autre page), **ni OpenMap On Gamepad** : My Map Is Rich est sa suite et le contient en entier, et My Map Is Rich se met en veille si OpenMap ou OpenMap On Gamepad est activé. On ne le cite pas, même s'il est sur la page de l'auteur.
 - **La forme** : une ligne vide après la réponse, puis une phrase courte et sans insistance, avec le lien en entier, sans mise en forme Markdown, puisque CurseForge l'affiche tel quel. Par exemple : « If you like it, I make other addons for WoW Forever too, for your controller, your guild, your whole interface and minigames with your group: https://www.curseforge.com/members/cashandrick/projects ».
-- **Pas deux fois au même joueur** : si une réponse de cashandrick à ce joueur, déjà sur la page, a donné la page de l'auteur, ou si une réponse prête à coller pour ce joueur l'a donnée (la colonne « Suite » de DEMANDES.md dit « avec les autres addons »), on ne la redonne pas.
+- **Jamais deux fois au même joueur**, quel que soit l'addon (décidé par l'auteur le 2026-12-10). Avant d'écrire la phrase, cherche le nom CurseForge du joueur :
+  - dans les réponses de cashandrick, sur cette page ;
+  - dans [DEMANDES.md](../../../DEMANDES.md) : la colonne « Suite » dit « avec les autres addons » ;
+  - dans les registres des autres addons de l'auteur, à côté de ce dépôt (`../*/DEMANDES.md` depuis la racine) : un joueur qui commente plusieurs addons a pu recevoir le lien sous un autre.
+
+  S'il l'a déjà reçu, la réponse s'arrête avant la phrase.
 
 ## 5. Le rapport
 
@@ -94,7 +101,7 @@ Quand une version qui répond à des commentaires est commitée et publiée (ét
 
 Pour chaque joueur : son nom CurseForge, puis une réponse prête à coller, dans la langue de son commentaire. Elle reprend la réponse proposée au rapport, remise à jour :
 - ce qui est fait se dit au présent, avec le numéro de la version (« since version 1.4.2… ») ;
-- elle dit où trouver la fonction, avec les noms exacts que le joueur verra (ceux de `enUS.lua` pour une réponse en anglais : l'onglet, la rubrique, le réglage, le bouton de manette) ;
+- elle dit où trouver la fonction, avec les noms exacts que le joueur verra (ceux de `MyMapIsRich/Plus/Locales/enUS.lua` pour une réponse en anglais : l'onglet, la rubrique, le réglage, le bouton de manette) ;
 - elle dit ce qui n'a pas été fait, s'il y a lieu ;
 - elle finit par les autres addons de l'auteur, comme le dit « La fin de chaque réponse » (étape 4), sauf si ce joueur les a déjà reçus.
 
