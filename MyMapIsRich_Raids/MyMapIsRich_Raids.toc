@@ -22,7 +22,7 @@
 ## Notes-zhCN: My Map Is Rich 的团队副本目标：一个团队副本之夜的购物清单（按职业准备的消耗品、针对副本魔法系的抗性），背包里已有的，其余去哪里拿（自己制作、商人、拍卖行），以及前往的路线。有装备和专业模块时会一起使用。不需要就取消勾选。
 ## Notes-zhTW: My Map Is Rich 的團隊副本目標：一個團隊副本之夜的購物清單（依職業準備的消耗品、針對副本魔法系的抗性），背包裡已有的，其餘去哪裡拿（自己製作、商人、拍賣場），以及前往的路線。有裝備和專業模組時會一起使用。不需要就取消勾選。
 ## Author: nolwe
-## Version: 3.0.3
+## Version: 3.0.4
 ## Dependencies: MyMapIsRich
 ## OptionalDeps: MyMapIsRich_Gear, MyMapIsRich_Crafts
 ## Group: MyMapIsRich

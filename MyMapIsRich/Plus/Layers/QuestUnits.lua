@@ -62,15 +62,18 @@ local function Index()
         byRef, byItem = {}, {}
         return byRef, byItem
     end
-    -- (comme la carte : seulement les sortes que le calque Quêtes montre, les grises si elle les montre ;
-    -- les marqueurs se font en arrière-plan, après un changement du journal (Layers/QuestMarks.lua) :
+    -- (comme la carte : seulement les sortes que son niveau montre (les miennes, à prendre, toutes),
+    -- les grises si elle les montre ; 3.0.4 : comme la minimap depuis la 2.8.1, sans suivre le
+    -- bouton du calque Quêtes : l'éteindre sur la carte ne retire plus les icônes au-dessus des
+    -- monstres ni les lignes des info-bulles, qui ont leur case (questTooltips, questPlates).
+    -- Les marqueurs se font en arrière-plan, après un changement du journal (Layers/QuestMarks.lua) :
     -- rien d'ici là, puis « QUEST_MARKS » les ramène. 1.6.1 : une barre de nom ou une info-bulle ne
     -- les lance plus elle-même, hors du rythme de ce travail et en combat)
     if not QM().Ready() then return NONE, NONE end
     local all = QM().Entries()
     byRef, byItem = {}, {}
     for _, what in ipairs({ "end", "goal", "offer" }) do
-        for _, e in ipairs(QM().Want(what) and all[what] or {}) do
+        for _, e in ipairs(QM().Want(what, true) and all[what] or {}) do
             if type(e.ref) == "number" then
 
                 byRef[e.ref] = byRef[e.ref] or {}

@@ -1,5 +1,11 @@
 # Journal des versions — My Map Is Rich
 
+## 3.0.4
+
+**Les icônes de quête au-dessus des monstres restent, même calque éteint.** Un `/reload` suffit après une 3.0.x ; depuis une version d'avant, **relance le jeu**.
+
+- **L'épée et le sac au-dessus des monstres ne dépendent plus de la carte.** L'épée au-dessus des monstres à tuer, le sac au-dessus de ceux qui lâchent (ou vendent) ce qu'il te faut, le « ? » et le « ! » au-dessus des PNJ, et tes quêtes dans les info-bulles des monstres et des objets s'effaçaient quand tu éteignais le calque Quêtes sur la carte. Ils restent maintenant, comme ceux de la minimap depuis la 2.8.1. Pour les cacher, il y a leur case dans les détails du calque (clic droit sur le calque Quêtes, ou Y) : « Dans le monde (info-bulles, plaques de nom) ». Le niveau choisi en tête de ces détails (les miennes, à prendre, tout) vaut toujours pour eux, et ils restent effacés en Métiers, Équipement et Raid. Les barres de nom ennemies du jeu doivent être affichées (touche V) : l'icône se pose au-dessus. (Un joueur ne les trouvait plus depuis la mise à jour.)
+
 ## 3.0.3
 
 **Plus de carrés en russe, et les quêtes et les bêtes à jour.** Un `/reload` suffit après une 3.0.x ; depuis une version d'avant, **relance le jeu**.
