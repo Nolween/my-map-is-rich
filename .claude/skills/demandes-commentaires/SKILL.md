@@ -55,9 +55,21 @@ Puis, pour chacune :
   - **Déjà là** : dire où, et peut-être le rendre plus visible (aide, tutoriel, README) ;
   - **À creuser** : il manque une information (pour un bogue : la version, `/mmir etat`, le texte de l'erreur, les autres addons) ;
   - **À décliner** : hors sujet, impossible sur Forever, ou contre les règles ; dire pourquoi.
-- **Une réponse à poster**, dans la langue du commentaire (souvent l'anglais), courte et aimable, dans le ton de la maison : ce qui va changer ou pourquoi pas, où trouver la fonction si elle existe, ce qu'il faut envoyer pour un bogue. Ne promets pas de date.
+- **Une réponse à poster**, dans la langue du commentaire (souvent l'anglais), courte et aimable, dans le ton de la maison : ce qui va changer ou pourquoi pas, où trouver la fonction si elle existe, ce qu'il faut envoyer pour un bogue. Ne promets pas de date. Elle se termine par **les autres addons de l'auteur** (voir « La fin de chaque réponse » plus bas).
 
 Pour un **bogue**, cherche la cause probable dans le code (le fichier et la ligne si possible) et dis si une correction est simple. Ne la fais pas sans accord.
+
+### La fin de chaque réponse : les autres addons
+
+Chaque réponse prête à coller (celles du rapport, étape 5, et celles d'après une version, étape 7) finit par les autres addons de l'auteur, pour que le joueur sache qu'il trouvera d'autres choses sympas pour le jeu.
+
+- **La liste se lit à chaque fois** dans `UI.PROJECTS` de [Projects.lua](../../../MyMapIsRich/Plus/UI/Projects.lua) : la liste de l'onglet Découvrir, la même dans tous les addons, tenue à jour. On n'en garde pas de copie ici. Pour chaque addon : son nom (`name`), son lien (`url`) et sa phrase (`desc`, une clé `PROJECT_…`).
+- **La phrase est celle de la langue du commentaire** : la clé `desc` dans `MyMapIsRich/Plus/Locales/<code>.lua` (`enUS.lua` pour l'anglais, et pour une langue qui n'est pas parmi les 10). Elle est déjà traduite et dans le ton de la maison : on la reprend telle quelle.
+- **On retire l'addon de la page commentée** (My Map Is Rich, ou l'autre addon si un argument a donné une autre page), **et ceux qui se gênent avec lui** : sur la page de My Map Is Rich, OpenMap On Gamepad. My Map Is Rich le contient en entier, et il se met en veille si OpenMap ou OpenMap On Gamepad est activé (`ns.Conflict()`, CLAUDE.md). Inversement, sur la page d'OpenMap On Gamepad, on présente My Map Is Rich comme sa suite, à prendre à sa place.
+- **Un addon qui n'est pas encore sur CurseForge** (son `url` est la page de tous les projets, `UI.PROJECTS_URL`) : son nom et sa phrase, sans lien à lui.
+- **La page de tous les projets** (`UI.PROJECTS_URL`) ferme la liste.
+- **La forme** : une ligne vide après la réponse, une phrase courte et sans insistance dans la langue du commentaire (« If you like it, I make other addons for WoW Forever too: »), une ligne par addon (`Nom: phrase lien`), puis « All my addons: » et la page des projets. Les liens s'écrivent en entier, sans mise en forme Markdown, puisque CurseForge les affiche tels quels.
+- **Pas deux fois au même joueur** : si une réponse de cashandrick à ce joueur, déjà sur la page, a donné la page des projets, ou si une réponse prête à coller pour ce joueur l'a donnée (la colonne « Suite » de DEMANDES.md dit « avec les autres addons »), on ne la redonne pas.
 
 ## 5. Le rapport
 
@@ -76,7 +88,7 @@ S'il n'y a aucun commentaire nouveau, dis-le en une ligne, avec la date du derni
 
 ## 6. Mettre à jour le registre
 
-Ajoute à [DEMANDES.md](../../../DEMANDES.md) une ligne par commentaire nouveau (y compris les remerciements), en tête du tableau, avec la date du jour dans la colonne « Vu le ». Mets à jour la ligne d'un commentaire déjà vu si une réponse est arrivée ou si son verdict change. Quand une demande est faite plus tard dans une version, sa colonne « Suite » prend le numéro de version.
+Ajoute à [DEMANDES.md](../../../DEMANDES.md) une ligne par commentaire nouveau (y compris les remerciements), en tête du tableau, avec la date du jour dans la colonne « Vu le ». Mets à jour la ligne d'un commentaire déjà vu si une réponse est arrivée ou si son verdict change. Quand une demande est faite plus tard dans une version, sa colonne « Suite » prend le numéro de version. Quand une réponse prête à coller donne les autres addons à un joueur, sa colonne « Suite » le dit (« réponse proposée avec les autres addons ») : on ne les lui redonnera pas.
 
 ## 7. Après le commit et la version GitHub
 
@@ -85,7 +97,8 @@ Quand une version qui répond à des commentaires est commitée et publiée (ét
 Pour chaque joueur : son nom CurseForge, puis une réponse prête à coller, dans la langue de son commentaire. Elle reprend la réponse proposée au rapport, remise à jour :
 - ce qui est fait se dit au présent, avec le numéro de la version (« since version 1.4.2… ») ;
 - elle dit où trouver la fonction, avec les noms exacts que le joueur verra (ceux de `enUS.lua` pour une réponse en anglais : l'onglet, la rubrique, le réglage, le bouton de manette) ;
-- elle dit ce qui n'a pas été fait, s'il y a lieu.
+- elle dit ce qui n'a pas été fait, s'il y a lieu ;
+- elle finit par les autres addons de l'auteur, comme le dit « La fin de chaque réponse » (étape 4), sauf si ce joueur les a déjà reçus.
 
 Rappelle d'attendre que la version soit en ligne sur CurseForge avant de poster. Ne poste rien toi-même.
 
