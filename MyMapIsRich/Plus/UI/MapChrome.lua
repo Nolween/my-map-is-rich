@@ -408,7 +408,7 @@ local function UpdateZone()
     end
     zone.name:SetText(text)
     local sub = continent or ""
-    if fish and fish ~= "" then sub = sub ~= "" and (sub .. " · " .. fish) or fish end
+    if fish and fish ~= "" then sub = sub ~= "" and (sub .. ns.SEP .. fish) or fish end
     zone.sub:SetText(sub)
     zone:Show()
 end

@@ -678,7 +678,7 @@ local function Items(tab, inst)
         if best then
             local r, g, b = UI.QualityColor(best.quality)
             local text = L.DUNGEON_FOR_LOOT:format(ns.GearGoal.Pct(best.gain), best.e.boss)
-            if best.wish then text = L.GEAR_STAR_IN .. " · " .. text end
+            if best.wish then text = L.GEAR_STAR_IN .. ns.SEP .. text end
             items[#items + 1] = { kind = "well", ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, best.name),
                 text = text }
         end

@@ -272,7 +272,7 @@ local function Facts(b)
     local doing = b.nLog - b.nTurnin
     if doing > 0 then parts[#parts + 1] = L.GUIDE_FACT_DO:format(doing) end
     if b.nTurnin > 0 then parts[#parts + 1] = L.GUIDE_FACT_TURNIN:format(b.nTurnin) end
-    return table.concat(parts, " · ")
+    return table.concat(parts, ns.SEP)
 end
 
 local function ZoneCard(kind, b, level, nextZone)
@@ -660,7 +660,7 @@ function S.Explain()
         ns.Print(L.GUIDE_EXPLAIN_HEAD:format(r.level, r.lo, r.hi, L["GUIDE_PACE_" .. r.pace:upper()] or r.pace))
         if #r.cards == 0 then ns.Print(L.GUIDE_NONE) end
         for _, c in ipairs(r.cards) do
-            ns.Print("|cffffd100%s|r · %s%s", L["GUIDE_KIND_" .. c.kind:upper()], c.title,
+            ns.Print("|cffffd100%s|r" .. ns.SEP .. "%s%s", L["GUIDE_KIND_" .. c.kind:upper()], c.title,
                 c.best and ("  |cff40ff40" .. L.GUIDE_BEST .. "|r") or "")
             for _, w in ipairs(c.why) do
                 ns.Print("   %s %s", w[1] and "|cff40ff40+|r" or "|cffff7060-|r", w[2])

@@ -285,7 +285,7 @@ Fill = function()
                 for _, x in ipairs(mine) do
                     picks[#picks + 1] = { point = x.point, name = x.name }
                     local c = NODE_COLORS[x.color] or NODE_COLORS[2]
-                    if not Item("·", c, x.name or "?", c, Far(x.point), DIM, #picks) then break end
+                    if not Item(ns.DOT, c, x.name or "?", c, Far(x.point), DIM, #picks) then break end
                 end
             end
         else

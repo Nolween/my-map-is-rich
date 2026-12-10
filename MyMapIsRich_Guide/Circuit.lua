@@ -371,10 +371,10 @@ local function Label(s)
     elseif s.kind == "loot" then
         local chk = s.checks and s.checks[1]
         local item = chk and ItemName(chk.item)
-        if item then return L.GUIDE_STEP_LOOT .. " · " .. item end
+        if item then return L.GUIDE_STEP_LOOT .. ns.SEP .. item end
     end
     local kind = L["GUIDE_STEP_" .. s.kind:upper()] or s.kind
-    return name ~= "" and (kind .. " · " .. name) or kind
+    return name ~= "" and (kind .. ns.SEP .. name) or kind
 end
 C.Label = Label
 

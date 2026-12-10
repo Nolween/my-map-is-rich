@@ -275,7 +275,7 @@ local function CollectPnj()
                 seen[key] = true
                 local what = st.chain and L.DG_PNJ_CHAIN or st.quest
                 pnj[#pnj + 1] = { step = st, point = st.point, name = who,
-                    text = what and (who .. " · " .. what) or who }
+                    text = what and (who .. ns.SEP .. what) or who }
             end
         end
     end
@@ -357,7 +357,7 @@ Fill = function()
         f.title:SetText(L.DG_TITLE:format(d.name))
         local sub = L.DG_PANEL_SUB:format(ready, #list)
         local secs = Gl and Gl.Call("Remaining")
-        if secs and secs > 0 and ns.RouteHud then sub = sub .. " · " .. L.DG_LEFT:format(ns.RouteHud.Duration(secs)) end
+        if secs and secs > 0 and ns.RouteHud then sub = sub .. ns.SEP .. L.DG_LEFT:format(ns.RouteHud.Duration(secs)) end
         f.sub:SetText(sub)
         local bw = f.bar:GetWidth() or 0
         if bw < 50 then bw = 376 end
@@ -372,7 +372,7 @@ Fill = function()
             if p.ok then
                 Item(CHECK, p.text, p.state, { ok = true, faint = true })
             else
-                local mark = "·"
+                local mark = ns.DOT
                 if not marked and cur and ((p.kind == "entrance" and cur.entrance)
                     or (p.id and cur.quests and cur.quests[1] == p.id) or (p.kind == "chain" and cur.chain ~= nil)) then
                     mark, marked = "›", true

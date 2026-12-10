@@ -308,7 +308,7 @@ Fill = function()
         picks[#picks + 1] = { step = st, point = st.point, name = name or st.label }
         local cr, cg, cb = QColor(q)
         -- (la sorte telle quelle : string.lower abîme l'UTF-8 sous Windows, et l'allemand garde ses majuscules)
-        if not Item(tostring(st.index or #picks), (name or "…") .. (kindText and (" · " .. kindText) or ""),
+        if not Item(tostring(st.index or #picks), (name or "…") .. (kindText and (ns.SEP .. kindText) or ""),
             gain and G().Pct(gain) or "", { pick = #picks, cr = cr, cg = cg, cb = cb,
             stateColor = up and GREEN or (gain and gain < -G().SMALL and RED or GOLD) }) then break end
         if not Item("", Detail(st.source), "", { sub = true }) then break end

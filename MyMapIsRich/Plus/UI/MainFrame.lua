@@ -369,10 +369,10 @@ local function Title()
     local c = CAT[curCat]
     titleCat:SetText(c and L[c.label] or "")
     local zone, subz = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
-    local where = subz ~= "" and subz ~= zone and (zone .. " · " .. subz) or zone
+    local where = subz ~= "" and subz ~= zone and (zone .. ns.SEP .. subz) or zone
     who.name:SetText(UnitName("player") or "")
     who.rest:SetText(L.LEVEL_WHO:format(UnitRace and UnitRace("player") or "", UnitClass and UnitClass("player") or "",
-        UnitLevel("player") or 1) .. (where ~= "" and (" · " .. where) or ""))
+        UnitLevel("player") or 1) .. (where ~= "" and (ns.SEP .. where) or ""))
 end
 
 local function RefreshAll()

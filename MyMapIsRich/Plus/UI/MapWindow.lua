@@ -103,7 +103,7 @@ local function Title()
     local text, fish, _, continent = ns.Map.View.Place()
     win.name:SetText(text or "My Map Is Rich")
     local sub = continent or ""
-    if fish and fish ~= "" then sub = sub ~= "" and (sub .. " · " .. fish) or fish end
+    if fish and fish ~= "" then sub = sub ~= "" and (sub .. ns.SEP .. fish) or fish end
     win.sub:SetText(sub)
 end
 

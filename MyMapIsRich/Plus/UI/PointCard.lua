@@ -103,7 +103,7 @@ local function ZoneAndCoords(point)
     if not point then return nil end
     local zone = Pl().ZoneName(point)
     local _, mx, my = Pl().MapPoint(point)
-    if zone and mx then return ("%s · %.1f, %.1f"):format(zone, mx * 100, my * 100) end
+    if zone and mx then return ("%s" .. ns.SEP .. "%.1f, %.1f"):format(zone, mx * 100, my * 100) end
     return zone
 end
 
@@ -564,7 +564,7 @@ local function FillStyles(y)
         if g then
             local names = {}
             for k, s in ipairs(g) do names[k] = L[STYLE_KEYS[s]] end
-            b.text:SetText(table.concat(names, " · "))
+            b.text:SetText(table.concat(names, ns.SEP))
             b.count:SetText(Duration(plans[g[1]].secs))
             b:SetSelected(GroupHas(g, chosen))
             b:ClearAllPoints()
@@ -796,7 +796,7 @@ local function NameAndZone(ref)
     local spot = Db.Places(ref)[1]
     local zone = spot and ns.Map.Coords.ZoneAt(spot[1], spot[2])
     local info = zone and C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
-    return info and info.name and (name .. " · " .. info.name) or name
+    return info and info.name and (name .. ns.SEP .. info.name) or name
 end
 
 -- Le nom d'un objet, si le jeu l'a déjà (sinon demandé : GET_ITEM_INFO_RECEIVED)
@@ -823,13 +823,13 @@ local function OfferBody(o, q)
     local goals = {}
     for _, g in ipairs(q and q.goals or {}) do
         local name = Db.Name(type(g) == "table" and g[1] or g)
-        if name then goals[#goals + 1] = "• " .. name end
+        if name then goals[#goals + 1] = ns.BULLET .. name end
     end
     for _, itemID in ipairs(q and q.items or {}) do
         local name = ItemName(itemID)
-        if name then goals[#goals + 1] = "• " .. name else waiting = true end
+        if name then goals[#goals + 1] = ns.BULLET .. name else waiting = true end
     end
-    if q and q.explore then goals[#goals + 1] = "• " .. L.QUESTMARK_EXPLORE end
+    if q and q.explore then goals[#goals + 1] = ns.BULLET .. L.QUESTMARK_EXPLORE end
     if #goals > 0 then parts[#parts + 1] = gold .. L.QUESTS_OBJECTIVES_HEAD .. "|r\n" .. table.concat(goals, "\n") end
     local QP = ns.QuestPanel
     local chain = QP and QP.ChainText and QP.ChainText(o.id, CHAIN_AROUND)
@@ -861,7 +861,7 @@ local function FillOffer()
     if xp and xp > 0 and QM and QM.XPText then bits[#bits + 1] = QM.XPText(xp) end
     local tags = QM and QM.Tags and QM.Tags(o.id)
     if tags then bits[#bits + 1] = tags end
-    offer.sub:SetText(table.concat(bits, " · "))
+    offer.sub:SetText(table.concat(bits, ns.SEP))
     -- (un « ! » bientôt prêt : ce qui manque encore)
     local Offers = ns.Quests.Offers
     offer.why:SetText(o.soon and Offers and Offers.Why and Offers.Why(o.id) or "")

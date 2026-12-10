@@ -258,7 +258,7 @@ function QM.Tags(id)
     if q.repeatable then tags[#tags + 1] = L.QUESTMARK_TAG_REPEAT end
     local step, total = Db.ChainPlace(id)
     if total > 1 then tags[#tags + 1] = L.QUESTMARK_TAG_CHAIN:format(step, total) end
-    tagsOf[id] = #tags > 0 and table.concat(tags, " · ") or false
+    tagsOf[id] = #tags > 0 and table.concat(tags, ns.SEP) or false
     return tagsOf[id] or nil
 end
 

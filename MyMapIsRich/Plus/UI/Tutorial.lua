@@ -1187,7 +1187,7 @@ local function Build()
     local f = CreateFrame("Frame", "MyMapIsRichPlusTutorial", UIParent)
     frame = f
     f.glyphs = {}
-    local _, close = UI.WindowChrome(f, TITLE_H, L.TITLE .. " · " .. L.TUTO_DISCOVER)
+    local _, close = UI.WindowChrome(f, TITLE_H, L.TITLE .. ns.SEP .. L.TUTO_DISCOVER)
     close:SetScript("OnClick", function() f:Hide() end)
     f:SetSize(W, H)
     f:SetPoint("CENTER", 0, 20)

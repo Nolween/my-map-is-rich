@@ -563,7 +563,7 @@ local Provider = {
         local slot = GG.SlotOf(st.item)
         local gain = slot and GG.Gain(st.item, slot)
         local text = st.where or ""
-        if gain then text = text .. (text ~= "" and " · " or "") .. GG.Pct(gain) end
+        if gain then text = text .. (text ~= "" and ns.SEP or "") .. GG.Pct(gain) end
         return { { text = text } }
     end,
     -- (2.3.5 : fini quand tout ce qui est dans ta liste ★ est à toi)

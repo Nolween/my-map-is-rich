@@ -115,7 +115,7 @@ function DG.Steps()
                             local giver = q and q.starts and q.starts[1]
                             local point = giver and GiverPoint({ giver = giver })
                             if point then
-                                local st = Step("take", L.GUIDE_STEP_TAKE .. " · " .. Db.Title(x.id), point, { x.id }, x.id)
+                                local st = Step("take", L.GUIDE_STEP_TAKE .. ns.SEP .. Db.Title(x.id), point, { x.id }, x.id)
                                 st.giver, st.quest, st.chain = GiverName(giver), Db.Title(x.id), e.name
                                 out[#out + 1] = st
                             end
@@ -130,7 +130,7 @@ function DG.Steps()
                 seen[e.id] = true
                 local point = GiverPoint(e)
                 if point then
-                    local st = Step("take", L.GUIDE_STEP_TAKE .. " · " .. e.name, point, { e.id }, e.id)
+                    local st = Step("take", L.GUIDE_STEP_TAKE .. ns.SEP .. e.name, point, { e.id }, e.id)
                     st.giver, st.quest = GiverName(e.giver), e.name
                     out[#out + 1] = st
                 end
@@ -139,7 +139,7 @@ function DG.Steps()
         -- (puis l'entrée)
         local _, _, entrance = D().Entrance(d)
         if entrance and not Skipped("entrance") then
-            local st = Step("go", L.GUIDE_STEP_GO .. " · " .. d.name, entrance, nil, "entrance")
+            local st = Step("go", L.GUIDE_STEP_GO .. ns.SEP .. d.name, entrance, nil, "entrance")
             st.entrance = true
             out[#out + 1] = st
         end

@@ -177,7 +177,7 @@ OpenNow = function()
     spot = { u = u, v = v, zoom = zoom, mapID = chain[#chain] }
     Build()
     local info = spot.mapID and C_Map.GetMapInfo(spot.mapID)
-    step1:SetText(L.REPORT_STEP1 .. (info and info.name and (" · " .. info.name) or ""))
+    step1:SetText(L.REPORT_STEP1 .. (info and info.name and (ns.SEP .. info.name) or ""))
     kind = "icon"
     phrase:SetText("")
     frame:ClearAllPoints()

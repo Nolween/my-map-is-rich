@@ -55,10 +55,12 @@ local sel = 1                -- la ligne choisie
 local function T() return ns.Travel end
 local function G() return ns.Goals end
 
--- (la nature et la chose d'une étape : son nom « Tuer · Voleurs défias » coupé en deux)
+-- (la nature et la chose d'une étape : son nom « Tuer · Voleurs défias » coupé en deux ;
+-- 3.0.3 : par ns.SEP, et « · » pour une étape gardée d'avant, en russe)
 local function Split(step)
     local label = step.label or ""
-    local kind, what = label:match("^(.-) · (.+)$")
+    local kind, what = label:match("^(.-)" .. ns.SEP_PATTERN .. "(.+)$")
+    if not kind and ns.SEP ~= " · " then kind, what = label:match("^(.-) · (.+)$") end
     if not kind then
         if step.source == "hand" or step.source == "travel" then return L.GUIDE_STEP_GO, label end
         return "", label
@@ -475,7 +477,7 @@ Fill = function()
     local lvl, at = nil, nil
     if Gl then lvl, at = Gl.Call("LevelAt") end
     if lvl and at then parts[#parts + 1] = L.TRACKER_XP_AT:format(lvl, at) end
-    f.total:SetText(table.concat(parts, " · "))
+    f.total:SetText(table.concat(parts, ns.SEP))
     -- (le pied)
     f.foot:SetText(L.PATH_FOOT .. " " .. UI.Hex("textDim") .. L.PATH_FOOT_MENU .. "|r")
     -- (la case : sa hauteur d'abord, les étapes prennent le reste)

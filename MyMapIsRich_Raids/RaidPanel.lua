@@ -297,7 +297,7 @@ Fill = function()
         if not seen[place] then seen[place], stops = true, stops + 1 end
     end
     local copper = G().Shopping()
-    f.sub:SetText(L.RAID_PANEL_SUB:format(ready, #needs, stops) .. (copper > 0 and (" · " .. ns.Prices.Money(copper)) or ""))
+    f.sub:SetText(L.RAID_PANEL_SUB:format(ready, #needs, stops) .. (copper > 0 and (ns.SEP .. ns.Prices.Money(copper)) or ""))
     local lastPlace
     for _, st in ipairs(steps) do
         local place = Place(st)

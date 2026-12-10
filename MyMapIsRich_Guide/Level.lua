@@ -469,7 +469,7 @@ local function FillRoute(s)
             r.zone:SetText(S.ZoneName(step.zone))
             -- (la même zone plus haut dans la route : on y revient)
             local note = here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n)
-            if seen[step.zone] then note = note .. " · " .. L.LEVEL_AGAIN end
+            if seen[step.zone] then note = note .. ns.SEP .. L.LEVEL_AGAIN end
             r.note:SetText(note)
             if here then r.note:SetTextColor(1, 0.82, 0) else r.note:SetTextColor(UI.RGB("textDim")) end
             r.edge:SetShown(here or i == sel)
@@ -627,7 +627,7 @@ local function FillZone(s)
     s.title:SetText(L.LEVEL_COL3_N:format(here and L.LEVEL_HEAD_HERE or L.LEVEL_HEAD_NEXT))
     s.side:SetText(L.LEVEL_BAND:format(Band(step)))
     s.zone:SetText(S.ZoneName(step.zone))
-    s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. " · ") or "") .. L.LEVEL_QUESTS:format(step.n or 0))
+    s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. ns.SEP) or "") .. L.LEVEL_QUESTS:format(step.n or 0))
     local y = 44 + LineH(s.zone) + 3 + LineH(s.sub) + 12
     -- (pourquoi)
     local why = Why(step)

@@ -179,7 +179,7 @@ local function Note(d)
         local _, _, p = D().Entrance(d)
         if here and p and p.cont ~= here.cont then parts[#parts + 1] = L.DG_FAR end
     end
-    return table.concat(parts, " · ")
+    return table.concat(parts, ns.SEP)
 end
 
 -- Les quêtes du donjon choisi (à faire, ou toutes)
@@ -203,7 +203,7 @@ local function GiverText(e)
     local name = e.giver and ns.Quests.Db.Name(e.giver) or ""
     local zone = DN and DN.GiverZone and DN.GiverZone(e)
     if e.status == "log" then return L.DG_Q_IN_LOG_WHERE end
-    return zone and (name .. " · " .. zone) or name
+    return zone and (name .. ns.SEP .. zone) or name
 end
 
 ---------------------------------------------------------------------------
@@ -359,7 +359,7 @@ local function FillNeeds(s)
         end
         local cr, cg, cb = 1, 0.82, 0
         if p.ok then cr, cg, cb = 0.25, 1, 0.25 elseif i == 1 then cr, cg, cb = 1, 0.5, 0.25 end
-        r.mark:SetText(p.ok and CHECK or (i == 1 and "!" or "·"))
+        r.mark:SetText(p.ok and CHECK or (i == 1 and "!" or ns.DOT))
         r.mark:SetTextColor(cr, cg, cb)
         r.text:SetText(p.text)
         r.state:SetText(p.state or "")

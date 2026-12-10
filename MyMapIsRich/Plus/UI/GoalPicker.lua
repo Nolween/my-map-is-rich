@@ -90,10 +90,10 @@ function GP.Line(key)
     local here = Pl and Pl.PlayerPoint()
     if here and point and point.cont == here.cont and point.x and ns.RouteHud then
         local d = math.sqrt((here.x - point.x) ^ 2 + (here.y - point.y) ^ 2)
-        label = label .. " · " .. ns.RouteHud.Yards(d)
+        label = label .. ns.SEP .. ns.RouteHud.Yards(d)
     elseif point and Pl then
         local zone = Pl.ZoneName(point)
-        if zone then label = label .. " · " .. zone end
+        if zone then label = label .. ns.SEP .. zone end
     end
     return L.GOAL_GO_TO:format(label)
 end

@@ -320,7 +320,7 @@ local function PaintRow(row, e)
         parts[#parts + 1] = e.best.where
     end
     if r then parts[#parts + 1] = L.GEAR_REQ:format(r.req > 0 and r.req or 1) end
-    row.sub:SetText(table.concat(parts, " · "))
+    row.sub:SetText(table.concat(parts, ns.SEP))
     row.arrows:Set(e.arrow)
     row.gain:SetText(e.worn and L.GEAR_WORN or Pct(e.gain))
     local c = (e.gain or 0) > G().SMALL and GREEN or ((e.gain or 0) < -G().SMALL and RED or GOLD)
@@ -349,7 +349,7 @@ local function FillList(s)
     local notes = {}
     if hidden > 0 then notes[#notes + 1] = L.GEAR_HIDDEN:format(hidden) end
     if loading > 0 then notes[#notes + 1] = L.GEAR_LOADING:format(loading) end
-    s.note:SetText(table.concat(notes, " · "))
+    s.note:SetText(table.concat(notes, ns.SEP))
     -- (une liste vide dit pourquoi)
     local empty
     if #items == 0 and loading == 0 then
@@ -433,7 +433,7 @@ local function FillWhere(s)
     s.name:SetTextColor(QColor(e.q))
     local diffs, old = Diffs(e)
     local oldName = old and old.id and G().Info(old.id)
-    s.vs:SetText(G().SlotName(e.slot) .. " · " .. (e.worn and L.GEAR_IS_WORN or (oldName and L.GEAR_VS:format(oldName) or L.GEAR_VS_NONE)))
+    s.vs:SetText(G().SlotName(e.slot) .. ns.SEP .. (e.worn and L.GEAR_IS_WORN or (oldName and L.GEAR_VS:format(oldName) or L.GEAR_VS_NONE)))
     s.gain:SetText(e.worn and L.GEAR_WORN or Pct(e.gain))
     local c = (e.gain or 0) > G().SMALL and GREEN or ((e.gain or 0) < -G().SMALL and RED or GOLD)
     s.gain:SetTextColor(c[1], c[2], c[3])

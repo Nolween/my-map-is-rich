@@ -284,7 +284,7 @@ local function GoalCount()
     for _, l in ipairs(lines) do
         if not (l.done or l.ready) then
             local have, need = Count(l.text)
-            if have and need then return have .. " / " .. need .. " · " end
+            if have and need then return have .. " / " .. need .. ns.SEP end
             return ""
         end
     end
@@ -295,7 +295,7 @@ end
 -- devant le lieu : la ligne dit la quête à prendre, pas à qui)
 local function Who(step)
     local who = type(step) == "table" and step.who
-    if type(who) == "string" and who ~= "" then return who .. " · " end
+    if type(who) == "string" and who ~= "" then return who .. ns.SEP end
     return ""
 end
 
@@ -431,7 +431,7 @@ local function Compute()
         end
         if best then
             local sub = Yards(bestD)
-            if second then sub = sub .. " · " .. L.COMPASS_THEN_LOW:format(second.title) end
+            if second then sub = sub .. ns.SEP .. L.COMPASS_THEN_LOW:format(second.title) end
             return { kind = "watched", line = best.title or "", sub = sub, icon = ICONS.watched, accent = GOLD,
                 target = best.point }
         end

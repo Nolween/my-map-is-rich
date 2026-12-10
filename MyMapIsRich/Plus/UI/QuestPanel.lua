@@ -1009,7 +1009,7 @@ local function FromText(q)
         local kinds = {}
         local K = { walk = "KIND_WALK", flight = "KIND_FLIGHT", boat = "KIND_BOAT", zeppelin = "KIND_ZEPPELIN", portal = "KIND_PORTAL", tram = "KIND_TRAM", teleport = "KIND_TELEPORT" }
         for i, leg in ipairs(p.legs) do kinds[i] = L[K[leg.kind] or "KIND_WALK"] end
-        return L.FICHE_ABOUT:format(Duration(p.secs)) .. " · " .. table.concat(kinds, ", ")
+        return L.FICHE_ABOUT:format(Duration(p.secs)) .. ns.SEP .. table.concat(kinds, ", ")
     end
     if not q.point then return L.TRAVEL_NO_QUEST:format(q.title) end
     return ""
@@ -1132,9 +1132,9 @@ local function ChainText(questID, around)
         elseif Log.Done(id) then
             lines[#lines + 1] = ("|cff40ff40%s%d. %s|r"):format(CHECK, i, title)
         elseif inLog[id] then
-            lines[#lines + 1] = ("|cffffffff• %d. %s|r"):format(i, title)
+            lines[#lines + 1] = ("|cffffffff" .. ns.BULLET .. "%d. %s|r"):format(i, title)
         else
-            lines[#lines + 1] = ("%s• %d. %s|r"):format(UI.Hex("textDim"), i, title)
+            lines[#lines + 1] = ("%s" .. ns.BULLET .. "%d. %s|r"):format(UI.Hex("textDim"), i, title)
         end
         -- (une étape élite : le mot en rose vif, après sa couleur)
         local elite = not Log.Done(id) and Db.EliteTag(id)
@@ -1173,7 +1173,7 @@ function FillPage(fresh)
     -- (le temps depuis toi ; et sa place dans ton chemin, s'il y est)
     local rank = inPath[q.questID]
     local from = FromText(q)
-    if rank then from = (from ~= "" and (from .. " · ") or "") .. L.QUESTS_PATH_STEP:format(rank) end
+    if rank then from = (from ~= "" and (from .. ns.SEP) or "") .. L.QUESTS_PATH_STEP:format(rank) end
     page.from:SetText(from)
     local canGo = q.point ~= nil and ns.db.options.travel and true or false
     page.route:SetEnabled(canGo)
@@ -1203,7 +1203,7 @@ function FillPage(fresh)
     y = Para(page.summary, d.summary, y, 8)
     local lines = {}
     for _, o in ipairs(Objectives(q)) do
-        lines[#lines + 1] = (o[2] and ("|cff40ff40" .. CHECK) or "|cffffffff• ") .. o[1] .. "|r"
+        lines[#lines + 1] = (o[2] and ("|cff40ff40" .. CHECK) or ("|cffffffff" .. ns.BULLET)) .. o[1] .. "|r"
     end
     if q.complete and #lines == 0 then lines[1] = "|cff40ff40" .. CHECK .. L.QUESTS_DONE .. "|r" end
     y = Para(page.objs, table.concat(lines, "\n"), y, 14)
@@ -2909,7 +2909,7 @@ P.SetAction("quests", "PADRTRIGGER", function() QP.PadMenu() end, "HINT_BACK_MAP
 P.SetAction("quests", "PAD2", function()
     if QP.ListOver() then QP.CloseList(true) else QP.Blur() end
 end, function()
-    if QP.ListOver() and ns.Goals then return L.HINT_BACK .. " · " .. ns.Goals.Name() end
+    if QP.ListOver() and ns.Goals then return L.HINT_BACK .. ns.SEP .. ns.Goals.Name() end
     return "HINT_BACK_MAP"
 end)
 F.WINDOW_CONTEXTS.quests = true

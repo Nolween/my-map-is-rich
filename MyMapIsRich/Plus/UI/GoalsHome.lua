@@ -247,7 +247,7 @@ local function FillBand()
     local key = Gl.Active()
     local name = Gl.Name(key)
     local short = UI.FollowShort and UI.FollowShort() or name
-    if short ~= name and key ~= "level" and key ~= "free" then name = name .. " · " .. short end
+    if short ~= name and key ~= "level" and key ~= "free" then name = name .. ns.SEP .. short end
     b.goal:SetText(name)
     local GP = ns.GoalPicker
     b.step:SetText(GP and GP.Line(key) or Gl.Status(key))

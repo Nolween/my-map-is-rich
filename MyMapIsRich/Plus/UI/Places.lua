@@ -501,7 +501,7 @@ local function Detail(item)
         local zone = Pl().ZoneName(p)
         if zone and zone ~= item.text then parts[#parts + 1] = zone end
     end
-    item.sub = table.concat(parts, " · ")
+    item.sub = table.concat(parts, ns.SEP)
     return item.sub
 end
 
@@ -708,7 +708,7 @@ local function FillPins()
         local item = { text = p.note ~= "" and p.note or L.PINS_PIN, sub = E.Place(p), u = u, v = v, cat = "pin",
             kind = L.PINS_PIN, name = p.note ~= "" and p.note or nil, pin = p, color = { c[2] or 1, c[3] or 0.82, c[4] or 0 } }
         local dist = u and Distance(item) or ""
-        local tagText = table.concat(tags, " · ")
+        local tagText = table.concat(tags, ns.SEP)
         item.right = tagText ~= "" and (tagText .. (dist ~= "" and ("   " .. dist) or "")) or dist
         local here = Pl().PlayerPoint()
         local pt = u and PointOf(item)

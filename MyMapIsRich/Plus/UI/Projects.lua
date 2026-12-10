@@ -127,7 +127,7 @@ function UI.BuildProjects(parent, width)
         -- (une petite mention : cet addon-ci, ou déjà installé)
         local mark = here and L.PROJECTS_THIS or (Loaded(p.addon) and L.PROJECTS_INSTALLED) or nil
         if mark then
-            local tag = UI.Text(row, "GameFontNormalSmall", "· " .. mark)
+            local tag = UI.Text(row, "GameFontNormalSmall", (ns.DOT or "·") .. " " .. mark)
             tag:SetPoint("LEFT", name, "RIGHT", 6, 0)
             Dim(tag)
         end

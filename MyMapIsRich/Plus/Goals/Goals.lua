@@ -55,7 +55,7 @@ local function LogCount()
 end
 
 local providers = {
-    none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 }, glyph = "·",
+    none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 }, glyph = ns.DOT,
         Status = function() return ns.L.GOAL_ST_NONE end },
     free = { label = "GOAL_FREE", color = { 1, 0.82, 0 }, glyph = "!", settings = "quests",
         -- (1.14.0 : l'écran Niveau du Guide, s'il est là ; sinon, depuis la 2.7.0,
@@ -192,7 +192,7 @@ end
 -- Son signe, son état en direct, l'onglet de ses réglages (Tes objectifs)
 function Goals.Glyph(key)
     local p = providers[key or Goals.Active()]
-    return p and p.glyph or "·"
+    return p and p.glyph or ns.DOT
 end
 
 -- (2.3.5, décision du 5 décembre) Un objectif fini reste choisi : il le dit,

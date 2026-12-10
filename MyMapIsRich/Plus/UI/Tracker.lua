@@ -568,7 +568,7 @@ local function Lines(q, now, current)
             else
                 local parts = {}
                 for _, p in ipairs(m.parts) do parts[#parts + 1] = p[1] .. "/" .. p[2] end
-                what = table.concat(parts, " · ")
+                what = table.concat(parts, ns.SEP)
             end
             out[#out + 1] = { party = true, text = L.TRACKER_PARTY_LINE:format(m.colored, what) }
         end
@@ -935,7 +935,7 @@ local function FillHead(h, row)
     h.zone = row.zone
     -- (en capitales, les zones aussi, accents compris : UI.Upper, 1.13.0)
     local text = UI.Upper(row.head)
-    if row.count then text = text .. " · " .. row.count end
+    if row.count then text = text .. ns.SEP .. row.count end
     h.text:SetText(text)
     h.count:SetText(row.side or "")
     h:EnableMouse(row.zone ~= nil)
@@ -1051,7 +1051,7 @@ local function NextRows()
     local at, total = G.Call("Place")
     local left = (at and total) and math.max(0, total - at) or 0
     local secs = G.Call("Remaining")
-    rows[1] = { head = L.TRACKER_NEXT_HEAD, side = (secs and secs > 0) and ("≈ " .. Minutes(secs)) or nil }
+    rows[1] = { head = L.TRACKER_NEXT_HEAD, side = (secs and secs > 0) and (ns.ABOUT .. Minutes(secs)) or nil }
     local cur = G.Call("Current")
     local lvl, lvlAt = G.Call("LevelAt")
     local n = 0
@@ -1069,7 +1069,7 @@ local function NextRows()
             end
             -- (la souris dessus : qui, où, et ses quêtes)
             local zone = s.point and ns.TravelPlanner and ns.TravelPlanner.ZoneName(s.point)
-            local where = s.who and (zone and (s.who .. " · " .. zone) or s.who) or zone
+            local where = s.who and (zone and (s.who .. ns.SEP .. zone) or s.who) or zone
             rows[#rows + 1] = { step = true, num = tostring(s.index), text = s.label, right = right,
                 tip = { label = s.label, where = where, quests = s.quests } }
         end
@@ -1077,7 +1077,7 @@ local function NextRows()
     local zone = G.Call("NextZone")
     if zone then
         rows[#rows + 1] = { head = L.TRACKER_THEN_HEAD }
-        rows[#rows + 1] = { step = true, num = "·", dim = true, text = zone }
+        rows[#rows + 1] = { step = true, num = ns.DOT, dim = true, text = zone }
     end
     return rows, left
 end
@@ -1113,7 +1113,7 @@ local function GuidedRows(list, here)
     local zone = G.Call("NextZone")
     if zone then
         rows[#rows + 1] = { head = L.TRACKER_THEN_HEAD }
-        rows[#rows + 1] = { step = true, num = "·", dim = true, text = zone }
+        rows[#rows + 1] = { step = true, num = ns.DOT, dim = true, text = zone }
     end
     return rows
 end
@@ -1130,7 +1130,7 @@ local function DungeonRows(open)
     local cur = ns.Goals.Call("Current")
     local marked = false
     for _, p in ipairs(list) do
-        local num = "·"
+        local num = ns.DOT
         -- (l'étape en cours : sa ligne, ou celle de sa chaîne)
         if not p.ok and not marked and cur and ((p.kind == "entrance" and cur.entrance)
             or (p.id and cur.quests and cur.quests[1] == p.id) or (p.kind == "chain" and cur.chain ~= nil)) then
@@ -1235,7 +1235,7 @@ local function CraftRows()
             local right = ""
             if s.cost > 0 then right = UI.Coins(s.cost) end
             local where = s.kind == "ah" and L.GEAR_KIND_AH or s.kind == "none" and L.CRAFT_STOP_UNKNOWN or s.where or "?"
-            rows[#rows + 1] = { step = true, num = STOP_SIGN[s.kind] or "·", text = where, right = right,
+            rows[#rows + 1] = { step = true, num = STOP_SIGN[s.kind] or ns.DOT, text = where, right = right,
                 stop = s.point and s or nil, dim = s.kind == "none" }
             for _, x in ipairs(s.items) do
                 rows[#rows + 1] = { step = true, sub = true, item = x.item, text = GetItemInfo(x.item) or "…",
@@ -1249,7 +1249,7 @@ local function CraftRows()
     local nRec = 0
     for i, x in ipairs(plan) do
         local text, right = CG.RowText(x)
-        if x.rec and x.from and x.to then right = ("%d › %d · %s"):format(x.from, x.to, right) end
+        if x.rec and x.from and x.to then right = ("%d › %d" .. ns.SEP .. "%s"):format(x.from, x.to, right) end
         rows[#rows + 1] = { step = true, num = tostring(i), text = text, right = right, dim = x.rec == nil,
             numColor = x.rec and DIFF_COLORS[x.color] or nil }
         if x.rec then
@@ -1279,7 +1279,7 @@ local function RaidRows(open)
             ready[#ready + 1] = n
         else
             if #rows == 0 then rows[1] = { head = L.CRAFT_MISSING } end
-            rows[#rows + 1] = { step = true, num = "·", text = GetItemInfo(n.item) or "…", right = ("%d / %d"):format(n.have, n.need) }
+            rows[#rows + 1] = { step = true, num = ns.DOT, text = GetItemInfo(n.item) or "…", right = ("%d / %d"):format(n.have, n.need) }
         end
     end
     if #rows == 0 and #ready == 0 then rows[1] = { note = L.RAID_EMPTY_ELSEWHERE } end
@@ -1749,7 +1749,7 @@ local function DrawCard(here)
     local zone = ns.TravelPlanner and ns.TravelPlanner.ZoneName(step.point)
     if zone then parts[#parts + 1] = zone end
     local why = G.Call("Why")
-    card.where:SetText(table.concat(parts, " · ") .. ((type(why) == "string" and why ~= "") and ("\n" .. why) or ""))
+    card.where:SetText(table.concat(parts, ns.SEP) .. ((type(why) == "string" and why ~= "") and ("\n" .. why) or ""))
     local h = card.label:GetStringHeight() + 4 + card.title:GetStringHeight() + 3 + card.where:GetStringHeight()
     local progress = G.Call("Progress")
     local n = 0
@@ -1828,7 +1828,7 @@ local function DrawDetail(y, alpha)
                 fs:SetText(CHECK .. (line.text or ""))
                 fs:SetTextColor(0.25, 1, 0.25)
             else
-                fs:SetText("· " .. (line.text or ""))
+                fs:SetText(ns.DOT .. " " .. (line.text or ""))
                 fs:SetTextColor(1, 1, 1)
             end
             fs:Show()
@@ -2023,7 +2023,7 @@ Draw = function()
         bar.fill:SetWidth(math.max(1, (BoxWidth() - 6) * (total > 0 and ok / total or 0)))
         bar.fill:SetColorTexture(r, g, b, 1)
         local copper = ns.RaidGoal.Shopping()
-        bar.text:SetText(L.RAID_BAR:format(ok, total) .. ((copper > 0 and ns.Prices) and (" · " .. ns.Prices.Money(copper)) or ""))
+        bar.text:SetText(L.RAID_BAR:format(ok, total) .. ((copper > 0 and ns.Prices) and (ns.SEP .. ns.Prices.Money(copper)) or ""))
         bar.text:ClearAllPoints()
         bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
         bar.text:SetWidth(BoxWidth() - 4)
@@ -2061,7 +2061,7 @@ Draw = function()
         local level = UnitLevel and UnitLevel("player") or 1
         local text = L.TRACKER_XP:format(level, math.floor(pct * 100))
         local lvl, lvlAt = Gl.Call("LevelAt")
-        if lvl and lvlAt then text = text .. " · " .. L.TRACKER_XP_AT:format(lvl, lvlAt) end
+        if lvl and lvlAt then text = text .. ns.SEP .. L.TRACKER_XP_AT:format(lvl, lvlAt) end
         bar.text:SetText(text)
         bar.text:ClearAllPoints()
         bar.text:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -3)
@@ -2265,14 +2265,14 @@ Draw = function()
         -- (2.6.2 : tout est déplié ; le pied ouvre la carte, « Ta route » y montre la même liste)
         foot.text:SetText(L.TRACKER_ALL_ON_MAP)
         local secs = Gl.Call("Remaining")
-        foot.side:SetText((secs and secs > 0) and ("≈ " .. Modes.Minutes(secs)) or "")
+        foot.side:SetText((secs and secs > 0) and (ns.ABOUT .. Modes.Minutes(secs)) or "")
         foot.arrow:SetTexCoord(0, 0.5625, 0, 1)
         foot.arrow:SetRotation(math.pi / 2)
     elseif mode == "circuit" then
         local open = Opt().trackerNextOpen and true or false
         foot.text:SetText(open and L.TRACKER_FOLD_NEXT or L.TRACKER_NEXT_N:format(left))
         local secs = Gl.Call("Remaining")
-        foot.side:SetText((not open and secs and secs > 0) and ("≈ " .. Modes.Minutes(secs)) or "")
+        foot.side:SetText((not open and secs and secs > 0) and (ns.ABOUT .. Modes.Minutes(secs)) or "")
         if open then foot.arrow:SetTexCoord(0, 0.5625, 1, 0) else foot.arrow:SetTexCoord(0, 0.5625, 0, 1) end
         foot.arrow:SetRotation(open and 0 or (math.pi / 2))
     else

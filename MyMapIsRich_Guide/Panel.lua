@@ -187,7 +187,7 @@ local function CardTip(self)
     local c = self.card
     if not c then return end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText(c.title .. " · " .. KindName(c.kind), 1, 0.82, 0)
+    GameTooltip:SetText(c.title .. ns.SEP .. KindName(c.kind), 1, 0.82, 0)
     -- (le temps en entier : la carte peut n'en montrer que le début, 2.6.7)
     if c.kind == "zone" and c.secs then
         GameTooltip:AddLine("~ " .. L.GUIDE_TIME_AWAY:format(S.Duration(c.secs)), 0.8, 0.8, 0.8)
@@ -299,7 +299,7 @@ local function FillCard(b, c)
     b.time:SetText(b.timeFull)
     b.title:SetText(c.title)
     local why = c.facts or ""
-    if c.short and c.short ~= "" then why = why ~= "" and (why .. " · " .. c.short) or c.short end
+    if c.short and c.short ~= "" then why = why ~= "" and (why .. ns.SEP .. c.short) or c.short end
     b.why:SetText(why)
     b.hole:SetVertexColor(on and 1 or 0.05, on and 0.82 or 0.04, on and 0 or 0.03, 1)
     if on then b.n:SetTextColor(0.05, 0.04, 0.03) else b.n:SetTextColor(1, 0.82, 0) end
@@ -451,7 +451,7 @@ local function FillTake(r)
         local parts = {}
         if g.zoneName then parts[#parts + 1] = g.zoneName end
         if g.dist then parts[#parts + 1] = ns.RouteHud.Yards(g.dist) end
-        items[#items + 1] = { label = label, right = table.concat(parts, " · "), giver = g, name = name }
+        items[#items + 1] = { label = label, right = table.concat(parts, ns.SEP), giver = g, name = name }
     end
     if #items == 0 then items = { { label = UI.Hex("textDim") .. L.GUIDE_TAKE_NONE .. "|r", note = true } } end
     takeList:SetItems(items)
@@ -469,7 +469,7 @@ local function FillRoute(route)
         local band = from == to and tostring(from) or (from .. "-" .. to)
         local label = GOLD .. band .. "|r   " .. S.ZoneName(step.zone)
         local right = step.alt and L.GUIDE_ROUTE_OR:format(S.ZoneName(step.alt)) or ""
-        if step.here then right = GOLD .. L.GUIDE_ROUTE_HERE .. "|r" .. (right ~= "" and (" · " .. right) or "") end
+        if step.here then right = GOLD .. L.GUIDE_ROUTE_HERE .. "|r" .. (right ~= "" and (ns.SEP .. right) or "") end
         items[#items + 1] = { label = label, right = right, step = step, selected = step.here }
     end
     if #items == 0 then items = { { label = UI.Hex("textDim") .. L.GUIDE_ROUTE_NONE .. "|r", note = true } } end
@@ -483,7 +483,7 @@ local function FillRoute(route)
             if #names >= 10 then break end
         end
     end
-    routeDungeons:SetText(#names > 0 and (GOLD .. L.GUIDE_ROUTE_DUNGEONS .. "|r  " .. table.concat(names, " · ")) or "")
+    routeDungeons:SetText(#names > 0 and (GOLD .. L.GUIDE_ROUTE_DUNGEONS .. "|r  " .. table.concat(names, ns.SEP)) or "")
 end
 
 ---------------------------------------------------------------------------
@@ -626,7 +626,7 @@ local function QuestRight(e)
     elseif e.status == "offer" then
         local name = Db.Name(e.giver) or ""
         local zone = DN and DN.GiverZone and DN.GiverZone(e)
-        return zone and (name .. " · " .. zone) or name
+        return zone and (name .. ns.SEP .. zone) or name
     elseif e.status == "lock" then
         local road = mod.Dungeons.Road(e.id)
         if road.status == "closed" then return L.GUIDE_DG_CLOSED end
@@ -661,7 +661,7 @@ local function QuestTip(row, item)
     GameTooltip:SetOwner(row, "ANCHOR_LEFT")
     GameTooltip:SetText(e.name, 1, 0.82, 0)
     local tag = L["GUIDE_DG_TAG_" .. e.status:upper()]
-    GameTooltip:AddLine(L.GUIDE_DG_LEVEL:format(e.level) .. " · " .. ORANGE .. L.QUESTMARK_TAG_DUNGEON .. "|r · " .. tag, 1, 1, 1)
+    GameTooltip:AddLine(L.GUIDE_DG_LEVEL:format(e.level) .. ns.SEP .. ORANGE .. L.QUESTMARK_TAG_DUNGEON .. "|r" .. ns.SEP .. tag, 1, 1, 1)
     if e.status == "lock" then
         local road = mod.Dungeons.Road(e.id)
         if road.why then GameTooltip:AddLine(road.why, 1, 0.44, 0.38, true) end
@@ -735,7 +735,7 @@ local function FillDgDungeon()
     local secs, zone = DG.Away(d)
     if zone then parts[#parts + 1] = zone end
     if secs then parts[#parts + 1] = L.GUIDE_DG_AWAY:format(S.Duration(secs)) end
-    dgw.Sub:SetText(table.concat(parts, " · "))
+    dgw.Sub:SetText(table.concat(parts, ns.SEP))
     local c = DG.List() and d.counts or { done = 0, log = 0, offer = 0, lock = 0, total = 0 }
     dgw.Bar:SetShown(c.total > 0)
     dgw.Bar:Set({ c.done, c.log, c.offer, c.lock })
@@ -822,7 +822,7 @@ local function FillDgQuest()
     dgw.QTag:SetText(L["GUIDE_DG_TAG_" .. (road.status == "closed" and "CLOSED" or e.status:upper())])
     local giver = Db.Name(e.giver) or ""
     local zone = ns.Dungeons.GiverZone and ns.Dungeons.GiverZone(e)
-    dgw.QSub:SetText(giver .. (zone and (" · " .. zone) or "") .. " · " .. ORANGE .. L.QUESTMARK_TAG_DUNGEON .. "|r")
+    dgw.QSub:SetText(giver .. (zone and (ns.SEP .. zone) or "") .. ns.SEP .. ORANGE .. L.QUESTMARK_TAG_DUNGEON .. "|r")
     -- (pourquoi, en clair)
     local q = Db.Quest(e.id)
     local taker = q and q.ends[1] and Db.Name(q.ends[1]) or nil
@@ -886,7 +886,7 @@ local function FillDgQuest()
         end
         local info = road.item and L.GUIDE_DG_QUESTS_INFO:format(#road.quests) or L.GUIDE_DG_STEPS_INFO:format(n, S.Duration(secs))
         local xp = DG.RoadXP(road)
-        if xp > 0 then info = info .. " · " .. GOLD .. "+" .. S.XP(xp) .. "|r" end
+        if xp > 0 then info = info .. ns.SEP .. GOLD .. "+" .. S.XP(xp) .. "|r" end
         dgw.QInfo:SetText(info)
     else
         dgw.QHead:SetText("")
@@ -980,7 +980,7 @@ local function FillRemind()
         local fs = acc.remind[i]
         local r = list[i]
         if r then
-            fs:SetText(L.GUIDE_REMIND_FLIGHT:format(r.name) .. UI.Hex("textDim") .. " · "
+            fs:SetText(L.GUIDE_REMIND_FLIGHT:format(r.name) .. UI.Hex("textDim") .. ns.SEP
                 .. (ns.RouteHud and ns.RouteHud.Yards(r.dist) or "") .. "|r")
             fs:Show()
         else

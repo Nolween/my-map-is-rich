@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 3.0.3
+
+**Plus de carrés en russe, et les quêtes et les bêtes à jour.** Un `/reload` suffit après une 3.0.x ; depuis une version d'avant, **relance le jeu**.
+
+- **Plus de carrés en russe.** En russe, My Map Is Rich garde la police du jeu, et elle n'a ni le point médian (·), ni le signe « environ » (≈), ni la puce (•) : ils s'affichaient en carrés, dans presque chaque écran (« Уровень · прокачка », l'en-tête de `/mmir`, les étapes du suivi, les Nouveautés…). Ils sont remplacés partout par -, ~ et -, dans les textes comme dans ceux que l'addon assemble (le nom, la race, le niveau et la zone en tête de `/mmir`, les lignes du suivi, la fiche d'un point, le Guide, les écrans d'objectif). Les autres langues ne changent pas. (Un joueur russe l'a signalé.)
+- **Les quêtes à jour** : QuestieDB 1.1.13.
+- **33 créatures de plus** donnent un cuir ou une peau (485 en tout, d'après forever-db du 10 décembre 2026) : elles s'affichent dans le calque Récolte et sur la minimap, et la liste de courses de l'objectif Métiers les propose.
+
 ## 3.0.2
 
 **Les boutons de quête disent où les cacher.** Un `/reload` suffit après une 3.0.0 ou une 3.0.1 ; depuis une version d'avant, **relance le jeu**.

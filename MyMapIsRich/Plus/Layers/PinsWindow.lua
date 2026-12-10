@@ -394,7 +394,7 @@ local function RefreshList()
             row.dot:SetColorTexture(c[2] or 1, c[3] or 0.82, c[4] or 0)
             local drawn = ns.Map.Sketch.Count(p.id) > 0
             row.text:SetText(E.ZoneName(p.map)
-                .. (p.note ~= "" and (" · |cffffffff" .. p.note .. "|r") or "")
+                .. (p.note ~= "" and (ns.SEP .. "|cffffffff" .. p.note .. "|r") or "")
                 .. (drawn and (" |cffe6c27a(" .. L.PINS_DRAWING_TAG .. ")|r") or "")
                 .. (E.Followed(p) and (" |cff80f070(" .. L.PINS_FOLLOWED_TAG .. ")|r") or ""))
         end

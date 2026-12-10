@@ -708,7 +708,7 @@ function Show(i)
     page.artFrame:Show()
     -- (le texte)
     local key = b.prefix .. "_" .. page.key
-    frame.titleText:SetText(L.TITLE .. " · " .. L[b.title])
+    frame.titleText:SetText(L.TITLE .. ns.SEP .. L[b.title])
     local kicker = page.kicker and L[page.kicker] or (b.kicker and L[b.kicker]) or L.TUTO_KICK_STEP:format(current)
     frame.kicker:SetText(UI.Upper(kicker))
     frame.title:SetText(L[key .. "_TITLE"])
