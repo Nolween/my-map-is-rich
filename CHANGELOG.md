@@ -1,5 +1,34 @@
 # Journal des versions — My Map Is Rich
 
+## 3.1.0
+
+**Métiers : J'achète ou Je récolte, et tes courses à l'hôtel des ventes.** **Relance le jeu** : le module Métiers a un fichier de plus (un `/reload` ne le charge pas).
+
+- **Deux façons de monter un métier.** En tête de l'écran Métiers (Tes objectifs › Métiers), deux gros boutons : **J'achète** ou **Je récolte**. Tant que tu n'as pas choisi, l'écran te le demande avant de montrer le plan. Le choix est gardé par personnage, et se change à tout moment, là ou dans Réglages › Objectifs. (Un joueur le demandait : « je suis riche, j'achète ; je suis pauvre, je vais chercher les composants moi-même ».)
+  - **J'achète** : tout compte à son prix, et ton temps compte double. Le plan prend plus volontiers des recettes orange et jaunes, qui montent à coup sûr : moins de fabrications.
+  - **Je récolte** : ce que tu peux miner, cueillir, dépecer ou prendre sur un monstre ne coûte que le temps d'aller le chercher (le triple sur un monstre : le butin n'est pas sûr). Ce que vend un marchand garde son prix. Le plan prend alors les recettes faites de ce que tu récoltes, et ses lignes le disent : « à récolter toi-même ».
+- **La tournée suit ta façon.** En Je récolte, elle t'emmène au filon, à la plante, à la bête ou au monstre le plus proche, si tu as le métier qu'il faut (sinon à l'hôtel des ventes). En J'achète, elle t'emmène à l'hôtel des ventes. Les fournitures des marchands restent chez le marchand dans les deux cas. La Boussole et ton chemin suivent.
+- **Tes courses à l'hôtel des ventes.** Avec Métiers pour objectif, un panneau s'ouvre à droite de la fenêtre de l'hôtel des ventes : ce qu'il te faut là, combien, à quel prix, et le total.
+  - **Relever les prix** lit tout l'hôtel des ventes d'un coup et note le prix des composants de tes métiers. Le serveur ne le permet qu'une fois toutes les 15 minutes : le panneau dit combien de temps attendre.
+  - **Acheter** : un clic sur une ligne (ou le bouton du bas) demande au serveur le prix exact de ce qui te manque. Le panneau te le dit (en rouge s'il dépasse de plus de 10 % le prix noté), et rien ne part sans ta confirmation. Un objet qui ne s'empile pas s'achète à la main, dans la fenêtre du jeu.
+  - **À la manette** : X relève les prix (ou annule), Y achète le composant suivant (puis confirme). Les pastilles sont sur les boutons.
+
+**La minimap ne noircit plus dans les villes et les cavernes.** (Demandé par le joueur : à Hurlevent, elle devenait noire en marchant, et il fallait zoomer pour la revoir quelques secondes.)
+
+- C'est la minimap du jeu de Forever qui noircit là, même sans aucun addon. My Map Is Rich y dessine maintenant lui-même **le terrain sous tes pieds** : dans les rues des capitales, les cases de la minimap du jeu, vues du ciel ; dans une caverne, une mine, Forgefer ou Fossoyeuse, leur plan de l'intérieur.
+- **À Hurlevent et à Orgrimmar, le plan de la ville**, comme le jeu le dessine : ses rues, ses toits et ses places en couleurs franches, tirés des fichiers du jeu. Les abords (et le port de Hurlevent) gardent les cases vues du ciel.
+- Il passe **sous ta flèche** et sous les points du jeu (le groupe, les herbes et les minerais repérés) : rien ne disparaît. Il tourne avec la minimap, suit son zoom et prend sa forme (ronde, carrée, ou celle de My Interface Is Rich).
+- Dans un bâtiment dont on n'a pas le plan (une auberge), et partout ailleurs, la minimap du jeu reste telle quelle.
+- Il s'éteint dans Réglages › La minimap, « Le terrain dans les villes et les cavernes ».
+
+**Montée guidée : ce qui est à rendre tout près se rend d'abord.** (Un joueur voyait le Guide l'envoyer loin alors qu'il avait une quête à rendre à côté.)
+
+- **Une quête finie dont le preneur est tout près se rend tout de suite**, si le détour coûte moins d'une minute environ. Avant, le circuit cherchait seulement le chemin le plus court en tout : il gardait souvent cette quête pour le retour au même PNJ, et tu passais devant lui sans rien rendre. Maintenant, l'XP vient tout de suite (et parfois un niveau, qui ouvre de nouvelles quêtes).
+- **Une quête que tu finis en route** fait de même : si son preneur est tout près, la Boussole y va d'abord, et la discussion le dit (« … est à rendre tout près, tu y passes d'abord »). Avant, l'étape en cours ne changeait que pour gagner au moins une minute de chemin.
+- **Même dans la zone voisine** : une quête finie dont le preneur est dans une autre zone (la voisine, une capitale), mais tout près, entre dans le circuit. Avant, il ne gardait que les quêtes de sa zone.
+
+**Métiers, Équipement et Raid : une erreur cachée corrigée.** Leurs étapes d'achat (un marchand, l'hôtel des ventes) gardaient l'endroit où acheter sous le même nom que ce qui dit au chemin d'où vient une étape. Le chemin s'arrêtait alors sur une erreur, que le jeu ne montre pas d'office : il pouvait ne plus se mettre à jour quand leurs étapes changeaient. C'était là depuis la 2.3.4.
+
 ## 3.0.5
 
 **Métiers : moins de recettes vertes, et la chance de chaque ligne.** Un `/reload` suffit après une 3.0.x ; depuis une version d'avant, **relance le jeu**.

@@ -25,7 +25,9 @@
 --                      moins jusqu'au gris, comme le jeu), plus ce qu'il faut
 --                      pour l'apprendre (le maître, la recette à acheter).
 --                      Demande du joueur (12 décembre 2026) : le plan faisait
---                      trop de vert, tes composants ne coûtant rien
+--                      trop de vert, tes composants ne coûtant rien.
+--                      3.1.0 : ta façon (J'achète, Je récolte) change ces prix
+--                      (voir « wallet » plus bas)
 --   les tranches       les points de suite faits avec la même recette :
 --                      « de, à, combien de fois, sa couleur au départ »
 --   les rangs          au plafond de ton rang (75, 150, 225), une ligne « le
@@ -232,24 +234,44 @@ local function Acquire(r, known, loose)
     -- (une recette lâchée par un monstre, ni connue ni dans tes sacs : pas proposée d'abord)
 end
 
--- Une fabrication : tous ses composants à leur prix, ceux de tes sacs aussi
--- (3.0.5 : ils valent ce qu'ils se vendent ; gratuits, une recette verte faite
--- avec eux passait devant tout, et en brûlait 4 ou 5 lots pour un point).
--- Rend le cuivre, et vrai si un prix n'est qu'estimé
-local function CraftCost(r, memo)
-    local copper, guess = 0, false
-    for _, x in ipairs(r.reagents) do
-        local price, sure = Price(x[1], memo)
-        copper = copper + x[2] * price
-        if not sure then guess = true end
-    end
-    return copper, guess
-end
-
 -- Le temps d'une fabrication au point s (TIME)
 local function TimeAt(s)
     for _, t in ipairs(TIME) do if s < t.cap then return t.c end end
     return TIME[#TIME].c
+end
+
+-- (3.1.0) Ta façon, lue au début de chaque plan (MyMapIsRich_Crafts/Crafts.lua, CG.Wallet) :
+-- « buy », J'achète : tout au prix, le temps d'une fabrication compte double
+-- (ton or compte moins que ton temps) ; « gather », Je récolte : ce que tu peux
+-- avoir toi-même (CG.SelfKind) ne coûte que du temps, TimeAt par unité récoltée
+-- ou dépecée, le triple sur un monstre (le butin est incertain), jamais plus
+-- que son prix d'achat connu ; ce que vend un marchand garde son prix
+local wallet, selfKind = "buy", nil
+local TIME_WEIGHT = { buy = 2, gather = 1 }
+local DROP_TIME = 3
+
+-- Une fabrication : tous ses composants à leur prix, ceux de tes sacs aussi
+-- (3.0.5 : ils valent ce qu'ils se vendent ; gratuits, une recette verte faite
+-- avec eux passait devant tout, et en brûlait 4 ou 5 lots pour un point).
+-- Rend sa valeur pour le choix (cuivre, le temps de récolte compris), l'or
+-- qu'elle coûte vraiment, vrai si un prix n'est qu'estimé, vrai si un
+-- composant se récolte (3.1.0)
+local function CraftCost(r, memo, s)
+    local value, gold, guess, mine = 0, 0, false, false
+    for _, x in ipairs(r.reagents) do
+        local price, sure = Price(x[1], memo)
+        local k = wallet == "gather" and selfKind and not Vendor(x[1]) and selfKind(x[1])
+        local t = k and TimeAt(s or 0) * (k == "drop" and DROP_TIME or 1)
+        if t and not (sure and price < t) then
+            value = value + x[2] * t
+            mine = true
+        else
+            value = value + x[2] * price
+            gold = gold + x[2] * price
+            if not sure then guess = true end
+        end
+    end
+    return value, gold, guess, mine
 end
 
 local function Consume(r, stock, times)
@@ -267,7 +289,8 @@ end
 -- { { id (sort), rec = { n, i, o, q, r }, recipe, color, from, to, crafts, cost,
 --     unknown, learn (« trainer », « item », ou nil si tu la connais), learnCost,
 --     chFrom, chTo (la chance au premier et au dernier point, en %), perPoint
---     (cuivre par point, sans le temps), guess (un prix n'est qu'estimé) } ;
+--     (cuivre par point, sans le temps), guess (un prix n'est qu'estimé), self
+--     (3.1.0 : un composant au moins se récolte, en « Je récolte ») } ;
 --   ou { rank = plafond suivant, from, level (qu'il faut), book, blocked } }
 function CP.Build(id, p, target)
     local out = {}
@@ -282,6 +305,10 @@ function CP.Build(id, p, target)
     for rid, rec in pairs(p.recipes or {}) do if rec.l then known[rid] = true end end
     local memo, stock, got = {}, {}, {}
     local level = UnitLevel and UnitLevel("player") or 60
+    local CG = ns.CraftGoal
+    wallet = CG and CG.Wallet and CG.Wallet() or "buy"
+    selfKind = CG and CG.SelfKind
+    local timeWeight = TIME_WEIGHT[wallet] or 1
     local cur, seg
     local s = skill
     -- (3.0.5 : les composants des recettes comparées au premier point ; leurs
@@ -321,9 +348,9 @@ function CP.Build(id, p, target)
                 if first then
                     for _, x in ipairs(r.reagents) do considered[x[1]] = true end
                 end
-                local craft = CraftCost(r, memo)
+                local craft = CraftCost(r, memo, s)
                 local span = math.max(1, math.min(r.gr, target) - s)
-                return (craft + TimeAt(s)) / ch + acq / span
+                return (craft + TimeAt(s) * timeWeight) / ch + acq / span
             end
             for pass = 1, 2 do
                 for _, r in ipairs(list) do
@@ -364,8 +391,10 @@ function CP.Build(id, p, target)
             seg.chTo = ch
             -- (le prix de ces fabrications ; « sans prix relevé » : ce qui te manque
             -- encore, avant de prendre dans le stock)
-            local each, guess = CraftCost(best, memo)
+            -- (le coût d'une tranche : l'or seulement ; ce qui se récolte, 3.1.0, n'en coûte pas)
+            local _, each, guess, mine = CraftCost(best, memo, s)
             if guess then seg.guess = true end
+            if mine then seg.self = true end
             for _, x in ipairs(best.reagents) do
                 local _, sure = Price(x[1], memo)
                 if stock[x[1]] == nil then stock[x[1]] = Have(x[1]) end

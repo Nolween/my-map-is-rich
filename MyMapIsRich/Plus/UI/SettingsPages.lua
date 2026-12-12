@@ -872,6 +872,15 @@ K.Rubric({ id = "goals", order = 6, label = "SET_GOALS", intro = "SET_GOALS_DESC
         local gs, ss = K.Opt("goalStart")
         K.Stepper(c, L.GOALS_START, { { "last", L.GOALS_START_LAST }, { "none", L.GOALS_START_NONE } }, gs, ss, { labelW = 200 })
         K.Next(c)
+        -- (3.1.0) Métiers : J'achète ou Je récolte, le choix de l'écran Métiers
+        -- (par personnage), si le module est chargé
+        local CG = ns.CraftGoal
+        if CG and CG.Wallet and CG.SetWallet then
+            K.Stepper(c, L.SET_CRAFT_WALLET, { { "buy", L.CRAFT_WALLET_BUY }, { "gather", L.CRAFT_WALLET_GATHER } },
+                function() return CG.Wallet() end,
+                function(v) CG.SetWallet(v) end, { labelW = 200 })
+            K.Next(c)
+        end
         -- (2.6.3) Les quêtes élites, pour la montée de niveau (le Guide, les « ! ») ;
         -- aussi dans l'écran Niveau du Guide
         K.OptRow(c, "questElites", L.GOALS_ELITES, L.GOALS_ELITES_TIP)

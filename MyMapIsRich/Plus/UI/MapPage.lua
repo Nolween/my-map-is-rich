@@ -61,8 +61,8 @@ K.MAP_FIXED = { "darkening", "darkenColor", "colorMatch", "desaturate", "iconsFr
 -- (et ceux des rubriques Carte, Minimap et Groupe : tout revient, sauf les
 -- épingles et le chemin)
 local RUBRIC_KEYS = { "iconScale", "maxZoom", "unexplored", "zoneLevels", "underground", "ctrlClickPin",
-    "dungeonInside", "dungeonMinimap", "entranceClick", "minimap", "pinsShared", "pinsGroupAdd", "pinsFollowNew",
-    "pinsShareGroup" }
+    "dungeonInside", "dungeonMinimap", "entranceClick", "minimap", "minimapTerrain", "pinsShared", "pinsGroupAdd",
+    "pinsFollowNew", "pinsShareGroup" }
 function K.ResetMap()
     for _, key in ipairs(K.MAP_FIXED) do ns.Map.Settings.Set(key, nil) end
     for _, key in ipairs(RUBRIC_KEYS) do ns.Map.Settings.Set(key, nil) end
@@ -165,6 +165,10 @@ K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMA
             K.Row(c, L.OPT_MM_GATHER, L.OPT_MM_GATHER_TIP, gg, sg, { icon = I .. "Trade_Mining", tip = true })
         end
         K.Next(c)
+        -- (3.1.0 : le terrain dans les villes et les cavernes, où la minimap du jeu
+        -- noircit : Layers/MinimapTerrain.lua)
+        local gt, st = MapKey("minimapTerrain", true)
+        K.Row(c, L.OPT_MM_TERRAIN, L.OPT_MM_TERRAIN_TIP, gt, st, { icon = I .. "INV_Misc_Map_01", tip = true })
         -- (la minimap du jeu mêlée à la carte, de près : Map/Close.lua)
         local gm, sm = MapKey("minimap", true)
         K.Row(c, L.OPT_MAP_MINIMAP, L.OPT_MAP_MINIMAP_TIP, gm, sm, { icon = I .. "INV_Misc_Spyglass_02", tip = true })

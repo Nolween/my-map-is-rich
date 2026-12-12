@@ -265,7 +265,7 @@ function RG.Steps()
                 if s.point then
                     local name = GetItemInfo(n.item) or ("#" .. n.item)
                     out[#out + 1] = { kind = "go", label = L.RAID_STEP:format(name, missing), point = s.point, key = n.item,
-                        item = n.item, where = s.where, secs = s.secs, source = s }
+                        item = n.item, where = s.where, secs = s.secs, from = s }
                     break
                 end
             end

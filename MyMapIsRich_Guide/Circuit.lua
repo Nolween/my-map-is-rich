@@ -470,8 +470,14 @@ end
 -- (2.6.6) Une quête de la zone qui s'ouvre en route (un niveau pris, une quête
 -- rendue qui la débloque) entre aussi, quand le Guide refait ses propositions
 -- (Grow, « GUIDE_SUGGEST »).
+-- (3.1.0, demandé par le joueur) Une quête finie dont le preneur est tout près
+-- (moins de NEAR_SECS de détour) se rend tout de suite, même si le trajet total
+-- s'allonge un peu : l'XP vient plus tôt, le circuit ne la garde plus pour le
+-- retour (TurninsFirst). Une quête finie d'une autre zone (la voisine, une
+-- capitale) entre aussi dans le circuit si son détour est aussi court (Neighbors).
 local SWITCH_SECS = 60       -- s : l'étape en cours ne change que pour en gagner autant
 local ONWAY_SECS = 60        -- s : une quête laissée par le rythme entre si son détour est plus court
+local NEAR_SECS = 60         -- s : une quête finie se rend tout de suite si son détour est plus court
 local OPT_PASSES = 8
 local SEG_MAX = 3
 local MOVES_MAX = 400        -- (les déplacements d'un calcul, au plus : une sûreté)
@@ -782,11 +788,81 @@ local function Polish(start, order, pinned, pred)
     Improve(start, order, pinned)
 end
 
-local function Solve(start, atoms, pinned, pred)
+-- (3.1.0) Les remises prêtes (une quête finie : rien à faire avant) dont le
+-- détour coûte moins de NEAR_SECS passent en tête, juste après les pinned
+-- premiers, de la plus proche à la plus loin, même si le trajet total
+-- s'allonge un peu. Le nouvel ordre, et combien sont en tête
+local function TurninsFirst(start, order, pinned, here)
+    local ready = {}
+    for i = pinned + 1, #order do
+        local a = order[i]
+        if a.kind == "turnin" and next(a.needs or {}) == nil then ready[#ready + 1] = a end
+    end
+    if #ready == 0 then return order, 0 end
+    table.sort(ready, function(x, y) return D(start, x) < D(start, y) end)
+    local head, len = pinned, Length(start, order)
+    for _, a in ipairs(ready) do
+        local trial = {}
+        for _, b in ipairs(order) do
+            if b ~= a then trial[#trial + 1] = b end
+        end
+        table.insert(trial, head + 1, a)
+        local newLen = Length(start, trial)
+        local secs = Secs(newLen - len, here)
+        if secs and secs <= NEAR_SECS then
+            order, len, head = trial, newLen, head + 1
+        end
+    end
+    return order, head - pinned
+end
+
+-- (3.1.0) Les quêtes finies de ton journal qu'aucun geste ne porte (celles
+-- d'une autre zone : la voisine, une capitale) : un geste pour les rendre chez
+-- leur preneur le plus proche. Pas celles que le circuit a déjà passées (une
+-- étape passée exprès : C.Skip, C.Jump). Solve ne les garde que si leur
+-- détour est court
+local function Neighbors(atoms, start, c)
+    local has, out = {}, {}
+    for _, a in ipairs(atoms) do
+        for _, id in ipairs(a.quests) do has[id] = true end
+    end
+    for i = 1, (c and c.at or 1) - 1 do
+        for _, id in ipairs(c.stops[i].quests or {}) do has[id] = true end
+    end
+    local ids = {}
+    for id, lq in pairs(Log.Quests()) do
+        if lq.complete and not has[id] and not Db.Instance(id) then ids[#ids + 1] = id end
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local ref, spot = Taker(id, start.u, start.v)
+        if ref and spot and not spot.inside then out[#out + 1] = Atom("turnin", ref, spot, id) end
+    end
+    return out
+end
+
+-- Le plus court, puis (3.1.0) les quêtes finies d'ailleurs (extra) à leur
+-- place la moins chère si leur détour est court, et les remises proches en
+-- tête. L'ordre, sa longueur, et combien de remises sont en tête
+local function Solve(start, atoms, pinned, pred, here, extra)
     Link(atoms, pred)
     local order = Greedy(start, atoms, pinned)
     Polish(start, order, pinned, pred)
-    return order, Length(start, order)
+    for _, a in ipairs(extra or {}) do
+        a.needs = {}
+        local best, bestC
+        for p = pinned + 1, #order + 1 do
+            local prev = p > 1 and order[p - 1] or start
+            local cost = D(prev, a) + D(a, order[p]) - D(prev, order[p])
+            if not bestC or cost < bestC then best, bestC = p, cost end
+        end
+        local secs = best and Secs(bestC, here)
+        if secs and secs <= NEAR_SECS then table.insert(order, best, a) end
+    end
+    local near
+    order, near = TurninsFirst(start, order, pinned, here)
+    if near > 0 then Polish(start, order, pinned + near, pred) end
+    return order, Length(start, order), near
 end
 
 -- Les gestes en étapes : ceux qui se suivent chez le même PNJ, ou pour le
@@ -917,8 +993,9 @@ end
 -- Les quêtes de la zone que le rythme a laissées (elles rapportent peu) :
 -- celles dont le détour (la prendre, ses objectifs, la rendre, chacun à sa
 -- meilleure place) coûte moins de ONWAY_SECS entrent ; le nouvel ordre, et
--- combien sont entrées
-local function OnWay(c, start, order, b, chosen, here)
+-- combien sont entrées. (3.1.0) Rien ne passe avant les pinned premiers (les
+-- remises proches, en tête)
+local function OnWay(c, start, order, b, chosen, here, pinned)
     local added = 0
     for _, o in ipairs(b.offers or {}) do
         if not chosen[o.id] and o.ref and o.spot then
@@ -937,7 +1014,7 @@ local function OnWay(c, start, order, b, chosen, here)
                     table.insert(trial, best, a)
                     return best
                 end
-                local takeAt = Put(mine[1], 1)
+                local takeAt = Put(mine[1], (pinned or 0) + 1)
                 local last = takeAt
                 for k = 2, #mine do
                     local a = mine[k]
@@ -976,10 +1053,10 @@ local function BuildZone(card, here, hu, hv)
     Predict(c, atoms, Plan and Plan.Me and Plan.Me())
     local first = atoms[1]
     local start = { u = hu or (first and first.u) or 0, v = hv or (first and first.v) or 0 }
-    local order = Solve(start, atoms, 0, c.pred)
+    local order, _, near = Solve(start, atoms, 0, c.pred, here, Neighbors(atoms, start))
     local more
-    order, more = OnWay(c, start, order, b, chosen, here)
-    if more > 0 then Polish(start, order, 0, c.pred) end
+    order, more = OnWay(c, start, order, b, chosen, here, near)
+    if more > 0 then Polish(start, order, near, c.pred) end
     c.stops, c.at = Merge(order), 1
     c.sig = Log.Sig and Log.Sig()
     C.Times(c, here)
@@ -1046,7 +1123,8 @@ end
 -- sinon elle ne change que pour gagner SWITCH_SECS. r (2.6.6) : les
 -- propositions du Guide, pour y prendre les quêtes de la zone qui viennent de
 -- s'ouvrir ; alors rien n'est refait s'il n'y en a pas. Vrai si l'étape en
--- cours a changé ; et les titres des quêtes entrées
+-- cours a changé ; les titres des quêtes entrées ; et (3.1.0) le titre de la
+-- quête à rendre tout près, si l'étape a changé pour elle
 function C.Reoptimize(c, here, free, r)
     if not (Insertable(c) and c.stops[c.at] and here) then return false end
     local Planner = Pl()
@@ -1064,11 +1142,13 @@ function C.Reoptimize(c, here, free, r)
     local Plan = mod.Plan
     Predict(c, atoms, Plan and Plan.Me and Plan.Me())
     if #atoms == 0 then return false, grown end
+    local extra = Neighbors(atoms, start, c)
     Link(atoms, c.pred)
     local oldLen, oldValid = Length(start, atoms), Valid(atoms)
     local function Same(s) return s ~= nil and s.kind == cur.kind and s.ref == cur.ref end
-    local order, len = Solve(start, atoms, 0, c.pred)
-    if not free and not Same(order[1]) then
+    local order, len, near = Solve(start, atoms, 0, c.pred, here, extra)
+    -- (3.1.0 : une remise tout près passe en tête sans avoir à faire gagner SWITCH_SECS)
+    if not free and not Same(order[1]) and near == 0 then
         local gain = Secs(oldLen - len, here)
         local worth = not oldValid or (gain and gain >= SWITCH_SECS) or (not gain and len < oldLen * 0.9)
         if not worth then
@@ -1082,7 +1162,7 @@ function C.Reoptimize(c, here, free, r)
             local pinned = #all
             if pinned > 0 then
                 for _, a in ipairs(rest) do all[#all + 1] = a end
-                order = Solve(start, all, pinned, c.pred)
+                order = Solve(start, all, pinned, c.pred, here, extra)
             end
         end
     end
@@ -1097,7 +1177,12 @@ function C.Reoptimize(c, here, free, r)
     for i = #c.stops, c.at, -1 do c.stops[i] = nil end
     for _, s in ipairs(stops) do c.stops[#c.stops + 1] = s end
     C.Times(c, here)
-    return not Same(stops[1]), grown
+    local changed = not Same(stops[1])
+    -- (3.1.0 : l'étape a changé pour une remise tout près : son titre, pour le dire)
+    local first = stops[1]
+    local nearTitle = changed and near > 0 and first.kind == "turnin" and first.quests[1]
+        and (Db.Title(first.quests[1]) or tostring(first.quests[1])) or nil
+    return changed, grown, nearTitle
 end
 
 function C.Build(card)
@@ -1494,7 +1579,13 @@ ns.On("QUESTS_CHANGED", function()
         local moved = #added > 0 or sig ~= active.sig
         active.sig = sig
         local s = active.stops[active.at]
-        if s and StopDone(s) then
+        local done = s and StopDone(s)
+        local changed, near = false, nil
+        if not done and moved then
+            local _
+            changed, _, near = C.Reoptimize(active, here, false)
+        end
+        if done then
             -- (l'étape réussie : la suivante se choisit librement dans le circuit refait)
             while active.stops[active.at] and StopDone(active.stops[active.at]) do active.at = active.at + 1 end
             if active.stops[active.at] then C.Reoptimize(active, here, true) end
@@ -1503,10 +1594,15 @@ ns.On("QUESTS_CHANGED", function()
             Advance(true)
             local nxt = active and active.stops[active.at]
             if nxt and T() and T().Say then T().Say(L.GUIDE_CIRCUIT_STEP_DONE, nxt.label or "") end
-        elseif moved and C.Reoptimize(active, here, false) then
-            -- (un ordre bien plus court commence ailleurs : on y va, et on le dit)
+        elseif changed then
+            -- (un ordre bien plus court commence ailleurs, ou (3.1.0) une quête
+            -- finie se rend tout près : on y va, et on le dit)
             local nxt = active.stops[active.at]
-            ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+            if near then
+                ns.Print(L.GUIDE_CIRCUIT_NEAR, near)
+            else
+                ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+            end
             Advance(true)
         else
             Save()
@@ -1521,12 +1617,16 @@ ns.On("GUIDE_SUGGEST", function()
     local S = mod.Suggest
     local r = S and S.Ready and S.Ready()
     if not r then return end
-    local changed, grown = C.Reoptimize(active, Pl() and Pl().PlayerPoint(), false, r)
+    local changed, grown, near = C.Reoptimize(active, Pl() and Pl().PlayerPoint(), false, r)
     if not (grown and #grown > 0) then return end
     for _, title in ipairs(grown) do ns.Print(L.GUIDE_CIRCUIT_UNLOCKED, title) end
     if changed then
         local nxt = active.stops[active.at]
-        ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+        if near then
+            ns.Print(L.GUIDE_CIRCUIT_NEAR, near)
+        else
+            ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+        end
         Advance(true)
     else
         Save()

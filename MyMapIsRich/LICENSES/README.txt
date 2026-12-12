@@ -4,6 +4,9 @@ Parts that come from OpenMap 0.8.11 and keep its MIT licence (OpenMap.txt):
   Plus/Map/Art.lua, Plus/Map/Close.lua   the map's drawing and its close-up zoom, ported
   Data/Map/                              the map's data tables (made by OpenMap's tools)
   Media/Map/                             textures cut from Blizzard's map art: see ../Media/Map/NOTICE.md
+  Plus/Data/CityMinimap.lua              Stormwind's and Orgrimmar's plans for the minimap, read from the game's files the way
+                                         OpenMap's tools/map-caves does it
+                                         (made by tools/citymap/build_citymap.py)
 
 Data that come from the Forever database of QuestieDB (GPLv3; its notice: QuestieDB.txt):
   Plus/Data/Quests.lua                   quests, their givers and objectives, where to find them

@@ -8,3 +8,4 @@ tools/quests/source/
 .claude/settings.local.json
 tools/crafts/source/
 tools/skins/source/
+tools/citymap/cache/

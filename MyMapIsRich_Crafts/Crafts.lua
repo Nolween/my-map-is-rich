@@ -67,6 +67,21 @@ local function Choice()
     return ns.char.craftGoal
 end
 
+-- (3.1.0) Ta façon de réunir les composants, par personnage (ton or l'est) :
+-- « buy » (J'achète : tout au prix, ton temps compte plus que ton or) ou
+-- « gather » (Je récolte : ce que tu peux avoir toi-même ne coûte que du temps).
+-- Décision du joueur (12 décembre 2026) : le choix est sur l'écran Métiers,
+-- demandé tant qu'il n'est pas fait ; « buy » pour le calcul en attendant
+function CG.Wallet()
+    local w = ns.char and ns.char.craftWallet
+    return w == "gather" and "gather" or "buy"
+end
+
+function CG.WalletChosen()
+    local w = ns.char and ns.char.craftWallet
+    return w == "buy" or w == "gather"
+end
+
 ---------------------------------------------------------------------------
 -- La lecture d'un métier ouvert
 ---------------------------------------------------------------------------
@@ -402,6 +417,23 @@ function CG.Watched(item)
     return false
 end
 
+-- (3.1.0) Ce que garde le relevé complet de l'hôtel des ventes (Plus/Goals/Prices.lua,
+-- PR.Scan) : les composants de toutes les recettes de tes métiers, ceux de la
+-- tournée, les recettes à acheter. { [objet] = true }
+function CG.ScanItems()
+    local out = {}
+    local CP = ns.CraftPlan
+    for id, p in pairs(Char() or {}) do
+        local line = CP and CP.Line(id, p)
+        for _, r in ipairs(line and CP.Parse(line) or {}) do
+            for _, x in ipairs(r.reagents) do out[x[1]] = true end
+            if r.item then out[r.item] = true end
+        end
+    end
+    for _, n in ipairs(CG.Courses().items) do out[n.item] = true end
+    return out
+end
+
 -- Le coût de ce qui manque, au prix relevé : cuivre, et combien sans prix
 function CG.Shopping()
     local copper, unknown = 0, 0
@@ -473,7 +505,10 @@ function CG.Sources(item)
     end
     local P = ns.Prices
     local price, age = P and P.Get(item)
-    if price then
+    -- (3.1.0 : l'hôtel des ventes pour tout ce qui ne se lie pas, même sans prix
+    -- relevé : en « J'achète », c'est là qu'on va, et le relevé y dira le prix)
+    local bind = select(14, GetItemInfo(item))
+    if P and (price or bind ~= 1) then
         out[#out + 1] = { kind = "ah", name = L.GEAR_KIND_AH, where = L.GEAR_KIND_AH, price = price, age = age,
             point = P.Auctioneer() }
     end
@@ -527,12 +562,52 @@ end
 -- Les étapes et le fournisseur
 ---------------------------------------------------------------------------
 local cache, courses
-local function Forget() cache, plan, courses = nil, nil, nil end
+local selfKinds = {}                     -- (3.1.0 : CG.SelfKind, gardé jusqu'au prochain changement)
+local function Forget() cache, plan, courses, selfKinds = nil, nil, nil, {} end
 
 function CG.Changed()
     Forget()
     ns.Fire("CRAFTS")
     if ns.Goals and ns.Goals.Active() == "craft" then ns.Goals.Changed() end
+end
+
+-- (3.1.0) Changer de façon : le plan et la tournée se refont
+function CG.SetWallet(w)
+    if not ns.char or (w ~= "buy" and w ~= "gather") then return end
+    ns.char.craftWallet = w
+    CG.Changed()
+end
+
+-- (3.1.0) Peux-tu avoir ce composant toi-même : « gather » (un filon ou une
+-- plante dont tu as le métier, le niveau n'est pas exigé : on monte en
+-- récoltant ; un autre objet du monde, un coffre), « skin » (une bête, avec
+-- Dépeçage), « drop » (sur un monstre, un butin du monde), ou false.
+-- Sans le module Récolte, filons et plantes ne comptent pas
+function CG.SelfKind(item)
+    local k = selfKinds[item]
+    if k ~= nil then return k end
+    k = false
+    local GA = ns.Gathering
+    local skills = GA and GA.Skills() or {}
+    local nodes = GA and GA.Nodes() or {}
+    local s = ns.CraftData and ns.CraftData[item]
+    if s then
+        local drops, objs = s:match("^([^;]*);([^;]*);[^;]*$")
+        for o in (objs or ""):gmatch("%d+") do
+            local n = nodes[-tonumber(o)]
+            if (n and skills[n.prof]) or (not n and GA ~= nil) then
+                k = "gather"
+                break
+            end
+        end
+        if not k and drops and drops ~= "" then k = "drop" end
+    end
+    if not k and GA and skills[GA.SKINNING] and GA.SkinnersOf then
+        local list = GA.SkinnersOf(item)
+        if list and #list > 0 then k = "skin" end
+    end
+    selfKinds[item] = k
+    return k
 end
 
 local function Skipped(item) return ns.char and ns.char.craftSkip and ns.char.craftSkip[item] end
@@ -649,18 +724,36 @@ function CG.Courses()
             if s.kind == "vendor" and s.point then serves[s.ref] = (serves[s.ref] or 0) + 1 end
         end
     end
+    -- (3.1.0 : l'arrêt suit ta façon. Le marchand d'abord s'il le vend (des
+    -- fournitures presque gratuites, comme le plan les compte). Puis, Je récolte :
+    -- ce que tu peux avoir toi-même, le plus proche ; sinon l'hôtel des ventes.
+    -- J'achète : l'hôtel des ventes ; sinon toi-même. La liste est déjà rangée
+    -- du plus proche au plus loin)
+    local GA = ns.Gathering
+    local skills = GA and GA.Skills() or {}
+    local nodes = GA and GA.Nodes() or {}
+    local function Mine(s)
+        if s.kind == "object" then
+            local n = nodes[s.ref]
+            return (n and skills[n.prof] ~= nil) or (not n and GA ~= nil)
+        end
+        if s.kind == "skin" then return GA ~= nil and skills[GA.SKINNING] ~= nil end
+        return s.kind == "drop"
+    end
+    local RANK = CG.Wallet() == "gather" and { vendor = 1, mine = 2, ah = 3 } or { vendor = 1, ah = 2, mine = 3 }
+    local function Rank(s)
+        if s.kind == "vendor" or s.kind == "ah" then return RANK[s.kind] end
+        return Mine(s) and RANK.mine or 9
+    end
     local byKey = {}
     for _, x in ipairs(missing) do
         local list = sources[x.item]
         local best
         for _, s in ipairs(list) do
-            if s.point then
-                best = s
-                break
-            end
+            if s.point and (not best or Rank(s) < Rank(best)) then best = s end
         end
         for _, s in ipairs(list) do
-            if best and s.kind == "vendor" and s.point and (serves[s.ref] or 0) > 1
+            if best and s.kind == "vendor" and s.point and (serves[s.ref] or 0) > 1 and Rank(s) <= Rank(best)
                 and (s.secs or math.huge) <= (best.secs or math.huge) + GROUP then
                 best = s
                 break
@@ -742,7 +835,7 @@ function CG.Steps()
     for _, s in ipairs(CG.Courses().stops) do
         if s.point and not Skipped(s.key) then
             out[#out + 1] = { kind = "go", label = CG.StopText(s), point = s.point, key = s.key,
-                item = #s.items == 1 and s.items[1].item or nil, where = s.where, secs = s.secs, source = s.source, stop = s }
+                item = #s.items == 1 and s.items[1].item or nil, where = s.where, secs = s.secs, from = s.source, stop = s }
         end
     end
     table.sort(out, function(a, b)
@@ -1028,7 +1121,8 @@ events:SetScript("OnEvent", function(_, event, arg1)
     if event == "BAG_UPDATE_DELAYED" and not CG.Chosen() then return end
     Soon()
 end)
-ns.On("PRICES", function(id) if CG.Watched(id) then Soon() end end)
+-- (3.1.0 : sans objet, un relevé complet de l'hôtel des ventes : tout se refait)
+ns.On("PRICES", function(id) if id == nil or CG.Watched(id) then Soon() end end)
 
 -- /mmir sonde metiers : tes métiers lus, leurs recettes, leurs couleurs, et ce
 -- que le jeu donne d'une recette (le plan en dépend)

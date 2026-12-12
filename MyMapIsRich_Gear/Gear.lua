@@ -491,7 +491,7 @@ function GG.Steps()
             if s and s.point then
                 local name = GG.Info(id) or ("#" .. id)
                 out[#out + 1] = { kind = "go", label = L.GEAR_STEP:format(name), point = s.point, key = id, item = id,
-                    where = s.where, secs = s.secs, source = s }
+                    where = s.where, secs = s.secs, from = s }
             end
         end
     end

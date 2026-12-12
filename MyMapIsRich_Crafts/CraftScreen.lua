@@ -33,7 +33,13 @@ local COL1, COL2, COL3 = 300, 440, 484
 local GAP = 12
 local TOP = 0
 local SEC_H = ns.ObjectiveScreens.COL_H   -- (au-dessus de la barre d'action, 2.7.0)
-local MAX_PROFS, MAX_PLAN, MAX_MATS, MAX_SRC = 6, 5, 5, 3
+-- (3.1.0 : 5 métiers au plus, deux grands et trois petits, sous les deux façons)
+local MAX_PROFS, MAX_PLAN, MAX_MATS, MAX_SRC = 5, 5, 5, 3
+local WALLET_Y, PROFS_Y = 40, 114       -- (3.1.0 : J'achète / Je récolte et leur phrase, puis tes métiers)
+local WALLETS = {
+    { key = "buy", label = "CRAFT_WALLET_BUY", icon = "Interface\\Icons\\INV_Misc_Coin_02" },
+    { key = "gather", label = "CRAFT_WALLET_GATHER", icon = "Interface\\Icons\\INV_Pick_02" },
+}
 local ROW_STEP = 40                      -- (3.0.5 : deux lignes, la chance et le coût par point dessous)
 local DIFF_COLORS = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 } }
 local RANK_ICON = "Interface\\Icons\\INV_Misc_Book_11"
@@ -124,6 +130,12 @@ end
 -- Les colonnes
 ---------------------------------------------------------------------------
 local function FillProfs(s)
+    -- (3.1.0 : ta façon ; aucune choisie, aucune n'est en or)
+    local chosenWallet = CG().WalletChosen() and CG().Wallet()
+    for _, b in ipairs(s.wallets) do b:SetSelected(b.key == chosenWallet) end
+    s.walletNote:SetText(not chosenWallet and L.CRAFT_WALLET_PICK
+        or chosenWallet == "gather" and L.CRAFT_WALLET_GATHER_DESC or L.CRAFT_WALLET_BUY_DESC)
+    if chosenWallet then s.walletNote:SetTextColor(UI.RGB("textDim")) else s.walletNote:SetTextColor(1, 0.82, 0) end
     profs = CG().Professions()
     local chosen = CG().Chosen()
     for _, b in ipairs(profRows) do b:Hide() end
@@ -142,7 +154,7 @@ local function FillProfs(s)
     end
     s.empty:SetShown(#profs == 0)
     local _, p = CG().Chosen()
-    local y = 40 + math.min(#profs, MAX_PROFS) * 50 + 8
+    local y = PROFS_Y + math.min(#profs, MAX_PROFS) * 50 + 8
     s.well:ClearAllPoints()
     s.well:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
     s.well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
@@ -164,13 +176,16 @@ local function Detail(x)
     local chance = (x.chFrom or 0) == (x.chTo or 0) and L.CRAFT_CHANCE_ONE:format(x.chFrom or 0)
         or L.CRAFT_CHANCE:format(x.chFrom or 0, x.chTo or 0)
     local per = math.floor((x.perPoint or 0) + 0.5)
-    if per < 1 then return chance end
+    -- (3.1.0 : tout se récolte, en « Je récolte »)
+    if per < 1 then return x.self and chance .. ns.SEP .. L.CRAFT_SELF or chance end
     return chance .. ns.SEP .. L.CRAFT_PER_POINT:format((x.guess and ns.ABOUT or "") .. Money(per))
 end
 
 local function FillPlan(s)
     local id, p = CG().Chosen()
-    local plan = CG().Plan()
+    -- (3.1.0 : ta façon d'abord ; le plan en dépend)
+    local wallet = CG().WalletChosen()
+    local plan = wallet and CG().Plan() or {}
     s.side:SetText(p and L.CRAFT_ST:format(p.name or "?", p.skill or 0, CG().Target() or 0) or "")
     for _, r in ipairs(planRows) do r:Hide() end
     for i, x in ipairs(plan) do
@@ -211,6 +226,7 @@ local function FillPlan(s)
     s.more:SetText(#plan > MAX_PLAN and L.CRAFT_MORE:format(#plan - MAX_PLAN) or "")
     local empty
     if not p then empty = L.CRAFT_EMPTY_PROFS
+    elseif not wallet and not CG().Gathering(id) then empty = L.CRAFT_WALLET_FIRST
     elseif (p.skill or 0) >= (CG().Target() or 0) then empty = L.CRAFT_DONE:format(p.skill or 0)
     elseif #plan == 0 then
         -- (la récolte se monte en récoltant : le panneau de la carte et le calque Récolte, 2.2.1)
@@ -218,6 +234,7 @@ local function FillPlan(s)
     end
     s.planEmpty:SetText(empty or "")
     s.planEmpty:SetShown(empty ~= nil)
+    if empty == L.CRAFT_WALLET_FIRST then s.planEmpty:SetTextColor(1, 0.82, 0) else s.planEmpty:SetTextColor(UI.RGB("textDim")) end
     local y = 64 + math.max(1, math.min(#plan, MAX_PLAN)) * ROW_STEP + 4
     s.more:ClearAllPoints()
     s.more:SetPoint("TOPRIGHT", s, "TOPRIGHT", -16, -y)
@@ -229,7 +246,7 @@ local function FillPlan(s)
     s.needLabel:SetPoint("TOPLEFT", s, "TOPLEFT", 14, -y)
     y = y + 18
     -- (ce qu'il te faut)
-    needs = CG().Needs()
+    needs = wallet and CG().Needs() or {}
     if matSel > #needs then matSel = 1 end
     for _, b in ipairs(matRows) do b:Hide() end
     for i, n in ipairs(needs) do
@@ -254,9 +271,9 @@ local function FillPlan(s)
         b:Show()
     end
     s.needLabel:SetShown(#needs > 0)
-    -- (tout acheter)
+    -- (tout acheter : en « J'achète » seulement, 3.1.0)
     local copper, unknown = CG().Shopping()
-    s.buy:SetShown(#needs > 0)
+    s.buy:SetShown(#needs > 0 and CG().Wallet() == "buy")
     s.buy.cost:SetText(copper > 0 and Money(copper) or "")
     s.buy.sub:SetText(unknown > 0 and L.CRAFT_NO_PRICE:format(unknown) or L.CRAFT_SEEN)
 end
@@ -292,6 +309,9 @@ local function FillWhere(s)
         elseif x.kind == "vendor" then why = L.CRAFT_WHY_VENDOR:format(x.name or "?")
         elseif x.kind == "drop" then why = L.CRAFT_WHY_DROP:format(x.name or "?")
         elseif x.kind == "skin" then why = L.CRAFT_WHY_SKIN:format(x.name or "?")
+        elseif x.kind == "ah" and not x.price then
+            -- (3.1.0 : pas encore de prix : le relevé de l'hôtel des ventes le dira)
+            why = L.CRAFT_WHY_AH_NOPRICE
         elseif x.kind == "ah" then
             why = L.GEAR_WHY_AH:format(Money(x.price), ns.RouteHud and ns.RouteHud.Duration(x.age or 0) or "")
         else why = L.CRAFT_WHY_WORLD:format(x.count or 0) end
@@ -392,9 +412,35 @@ local function Build()
     win:SetAllPoints()
     -- 1 · ce que tu vises
     local c1 = Section(0, COL1, L.LEVEL_COL1)
+    -- (3.1.0 : ta façon, J'achète / Je récolte, deux grands boutons côte à côte)
+    c1.wallets = {}
+    local half = math.floor((COL1 - 20 - 6) / 2)
+    for i, w in ipairs(WALLETS) do
+        local b = ListButton(c1, 40)
+        b:SetWidth(half)
+        b:SetPoint("TOPLEFT", c1, "TOPLEFT", 10 + (i - 1) * (half + 6), -WALLET_Y)
+        b.key = w.key
+        b.icon = Icon(b, 24)
+        b.icon:SetPoint("LEFT", 8, 0)
+        b.icon:SetTexture(w.icon)
+        b.label = UI.Text(b, "GameFontHighlight", L[w.label])
+        b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+        b.label:SetPoint("RIGHT", b, "RIGHT", -6, 0)
+        b.label:SetJustifyH("LEFT")
+        b.label:SetWordWrap(false)
+        b:SetScript("OnClick", function(self)
+            CG().SetWallet(self.key)
+            CS.Refresh()
+        end)
+        c1.wallets[i] = b
+    end
+    c1.walletNote = UI.DimText(c1, "", "GameFontHighlightSmall")
+    c1.walletNote:SetPoint("TOPLEFT", 14, -(WALLET_Y + 45))
+    c1.walletNote:SetPoint("RIGHT", c1, "RIGHT", -14, 0)
+    c1.walletNote:SetJustifyH("LEFT")
     for i = 1, MAX_PROFS do
         local b = ListButton(c1, 46)
-        b:SetPoint("TOPLEFT", c1, "TOPLEFT", 10, -(40 + (i - 1) * 50))
+        b:SetPoint("TOPLEFT", c1, "TOPLEFT", 10, -(PROFS_Y + (i - 1) * 50))
         b:SetPoint("RIGHT", c1, "RIGHT", -10, 0)
         b.name = UI.Text(b, "GameFontHighlight")
         b.name:SetPoint("TOPLEFT", 10, -8)
@@ -417,7 +463,7 @@ local function Build()
         profRows[i] = b
     end
     c1.empty = UI.DimText(c1, L.CRAFT_EMPTY_PROFS)
-    c1.empty:SetPoint("TOPLEFT", 14, -46)
+    c1.empty:SetPoint("TOPLEFT", 14, -(PROFS_Y + 6))
     c1.empty:SetPoint("RIGHT", c1, "RIGHT", -14, 0)
     c1.empty:SetJustifyH("LEFT")
     local well = UI.Well(c1)
@@ -608,7 +654,11 @@ local function Build()
     OS().Pad("craft", {
         onY = function() CS.Show() end,
         yHint = "LEVEL_SHOW",
-        first = function() return matRows[matSel] and matRows[matSel]:IsShown() and matRows[matSel] or profRows[1] end,
+        -- (3.1.0 : ta façon pas encore choisie, le focus va d'abord à J'achète)
+        first = function()
+            if not CG().WalletChosen() then return win.c1.wallets[1] end
+            return matRows[matSel] and matRows[matSel]:IsShown() and matRows[matSel] or profRows[1]
+        end,
     })
 end
 

@@ -63,7 +63,7 @@ end
 
 -- L'endroit d'une étape : le donjon, sinon la zone du point
 local function Place(st)
-    local s = st.source
+    local s = st.from
     if s and s.dungeon then return s.dungeon.name end
     return st.point and ns.TravelPlanner and ns.TravelPlanner.ZoneName(st.point) or (s and s.where) or ""
 end
@@ -303,7 +303,7 @@ Fill = function()
         local slot = G().SlotOf(st.item)
         local gain = slot and G().Gain(st.item, slot)
         local up = gain and gain > G().SMALL
-        local kind = st.source and st.source.kind
+        local kind = st.from and st.from.kind
         local kindText = kind and L["GEAR_KIND_" .. kind:upper()] or nil
         picks[#picks + 1] = { step = st, point = st.point, name = name or st.label }
         local cr, cg, cb = QColor(q)
@@ -311,7 +311,7 @@ Fill = function()
         if not Item(tostring(st.index or #picks), (name or "…") .. (kindText and (ns.SEP .. kindText) or ""),
             gain and G().Pct(gain) or "", { pick = #picks, cr = cr, cg = cg, cb = cb,
             stateColor = up and GREEN or (gain and gain < -G().SMALL and RED or GOLD) }) then break end
-        if not Item("", Detail(st.source), "", { sub = true }) then break end
+        if not Item("", Detail(st.from), "", { sub = true }) then break end
     end
     if sel > #picks then sel = 1 end
     -- (la sélection redessinée : le liseré suit sel)

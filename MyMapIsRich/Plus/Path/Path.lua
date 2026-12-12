@@ -345,7 +345,7 @@ local function Refresh()
     local parts = {}
     for i, s in ipairs(Path.Steps()) do
         local p = s.point
-        parts[i] = (s.source or "") .. ":" .. (s.kind or "") .. ":" .. tostring(p.x) .. ":" .. tostring(p.y)
+        parts[i] = tostring(s.source or "") .. ":" .. tostring(s.kind or "") .. ":" .. tostring(p.x) .. ":" .. tostring(p.y)
             .. ((s.current and "*") or "")
     end
     local sig = table.concat(parts, "|")

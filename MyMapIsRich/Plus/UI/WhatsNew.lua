@@ -22,11 +22,11 @@ ns.WhatsNew = W
 -- ancienne (clé du texte dans les Locales). À chaque version : on l'ajoute en
 -- tête, et au-delà de 5, on retire la dernière.
 local NOTES = {
+    { version = "3.1.0", text = "WHATSNEW_MMIR_3_1_0" },
     { version = "3.0.5", text = "WHATSNEW_MMIR_3_0_5" },
     { version = "3.0.4", text = "WHATSNEW_MMIR_3_0_4" },
     { version = "3.0.3", text = "WHATSNEW_MMIR_3_0_3" },
     { version = "3.0.2", text = "WHATSNEW_MMIR_3_0_2" },
-    { version = "3.0.1", text = "WHATSNEW_MMIR_3_0_1" },
 }
 -- (qui vient d'avant la 2.0 voit à la place Bienvenue dans la 3, UI/Tour.lua)
 

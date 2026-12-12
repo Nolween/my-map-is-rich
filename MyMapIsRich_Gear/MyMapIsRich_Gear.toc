@@ -22,7 +22,7 @@
 ## Notes-zhCN: My Map Is Rich 的装备目标：每个部位的最佳提升，按你的职业和天赋评分，并告诉你去哪里获得（任务、商人、拍卖行、地下城、怪物）；你的心愿单就是你的路径。它也会显示地下城掉落的提升幅度。不需要就取消勾选。
 ## Notes-zhTW: My Map Is Rich 的裝備目標：每個部位的最佳提升，依你的職業和天賦評分，並告訴你去哪裡取得（任務、商人、拍賣場、地城、怪物）；你的願望清單就是你的路徑。它也會顯示地城掉落的提升幅度。不需要就取消勾選。
 ## Author: nolwe
-## Version: 3.0.5
+## Version: 3.1.0
 ## Dependencies: MyMapIsRich
 ## Group: MyMapIsRich
 ## Category: Map

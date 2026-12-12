@@ -58,7 +58,7 @@ end
 
 -- L'arrêt d'une étape : sa source (l'hôtel des ventes, un marchand…), sinon la zone
 local function Place(st)
-    local s = st.source
+    local s = st.from
     if s and s.where then return s.where end
     return st.point and ns.TravelPlanner and ns.TravelPlanner.ZoneName(st.point) or ""
 end
@@ -308,7 +308,7 @@ Fill = function()
         local name, _, q = GetItemInfo(st.item)
         local missing = 0
         for _, nd in ipairs(needs) do if nd.item == st.item then missing = nd.need - nd.have end end
-        local price = st.source and st.source.price
+        local price = st.from and st.from.price
         picks[#picks + 1] = { step = st, point = st.point, name = name or st.label }
         local cr, cg, cb = QColor(q)
         if not Item(tostring(st.index or #picks), (name or "…") .. " × " .. missing,
