@@ -1,5 +1,22 @@
 # Journal des versions — My Map Is Rich
 
+## 3.3.0
+
+**La montée guidée part des zones les plus faciles.** (Le joueur trouvait les zones proposées trop dures, et n'en voyait jamais une plus basse que son niveau.) Un `/reload` suffit.
+
+- **Tu règles le niveau des quêtes, plus celui des monstres.** Dans l'écran Niveau (Objectifs › Niveau), les dix cases de −6 à +3 s'appellent maintenant « Niveau des quêtes » : à −6, le Guide prend des quêtes jusqu'à 6 niveaux sous le tien. Seul le niveau de la quête compte : une quête de ta fourchette n'est plus écartée pour un monstre un peu plus haut.
+- **Ta route de 1 à 60 commence par le plus facile.** À chaque étape, le Guide prend la zone dont les quêtes sont les plus basses, même sous ton niveau, puis remonte. Au niveau 55, réglé de −6 à 0, la route passe d'abord par Tanaris, Féralas, la Gorge des Vents brûlants, le Cratère d'Un'Goro, Azshara… au lieu de partir tout de suite vers les zones de ton niveau. Une zone où il te reste seulement quelques quêtes (4 au moins) entre aussi dans la route. La montée est plus tranquille, avec un peu plus de changements de zone.
+- **Deux chiffres sur chaque ligne de « Tes zones ».** À gauche, les niveaux de la zone (« 48-55 »), aux couleurs du jeu selon ses quêtes : vert, plus basses que toi ; jaune, à ton niveau ; orange, au-dessus. À droite, ton niveau quand tu y seras : « toi 55-56 · 9 quêtes ». Dans la colonne de la zone choisie : « niveaux 48-55 · 15 quêtes » sous son nom, « toi 55 » en haut.
+- Les propositions du Guide (Rester ici, Changer de zone, À prendre) suivent la même fourchette. L'aide (Les objectifs), la visite et `/mmir guide pourquoi` le disent.
+
+**L'objectif Aucun devient Classique : tes quêtes comme sans l'addon.**
+
+- **Classique** remplace Aucun (Objectif, ou Réglages › Objectifs › Au démarrage : « Le suivi classique »). Le suivi des quêtes du jeu revient comme avant ; sur la carte, le panneau de droite montre maintenant **tes quêtes, comme le journal du jeu** (avec leurs tris et la recherche), au lieu de te proposer quoi faire.
+- **Le compte de ton journal sur son maximum** (« 23 / 25 »), quel que soit ton objectif : en haut de la liste des quêtes de la carte, dans le suivi des quêtes et dans la barre du bas de la fenêtre `/mmir` ; en quêtes libres et en Classique, aussi sous Objectifs, dans sa colonne de gauche. Il passe en or à 2 places du maximum, en rouge quand le journal est plein. Quand une quête prise le remplit presque, puis le remplit, une ligne le dit dans la discussion.
+- **Abandonner les quêtes grises** : journal presque plein, un bouton « Abandonner N grises » s'ouvre à côté de la recherche, dans la liste des quêtes de la carte. Ce sont les quêtes trop faciles pour toi, pas finies. Tu confirmes d'abord.
+- **Abandonner une quête à la manette** : dans la fiche d'une quête, Menu, deux appuis (le premier demande « Vraiment abandonner ? »). Avant, il fallait passer par le menu de la quête.
+- **Abandonner depuis le suivi des quêtes** : le menu d'une quête (clic droit) propose de l'abandonner, ou d'abandonner toutes les grises, avec une confirmation.
+
 ## 3.2.0
 
 **La montée guidée connaît enfin les nouvelles zones de Forever.** (Le joueur trouvait que le Guide oubliait les dernières zones, pourtant pleines de quêtes.) Un `/reload` suffit.
