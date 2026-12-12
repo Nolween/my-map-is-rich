@@ -7,15 +7,17 @@
 --   1 · Ce que tu vises
 --               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
 --               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
---               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le niveau des monstres, de −6 à +3 (levelBelow,
---               levelAbove du cœur : la difficulté du Guide ; 2.7.2 : on clique
---               une case, le bord le plus proche y vient, le haut peut passer
---               sous 0 ; le Guide préfère le bas, Plan.Ease) ; les donjons,
+--               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le
+--               niveau des quêtes (3.2.1 : celui des monstres avant), de −6 à
+--               +3 (levelBelow, levelAbove du cœur : la fourchette du Guide ;
+--               2.7.2 : on clique une case, le bord le plus proche y vient, le
+--               haut peut passer sous 0 ; le Guide part du bas) ; les donjons,
 --               les rappels ; (2.6.3) les quêtes élites, pour les deux façons
 --               de monter (questElites du cœur : Quests/Offers.lua, EliteOut)
 --   2 · Ta feuille de route
---               une ligne par tranche de niveaux (Plan.Route) : la tranche, la
---               zone, ses quêtes ; « retour » quand la zone est déjà plus haut
+--               une ligne par tranche de niveaux (Plan.Route) : les niveaux de
+--               la zone, teintés selon ses quêtes (3.2.1), la zone, ta tranche
+--               et ses quêtes ; « retour » quand la zone est déjà plus haut
 --   3 · La zone choisie
 --               pourquoi le Guide la choisit ; « Prendre … à la place » (l'autre
 --               zone, Plan.Swap, et la suite se recalcule) ; ce qu'il y fait (tes
@@ -144,12 +146,12 @@ local function Bounds()
     return lo, math.max(lo, hi)
 end
 
--- La phrase du niveau des monstres, selon la fourchette (dans l'info-bulle des
--- cases ; 2.7.2 : le haut sous 0, des monstres toujours plus bas que toi)
-local function MobHelp()
+-- La phrase du niveau des quêtes, selon la fourchette (dans l'info-bulle des
+-- cases ; 2.7.2 : le haut sous 0, des quêtes toujours plus basses que toi)
+local function RangeHelp()
     local lo, hi = Bounds()
-    if hi < 0 then return L.LEVEL_MOB_LOW end
-    return hi >= 3 and L.LEVEL_MOB_HARD or (lo <= -5 and L.LEVEL_MOB_EASY or L.LEVEL_MOB_RANGE_HELP)
+    if hi < 0 then return L.LEVEL_QLV_LOW end
+    return hi >= 3 and L.LEVEL_QLV_HARD or (lo <= -5 and L.LEVEL_QLV_EASY or L.LEVEL_QLV_RANGE_HELP)
 end
 
 ---------------------------------------------------------------------------
@@ -217,9 +219,9 @@ local function BuildAim(s)
     well.paceHelp = UI.Text(well, "GameFontDisableSmall")
     well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
     well.paceHelp:SetJustifyH("LEFT")
-    -- (le niveau des monstres : dix cases de −6 à +3, la fourchette allumée ;
+    -- (le niveau des quêtes : dix cases de −6 à +3, la fourchette allumée ;
     -- 2.7.2 : une case cliquée y amène le bord le plus proche)
-    well.mobLabel = UI.DimText(well, L.LEVEL_MOBS)
+    well.mobLabel = UI.DimText(well, L.LEVEL_QLV)
     well.mobAbs = UI.Text(well, "GameFontHighlightSmall")
     well.cells = {}
     local cw = math.floor((COL1 - 20 - 24 - 9 * 2) / 10)
@@ -248,7 +250,7 @@ local function BuildAim(s)
             end
             Changed()
         end)
-        UI.Tip(c, L.LEVEL_MOBS, function() return MobHelp() .. "\n\n" .. L.LEVEL_MOB_CLICK end)
+        UI.Tip(c, L.LEVEL_QLV, function() return RangeHelp() .. "\n\n" .. L.LEVEL_QLV_CLICK end)
         well.cells[i] = c
     end
     -- (les donjons, les rappels)
@@ -281,7 +283,8 @@ local function BuildAim(s)
     s.foot:SetJustifyH("LEFT")
 end
 
-local function MobColor(d)
+-- La couleur d'un écart à ton niveau (celles du jeu : gris, vert, jaune, orange)
+local function DiffColor(d)
     if d <= -6 then return 0.62, 0.62, 0.62 end
     if d <= -3 then return 0.25, 0.75, 0.25 end
     if d <= 2 then return 1, 1, 0 end
@@ -365,9 +368,9 @@ local function FillAim(s)
     well.paceHelp:SetText(L[PACE_HELP[pace] or "LEVEL_PACE_BALANCED"])
     local lo, hi = Bounds()
     local wlo, whi = Plan.Window(level)
-    well.mobAbs:SetText(L.LEVEL_MOB_RANGE:format(wlo, whi))
+    well.mobAbs:SetText(L.LEVEL_QLV_RANGE:format(wlo, whi))
     for _, c in ipairs(well.cells) do
-        local r, g, b = MobColor(c.d)
+        local r, g, b = DiffColor(c.d)
         local on = c.d >= lo and c.d <= hi
         c.bg:SetColorTexture(on and r or 0, on and g or 0, on and b or 0, on and 1 or 0.35)
         c.edge:SetColor(on and r or 1, on and g or 1, on and b or 1, on and 1 or 0.12)
@@ -429,9 +432,23 @@ local function Row(s, i)
     return r
 end
 
+-- Ta tranche : ton niveau en arrivant dans la zone, puis en la quittant
 local function Band(step)
     local from, to = math.floor(step.from), math.min(60, math.floor(step.to + 0.5))
     return from == to and tostring(from) or (from .. "-" .. to)
+end
+
+-- (3.2.1) Les niveaux de la zone (« 48-55 »), ta tranche faute de mieux
+local function ZoneBand(step)
+    local zlo, zhi = Plan.Levels(step.zone)
+    if not zlo then return Band(step) end
+    return zlo == zhi and tostring(zlo) or (zlo .. "-" .. zhi)
+end
+
+-- (3.2.1) La couleur de la ligne : l'écart entre ses quêtes et ton niveau en
+-- arrivant (vert : plus basses que toi)
+local function StepColor(step)
+    return DiffColor(math.floor((step.avg or step.from) + 0.5) - math.floor(step.from))
 end
 
 local function FillRoute(s)
@@ -463,12 +480,14 @@ local function FillRoute(s)
             r:SetPoint("TOPLEFT", s, "TOPLEFT", 8 + 18, -y)
             r:SetPoint("RIGHT", s, "RIGHT", -8, 0)
             y = y + rowH + 2
-            r.band:SetText(Band(step))
-            if here then r.band:SetTextColor(1, 0.82, 0) elseif step.from <= 20 then r.band:SetTextColor(1, 0.5, 0.13)
-            else r.band:SetTextColor(1, 0.42, 0.31) end
+            -- (3.2.1, demandé par le joueur : les deux chiffres ; à gauche les
+            -- niveaux de la zone, à la couleur de ses quêtes, à droite ta tranche)
+            r.band:SetText(ZoneBand(step))
+            r.band:SetTextColor(StepColor(step))
             r.zone:SetText(S.ZoneName(step.zone))
             -- (la même zone plus haut dans la route : on y revient)
-            local note = here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n)
+            local note = L.LEVEL_ROW_YOU:format(Band(step)) .. ns.SEP
+                .. (here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n))
             if seen[step.zone] then note = note .. ns.SEP .. L.LEVEL_AGAIN end
             r.note:SetText(note)
             if here then r.note:SetTextColor(1, 0.82, 0) else r.note:SetTextColor(UI.RGB("textDim")) end
@@ -625,9 +644,11 @@ local function FillZone(s)
     local guided = Gl and Gl.Active() == "level"
     local bottom = SEC_H - FOOT_H
     s.title:SetText(L.LEVEL_COL3_N:format(here and L.LEVEL_HEAD_HERE or L.LEVEL_HEAD_NEXT))
-    s.side:SetText(L.LEVEL_BAND:format(Band(step)))
+    -- (3.2.1 : en haut ta tranche, sous le nom les niveaux de la zone)
+    s.side:SetText(L.LEVEL_ROW_YOU:format(Band(step)))
     s.zone:SetText(S.ZoneName(step.zone))
-    s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. ns.SEP) or "") .. L.LEVEL_QUESTS:format(step.n or 0))
+    s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. ns.SEP) or "") .. L.LEVEL_BAND:format(ZoneBand(step))
+        .. ns.SEP .. L.LEVEL_QUESTS:format(step.n or 0))
     local y = 44 + LineH(s.zone) + 3 + LineH(s.sub) + 12
     -- (pourquoi)
     local why = Why(step)

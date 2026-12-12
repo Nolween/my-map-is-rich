@@ -58,10 +58,10 @@ local DEFAULTS = {
     mapCameraInvert = false, -- ... l'axe vertical inversé
     glyphs = "auto",       -- icônes des boutons : auto, xbox, ps
     distances = "yards",   -- les distances écrites : yards (l'unité du jeu) ou meters (UI/RouteHud.lua : H.Yards)
-    levelBelow = 6,        -- la difficulté du guide, le niveau des monstres : tant de niveaux en dessous,
-    levelAbove = 3,        -- ... et au-dessus (l'écran Niveau, MyMapIsRich_Guide : les quêtes dont
-                           -- les monstres sont dans cette fourchette ; 2.7.2 : levelAbove peut
-                           -- être négatif, le haut sous ton niveau)
+    levelBelow = 6,        -- la fourchette du guide, le niveau des quêtes (3.2.1 ; celui des monstres
+    levelAbove = 3,        -- avant) : tant de niveaux sous le tien, et au-dessus (l'écran Niveau,
+                           -- MyMapIsRich_Guide : Plan.Fit ; 2.7.2 : levelAbove peut être négatif,
+                           -- le haut sous ton niveau)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     guideReminders = true, -- ... les rappels (les vols pas encore appris près de toi)

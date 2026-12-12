@@ -8,8 +8,8 @@
 --   Un donjon         de ton niveau, avec ses quêtes à prendre ou en cours
 --                     (réglage guideDungeons)
 -- Les quêtes sont celles que tu peux prendre (Quests/Offers.lua du cœur), dans
--- ta difficulté (Plan.Fit : les monstres à tuer entre levelBelow et levelAbove
--- autour de ton niveau) ; les autres sont dites dans le « Pourquoi ». Sans les
+-- ta fourchette (Plan.Fit : 3.2.1, les quêtes de levelBelow à levelAbove
+-- niveaux autour du tien) ; les autres sont dites dans le « Pourquoi ». Sans les
 -- quêtes élites si le joueur les a écartées (2.6.3, Offers.EliteOut).
 -- Le rythme (guidePace) : fast, l'XP à l'heure (les quêtes qui rapportent peu
 -- pour leur temps sont laissées) ; balanced, le même, avec un plus pour les
@@ -398,7 +398,7 @@ local function Compute()
                             ease = Plan.Ease(id, lo, hi), away = away }
                     elseif fit == "hard" then
                         b.hard = b.hard + 1
-                        b.hardTop = math.max(b.hardTop, Plan.MobLevel(id) or q.level)
+                        b.hardTop = math.max(b.hardTop, q.level > 0 and q.level or q.minLevel)
                     else
                         b.easy = b.easy + 1
                     end

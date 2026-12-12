@@ -2,24 +2,25 @@
 -- ta route de zones jusqu'au niveau 60, et ce qui sert à tout le guide (la
 -- difficulté, la zone d'un point, l'XP d'un niveau à l'autre).
 --
--- La route est calculée, pas écrite : depuis ta zone et ton niveau, on prend
--- la zone qui te ferait gagner le plus d'XP (2.7.2 : pesée par Plan.Ease, le
--- bas de ta difficulté compte plus que le haut) avec les quêtes qui te restent
--- (celles de ta faction, de ta race et de ta classe, pas encore faites ni
--- fermées par une autre ; sans celles de donjon ni les répétables, ni les élites
--- si le joueur les a écartées, 2.6.3), un peu moins si elle est loin ou sur un
--- autre continent ; on y fait ses quêtes dans l'ordre de leur niveau, tant
--- qu'elles sont dans ta difficulté, et on recommence depuis le niveau atteint.
--- La deuxième zone de chaque étape est l'autre choix. Une quête faite, un
--- niveau pris, une difficulté changée : la route se refait.
---   Plan.Window(level)    la difficulté : lo, hi, les niveaux des monstres que tu
---                         veux combattre (le réglage levelBelow / levelAbove du
---                         cœur, réglé dans l'écran Niveau)
---   Plan.Fit(id, lo, hi)  une quête dans la difficulté : "ok", "easy" (trop
---                         facile, ou grise) ou "hard" (ses monstres trop hauts)
+-- La route est calculée, pas écrite : depuis ta zone et ton niveau, avec les
+-- quêtes qui te restent (celles de ta faction, de ta race et de ta classe, pas
+-- encore faites ni fermées par une autre ; sans celles de donjon ni les
+-- répétables, ni les élites si le joueur les a écartées, 2.6.3), on fait dans
+-- chaque zone ses quêtes dans l'ordre de leur niveau, tant qu'elles sont dans
+-- ta fourchette. (3.2.1, demandé par le joueur : la route part du bas) On prend
+-- la zone dont les quêtes sont les plus basses ; entre celles qui le sont à un
+-- niveau près, celle qui te ferait gagner le plus d'XP (pesée par Plan.Ease),
+-- un peu moins si elle est loin ou sur un autre continent. Puis on recommence
+-- depuis le niveau atteint. La deuxième zone de chaque étape est l'autre choix.
+-- Une quête faite, un niveau pris, une fourchette changée : la route se refait.
+--   Plan.Window(level)    la fourchette : lo, hi, les niveaux des quêtes que tu
+--                         veux faire (le réglage levelBelow / levelAbove du
+--                         cœur, réglé dans l'écran Niveau ; 3.2.1 : le niveau
+--                         des quêtes, plus celui des monstres)
+--   Plan.Fit(id, lo, hi)  une quête dans la fourchette : "ok", "easy" (trop
+--                         basse) ou "hard" (trop haute) ; son niveau seul
 --   Plan.Ease(id, lo, hi) (2.7.2) ce que compte son XP pour choisir : 1 au bas
 --                         de la fourchette, EASE_TOP au haut
---   Plan.MobLevel(id)     le niveau du plus haut des monstres à tuer, ou nil
 --   Plan.ZoneOf(mapID)    la zone d'une carte (une ville, une grotte : celle
 --                         qui a des niveaux, Data/Map/Levels.lua ; 3.2.0 : sinon
 --                         ceux pris de ses quêtes, mod.ZoneLevels), ou nil
@@ -27,7 +28,8 @@
 --   Plan.QuestZone(id)    (3.2.0) la zone où se fait une quête d'après
 --                         Data/Zones.lua (prise en ville : là où elle se fait), ou nil
 --   Plan.Gain(level, xpIn, xp)  le niveau atteint (avec sa fraction) après xp
---   Plan.Route(done)      la route : { { zone, alt, from, to, n, here }, ... } ;
+--   Plan.Route(done)      la route : { { zone, alt, from, to, n, avg, here }, ... }
+--                         (avg, 3.2.1 : le niveau moyen de ses quêtes) ;
 --                         nil tant qu'elle se calcule (done(route) une fois faite)
 --   Plan.Mine(id, me)     une quête pour ce personnage (Plan.Me())
 --   Plan.Swap(zone, alt)  (1.14.0) prendre l'autre zone d'une étape (⇄ de l'écran
@@ -47,7 +49,9 @@ local K = ns.Map.Coords
 
 local MAX_LEVEL = 60
 local QUEST_SHARE = 0.65     -- la part des quêtes dans l'XP d'une montée (le reste : les monstres tués en route)
-local MIN_GAIN = 0.5         -- niveaux : une étape de la route en fait gagner au moins autant
+local MIN_GAIN = 0.5         -- niveaux : une étape de la route en fait gagner au moins autant...
+local MIN_QUESTS = 4         -- ... ou a au moins autant de quêtes (3.2.1 : une zone basse où il en reste peu)
+local EASY_SLACK = 1         -- (3.2.1) niveaux : les zones aussi basses que la plus basse, à ça près, se départagent à l'XP
 local MAX_STEPS = 50
 local NEED_AHEAD = 1         -- niveau : une quête qui en demande un de plus que toi reste dans la zone (les monstres en route le donnent)
 local FAR_CONTINENT = 0.75   -- une zone d'un autre continent compte pour autant
@@ -71,7 +75,7 @@ end
 local function Level() return Plain(UnitLevel("player")) or 1 end
 
 ---------------------------------------------------------------------------
--- La difficulté
+-- La fourchette
 ---------------------------------------------------------------------------
 -- (2.7.2 : le haut peut être sous ton niveau, levelAbove négatif ; jamais sous le bas)
 function Plan.Window(level)
@@ -82,45 +86,28 @@ function Plan.Window(level)
     return lo, math.max(lo, level + above)
 end
 
--- (le plus haut des monstres à tuer d'une quête : ses cibles, PNJ de la base)
-local mobOf = {}
-function Plan.MobLevel(id)
-    local known = mobOf[id]
-    if known ~= nil then return known or nil end
-    local q = Db.Quest(id)
-    local top = false
-    for _, goal in ipairs(q and q.goals or {}) do
-        local ref = goal[1]
-        local npc = type(ref) == "number" and ref > 0 and Db.Npc(ref)
-        -- (un monstre hostile seulement : un PNJ à qui parler ne compte pas)
-        if npc and npc.react == 0 and (npc.maxLevel or 0) > 0 then
-            top = math.max(top or 0, npc.maxLevel)
-        end
-    end
-    mobOf[id] = top
-    return top or nil
-end
+-- Le niveau d'une quête (le niveau requis quand elle n'en a pas)
+local function QuestLevel(q) return q.level > 0 and q.level or q.minLevel end
 
+-- (3.2.1, décidé par le joueur : seul le niveau de la quête compte, plus celui
+-- de ses monstres)
 function Plan.Fit(id, lo, hi)
     local q = Db.Quest(id)
     if not q then return "ok" end
-    local level = q.level > 0 and q.level or q.minLevel
+    local level = QuestLevel(q)
     if level > 0 and level < lo then return "easy" end
-    local mob = Plan.MobLevel(id)
-    if (mob and mob > hi) or level > hi then return "hard" end
+    if level > hi then return "hard" end
     return "ok"
 end
 
 -- (2.7.2) Le Guide préfère le bas de la fourchette : l'XP d'une quête compte
 -- en entier au bas, pour EASE_TOP au haut (entre les deux, en ligne droite ;
--- son plus haut monstre ou son niveau). Seulement pour choisir : l'XP gagnée
--- reste la vraie.
+-- son niveau). Seulement pour choisir : l'XP gagnée reste la vraie.
 function Plan.Ease(id, lo, hi)
     if hi <= lo then return 1 end
     local q = Db.Quest(id)
     if not q then return 1 end
-    local d = math.max(q.level > 0 and q.level or q.minLevel, Plan.MobLevel(id) or 0)
-    local pos = math.max(0, math.min(1, (d - lo) / (hi - lo)))
+    local pos = math.max(0, math.min(1, (QuestLevel(q) - lo) / (hi - lo)))
     return 1 - (1 - EASE_TOP) * pos
 end
 
@@ -254,7 +241,7 @@ end
 -- La route
 ---------------------------------------------------------------------------
 -- Les quêtes de chaque zone pour ce personnage, rangées par niveau :
--- { [zone] = { { id, level, mob }, ... } }
+-- { [zone] = { { id, level, need }, ... } }
 local function Pools(me)
     local pools, n = {}, 0
     for mapID, list in pairs(mod.QuestZones or {}) do
@@ -267,9 +254,8 @@ local function Pools(me)
                 if n % SLICE_EVERY == 0 then ns.Slice() end
                 if Plan.Mine(id, me) then
                     local q = Db.Quest(id)
-                    local level = q.level > 0 and q.level or q.minLevel
-                    pool[#pool + 1] = { id = id, level = level, need = q.minLevel > 0 and q.minLevel or level,
-                        mob = Plan.MobLevel(id) or level }
+                    local level = QuestLevel(q)
+                    pool[#pool + 1] = { id = id, level = level, need = q.minLevel > 0 and q.minLevel or level }
                 end
             end
         end
@@ -285,25 +271,25 @@ end
 
 -- Les quêtes d'une zone faites dans l'ordre de leur niveau, depuis ce niveau :
 -- le niveau atteint (avec sa fraction), l'XP prise dans ce niveau, le nombre
--- de quêtes, l'XP des quêtes. Une quête trop facile est laissée, une quête
--- dont un monstre est au-dessus de la difficulté aussi ; une quête trop haute
--- arrête la zone : les suivantes le sont aussi.
+-- de quêtes, l'XP des quêtes. Une quête trop basse est laissée ; une quête
+-- trop haute arrête la zone : les suivantes le sont aussi.
 -- (mark : les quêtes faites sont notées dans taken, pour les étapes suivantes)
 -- (2.7.2 : en cinquième, l'XP pesée par Plan.Ease, qui note la zone : le bas
--- de la fourchette passe devant)
+-- de la fourchette passe devant ; 3.2.1 : en sixième, le niveau moyen des
+-- quêtes faites, pesé par leur XP, qui range les zones du bas vers le haut)
 local function Simulate(pool, level, xpIn, taken, mark)
-    local n, total, eased = 0, 0, 0
+    local n, total, eased, sum = 0, 0, 0, 0
     for _, e in ipairs(pool) do
         if not taken[e.id] then
             local lo, hi = Plan.Window(level)
-            -- (rangées par niveau : une quête trop haute, les suivantes le sont aussi ; une
-            -- quête dont un monstre seulement est trop haut est sautée)
+            -- (rangées par niveau : une quête trop haute, les suivantes le sont aussi)
             if e.need > level + NEED_AHEAD or e.level > hi then break end
-            if e.level >= lo and e.mob <= hi then
+            if e.level >= lo then
                 local xp = Db.XP(e.id, level) or 0
                 if xp > 0 then
                     n, total = n + 1, total + xp
                     eased = eased + xp * Plan.Ease(e.id, lo, hi)
+                    sum = sum + xp * e.level
                     if mark then taken[e.id] = true end
                     local _, lv, rest = Plan.Gain(level, xpIn, xp / QUEST_SHARE)
                     level, xpIn = lv, rest
@@ -312,7 +298,7 @@ local function Simulate(pool, level, xpIn, taken, mark)
             end
         end
     end
-    return level, xpIn, n, total, eased
+    return level, xpIn, n, total, eased, total > 0 and sum / total or nil
 end
 
 local function Near(a, b)
@@ -340,33 +326,47 @@ local function Build()
     local steps, taken = {}, {}
     for step = 1, MAX_STEPS do
         if level >= MAX_LEVEL then break end
-        local best, second, small, mine
-        -- (les zones autour de ton niveau ; 2.7.2 : autour du haut de la
-        -- fourchette quand il est sous ton niveau, des zones plus basses entrent)
-        local _, top = Plan.Window(level)
-        top = math.min(level, top)
+        local cands, small, mine = {}, nil, nil
+        -- (3.2.1 : les zones dont les niveaux croisent ta fourchette, aussi
+        -- celles plus basses que toi)
+        local lo, hi = Plan.Window(level)
         for zone, pool in pairs(pools) do
             ns.Slice()
             local zlo, zhi = Plan.Levels(zone)
-            if zlo and zhi >= top - 2 and zlo <= top + 4 and (zone == here or not Plan.StartZone(zone)) then
-                local lv, rest, n, _, eased = Simulate(pool, level, xpIn, taken)
-                local gain = (lv + rest / (Plan.XP_LEVEL[lv] or 1)) - (level + xpIn / (Plan.XP_LEVEL[level] or 1))
-                local c = n > 0 and { zone = zone, score = eased * Near(prev or here, zone), level = lv, xpIn = rest, n = n }
-                if c and (gain >= MIN_GAIN or lv >= MAX_LEVEL) then
-                    if not best or c.score > best.score then
-                        best, second = c, best
-                    elseif not second or c.score > second.score then
-                        second = c
+            if zlo and zhi >= lo and zlo <= hi + NEED_AHEAD and (zone == here or not Plan.StartZone(zone)) then
+                local lv, rest, n, _, eased, avg = Simulate(pool, level, xpIn, taken)
+                if n > 0 then
+                    local gain = (lv + rest / (Plan.XP_LEVEL[lv] or 1)) - (level + xpIn / (Plan.XP_LEVEL[level] or 1))
+                    local c = { zone = zone, score = eased * Near(prev or here, zone), level = lv, xpIn = rest, n = n,
+                        avg = avg }
+                    if gain >= MIN_GAIN or n >= MIN_QUESTS or lv >= MAX_LEVEL then
+                        cands[#cands + 1] = c
+                        if step == 1 and zone == here then mine = c end
+                    elseif not small or c.score > small.score then
+                        -- (peu de quêtes, moins d'un demi-niveau : seulement si aucune zone ne fait mieux)
+                        small = c
                     end
-                    if step == 1 and zone == here then mine = c end
-                elseif c and (not small or c.score > small.score) then
-                    -- (moins d'un demi-niveau : seulement si aucune zone ne fait mieux)
-                    small = c
                 end
             end
         end
-        -- (la première étape : ta zone, si elle te fait encore monter ; l'autre choix, la meilleure ailleurs)
-        if mine and best ~= mine then best, second = mine, best end
+        -- (3.2.1, demandé par le joueur : le bas d'abord. Les zones dont les
+        -- quêtes sont les plus basses, à EASY_SLACK près, passent devant et se
+        -- départagent à l'XP pesée ; les autres suivent, des plus basses aux
+        -- plus hautes)
+        local low = math.huge
+        for _, c in ipairs(cands) do low = math.min(low, c.avg) end
+        local function Easy(c) return c.avg <= low + EASY_SLACK end
+        table.sort(cands, function(a, b)
+            local ea, eb = Easy(a), Easy(b)
+            if ea ~= eb then return ea end
+            if ea and a.score ~= b.score then return a.score > b.score end
+            if not ea and a.avg ~= b.avg then return a.avg < b.avg end
+            return a.zone < b.zone
+        end)
+        local best, second = cands[1], cands[2]
+        -- (la première étape : ta zone, si elle te fait encore monter et qu'elle est
+        -- parmi les plus basses ; l'autre choix, la meilleure ailleurs)
+        if mine and best ~= mine and Easy(mine) then best, second = mine, best end
         -- (1.14.0 : une zone que tu as écartée par ⇄ laisse la place à l'autre)
         local avoid = ns.char and ns.char.guideSwap
         if avoid and best and second and avoid[best.zone] then best, second = second, best end
@@ -377,10 +377,11 @@ local function Build()
         Simulate(pools[best.zone], level, xpIn, taken, true)
         local last = steps[#steps]
         if last and last.zone == best.zone then
+            last.avg = (last.avg * last.n + best.avg * best.n) / (last.n + best.n)
             last.to, last.n = best.level, last.n + best.n
         else
             steps[#steps + 1] = { zone = best.zone, alt = second and second.zone, from = level, to = best.level,
-                n = best.n, here = best.zone == here }
+                n = best.n, avg = best.avg, here = best.zone == here }
         end
         prev = best.zone
         level, xpIn = best.level, best.xpIn
