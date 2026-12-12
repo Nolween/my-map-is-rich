@@ -34,7 +34,7 @@ local GAP = 12
 local TOP = 0
 local SEC_H = ns.ObjectiveScreens.COL_H   -- (au-dessus de la barre d'action, 2.7.0)
 local MAX_PROFS, MAX_PLAN, MAX_MATS, MAX_SRC = 6, 5, 5, 3
-local ROW_STEP = 30
+local ROW_STEP = 40                      -- (3.0.5 : deux lignes, la chance et le coût par point dessous)
 local DIFF_COLORS = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 } }
 local RANK_ICON = "Interface\\Icons\\INV_Misc_Book_11"
 local KIND = {
@@ -150,6 +150,24 @@ local function FillProfs(s)
     if p then s.well.value:SetText(tostring(CG().Target() or 0)) end
 end
 
+-- (3.0.5) Le nom d'une ligne : en haut s'il a sa ligne de détail dessous, au milieu sinon
+local function PlaceText(r, two)
+    r.text:ClearAllPoints()
+    r.text:SetPoint("LEFT", r.icon, "RIGHT", 10, two and 7 or 0)
+    r.text:SetPoint("RIGHT", r.times, "LEFT", -8, 0)
+    r.detail:SetShown(two)
+end
+
+-- (3.0.5) « 100 % › 45 % · 12 pa le point » : la chance au premier et au dernier
+-- point de la tranche, ce qu'un point coûte en composants (≈ : un prix estimé)
+local function Detail(x)
+    local chance = (x.chFrom or 0) == (x.chTo or 0) and L.CRAFT_CHANCE_ONE:format(x.chFrom or 0)
+        or L.CRAFT_CHANCE:format(x.chFrom or 0, x.chTo or 0)
+    local per = math.floor((x.perPoint or 0) + 0.5)
+    if per < 1 then return chance end
+    return chance .. ns.SEP .. L.CRAFT_PER_POINT:format((x.guess and ns.ABOUT or "") .. Money(per))
+end
+
 local function FillPlan(s)
     local id, p = CG().Chosen()
     local plan = CG().Plan()
@@ -168,7 +186,10 @@ local function FillPlan(s)
             r.text:SetText(x.rec.n or "?")
             r.times:SetText(x.learn and L.CRAFT_TIMES_LEARN:format(x.crafts) or L.CRAFT_TIMES:format(x.crafts))
             r.text:SetTextColor(dim, i == 1 and 1 or 0.75, i == 1 and 1 or 0.69)
+            r.detail:SetText(x.chFrom and Detail(x) or "")
+            PlaceText(r, x.chFrom ~= nil)
         else
+            PlaceText(r, false)
             -- (le rang suivant chez le maître ; un niveau qui manque ; plus rien à faire)
             r.range:SetText(tostring(x.from or ""))
             r.range:SetTextColor(1, 0.82, 0)
@@ -440,10 +461,14 @@ local function Build()
         r.times = UI.DimText(r, "")
         r.times:SetPoint("RIGHT", -6, 0)
         r.text = UI.Text(r, "GameFontHighlight")
-        r.text:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
-        r.text:SetPoint("RIGHT", r.times, "LEFT", -8, 0)
         r.text:SetJustifyH("LEFT")
         r.text:SetWordWrap(false)
+        -- (3.0.5 : sous le nom, la chance du premier au dernier point et le coût par point)
+        r.detail = UI.Text(r, "GameFontDisableSmall")
+        r.detail:SetPoint("LEFT", r.icon, "RIGHT", 10, -8)
+        r.detail:SetPoint("RIGHT", r.times, "LEFT", -8, 0)
+        r.detail:SetJustifyH("LEFT")
+        r.detail:SetWordWrap(false)
         r:Hide()
         planRows[i] = r
     end

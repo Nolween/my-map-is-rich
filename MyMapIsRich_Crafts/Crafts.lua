@@ -392,10 +392,13 @@ function CG.Needs()
 end
 
 -- Un composant du plan (les prix de l'hôtel des ventes se relèvent pour lui ;
--- 2.3.4 : pour toute la tournée)
+-- 2.3.4 : pour toute la tournée ; 3.0.5 : et pour les recettes que le plan a
+-- comparées, pour qu'il les juge sur de vrais prix)
 function CG.Watched(item)
     for _, n in ipairs(CG.Needs()) do if n.item == item then return true end end
     for _, n in ipairs(CG.Courses().items) do if n.item == item then return true end end
+    local CP = ns.CraftPlan
+    if CP and CP.Considered and CP.Considered[item] then return true end
     return false
 end
 

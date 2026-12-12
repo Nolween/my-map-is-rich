@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 3.0.5
+
+**Métiers : moins de recettes vertes, et la chance de chaque ligne.** Un `/reload` suffit après une 3.0.x ; depuis une version d'avant, **relance le jeu**.
+
+- **Le plan compte tes composants à leur prix.** Dans Tes objectifs › Métiers, le plan choisit à chaque point la recette qui coûte le moins par point. Ce que tu avais déjà dans tes sacs ne coûtait rien : une recette verte faite avec eux passait devant tout, même à 10 % de chance, et brûlait dix lots pour un point. Tes composants valent maintenant leur prix (relevé à l'hôtel des ventes, chez le marchand, ou estimé). (Un joueur trouvait qu'il faisait trop de vert.)
+- **Le temps compte aussi.** Chaque fabrication compte pour un peu de temps, plus au rang Artisan qu'au rang Apprenti. Une recette jaune un peu plus chère passe donc devant une verte qu'il faudrait faire quatre fois. Le plan garde aussi moins longtemps une recette qui verdit.
+- **Chaque ligne du plan dit sa chance et son coût par point.** Sous le nom de la recette : « 100 % › 45 % · 12 pa le point », la chance de gagner un point au début et à la fin de la tranche, et ce qu'un point coûte en composants (« ≈ » si un prix n'est qu'estimé).
+- **Plus de prix relevés.** Quand tu parcours l'hôtel des ventes, My Map Is Rich relève aussi le prix des composants des recettes que le plan a comparées, pas seulement de celles qu'il a gardées : il les compare ensuite sur de vrais prix.
+- **Les bêtes à dépecer à jour** (forever-db v2026.12.12.193) : 512 bêtes au lieu de 485, sur la carte et la minimap de la Récolte.
+
 ## 3.0.4
 
 **Les icônes de quête au-dessus des monstres restent, même calque éteint.** Un `/reload` suffit après une 3.0.x ; depuis une version d'avant, **relance le jeu**.

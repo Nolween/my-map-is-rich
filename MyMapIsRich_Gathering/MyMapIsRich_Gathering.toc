@@ -22,7 +22,7 @@
 ## Notes-zhCN: My Map Is Rich 的采集图层：你的采集专业的矿脉、草药、可剥皮的野兽和鱼群，按你的技能着色，显示在地图和小地图上，与目标无关。专业目标提升采矿、草药学、剥皮和钓鱼时也需要它。不需要就取消勾选。
 ## Notes-zhTW: My Map Is Rich 的採集圖層：你的採集專業的礦脈、草藥、可剝皮的野獸和魚群，依你的技能著色，顯示在地圖和小地圖上，與目標無關。專業目標提升採礦、草藥學、剝皮和釣魚時也需要它。不需要就取消勾選。
 ## Author: nolwe
-## Version: 3.0.4
+## Version: 3.0.5
 ## Dependencies: MyMapIsRich
 ## Group: MyMapIsRich
 ## Category: Map

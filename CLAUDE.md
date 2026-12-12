@@ -51,7 +51,7 @@ Aucune chaîne en dur dans le code, même pour un message de discussion ou une i
 - Les noms du jeu (zones, PNJ, objets) viennent de l'API du jeu, déjà traduits ; on ne les met pas dans les Locales.
 - La longueur compte : l'allemand et le russe sont plus longs, le coréen et le chinois plus courts. Un bouton ou une colonne doit tenir en allemand.
 - La police russe du jeu n'a ni `·`, ni `≈`, ni `•` (3.0.3) : les Locales les gardent (doublés au chargement en `ruRU`), le code écrit `ns.SEP`, `ns.DOT`, `ns.ABOUT`, `ns.BULLET`, jamais ces signes en dur (voir la CHARTE, « Le texte »).
-- **Les 10 langues ont toutes leurs clés** (1998 en 3.0.2). Pour compter, lire toutes les clés d'une ligne : les 8 langues en rangent souvent plusieurs par ligne. `enUS` et `frFR` ont plusieurs blocs `ns.AddLocale` : une clé redéfinie dans un bloc plus bas remplace la première, alors une clé ne s'écrit qu'une fois. Une clé que le code ne lit plus se retire des 10 fichiers.
+- **Les 10 langues ont toutes leurs clés** (2001 en 3.0.5). Pour compter, lire toutes les clés d'une ligne : les 8 langues en rangent souvent plusieurs par ligne. `enUS` et `frFR` ont plusieurs blocs `ns.AddLocale` : une clé redéfinie dans un bloc plus bas remplace la première, alors une clé ne s'écrit qu'une fois. Une clé que le code ne lit plus se retire des 10 fichiers.
 
 **Dans le `.toc`** : `## Notes` existe en anglais et en `Notes-xxXX` pour les 10 autres codes (`esMX` compris). Une fonction majeure ajoutée ou retirée se reporte dans les 11.
 
