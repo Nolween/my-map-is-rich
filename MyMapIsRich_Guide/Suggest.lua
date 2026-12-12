@@ -211,13 +211,18 @@ local function Weigh(b, pace, level)
     b.eased, b.nEased = eased, nEased
     b.n, b.nLog, b.nTurnin = #kept, #b.log, turnin
     b.secs = #kept * QUEST_SECS + (#b.log - turnin) * LOG_SECS + turnin * TURNIN_SECS
-    -- (le donneur qui a le plus de quêtes : là où l'on va en arrivant)
-    local count, best = {}, nil
+    -- (le donneur qui a le plus de quêtes : là où l'on va en arrivant ; 3.2.0 : un
+    -- donneur de la zone d'abord, celui d'une ville seulement s'il n'y en a pas)
+    local count, best, city = {}, nil, nil
     for _, o in ipairs(kept) do
         count[o.ref] = (count[o.ref] or 0) + 1
-        if not best or count[o.ref] > count[best.ref] then best = o end
+        if o.away then
+            if not city or count[o.ref] > count[city.ref] then city = o end
+        elseif not best or count[o.ref] > count[best.ref] then
+            best = o
+        end
     end
-    b.hub = best
+    b.hub = best or city
     b.level = level
 end
 
@@ -380,11 +385,17 @@ local function Compute()
                     g.dungeon = g.dungeon or (instance and true or false)
                 end
                 local zone = not spot.inside and Plan.ZoneOf((K.ZoneAt(spot[1], spot[2])))
+                -- (3.2.0 : prise en ville, une quête compte dans la zone où elle se fait)
+                local away = false
+                if not zone and not spot.inside then
+                    zone = Plan.QuestZone(id)
+                    away = zone and true or false
+                end
                 if zone and not instance then
                     local b = Bucket(zones, zone)
                     if fit == "ok" then
                         b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0,
-                            ease = Plan.Ease(id, lo, hi) }
+                            ease = Plan.Ease(id, lo, hi), away = away }
                     elseif fit == "hard" then
                         b.hard = b.hard + 1
                         b.hardTop = math.max(b.hardTop, Plan.MobLevel(id) or q.level)

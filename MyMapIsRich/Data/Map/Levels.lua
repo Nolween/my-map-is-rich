@@ -51,4 +51,7 @@ ns.MapLevels = {
 	-- WoW Forever's own, from each zone's Warcraft Wiki page (its infobox's level)
 	[2548] = { 35, 45 },   -- Riverglades (warcraft.wiki.gg/wiki/Riverglades)
 	[2521] = { 1, 12 },    -- Zephras Isle (warcraft.wiki.gg/wiki/Zephras_Isle)
+	-- (3.2.0) Neither has a Warcraft Wiki infobox level yet
+	[2482] = { 55, 60 },   -- Mount Hyjal (the in-game Group Finder lists it as 55-60; its quests are 56-60)
+	[2652] = { 38, 45 },   -- Shen'dralas (no level from the game: those of its quests, 38 to 45, in Plus/Data/Quests.lua)
 }

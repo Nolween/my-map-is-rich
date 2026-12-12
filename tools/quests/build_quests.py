@@ -36,6 +36,8 @@ Depuis la 2.8.0, les bêtes à dépecer (la liste de tools/skins/skins.json, éc
 tools/skins/build_skins.py : à lancer avant) et les bancs de poissons (FISH_POOLS) sont
 gardés avec leurs points : le calque Récolte (Plus/Goals/Gathering.lua). Les points d'un
 banc que forever-db connaît viennent de tools/skins/pools.json, écrit par le même outil.
+Depuis la 3.2.0, la faction d'un PNJ que QuestieDB ne donne pas vient de forever-db
+(tools/skins/factions.json, du même outil) ; sans elle, un donneur est amical aux deux.
 S'y ajoute la liste des quêtes que Questie ne propose jamais sur Forever (sa liste
 noire et ses fêtes), et les étiquettes qu'il corrige (élite, donjon, raid : là où le
 jeu se trompe), lues comme des données : questie_hidden.py.
@@ -720,6 +722,25 @@ def main():
                 sp[int(ui)].extend(tuple(p) for p in pts)
         return {ui: encode(thin(p)) for ui, p in sp.items() if p}
 
+    # (3.2.0) La faction d'un PNJ : celle de QuestieDB ; sans elle, celle de forever-db (sa table
+    # « nfac », tools/skins/factions.json, écrit par tools/skins/build_skins.py) ; sans aucune des deux
+    # ni faction du jeu (factionID), un PNJ qui donne ou rend une quête est amical aux deux, comme
+    # Questie le fait (même cible d'une autre quête : c'est alors « va lui parler »). Beaucoup de
+    # donneurs nouveaux de Forever (Mont Hyjal, Shen'dralas, les Rives Claires) n'en ont pas dans
+    # QuestieDB : réputés hostiles, leurs quêtes n'étaient jamais proposées. Les monstres gardent 0
+    # (Plan.MobLevel, Circuit.GoalKind du Guide)
+    REACT = {"A": 1, "H": 2, "AH": 3}
+    factions = {}
+    factions_json = os.path.join(ROOT, "tools", "skins", "factions.json")
+    if os.path.exists(factions_json):
+        with open(factions_json, encoding="utf-8") as f:
+            factions = {int(k): v for k, v in json.load(f).get("factions", {}).items()}
+    givers = set()
+    for q in quests.values():
+        rec = q["rec"]
+        givers.update(ref for ref in (rec[7] or []) + (rec[8] or []) if ref > 0)
+    from_fdb, assumed = 0, 0
+
     npcs, objects, npoints = {}, {}, 0
     for e in sorted(need_npc):
         r = db.row("Npc", e)
@@ -728,7 +749,14 @@ def main():
         sp, inst = spawns(r.get(7))
         enc = placed("npcs", e, sp)
         npoints += sum(len(s) // 6 for s in enc.values())
-        react = {"A": 1, "H": 2, "AH": 3}.get(r.get(13) or "", 0)
+        react = REACT.get(r.get(13) or "", 0)
+        if not r.get(13):
+            if factions.get(e):
+                react = REACT[factions[e]]
+                from_fdb += 1
+            elif not r.get(12) and e in givers:
+                react = 3
+                assumed += 1
         npcs[e] = [r.get(1) or "", r.get(4) or 0, r.get(5) or 0, r.get(6) or 0, react, enc or None, sorted(inst) or None]
     # (les PNJ de Forever que QuestieDB n'a pas encore : appris en jeu, /mmir quetes export)
     for e, a in fixes.get("addNpcs", {}).items():
@@ -884,6 +912,8 @@ def main():
     print("  %d quêtes, %d PNJ, %d objets du monde, %d objets de quête, %d points (%d hors des cartes connues)"
           % (len(quests), len(npcs), len(objects), len(items), npoints, lost[0]))
     print("  %.0f Ko" % (len(body.encode("utf-8")) / 1024))
+    print("  faction des PNJ sans celle de QuestieDB : %d de forever-db, %d donneurs amicaux aux deux%s"
+          % (from_fdb, assumed, "" if factions else " (pas de tools/skins/factions.json)"))
     maps = defaultdict(int)
     for n in npcs.values():
         for ui in (n[5] or {}):

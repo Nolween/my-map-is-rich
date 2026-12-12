@@ -49,6 +49,10 @@ local NODES = {
     ["Purple Lotus"] = { 182, 210 }, ["Arthas' Tears"] = { 182, 220 }, ["Sungrass"] = { 182, 230 }, ["Blindweed"] = { 182, 235 },
     ["Ghost Mushroom"] = { 182, 245 }, ["Gromsblood"] = { 182, 250 }, ["Golden Sansam"] = { 182, 260 }, ["Dreamfoil"] = { 182, 270 },
     ["Mountain Silversage"] = { 182, 280 }, ["Plaguebloom"] = { 182, 285 }, ["Icecap"] = { 182, 290 }, ["Black Lotus"] = { 182, 300 },
+    -- (3.2.0) Ceux de WoW Forever, au mont Hyjal : leurs composants servent à des recettes de Forever.
+    -- Les tables du jeu ne relient pas un filon à son niveau : en attendant de le relever en jeu,
+    -- le thorium lourd prend le seul verrou de Minage nouveau du client (300), les deux plantes 285
+    ["Heavy Thorium Vein"] = { 186, 300 }, ["Demonsage"] = { 182, 285 }, ["Marefoil"] = { 182, 285 },
     -- (2.8.0 : les bancs de poissons ; la même liste que FISH_POOLS de tools/quests/build_quests.py)
     ["School of Fish"] = { 356 }, ["School of Tastyfish"] = { 356 }, ["School of Deviate Fish"] = { 356 },
     ["Sagefish School"] = { 356 }, ["Greater Sagefish School"] = { 356 }, ["Oily Blackmouth School"] = { 356 },

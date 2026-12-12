@@ -20,6 +20,11 @@ Les bancs de poissons (2.8.0) : QuestieDB n'en place qu'environ 150, forever-db 
 avec QuestieDB). Leurs yards sont placés ici sur la carte de leur zone (read_pools), et
 build_quests.py les ajoute à ceux de QuestieDB, d'après tools/skins/pools.json.
 
+La faction des PNJ (3.2.0) : QuestieDB n'en donne aucune à beaucoup de PNJ nouveaux de Forever
+(Mont Hyjal, Shen'dralas, les Rives Claires). forever-db en connaît d'autres (sa table « nfac » :
+« A », « H » ou « AH ») ; elles vont dans tools/skins/factions.json, que build_quests.py lit quand
+QuestieDB n'en dit rien.
+
 Le fichier de forever-db n'est jamais exécuté : ses lignes « t[n]={...} » sont lues
 par une expression régulière. forever-db publie plusieurs versions par jour, sans
 numéro de format : avant d'écrire, l'outil vérifie la forme de la table (check) et
@@ -73,6 +78,11 @@ OBJ_ROW = re.compile(r'^t\[(\d+)\]=\{"((?:[^"\\]|\\.)*)"')
 SPAWN_ROW = re.compile(r'^t\["o(\d+)"\]=\{(.*)\}\s*$')
 ASSIGN_ROW = re.compile(r"^t\[\d+\]=\{([-\d.,]+)\}\s*$")
 MAP_ROW = re.compile(r'^t\[(\d+)\]=\{"(?:[^"\\]|\\.)*",(\d+),(\d+),')
+
+# (3.2.0) La faction des PNJ : t[PNJ]="A", "H" ou "AH" ; la version du 12 décembre 2026 en a 7 440
+FACTIONS_OUT = os.path.join(HERE, "factions.json")
+FACTION_ROW = re.compile(r'^t\[(\d+)\]="(A|H|AH)"\s*$')
+MIN_FACTIONS = 5000
 
 
 def get(url):
@@ -250,6 +260,23 @@ def read_pools(folder):
     return pools, n, lost, bad
 
 
+def read_factions(folder):
+    """{ PNJ: "A" | "H" | "AH" } : la table « nfac » ; et les problèmes de forme"""
+    rows = read_tables(folder, ("nfac",))["nfac"]
+    out, bad = {}, []
+    for line in rows:
+        m = FACTION_ROW.match(line)
+        if m:
+            out[int(m.group(1))] = m.group(2)
+    odd = len(rows) - len(out)
+    if odd:
+        bad.append("nfac : %d lignes de forme inconnue, par exemple : %s"
+                   % (odd, next(r for r in rows if not FACTION_ROW.match(r))[:80]))
+    if len(out) < MIN_FACTIONS:
+        bad.append("nfac : %d PNJ (au moins %d)" % (len(out), MIN_FACTIONS))
+    return out, bad
+
+
 def check(skin, odd, found):
     """La forme de la table : une liste de problèmes (vide : tout va bien)"""
     bad = []
@@ -278,7 +305,8 @@ def main():
     tag = os.path.basename(folder)
     skin, odd, found = read_skin(folder)
     pools, npools, lost, pbad = read_pools(folder)
-    bad = check(skin, odd, found) + pbad
+    factions, fbad = read_factions(folder)
+    bad = check(skin, odd, found) + pbad + fbad
     if bad:
         print("forever-db %s : la forme de ses tables a changé, rien n'est écrit." % tag)
         for b in bad:
@@ -318,12 +346,17 @@ def main():
     with open(POOLS_OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"tag": tag, "pools": {str(k): pools[k] for k in sorted(pools)}}, f, separators=(",", ":"))
         f.write("\n")
+    with open(FACTIONS_OUT, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"tag": tag, "factions": {str(k): factions[k] for k in sorted(factions)}}, f, separators=(",", ":"))
+        f.write("\n")
     print("forever-db %s" % tag + (" (avant : %s, %d créatures)" % before if before else ""))
     print(OUT)
     print("  %d cuirs et peaux, %d créatures, %.0f Ko" % (len(skin), len(npcs), len(body.encode("utf-8")) / 1024))
     print(JSON_OUT)
     print(POOLS_OUT)
     print("  %d sortes de bancs, %d points (%d hors des cartes connues)" % (len(pools), npools, lost))
+    print(FACTIONS_OUT)
+    print("  la faction de %d PNJ" % len(factions))
 
 
 if __name__ == "__main__":

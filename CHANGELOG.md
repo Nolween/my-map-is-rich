@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 3.2.0
+
+**La montée guidée connaît enfin les nouvelles zones de Forever.** (Le joueur trouvait que le Guide oubliait les dernières zones, pourtant pleines de quêtes.) Un `/reload` suffit.
+
+- **Le Mont Hyjal et Shen'dralas entrent dans ta route.** L'addon ne leur connaissait pas de niveaux : la montée guidée ne les proposait jamais, ni dans la route, ni dans « Rester ici » ou « Changer de zone », et la carte ne disait pas leurs niveaux. Hyjal (niveaux 55 à 60, plus de 150 quêtes) vient maintenant vers le niveau 54. Shen'dralas (38 à 45) vient vers 42. Une route de 20 à 60 passe ainsi d'environ 36 étapes à 26 : moins de changements de zone.
+- **Une zone que Forever ajoutera ne se perdra plus.** Tant qu'on n'a pas écrit ses niveaux, le Guide les prend de ses quêtes. La synchronisation des données le signale, pour qu'on les écrive.
+- **Les quêtes des nouveaux PNJ de Forever sont proposées.** Beaucoup de donneurs du Mont Hyjal, de Shen'dralas et des Rives Claires n'ont pas de faction dans la base des quêtes : l'addon les prenait pour des ennemis. Leurs quêtes n'avaient ni « ! » sur la carte ni place dans le Guide : 19 des 28 quêtes de Shen'dralas, une vingtaine à Hyjal et aux Rives Claires. Ces donneurs sont maintenant amicaux pour les deux factions, comme le fait Questie. Si l'un d'eux ne te propose pas sa quête quand tu lui parles, la carte s'en souvient et retire son « ! », comme avant.
+- **Les quêtes prises en ville comptent.** Une quête prise à Hurlevent, Orgrimmar ou une autre capitale comptait dans la ville, qui n'a pas de niveaux, et sortait de ta route, même quand elle se fait ailleurs (« va voir au Bois de la Pénombre… »). Elle compte maintenant dans la zone où elle se fait : environ 230 quêtes, dont beaucoup de quêtes de classe. Le circuit passe toujours la prendre en ville.
+
+**Métiers : les filons, les plantes et les recettes de Forever.**
+
+- **La Récolte montre les filons de thorium lourd, la Démonsauge et la Marefoil** du Mont Hyjal, sur la carte et la minimap, et la tournée de « Je récolte » y mène. Leurs composants servent à des recettes de Forever (la barre de thorium lourd à 44). Le niveau de métier qu'ils demandent n'est dans aucune table du jeu : 300 pour le thorium lourd et 285 pour les deux plantes, en attendant de le relever en jeu.
+- **Les recettes suivent le jeu du moment** (Forever 1.60.1.71346) : des paliers de couleur ont changé, surtout ceux des recettes propres à Forever. La synchronisation des données reprend maintenant les recettes d'elle-même quand le jeu change de version.
+
 ## 3.1.0
 
 **Métiers : J'achète ou Je récolte, et tes courses à l'hôtel des ventes.** **Relance le jeu** : le module Métiers a un fichier de plus (un `/reload` ne le charge pas).

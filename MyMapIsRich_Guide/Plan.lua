@@ -21,8 +21,11 @@
 --                         de la fourchette, EASE_TOP au haut
 --   Plan.MobLevel(id)     le niveau du plus haut des monstres à tuer, ou nil
 --   Plan.ZoneOf(mapID)    la zone d'une carte (une ville, une grotte : celle
---                         qui a des niveaux, Data/Map/Levels.lua), ou nil
+--                         qui a des niveaux, Data/Map/Levels.lua ; 3.2.0 : sinon
+--                         ceux pris de ses quêtes, mod.ZoneLevels), ou nil
 --   Plan.Levels(mapID)    ses niveaux : lo, hi
+--   Plan.QuestZone(id)    (3.2.0) la zone où se fait une quête d'après
+--                         Data/Zones.lua (prise en ville : là où elle se fait), ou nil
 --   Plan.Gain(level, xpIn, xp)  le niveau atteint (avec sa fraction) après xp
 --   Plan.Route(done)      la route : { { zone, alt, from, to, n, here }, ... } ;
 --                         nil tant qu'elle se calcule (done(route) une fois faite)
@@ -125,29 +128,49 @@ end
 -- Les zones
 ---------------------------------------------------------------------------
 local function LevelsTable() return ns.Map.Data.Levels and ns.Map.Data.Levels() or {} end
+-- (3.2.0) Les zones que Data/Map/Levels.lua n'a pas encore (une zone nouvelle de Forever) :
+-- leurs niveaux pris de leurs quêtes, Data/Zones.lua (tools/guide/build_guide.py)
+local function Guessed() return mod.ZoneLevels or {} end
 
 function Plan.Levels(mapID)
-    local lv = mapID and LevelsTable()[mapID]
+    local lv = mapID and (LevelsTable()[mapID] or Guessed()[mapID])
     if lv then return lv[1], lv[2] end
 end
 
+-- (3.2.0 : une zone de Levels.lua passe devant une zone devinée plus bas dans la
+-- chaîne, une grotte qui aurait beaucoup de quêtes reste dans sa zone)
 local zoneOf = {}
 function Plan.ZoneOf(mapID)
     if not mapID then return end
     local known = zoneOf[mapID]
     if known ~= nil then return known or nil end
-    local levels, at, found = LevelsTable(), mapID, false
+    local levels, guessed, at, found, guess = LevelsTable(), Guessed(), mapID, false, false
     for _ = 1, 6 do
         if levels[at] then
             found = at
             break
         end
+        if guessed[at] and not guess then guess = at end
         local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(at)
         at = info and info.parentMapID
         if not at or at == 0 then break end
     end
+    found = found or guess
     zoneOf[mapID] = found
     return found or nil
+end
+
+-- (3.2.0) La carte de chaque quête dans Data/Zones.lua, faite une fois : une quête
+-- prise en ville y est rangée là où elle se fait
+local mapOfQuest
+function Plan.QuestZone(id)
+    if not mapOfQuest then
+        mapOfQuest = {}
+        for mapID, list in pairs(mod.QuestZones or {}) do
+            for _, q in ipairs(list) do mapOfQuest[q] = mapID end
+        end
+    end
+    return Plan.ZoneOf(mapOfQuest[id])
 end
 
 -- Une zone de départ (ses niveaux commencent à 1 : celle d'une race). Le

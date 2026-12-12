@@ -26,6 +26,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 QUESTS = os.path.join(ROOT, "MyMapIsRich", "Plus", "Data", "Quests.lua")
 OUT = os.path.join(ROOT, "MyMapIsRich_Guide", "Data", "Zones.lua")
+LEVELS = os.path.join(ROOT, "MyMapIsRich", "Data", "Map", "Levels.lua")
+
+# (3.2.0) Les cartes qui ne sont pas des zones où l'on monte : les six capitales, les continents,
+# Azeroth et les champs de bataille. Une quête prise dans l'une d'elles est rangée là où elle se fait
+NOT_ZONES = {1453, 1454, 1455, 1456, 1457, 1458,   # Hurlevent, Orgrimmar, Forgefer, Les Pitons-du-Tonnerre, Darnassus, Fossoyeuse
+             947, 1414, 1415,                       # Azeroth, Kalimdor, les Royaumes de l'Est
+             1459, 1460, 1461}                      # la vallée d'Alterac, le goulet des Chanteguerres, le bassin d'Arathi
+GUESS_MIN = 10                                      # quêtes : une carte sans niveaux qui en a autant est une zone
 
 
 # ---------------------------------------------------------------------------
@@ -153,9 +161,26 @@ def parse_maps(maps):
     return {}
 
 
+def read_levels():
+    """Les zones qui ont des niveaux (Data/Map/Levels.lua) : { uiMapID: (bas, haut) }"""
+    out = {}
+    with open(LEVELS, "r", encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"^\s*\[(\d+)\] = \{\s*(\d+),\s*(\d+)\s*\}", line)
+            if m:
+                out[int(m.group(1))] = (int(m.group(2)), int(m.group(3)))
+    return out
+
+
+def centile(values, p):
+    """Le p-ième centile (0..1) d'une liste rangée"""
+    return values[min(len(values) - 1, int(p * len(values)))]
+
+
 def main():
     base = read_base()
     quests, npcs, objects = base["quests"], base["npcs"], base["objects"]
+    levels = read_levels()
 
     def spawns(ref):
         """{ carte: nombre de points } du donneur (PNJ > 0, objet < 0)"""
@@ -163,30 +188,71 @@ def main():
         maps = parse_maps(at(rec, 6) if ref > 0 else at(rec, 3))
         return {k: len(v) // 6 for k, v in maps.items() if isinstance(v, str)}
 
-    zones, kept, lost = {}, 0, 0
+    def main_map(ref):
+        """La carte où ce PNJ ou cet objet a le plus de points, ou None"""
+        sp = spawns(ref)
+        return max(sp, key=lambda m: (sp[m], -m)) if sp else None
+
+    def done_in(rec):
+        """(3.2.0) La carte où se fait une quête prise en ville : celle de sa première cible placée
+        hors d'une ville, sinon celle de qui la rend ; None : elle se fait en ville"""
+        for goal in qat(rec, 10) or []:
+            m = goal and main_map(goal[0])
+            if m and m not in NOT_ZONES:
+                return m
+        for ref in qat(rec, 9) or []:
+            m = main_map(ref)
+            if m and m not in NOT_ZONES:
+                return m
+        return None
+
+    zones, kept, lost, moved = {}, 0, 0, 0
     for qid in sorted(quests):
         rec = quests[qid]
         if qat(rec, 17):                         # (jamais proposée)
             continue
-        starts = qat(rec, 8) or []
         where = None
-        for ref in starts:
-            sp = spawns(ref)
-            if sp:
-                where = max(sp, key=lambda m: (sp[m], -m))
+        for ref in qat(rec, 8) or []:
+            where = main_map(ref)
+            if where is not None:
                 break
         if where is None:
             lost += 1
             continue
+        if where in NOT_ZONES:
+            there = done_in(rec)
+            if there is not None:
+                where = there
+                moved += 1
         zones.setdefault(where, []).append(qid)
         kept += 1
+
+    # (3.2.0) Le filet : une carte qui a assez de quêtes, sans niveaux dans Levels.lua et qui n'est
+    # ni une ville ni un continent, est une zone que Forever a ajoutée. Ses niveaux sont pris de
+    # ses quêtes (du 10e au 90e centile), pour que le Guide ne la perde pas en attendant qu'on
+    # l'écrive dans Levels.lua (sync_donnees.py le dit dans son bilan)
+    guessed = {}
+    for ui, ids in zones.items():
+        if ui in levels or ui in NOT_ZONES or len(ids) < GUESS_MIN:
+            continue
+        lv = []
+        for q in ids:
+            level = qat(quests[q], 2) or 0
+            if level <= 0:
+                level = qat(quests[q], 3) or 0       # (le niveau requis, quand la quête suit le tien)
+            if level > 0:
+                lv.append(level)
+        lv.sort()
+        if len(lv) >= GUESS_MIN:
+            guessed[ui] = (centile(lv, 0.1), centile(lv, 0.9), len(ids))
 
     lines = [
         "-- Généré par tools/guide/build_guide.py : ne pas modifier à la main (refait par /sync-donnees).",
         "-- Les quêtes qui se prennent dans chaque carte du jeu, d'après la base des quêtes de l'addon",
         "-- (MyMapIsRich/Plus/Data/Quests.lua : la base Forever de QuestieDB, sous GPLv3, voir",
         "-- LICENSES/QuestieDB.txt). zones[uiMapID] = { questID, ... } ; une ville, une grotte gardent leur",
-        "-- carte : le guide remonte jusqu'à la zone qui a des niveaux (Plan.lua).",
+        "-- carte : le guide remonte jusqu'à la zone qui a des niveaux (Plan.lua). (3.2.0) Une quête prise",
+        "-- dans une capitale est rangée dans la carte où elle se fait (sa première cible, sinon qui la rend).",
         "local _, mod = ...",
         "",
         "mod.QuestZones = {",
@@ -194,13 +260,27 @@ def main():
     for ui in sorted(zones):
         lines.append("\t[%d] = {%s}," % (ui, ",".join(str(q) for q in zones[ui])))
     lines.append("}")
+    lines += [
+        "",
+        "-- (3.2.0) Les zones sans niveaux dans Data/Map/Levels.lua, niveaux pris de leurs quêtes (du 10e au",
+        "-- 90e centile) : Plan.Levels les lit après Levels.lua. [uiMapID] = { bas, haut }, -- quêtes",
+        "mod.ZoneLevels = {",
+    ]
+    for ui in sorted(guessed):
+        lo, hi, n = guessed[ui]
+        lines.append("\t[%d] = { %d, %d }, -- %d" % (ui, lo, hi, n))
+    lines.append("}")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     body = "\n".join(lines) + "\n"
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(body)
     print(OUT)
-    print("  %d quêtes dans %d cartes (%d sans donneur placé dans le monde) ; %.0f Ko"
-          % (kept, len(zones), lost, len(body.encode("utf-8")) / 1024))
+    print("  %d quêtes dans %d cartes (%d sans donneur placé dans le monde, %d prises en ville rangées"
+          " là où elles se font) ; %.0f Ko"
+          % (kept, len(zones), lost, moved, len(body.encode("utf-8")) / 1024))
+    for ui in sorted(guessed):
+        lo, hi, n = guessed[ui]
+        print("  zone sans niveaux, prise d'après ses quêtes : %d (%d quêtes, niveaux %d à %d)" % (ui, n, lo, hi))
 
 
 if __name__ == "__main__":

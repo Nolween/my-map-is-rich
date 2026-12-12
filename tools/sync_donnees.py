@@ -2,6 +2,9 @@
 Claude Code, .claude/skills/sync-donnees/) pour tout ce qui vient d'ailleurs et bouge souvent.
 
 Dans l'ordre :
+  0. (3.2.0) les recettes des métiers (tools/crafts/build_recipes.py --fetch), seulement quand la
+     version du jeu installé (la ligne « wowf » de .build.info, GAME_BUILD) n'est plus celle de
+     tools/crafts/source/wowf/version.txt : elles ne bougent qu'avec le jeu ;
   1. les bêtes à dépecer, de forever-db (tools/skins/build_skins.py --fetch) : la plus récente
      étiquette datée. Si la forme de sa table a changé, l'outil n'écrit rien : on continue avec
      la liste d'avant, et le bilan le dit ;
@@ -9,12 +12,14 @@ Dans l'ordre :
      (tools/quests/build_quests.py --fetch), qui garde les bêtes de l'étape 1 et écrit aussi
      Gear.lua, Crafts.lua et Loot.lua ;
   3. les quêtes de chaque zone du Guide (tools/guide/build_guide.py).
-Puis le bilan : les versions avant et après, la taille des fichiers écrits, et les licences
-comparées à leur copie dans MyMapIsRich/LICENSES/. Quand les étapes 2 et 3 ont réussi, la date
-du jour va dans tools/quests/source/last_sync.txt (le crochet de fin de tâche la regarde).
+Puis le bilan : les versions avant et après, la taille des fichiers écrits, les licences
+comparées à leur copie dans MyMapIsRich/LICENSES/, et (3.2.0) les zones que Data/Map/Levels.lua n'a
+pas, dont le Guide prend les niveaux de leurs quêtes : une zone nouvelle de Forever, à y écrire.
+Quand les étapes 2 et 3 ont réussi, la date du jour va dans tools/quests/source/last_sync.txt (le
+crochet de fin de tâche la regarde).
 
-Les recettes (tools/crafts, tables du jeu de wago.tools) et les données de Shortest Path Forever
-(tools/roads, nav, hazards, teleports, transit) ne bougent qu'avec le jeu : pas ici.
+Les données de Shortest Path Forever (tools/roads, nav, hazards, teleports, transit) ne bougent
+qu'avec le jeu : pas ici.
 
     py tools/sync_donnees.py            télécharge les dernières versions
     py tools/sync_donnees.py --local    sans téléchargement, avec les sources déjà là
@@ -33,6 +38,10 @@ LICENSES = os.path.join(ROOT, "MyMapIsRich", "LICENSES")
 QSOURCE = os.path.join(ROOT, "tools", "quests", "source")
 SSOURCE = os.path.join(ROOT, "tools", "skins", "source")
 SKINS_JSON = os.path.join(ROOT, "tools", "skins", "skins.json")
+ZONES = os.path.join(ROOT, "MyMapIsRich_Guide", "Data", "Zones.lua")
+# (3.2.0) La version du jeu installé, et celle des tables des recettes
+GAME_BUILD = r"K:\World of Warcraft\.build.info"
+RECIPES_VERSION = os.path.join(ROOT, "tools", "crafts", "source", "wowf", "version.txt")
 
 # (depuis la 3.0.0, Skins, Gear et Crafts sont dans les modules Récolte, Équipement et Métiers)
 FILES = [
@@ -64,6 +73,46 @@ def skins_tag():
         return j.get("tag"), len(j.get("npcs", []))
     except (OSError, ValueError):
         return None, 0
+
+
+def game_version():
+    """La version de WoW Forever installée (la ligne « wowf » de .build.info), ou None"""
+    try:
+        with open(GAME_BUILD, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                cols = line.rstrip("\n").split("|")
+                if cols and cols[-1] == "wowf":
+                    for c in cols:
+                        if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", c):
+                            return c
+    except OSError:
+        pass
+    return None
+
+
+def recipes_version():
+    try:
+        with open(RECIPES_VERSION, encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def guessed_zones():
+    """Les zones sans niveaux dans Levels.lua, prises de leurs quêtes par le Guide : [(carte, bas, haut, quêtes)]"""
+    out, inside = [], False
+    try:
+        with open(ZONES, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("mod.ZoneLevels"):
+                    inside = True
+                    continue
+                m = inside and re.match(r"^\s*\[(\d+)\] = \{ (\d+), (\d+) \}, -- (\d+)", line)
+                if m:
+                    out.append(tuple(int(x) for x in m.groups()))
+    except OSError:
+        pass
+    return out
 
 
 def sizes():
@@ -127,6 +176,13 @@ def main():
     fetch = [] if local else ["--fetch"]
     before = state()
 
+    # (3.2.0) les recettes, quand le jeu a changé
+    game, recipes = game_version(), recipes_version()
+    ok_recipes = True
+    if game and recipes and game != recipes and not local:
+        ok_recipes = run("0. Les recettes des métiers (le jeu est passé de %s à %s)" % (recipes, game),
+                         ["tools/crafts/build_recipes.py", "--fetch"])
+
     ok_skins = run("1. Les bêtes à dépecer (forever-db)", ["tools/skins/build_skins.py"] + fetch)
     ok_quests = run("2. La base des quêtes (QuestieDB Forever)", ["tools/quests/build_quests.py"] + fetch)
     ok_guide = ok_quests and run("3. Les quêtes du Guide", ["tools/guide/build_guide.py"])
@@ -135,6 +191,7 @@ def main():
     print("\n=== Bilan ===")
     print("QuestieDB  : %s -> %s" % (before["questiedb"], after["questiedb"]))
     print("forever-db : %s (%d bêtes) -> %s (%d bêtes)" % (before["skins"] + after["skins"]))
+    print("Recettes   : tables du jeu %s (jeu installé : %s)" % (recipes_version() or "?", game or "introuvable"))
     for p in FILES:
         a, b = before["sizes"][p], after["sizes"][p]
         jump = " <- saut de %+.0f %%" % ((b - a) * 100 / a) if a and abs(b - a) > a * 0.2 else ""
@@ -157,6 +214,14 @@ def main():
                                                      % (os.path.relpath(src, ROOT), copy)))
 
     problems = []
+    if not ok_recipes:
+        problems.append("les recettes n'ont pas été reprises : celles d'avant sont gardées")
+    elif game and recipes_version() and game != recipes_version():
+        problems.append("les recettes datent du jeu %s, le jeu installé est en %s : relancer sans --local"
+                        % (recipes_version(), game))
+    for ui, lo, hi, n in guessed_zones():
+        problems.append("zone sans niveaux, prise d'après ses quêtes : %d (%d quêtes, niveaux %d à %d) : "
+                        "l'écrire dans MyMapIsRich/Data/Map/Levels.lua, avec sa source" % (ui, n, lo, hi))
     if not ok_skins:
         problems.append("forever-db : rien d'écrit, la liste des bêtes d'avant est gardée")
     if not ok_quests:
