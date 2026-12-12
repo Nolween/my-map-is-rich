@@ -37,7 +37,7 @@ local I = "Interface\\Icons\\"
 local ICONS = {
     level = I .. "Spell_Holy_HolyBolt", free = I .. "INV_Misc_Note_01", craft = I .. "Trade_BlackSmithing",
     dungeon = I .. "INV_Misc_Bone_HumanSkull_01", raid = I .. "INV_Misc_Head_Dragon_01", gear = I .. "INV_Chest_Plate06",
-    none = I .. "INV_Misc_QuestionMark",
+    none = I .. "INV_Misc_Book_09",   -- (3.2.0 : Classique, le journal du jeu)
 }
 local DESC = { level = "GOAL_LEVEL_DESC", free = "GOAL_FREE_DESC", dungeon = "GOAL_DUNGEON_DESC", gear = "GOAL_GEAR_DESC",
     craft = "GOAL_CRAFT_DESC", raid = "GOAL_RAID_DESC", none = "GOAL_NONE_DESC" }

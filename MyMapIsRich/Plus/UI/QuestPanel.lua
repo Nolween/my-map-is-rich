@@ -18,16 +18,18 @@
 -- Le panneau (1.10.0) suit ton objectif (Goals/Goals.lua) : en haut, sa
 -- pastille, son nom et « Changer » (LT : la fenêtre de l'addon sur Tes objectifs,
 -- par-dessus la carte, 2.8.0 ; UI/GoalsHome.lua). Dessous :
---   quêtes libres     les quêtes du journal, quatre tris à LB / RB (Proches,
---                     Suivies, Par zone, Tout), une recherche ;
---   montée guidée,    le Guide (le module MyMapIsRich_Guide) : son circuit, ou
---   aucun objectif    « Que faire ? » ; sans le module, la liste.
+--   quêtes libres,    les quêtes du journal, quatre tris à LB / RB (Proches,
+--   Classique         Suivies, Par zone, Tout), une recherche (Classique,
+--                     l'objectif « none », 3.2.0 : comme le journal du jeu) ;
+--   montée guidée     le Guide (le module MyMapIsRich_Guide) : son circuit, ou
+--                     « Que faire ? » ; sans le module, la liste.
+-- En haut, le compte du journal sur son maximum, quel que soit l'objectif
+-- (3.2.0) ; presque plein, « Abandonner les grises » à côté de la recherche.
 -- A ou un clic sur une quête ouvre sa fiche à la place de la liste, comme le
 -- journal de la carte du jeu : ses objectifs, son histoire, ses récompenses
 -- (les objets, l'argent, l'expérience), le temps depuis toi ; Itinéraire (Y :
--- part tout de suite), Ajouter au chemin (View), Suivre (A), Partager (LT),
--- Abandonner (RB, deux appuis). B revient à la liste. La carte glisse jusqu'à
--- la quête.
+-- part tout de suite), Ajouter au chemin (View), Suivre (A), Abandonner (Menu,
+-- deux appuis). B revient à la liste. La carte glisse jusqu'à la quête.
 -- Le menu d'une quête : Y dans la liste, ou un clic droit, ouvre toutes ses
 -- actions sans passer par la fiche (voir la quête, itinéraire, chemin,
 -- suivre, partager, lien dans la discussion, abandonner après confirmation).
@@ -56,6 +58,7 @@ local PAGE_W = WIDTH - 12 - 22 - 6   -- px : le texte de la fiche (la barre de d
 local ITEM_H = 40                    -- px : la case d'une récompense
 local OPEN_QUIET = 0.35      -- s : le journal du jeu rouvert avec la carte (son état gardé) n'ouvre pas le nôtre
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "   -- (la coche : la police du jeu n'a pas « ✓ »)
+local QUEST_ICON = "|TInterface\\GossipFrame\\AvailableQuestIcon:12:12|t "   -- (3.2.0 : devant le compte du journal)
 
 local panel, list, page, search
 local entries = {}           -- les quêtes du journal : { index, questID, title, level, complete, zone, point, dist }
@@ -165,14 +168,6 @@ end
 local function NumEntries() return ns.Quests.Log.NumEntries() end
 
 local function InfoAt(i) return ns.Quests.Log.InfoAt(i) end
-
-local function MaxQuests()
-    if C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept then
-        local n = Plain(Call(C_QuestLog.GetMaxNumQuestsCanAccept))
-        if type(n) == "number" and n > 0 then return n end
-    end
-    return tonumber(_G.MAX_QUESTLOG_QUESTS) or nil
-end
 
 local function Objectives(q)
     local out = {}
@@ -838,9 +833,9 @@ local function Guide()
     return G and G.Body and G or nil
 end
 
+local PaintGreyButton        -- (plus bas : « Abandonner les grises », journal presque plein)
+
 local function FillHead()
-    local n = #entries
-    local max = MaxQuests()
     for key, tab in pairs(panel.tabs) do tab:SetSelected(key == sortBy) end
     -- (« Suivies 4 », maquette « Carte-Journal »)
     local nWatched = 0
@@ -856,12 +851,14 @@ local function FillHead()
     FitTabs()
     panel.goalButton.glyph:SetShown(pad)
     for _, b in ipairs(page.actions) do if b.glyph then b.glyph:SetShown(pad) end end
-    -- (Partager et Abandonner : à la souris ; à la manette, le menu de la quête)
+    -- (Partager : à la souris ; à la manette, le menu de la quête. Abandonner,
+    -- 3.2.0, demandé par le joueur : aussi à la manette, Menu, deux appuis)
     page.share:SetShown(not pad)
-    page.abandon:SetShown(not pad)
+    page.abandon.glyph:SetShown(pad)
+    page.abandon:Fit()
     page.back.glyph:SetShown(pad)
-    -- (l'objectif : son nom à sa couleur, en capitales ; aucun : « Aucun objectif
-    -- choisi », en gris ; puis le titre)
+    -- (l'objectif : son nom à sa couleur, en capitales ; Classique (« none ») :
+    -- « Suivi classique », en gris ; puis le titre)
     local G = ns.Goals
     local key = G and G.Active() or "free"
     if key == "none" or not G then
@@ -872,9 +869,11 @@ local function FillHead()
         panel.goalName:SetTextColor(G.Color(key))
     end
     local title
-    -- (tes quêtes ouvertes par-dessus le panneau d'un objectif : leur titre)
+    -- (tes quêtes ouvertes par-dessus le panneau d'un objectif : leur titre ;
+    -- 3.2.0, Classique : tes quêtes aussi, comme le journal du jeu)
     local over = isList and QP.ListOver and QP.ListOver()
-    if key == "free" or over then
+    local quests = key == "free" or key == "none" or over
+    if quests then
         title = L.PANEL_TITLE_QUESTS
     elseif key == "dungeon" then
         title = L.GOAL_DUNGEON
@@ -895,7 +894,12 @@ local function FillHead()
         title = L.TRACKER_WHAT_NOW
     end
     panel.goalTitle:SetText(title)
-    panel.goalCount:SetText(((key == "free" or over) and isList) and (max and L.QUESTS_COUNT:format(n, max) or tostring(n)) or "")
+    -- (3.2.0 : le compte de ton journal sur son maximum, quel que soit
+    -- l'objectif ; à côté d'un autre titre que « Tes quêtes », l'icône d'une
+    -- quête dit de quoi il s'agit)
+    local count = ns.Quests.Log.CountText()
+    panel.goalCount:SetText((quests and isList) and count or (QUEST_ICON .. count))
+    PaintGreyButton()
     -- (ton chemin, s'il a des étapes : en quêtes libres et sans objectif, la liste
     -- ne le montre pas ; Menu ou ce lien l'ouvrent)
     local steps = ns.Path and ns.Path.Count() or 0   -- (PathSteps est déclaré plus bas)
@@ -1187,6 +1191,7 @@ function FillPage(fresh)
     -- (une autre quête : l'abandon demandé pour la précédente est oublié)
     if armed ~= q.questID then armed = nil end
     page.abandon:SetText(armed and (UI.Hex("bad") .. L.QUESTS_ABANDON_SURE .. "|r") or L.QUESTS_ABANDON)
+    page.abandon:Fit()
     for _, h in ipairs(page.heads) do
         h.fs:Hide()
         h.line:Hide()
@@ -1291,6 +1296,7 @@ function ShowView(v)
     panel.sortRow:SetShown(isList)
     if not isList and search:HasFocus() then search:ClearFocus() end
     search:SetShown(isList)
+    PaintGreyButton()
     list:SetShown(isList)
     page:SetShown(v == "quest")
     if isGuide then
@@ -1344,7 +1350,8 @@ end
 
 -- Ce que le panneau montre sous l'objectif : le Donjon (1.15.1), « Ta route »
 -- (montée guidée avec un circuit, 1.13.1), le Guide (montée guidée sans
--- circuit, aucun objectif ; son module là), sinon la liste des quêtes
+-- circuit, son module là ; plus pour Classique depuis la 3.2.0), sinon la
+-- liste des quêtes
 -- (1.16.1 : ton chemin, ouvert à la main dans le panneau, en quêtes libres ou
 -- sans objectif : Aller à… n'a plus d'onglet Chemin. QP.ShowPath, Menu, le
 -- lien « Ton chemin » de l'en-tête ; B revient à tes quêtes)
@@ -1372,7 +1379,9 @@ local function BodyView()
     local own = OwnPanel(key)
     if own then return listOpen and "list" or own end
     if ns.PathView and key and key ~= "free" and key ~= "none" and Gl.Call("Current") ~= nil then return "route" end
-    if Guide() and Gl and Gl.Active() ~= "free" then return "guide" end
+    -- (3.2.0 : le Guide pour la montée guidée seulement ; Classique, l'objectif
+    -- « none », montre tes quêtes comme le journal du jeu, demandé par le joueur)
+    if Guide() and key == "level" then return "guide" end
     return "list"
 end
 
@@ -1596,9 +1605,9 @@ local function Queue()
     if point and T() then T().Enqueue(point) end
 end
 
--- Abandonner (View à la manette, ou le bouton) : un premier appui demande de
--- confirmer (le bouton dit « Vraiment abandonner ? », en rouge, 4 s), le
--- second abandonne et revient à la liste
+-- Abandonner (Menu à la manette depuis la 3.2.0, ou le bouton) : un premier
+-- appui demande de confirmer (le bouton dit « Vraiment abandonner ? », en
+-- rouge, 4 s), le second abandonne et revient à la liste
 local ABANDON_WAIT = 4       -- s : le temps de confirmer
 
 local function PaintAbandon()
@@ -1609,6 +1618,7 @@ local function PaintAbandon()
     else
         page.abandon:SetText(L.QUESTS_ABANDON)
     end
+    page.abandon:Fit()
     P.Dirty()
 end
 
@@ -1879,39 +1889,89 @@ function QP.OpenID(questID)
     end)
 end
 
--- Les quêtes grises du journal (trop faciles pour toi), pas finies
+-- Les quêtes grises du journal (trop faciles pour toi), pas finies : leurs
+-- questID. (3.2.0 : lues dans le journal, pas dans la liste, pour que le suivi
+-- des quêtes les trouve carte fermée)
 function GreyQuests()
     local out = {}
     local mine = Plain(UnitLevel("player")) or 1
     local range = (GetQuestGreenRange and Plain(GetQuestGreenRange("player"))) or 8
-    for _, e in ipairs(entries) do
-        if e.level and e.level > 0 and mine - e.level > range and not e.complete then out[#out + 1] = e end
+    for id, lq in pairs(ns.Quests.Log.Quests()) do
+        if lq.level and lq.level > 0 and mine - lq.level > range and not lq.complete then out[#out + 1] = id end
     end
+    table.sort(out)
     return out
 end
+QP.GreyQuests = GreyQuests
 
--- Abandonner les grises : Annuler d'abord, puis « Vraiment ? » en rouge ; une
--- quête par instant (le jeu en abandonne une à la fois)
+-- (3.2.0) Abandonner par le questID, pour le suivi des quêtes ; vrai : abandonnée
+function QP.Abandon(questID)
+    local q = ById(questID)
+    if not q then return false end
+    if Abandon(q) then
+        readCache[questID] = nil
+        return true
+    end
+    ns.Print(L.QUESTS_ABANDON_FAILED)
+    return false
+end
+
+-- Abandonner les grises, une quête par instant (le jeu en abandonne une à la
+-- fois), puis dire combien
+function QP.AbandonGrey()
+    local grey = GreyQuests()
+    local n = 0
+    for i, id in ipairs(grey) do
+        C_Timer.After(0.8 * (i - 1), function()
+            -- (la quête relue : les lignes du journal ont bougé depuis le premier abandon)
+            local cur = ById(id)
+            if cur and not cur.complete and Abandon(cur) then
+                readCache[id] = nil
+                n = n + 1
+            end
+            if i == #grey then ns.Print(L.QUESTS_ABANDONED_GREY:format(n)) end
+        end)
+    end
+end
+
+-- Abandonner les grises : Annuler d'abord, puis « Vraiment ? » en rouge
 function ShowAbandonGreyMenu(q, row)
     local grey = GreyQuests()
     OpenMenu({
         { GameText("CANCEL", "HINT_BACK"), function() end },
-        { UI.Hex("bad") .. L.QUESTS_ABANDON_GREY_SURE:format(#grey) .. "|r", function()
-            local n = 0
-            for i, e in ipairs(grey) do
-                C_Timer.After(0.8 * (i - 1), function()
-                    -- (l'entrée relue : les lignes du journal ont bougé depuis le premier abandon)
-                    local cur = Fresh(e.questID)
-                    if cur and not cur.complete and Abandon(cur) then
-
-                        readCache[e.questID] = nil
-                        n = n + 1
-                    end
-                    if i == #grey then ns.Print(L.QUESTS_ABANDONED_GREY:format(n)) end
-                end)
-            end
-        end, sep = true },
+        { UI.Hex("bad") .. L.QUESTS_ABANDON_GREY_SURE:format(#grey) .. "|r", QP.AbandonGrey, sep = true },
     }, q, row)
+end
+
+-- (3.2.0) « Abandonner N grises », à droite de la recherche, quand ton
+-- journal est presque plein et qu'il en a. À la souris : à la manette, le
+-- menu d'une quête (Y) les propose déjà
+function PaintGreyButton()
+    local b = panel and panel.greyButton
+    if not b then return end
+    local Log = ns.Quests.Log
+    local max = Log.Max()
+    local grey = (view == "list" and max and Log.Count() >= max - Log.ALMOST) and GreyQuests() or nil
+    local show = grey ~= nil and #grey > 0
+    b:SetShown(show)
+    if show then
+        b:SetText(L.QUESTS_ABANDON_GREY_SHORT:format(#grey))
+        b:SetWidth(TextW(b:GetFontString()) + 20)
+    end
+    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", show and -(14 + b:GetWidth() + 6) or -14, search.y or 0)
+end
+
+local function GreyButtonMenu(b)
+    local grey = GreyQuests()
+    if #grey == 0 then return end
+    local x, y = GetCursorPosition()
+    local m = UI.ShowMenu({
+        { GameText("CANCEL", "HINT_BACK"), function() end },
+        { UI.Hex("bad") .. L.QUESTS_ABANDON_GREY_SURE:format(#grey) .. "|r", QP.AbandonGrey, sep = true },
+    }, x, y, L.QUESTS_ABANDON_GREY:format(#grey))
+    if not m then return end
+    m:ClearAllPoints()
+    m:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, -4)
 end
 
 ---------------------------------------------------------------------------
@@ -2259,8 +2319,17 @@ local function LayoutHead()
     FitTabs()
     search:ClearAllPoints()
     search:SetHeight(sortH)
-    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, sortY - sortH - 6)
-    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, sortY - sortH - 6)
+    search.y = sortY - sortH - 6
+    search:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, search.y)
+    search:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, search.y)
+    -- (« Abandonner N grises », à droite de la recherche : PaintGreyButton)
+    local grey = panel.greyButton
+    if grey then
+        grey:ClearAllPoints()
+        grey:SetHeight(sortH)
+        grey:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, search.y)
+        PaintGreyButton()
+    end
     list:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, sortY - 2 * sortH - 12)
     for _, host in ipairs({ panel.guideHost, panel.routeHost, panel.dungeonHost, panel.gearHost }) do
         host:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(head + 6 + now))
@@ -2366,6 +2435,13 @@ local function Build(chrome)
     end)
     search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    -- (3.2.0, ton journal presque plein : « Abandonner N grises » ; placé par
+    -- LayoutHead, montré par PaintGreyButton)
+    panel.greyButton = Button(panel, "", 120, SORT_H, "grey")
+    panel.greyButton.noGamepad = true
+    panel.greyButton:SetScript("OnClick", function(self) GreyButtonMenu(self) end)
+    UI.Tip(panel.greyButton, L.QUESTS_ABANDON_GREY_TIP)
+    panel.greyButton:Hide()
     -- (la liste : des lignes réutilisées, qui défilent à la molette et à la croix)
     list = CreateFrame("Frame", nil, panel)
     list:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
@@ -2401,11 +2477,20 @@ local function Build(chrome)
     page.close = UI.CloseButton(page, 22, function() QP.UserHide() end)
     page.close:SetPoint("TOPRIGHT", -10, -10)
     page.close.noGamepad = true
-    -- (à la souris seulement, comme Partager : à la manette, le menu de la
-    -- quête, B puis Y ; décision du joueur du 6 décembre, RB n'abandonne plus)
-    page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey")
+    -- (3.2.0, demandé par le joueur : aussi à la manette, par Menu, deux
+    -- appuis ; avant, seulement le menu de la quête, B puis Y. Sa largeur suit
+    -- son texte, « Vraiment abandonner ? » compris)
+    page.abandon = Button(page, L.QUESTS_ABANDON, 160, 22, "grey", "PADFORWARD")
     page.abandon:SetPoint("TOPRIGHT", page.close, "TOPLEFT", -6, 0)
     page.abandon:SetScript("OnClick", function() AbandonPress() end)
+    page.abandon.noGamepad = true
+    function page.abandon:Fit()
+        local fs = self:GetFontString()
+        local pad = self.glyph:IsShown()
+        fs:ClearAllPoints()
+        if pad then fs:SetPoint("LEFT", 28, 0) else fs:SetPoint("CENTER") end
+        self:SetWidth(math.max(100, TextW(fs) + (pad and 40 or 24)))
+    end
     -- (Écouter, entre les deux, si Spoken a la voix de la quête : à la souris ;
     -- à la manette, B puis Y, le menu de la quête)
     page.voice = Button(page, L.QUESTS_LISTEN, 96, 22, "grey")
@@ -2981,8 +3066,8 @@ F.WINDOW_CONTEXTS.questmenu = true
 ---------------------------------------------------------------------------
 -- La manette dans la fiche : la croix haut / bas fait défiler, gauche /
 -- droite va de récompense en récompense ; A suivre, Y l'itinéraire, View au
--- chemin, X la taille de la carte, LT partager, RB abandonner (deux fois), RT
--- revient à la carte ; B revient à la liste
+-- chemin, X la taille de la carte, LT l'objectif, Menu abandonner (deux fois,
+-- 3.2.0), RT revient à la carte ; B revient à la liste
 ---------------------------------------------------------------------------
 local function Act(fn)
     return function()
@@ -3007,9 +3092,14 @@ end), function()
 end)
 P.SetAction("questpage", "PAD4", function() Route() end, "FICHE_ROUTE")
 P.SetAction("questpage", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
--- (LT : Objectif, comme dans les autres panneaux ; partager et abandonner sont
--- dans le menu de la quête, Y dans la liste : décision du joueur du 6 décembre)
+-- (LT : Objectif, comme dans les autres panneaux ; partager est dans le menu
+-- de la quête, Y dans la liste : décision du joueur du 6 décembre. Abandonner
+-- revient sur Menu en 3.2.0, à la demande du joueur : deux appuis)
 P.SetAction("questpage", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
+P.SetAction("questpage", "PADFORWARD", function() AbandonPress() end, function()
+    local q = Selected()
+    return (q and armed == q.questID) and "QUESTS_ABANDON_SURE" or "QUESTS_ABANDON"
+end)
 P.SetAction("questpage", "PADBACK", function() Queue() end, "ACT_QUEUE")
 P.SetAction("questpage", "PADRTRIGGER", function() QP.PadMenu() end, "HINT_BACK_MAP")
 P.SetAction("questpage", "PAD2", function() BackToList() end, "HINT_QUESTS_LIST")

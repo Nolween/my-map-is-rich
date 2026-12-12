@@ -46,17 +46,19 @@ local ns = root.Plus
 local Goals = {}
 ns.Goals = Goals
 
--- (le nombre de quêtes du journal : l'état des quêtes libres)
+-- (le compte du journal : l'état des quêtes libres et de Classique. 3.2.0 :
+-- sur son maximum, « 23 / 25 », Quests/Log.lua) Rend le texte, le nombre, le
+-- maximum (nil si le jeu ne le dit pas)
 local function LogCount()
     local Log = ns.Quests and ns.Quests.Log
-    local n = 0
-    if Log then for _ in pairs(Log.Quests()) do n = n + 1 end end
-    return n
+    if not Log then return "0", 0, nil end
+    return Log.CountText(), Log.Count(), Log.Max()
 end
 
 local providers = {
+    -- (« none » : Classique depuis la 3.2.0, tes quêtes comme sans l'addon)
     none = { label = "GOAL_NONE", color = { 0.6, 0.6, 0.6 }, glyph = ns.DOT,
-        Status = function() return ns.L.GOAL_ST_NONE end },
+        Status = function() return ns.L.GOAL_ST_NONE .. ns.SEP .. (LogCount()) end },
     free = { label = "GOAL_FREE", color = { 1, 0.82, 0 }, glyph = "!", settings = "quests",
         -- (1.14.0 : l'écran Niveau du Guide, s'il est là ; sinon, depuis la 2.7.0,
         -- Tes objectifs sur les quêtes libres : leur tri)
@@ -67,8 +69,9 @@ local providers = {
             ns.GoalsHome.Show("free")
         end,
         Status = function()
-            local n = LogCount()
-            return n == 1 and ns.L.GOAL_ST_FREE_ONE or ns.L.GOAL_ST_FREE:format(n)
+            local text, n, max = LogCount()
+            if n == 1 and not max then return ns.L.GOAL_ST_FREE_ONE end
+            return ns.L.GOAL_ST_FREE:format(text)
         end },
 }
 

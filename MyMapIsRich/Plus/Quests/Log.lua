@@ -4,6 +4,8 @@
 --   Log.NumEntries(), Log.InfoAt(i)     les lignes du journal (l'API moderne, sinon celle de Classic)
 --   Log.Objectives(questID, index)      ses objectifs : { text, finished, type, have, need }
 --   Log.Quests()                        les quêtes du journal : questID -> { id, index, title, level, complete }
+--   Log.Count(), Log.Max()              (3.2.0) combien il y en a, le maximum du jeu (ou nil) ;
+--   Log.CountText()                     « 23 / 25 », en or près du maximum, en rouge plein
 --   Log.Goals(questID)                  ses objectifs reliés à la base : chacun avec refs (les PNJ > 0
 --                                       et objets < 0 à viser), item (l'objet à trouver) ou explore
 --                                       (un lieu à explorer)
@@ -169,6 +171,37 @@ function Log.Quests()
     return cache
 end
 
+-- (3.2.0) Combien de quêtes au journal, et le maximum que le jeu accepte (nil
+-- s'il ne le dit pas) ; « 23 / 25 » pour l'afficher partout : en or à
+-- ALMOST places du maximum, en rouge plein
+local ALMOST = 2
+Log.ALMOST = ALMOST
+
+function Log.Count()
+    local n = 0
+    for _ in pairs(Log.Quests()) do n = n + 1 end
+    return n
+end
+
+function Log.Max()
+    if C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept then
+        local n = Plain(Call(C_QuestLog.GetMaxNumQuestsCanAccept))
+        if type(n) == "number" and n > 0 then return n end
+    end
+    return tonumber(_G.MAX_QUESTLOG_QUESTS) or nil
+end
+
+function Log.CountText()
+    local n, max = Log.Count(), Log.Max()
+    if not max then return tostring(n) end
+    local text = ns.L.QUESTS_COUNT:format(n, max)
+    local UI = ns.UI
+    if not UI then return text end
+    if n >= max then return UI.Hex("bad") .. text .. "|r" end
+    if n >= max - ALMOST then return UI.Hex("gold") .. text .. "|r" end
+    return text
+end
+
 -- Les objectifs d'une quête reliés à la base : { text, finished, type, have, need, refs | item }
 function Log.Goals(questID)
     local g = goals[questID]
@@ -325,6 +358,25 @@ function Log.DoneEpoch() return doneEpoch end
 local MOST = 1.5
 local waiting, due, since = false, 0, 0
 
+-- (3.2.0) Le journal presque plein, puis plein : une ligne dans la discussion
+-- quand une quête prise (QUEST_ACCEPTED) y mène. Rien à la connexion, rien
+-- quand le compte baisse
+local seenCount, accepted
+local function WarnFull()
+    local ok, n = pcall(Log.Count)
+    if not ok then return end
+    local before, took = seenCount, accepted
+    seenCount, accepted = n, false
+    if not took or before == nil or n <= before or ns.Conflict() then return end
+    local max = Log.Max()
+    if not max then return end
+    if n >= max then
+        ns.Print(ns.L.QUESTS_LOG_FULL, n, max)
+    elseif n >= max - ALMOST then
+        ns.Print(ns.L.QUESTS_LOG_ALMOST, n, max)
+    end
+end
+
 local function Settle()
     local now = GetTime()
     local wait = math.min(due, since + MOST) - now
@@ -348,6 +400,7 @@ local function Settle()
     local ok, fresh = pcall(Log.Sig)
     if not ok then sig = nil end
     ns.Fire("QUESTS_CHANGED", not ok or fresh ~= before)
+    WarnFull()
 end
 
 local function Changed()
@@ -370,6 +423,7 @@ end
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, arg)
     if event == "UNIT_QUEST_LOG_CHANGED" and arg ~= "player" then return end
+    if event == "QUEST_ACCEPTED" then accepted = true end
     if event == "QUEST_TURNED_IN" and type(arg) == "number" then
         TurnedIn(arg)
     elseif event == "QUEST_REMOVED" and type(arg) == "number" then

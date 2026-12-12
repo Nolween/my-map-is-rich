@@ -702,6 +702,23 @@ local function OnRight()
 end
 TR.OnRight = OnRight
 
+-- (un menu du suivi posé à côté de sa ligne, du côté de l'écran où il y a la place)
+local function Beside(m, b)
+    if not m then return end
+    m:ClearAllPoints()
+    if OnRight() then m:SetPoint("TOPRIGHT", b, "TOPLEFT", -6, 0) else m:SetPoint("TOPLEFT", b, "TOPRIGHT", 6, 0) end
+end
+
+-- (3.2.0) Confirmer : Annuler d'abord (deux clics de suite n'abandonnent
+-- rien), puis la question en rouge, qui agit
+local function Confirm(b, title, sure, run)
+    local x, y = GetCursorPosition()
+    Beside(UI.ShowMenu({
+        { (type(_G.CANCEL) == "string" and _G.CANCEL) or L.HINT_BACK, function() end },
+        { UI.Hex("bad") .. sure .. "|r", run, sep = true },
+    }, x, y, title), b)
+end
+
 -- Le menu d'une quête (un clic droit)
 local function Menu(b, q)
     local id = q.id
@@ -728,11 +745,25 @@ local function Menu(b, q)
         items[#items + 1] = { L.QUESTS_SHARE, function() qp.Share(id) end }
         if qp.HasLink(id) then items[#items + 1] = { L.QUESTS_LINK, function() qp.Link(id) end } end
     end
+    -- (3.2.0, demandé par le joueur : abandonner d'ici, la quête ou toutes les
+    -- grises ; confirmé dans un second menu, Annuler d'abord, comme sur la carte.
+    -- Une quête à prendre (montée guidée) n'est pas au journal : rien)
+    if qp and qp.Abandon and Log.Quests()[id] then
+        items[#items + 1] = { L.QUESTS_ABANDON .. "…", function()
+            Confirm(b, q.title, L.QUESTS_ABANDON_SURE, function()
+                if qp.Abandon(id) then Dirty() end
+            end)
+        end, sep = true }
+        local grey = qp.GreyQuests and qp.GreyQuests() or {}
+        if #grey > 0 then
+            items[#items + 1] = { L.QUESTS_ABANDON_GREY:format(#grey) .. "…", function()
+                Confirm(b, L.QUESTS_ABANDON_GREY:format(#grey), L.QUESTS_ABANDON_GREY_SURE:format(#grey), qp.AbandonGrey)
+            end }
+        end
+    end
     local x, y = GetCursorPosition()
     local m = UI.ShowMenu(items, x, y, q.title)
-    if not m then return end
-    m:ClearAllPoints()
-    if OnRight() then m:SetPoint("TOPRIGHT", b, "TOPLEFT", -6, 0) else m:SetPoint("TOPLEFT", b, "TOPRIGHT", 6, 0) end
+    Beside(m, b)
 end
 
 local function QuestTip(self)
@@ -1961,7 +1992,12 @@ Draw = function()
         for _, q in ipairs(list) do
             if Log.IsWatched(q.id, q.index) then watched = watched + 1 end
         end
-        side, title = L.TRACKER_SIDE_FREE:format(#list, watched), L.TRACKER_TITLE
+        side, title = L.TRACKER_SIDE_FREE:format(Log.CountText(), watched), L.TRACKER_TITLE
+    end
+    -- (3.2.0 : le compte de ton journal sur son maximum, quel que soit l'objectif)
+    if mode ~= "free" then
+        local logText = L.TRACKER_SIDE_LOG:format(Log.CountText())
+        side = side ~= "" and (side .. ns.SEP .. logText) or logText
     end
     f.side:SetText(side)
     local y = HEAD_H + 2

@@ -209,7 +209,11 @@ local function RefreshStatus()
         if not ok then
             status:SetText("|cffff7060" .. L.STATUS_BAR_NO_OPENMAP .. "|r")
         elseif ns.Goals then
-            status:SetText("|cff40ff40" .. L.WIN_STATUS_GOAL:format(ns.Goals.Name()) .. "|r")
+            -- (3.2.0 : le compte de ton journal sur son maximum, en gris ; en or
+            -- presque plein, en rouge plein)
+            local Log = ns.Quests and ns.Quests.Log
+            local count = Log and ("   " .. UI.Hex("textDim") .. L.MAIN_LOG_COUNT:format(Log.CountText()) .. "|r") or ""
+            status:SetText("|cff40ff40" .. L.WIN_STATUS_GOAL:format(ns.Goals.Name()) .. "|r" .. count)
         elseif view then
             status:SetText("|cff40ff40" .. L.STATUS_BAR_READY .. "|r")
         else
@@ -218,6 +222,11 @@ local function RefreshStatus()
     end
     version:SetText(L.TITLE .. " " .. ns.VERSION)
 end
+
+-- (3.2.0 : le journal a changé, la barre d'état aussi, fenêtre ouverte)
+ns.On("QUESTS_CHANGED", function()
+    if frame and frame:IsShown() then RefreshStatus() end
+end)
 
 -- Un message dans la barre d'état, quelques secondes (« Ton objectif : … ;
 -- Annuler pendant 10 secondes »)
