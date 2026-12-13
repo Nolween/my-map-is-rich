@@ -142,24 +142,52 @@ local function TurnedIn(questID)
     e.ends[talking.ref] = Spot(talking)
 end
 
--- Les « ! » que la carte prête au PNJ ref, face aux quêtes qu'il propose
--- vraiment (offered : { [id] = true }) : ceux qu'il ne propose pas sont démentis
-local function Deny(ref, offered)
-    local QM = ns.Quests.Marks
-    local t = QM and NotOfferedTable()
-    if not t then return end
-    local level, changed = UnitLevel("player") or 1, false
-    for _, e in ipairs(QM.Entries().offer or {}) do
-        if e.ref == ref and not e.trivial then
-            for _, line in ipairs(e.lines) do
-                local id = line.quest
-                if not offered[id] and not ns.Quests.Offers.Trivial(id) then
-                    t[id] = t[id] or {}
-                    t[id][ref] = level
-                    changed = true
+-- (3.3.1) Les quêtes que la base prête à chaque donneur : { [ref] = { id, ... } },
+-- faites une fois, au premier PNJ qui te parle
+local byGiver
+local function GivenBy(ref)
+    if not byGiver then
+        byGiver = {}
+        Db.EachQuest(function(id)
+            local q = Db.Quest(id)
+            for _, r in ipairs(q and q.starts or {}) do
+                local list = byGiver[r]
+                if not list then
+                    list = {}
+                    byGiver[r] = list
                 end
+                list[#list + 1] = id
             end
+        end)
+    end
+    return byGiver[ref]
+end
+
+-- Les quêtes que la carte et la base prêtent au PNJ ref, face à celles qu'il
+-- propose vraiment (offered : { [id] = true }) : celles qu'il ne propose pas
+-- sont démenties. Les « ! » de la carte, puis (3.3.1) toutes celles de la base
+-- que tu peux prendre d'après elle : le Guide en a besoin même carte coupée
+local function Deny(ref, offered)
+    local t = NotOfferedTable()
+    local Offers = ns.Quests.Offers
+    if not (t and Offers) then return end
+    local level, changed = UnitLevel("player") or 1, false
+    local function Mark(id)
+        if offered[id] or Offers.Trivial(id) then return end
+        t[id] = t[id] or {}
+        if t[id][ref] ~= level then
+            t[id][ref] = level
+            changed = true
         end
+    end
+    local QM = ns.Quests.Marks
+    for _, e in ipairs(QM and QM.Entries().offer or {}) do
+        if e.ref == ref and not e.trivial then
+            for _, line in ipairs(e.lines) do Mark(line.quest) end
+        end
+    end
+    for _, id in ipairs(GivenBy(ref) or {}) do
+        if Offers.Check(id) == nil then Mark(id) end
     end
     if changed then ns.Fire("QUESTS_LEARNED") end
 end

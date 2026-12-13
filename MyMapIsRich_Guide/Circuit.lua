@@ -57,6 +57,14 @@ local NEXT_DELAY = 0.8       -- s : une étape faite, le trajet part vers la sui
 local function Pl() return ns.TravelPlanner end
 local function T() return ns.Travel end
 
+-- (3.3.1) Le donneur ref t'a parlé sans proposer la quête id (Quests/Learn.lua) :
+-- elle n'est plus à prendre chez lui, jusqu'à ton prochain niveau
+local function Denied(id, ref)
+    local Learn = ns.Quests.Learn
+    return ref ~= nil and Learn ~= nil and Learn.NotOffered ~= nil and Learn.NotOffered(id, ref) or false
+end
+C.Denied = Denied
+
 -- (« 12 min » : la durée comme l'addon l'écrit, ns.RouteHud.Duration)
 local function Duration(secs)
     local H = ns.RouteHud
@@ -196,7 +204,8 @@ function C.Progress(s)
     local inLog = Log.Quests()
     if s.kind == "take" then
         for _, id in ipairs(s.quests) do
-            out[#out + 1] = { text = L.GUIDE_PROGRESS_TAKE:format(Db.Title(id)), done = (inLog[id] or Log.Done(id)) and true or false }
+            out[#out + 1] = { text = L.GUIDE_PROGRESS_TAKE:format(Db.Title(id)),
+                done = (inLog[id] or Log.Done(id) or Denied(id, s.ref)) and true or false }
         end
     elseif s.kind == "turnin" then
         for _, id in ipairs(s.quests) do
@@ -227,8 +236,9 @@ local function StopDone(s)
             -- quête d'avant n'est pas comptée rendue : elle attend, pas passée)
             local before = active and active.pred and active.pred[id]
             local waits = before ~= nil and not Log.Done(before)
+            -- (3.3.1 : démentie par son donneur, Denied : il ne la propose pas)
             if not (inLog[id] or Log.Done(id) or (Offers.Check(id) ~= nil and not waits)
-                or (Offers.EliteOut and Offers.EliteOut(id))) then return false end
+                or (Offers.EliteOut and Offers.EliteOut(id)) or Denied(id, s.ref)) then return false end
         end
         return true
     elseif s.kind == "turnin" then
@@ -911,7 +921,7 @@ local function Atomize(c)
         local s = c.stops[i]
         if s.kind == "take" then
             for _, id in ipairs(s.quests) do
-                local out = Offers.EliteOut and Offers.EliteOut(id)
+                local out = (Offers.EliteOut and Offers.EliteOut(id)) or Denied(id, s.ref)
                 if not (inLog[id] or Log.Done(id) or planned[id] or out)
                     and (Offers.Check(id) == nil or Waits(c, id)) then
                     planned[id] = true
@@ -1653,6 +1663,25 @@ ns.On("OPTIONS", function()
     elitesWas = on
     if was == nil or on == was or not C.Active() then return end
     local s = active.stops[active.at]
+    if s and StopDone(s) then Advance(true) else Changed() end
+end)
+-- (3.3.1) Un donneur t'a parlé sans proposer une quête que la base lui prête
+-- (Quests/Learn.lua) : elle sort du circuit. L'étape en cours qui ne servait
+-- qu'à la prendre est passée, et on le dit ; elle revient au prochain niveau
+local told = {}               -- (une fois par quête et par donneur, dans la session)
+ns.On("QUESTS_LEARNED", function()
+    if not C.Active() then return end
+    local s = active.stops[active.at]
+    if s and s.kind == "take" then
+        local who = s.ref and Db.Name(s.ref)
+        for _, id in ipairs(s.quests or {}) do
+            local key = id .. ":" .. tostring(s.ref)
+            if who and not told[key] and Denied(id, s.ref) then
+                told[key] = true
+                ns.Print(L.GUIDE_CIRCUIT_NOT_OFFERED, who, Db.Title(id))
+            end
+        end
+    end
     if s and StopDone(s) then Advance(true) else Changed() end
 end)
 -- (l'entrée d'un donjon atteinte)

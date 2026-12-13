@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 3.3.1
+
+**La montée guidée croit le donneur.** (Le Guide envoyait prendre « Poisoned Water » chez le Duc Hydraxis, qui ne la proposait pas, et y renvoyait encore après.) Un `/reload` suffit.
+
+- **Une quête que le PNJ ne propose pas sort de ton circuit.** Le Guide choisit tes quêtes d'après la base des quêtes : ton niveau, ta race, ta classe, ce que tu as déjà fait, ta réputation… Le serveur de Forever en décide parfois autrement. Maintenant, quand tu parles au donneur et qu'il ne propose pas la quête, l'étape est passée et une ligne le dit dans la discussion : « Duc Hydraxis ne propose pas Poisoned Water pour l'instant, étape passée. » La quête revient à ton prochain niveau.
+- La carte retirait déjà le « ! » d'une quête démentie. Ce démenti regarde maintenant toutes les quêtes que la base prête au PNJ, même quand les « ! » de la carte sont coupés.
+- **Plus de « [0] » devant une quête que le jeu ne connaît pas encore**, dans le suivi des quêtes : son niveau vient de la base.
+
 ## 3.3.0
 
 **La montée guidée part des zones les plus faciles.** (Le joueur trouvait les zones proposées trop dures, et n'en voyait jamais une plus basse que son niveau.) Un `/reload` suffit.

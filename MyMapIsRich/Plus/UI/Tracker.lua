@@ -233,8 +233,11 @@ local function Prefix(q)
     local text
     if QUO and QUO.GetQuestTitlePrefix then
         local diff = C_QuestLog and C_QuestLog.GetQuestDifficultyLevel and Plain(Call(C_QuestLog.GetQuestDifficultyLevel, q.id))
+        -- (3.3.1 : 0, une quête que le jeu ne connaît pas encore : le niveau de la base, pas « [0] »)
+        if not (type(diff) == "number" and diff > 0) then diff = nil end
         text = Plain(Call(QUO.GetQuestTitlePrefix, { questID = q.id, difficultyLevel = diff or q.level }))
     end
+    if type(text) == "string" and text:find("%[0%D") then text = nil end
     if type(text) ~= "string" or text == "" then
         if not (type(q.level) == "number" and q.level > 0) then return "" end
         text = "[" .. q.level .. "]"
