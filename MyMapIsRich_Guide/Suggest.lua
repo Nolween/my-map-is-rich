@@ -10,7 +10,8 @@
 -- Les quêtes sont celles que tu peux prendre (Quests/Offers.lua du cœur), dans
 -- ta fourchette (Plan.Fit : 3.2.1, les quêtes de levelBelow à levelAbove
 -- niveaux autour du tien) ; les autres sont dites dans le « Pourquoi ». Sans les
--- quêtes élites si le joueur les a écartées (2.6.3, Offers.EliteOut).
+-- quêtes élites si le joueur les a écartées (2.6.3, Offers.EliteOut), ni les
+-- répétables déjà faites une fois (3.3.2 : Log.Done les sait rendues).
 -- Le rythme (guidePace) : fast, l'XP à l'heure (les quêtes qui rapportent peu
 -- pour leur temps sont laissées) ; balanced, le même, avec un plus pour les
 -- chaînes commencées et ta route ; all, toutes les quêtes (aussi les faciles).
@@ -364,8 +365,10 @@ local function Compute()
         if n % SLICE_EVERY == 0 then ns.Slice() end
         local id = offer.id
         local q = Db.Quest(id)
-        -- (2.6.3 : une quête élite écartée par le joueur n'est ni proposée ni comptée)
-        if q and not Offers.Hidden(id) and not (Offers.EliteOut and Offers.EliteOut(id)) then
+        -- (2.6.3 : une quête élite écartée par le joueur n'est ni proposée ni comptée ;
+        -- 3.3.2 : ni une répétable déjà faite)
+        if q and not Offers.Hidden(id) and not (Offers.EliteOut and Offers.EliteOut(id))
+            and not (q.repeatable and Log.Done(id)) then
             offered[id] = true
             local fit = Plan.Fit(id, lo, hi)
             -- (grise : trop facile, sauf pour Toutes les quêtes qui reprend les faciles pas grises)

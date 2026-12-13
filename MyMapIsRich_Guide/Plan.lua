@@ -4,8 +4,9 @@
 --
 -- La route est calculée, pas écrite : depuis ta zone et ton niveau, avec les
 -- quêtes qui te restent (celles de ta faction, de ta race et de ta classe, pas
--- encore faites ni fermées par une autre ; sans celles de donjon ni les
--- répétables, ni les élites si le joueur les a écartées, 2.6.3), on fait dans
+-- encore faites ni fermées par une autre ; sans celles de donjon, ni les
+-- répétables déjà faites une fois (3.3.2), ni les élites si le joueur les a
+-- écartées, 2.6.3), on fait dans
 -- chaque zone ses quêtes dans l'ordre de leur niveau, tant qu'elles sont dans
 -- ta fourchette. (3.2.1, demandé par le joueur : la route part du bas) On prend
 -- la zone dont les quêtes sont les plus basses ; entre celles qui le sont à un
@@ -214,13 +215,16 @@ local function Has(mask, b)
 end
 
 -- Une quête pour ce personnage, pas encore faite : sa race, sa classe, un
--- donneur de sa faction ; ni de donjon, ni répétable, ni de métier, ni de
--- celles que l'addon ne propose jamais ; ni fermée par une autre (2.6.1 : sa
--- suite, une exclusive, la quête où elle mène, faites ou dans ton journal)
+-- donneur de sa faction ; ni de donjon, ni de métier, ni de celles que
+-- l'addon ne propose jamais ; ni fermée par une autre (2.6.1 : sa suite, une
+-- exclusive, la quête où elle mène, faites ou dans ton journal). (3.3.2,
+-- demandé par le joueur) Une répétable compte une fois : faite, elle ne
+-- rapporte plus assez (Log.Done la sait rendue)
 local Offers = ns.Quests.Offers
 function Plan.Mine(id, me)
     local q = Db.Quest(id)
-    if not q or q.hidden or q.skill or q.repeatable or #q.starts == 0 then return false end
+    if not q or q.hidden or q.skill or #q.starts == 0 then return false end
+    if q.repeatable and Log.Done(id) then return false end
     if not (Has(q.races, me.race) and Has(q.classes, me.class)) then return false end
     if Db.Instance(id) then return false end
     local friendly = false

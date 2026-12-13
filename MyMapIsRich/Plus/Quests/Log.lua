@@ -9,7 +9,8 @@
 --   Log.Goals(questID)                  ses objectifs reliés à la base : chacun avec refs (les PNJ > 0
 --                                       et objets < 0 à viser), item (l'objet à trouver) ou explore
 --                                       (un lieu à explorer)
---   Log.Done(questID)                   la quête est-elle déjà faite (rendue) ?
+--   Log.Done(questID)                   la quête est-elle déjà faite (rendue) ? (3.3.2 : une
+--                                       répétable, rendue au moins une fois : ns.char.repeatsDone)
 --   Log.DoneEpoch()                     (2.6.1) un nombre qui change quand la liste des quêtes
 --                                       faites change (arrivée après la connexion, une quête rendue)
 --   Log.IsWatched(questID, index)       la quête est-elle suivie (la liste de suivi du jeu) ?
@@ -267,6 +268,16 @@ end
 local done = nil
 local turnedIn = {}             -- (les quêtes rendues pendant la partie, avant que le jeu les compte faites)
 
+-- (3.3.2, demandé par le joueur) Les quêtes répétables rendues au moins une
+-- fois, par personnage : le jeu ne les compte en général pas faites, et le
+-- Guide ne doit plus y renvoyer (refaite, une répétable ne vaut plus le coup)
+local function Repeats()
+    local char = ns.char
+    if not char then return end
+    char.repeatsDone = char.repeatsDone or {}
+    return char.repeatsDone
+end
+
 -- Combien de quêtes le jeu compte faites (sa liste ; nil : il ne la donne pas
 -- encore). À la connexion, elle arrive après les premiers calculs : quand ce
 -- nombre change, la signature change aussi (2.5.0), et les écrans qui gardent
@@ -299,6 +310,8 @@ function Log.Done(questID)
         end
     end
     if done[questID] or turnedIn[questID] then return true end
+    local repeats = ns.char and ns.char.repeatsDone
+    if repeats and repeats[questID] then return true end
     if done.full then return false end
     -- (sans la liste : une quête à la fois)
     local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
@@ -319,9 +332,11 @@ end
 local sig, questSig = nil, {}
 local doneEpoch = 0             -- (une quête de plus comptée rendue : les « ! » d'après changent)
 local doneSeen                  -- (le nombre de quêtes faites à la dernière signature : DoneCount)
+local lastComplete = {}         -- (3.3.2 : les quêtes du journal finies à la dernière signature)
 
 local function MakeSig()
     wipe(questSig)
+    wipe(lastComplete)
     local parts = { tostring(UnitLevel and UnitLevel("player") or 0), tostring(doneEpoch) }
     local list = {}
     for id in pairs(Log.Quests()) do list[#list + 1] = id end
@@ -332,6 +347,7 @@ local function MakeSig()
         for i, o in ipairs(Log.Goals(id)) do flags[i] = o.finished and "1" or "0" end
         local s = id .. (q.complete and "c" or "") .. table.concat(flags)
         questSig[id] = s
+        if q.complete then lastComplete[id] = true end
         parts[#parts + 1] = s
     end
     return table.concat(parts, ";")
@@ -418,6 +434,10 @@ local function TurnedIn(id)
         turnedIn[id] = true
         doneEpoch = doneEpoch + 1
     end
+    -- (3.3.2 : une répétable rendue est gardée pour de bon, par personnage)
+    local q = Db.Quest(id)
+    local repeats = q and q.repeatable and Repeats()
+    if repeats then repeats[id] = true end
 end
 
 local events = CreateFrame("Frame")
@@ -430,9 +450,13 @@ events:SetScript("OnEvent", function(_, event, arg)
         -- (sur Forever, QUEST_TURNED_IN arrive parfois tard ou pas : une quête qui
         -- quitte le journal est regardée un peu plus tard, rendue ou abandonnée)
         local id = arg
+        -- (3.3.2 : une répétable, que le jeu ne compte pas faite, est rendue si
+        -- elle était finie au dernier relevé ; abandonner une quête finie est rare)
+        local finished = lastComplete[id]
         C_Timer.After(2, function()
             local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
-            if flagged and Plain(Call(flagged, id)) then TurnedIn(id) end
+            local q = Db.Quest(id)
+            if (flagged and Plain(Call(flagged, id))) or (finished and q and q.repeatable) then TurnedIn(id) end
             Changed()
         end)
     end

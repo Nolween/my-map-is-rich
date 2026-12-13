@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 3.3.2
+
+**La montée guidée laisse les quêtes répétables déjà faites.** (Le joueur : refaite, une répétable rapporte moins et ne sert plus vraiment.) Un `/reload` suffit.
+
+- **Faite une fois, une répétable sort de la montée guidée.** Le Guide ne la met plus dans ta route de zones, ni dans Rester ici, Changer de zone, À prendre, ni dans ton circuit. Jamais faite, elle compte comme les autres, une fois : avant, la route les écartait toutes, et les propositions les gardaient même faites.
+- **L'addon retient les répétables que tu rends**, pour chaque personnage : le jeu ne les compte en général pas faites. Une répétable finie qui quitte ton journal compte rendue, même quand le jeu ne le dit pas tout de suite.
+- **Sur la carte, son « ! » bleu reste** (elle se reprend), et son info-bulle, comme sa fiche, dit « Répétable, déjà faite ». `/mmir pourquoi` le dit aussi.
+- L'étape « Rendre » d'une répétable se coche maintenant dans la liste du circuit.
+- Les répétables rendues avant cette version : si le jeu ne les a pas retenues, l'addon ne les connaît pas encore. Le Guide peut en proposer une une dernière fois, puis la laisse dès que tu l'as rendue.
+
 ## 3.3.1
 
 **La montée guidée croit le donneur.** (Le Guide envoyait prendre « Poisoned Water » chez le Duc Hydraxis, qui ne la proposait pas, et y renvoyait encore après.) Un `/reload` suffit.

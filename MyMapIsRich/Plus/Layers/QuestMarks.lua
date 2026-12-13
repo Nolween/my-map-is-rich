@@ -237,29 +237,43 @@ end
 
 -- Ce qu'une quête à prendre a de particulier, pour son info-bulle : de ta
 -- classe (sa couleur), de donjon ou de raid (en orange), répétable, sa place
--- dans une chaîne
-local tagsOf = {}               -- (ce qu'une quête a de particulier ne change pas : gardé)
-function QM.Tags(id)
-    if tagsOf[id] ~= nil then return tagsOf[id] or nil end
+-- dans une chaîne. (3.3.2) Une répétable déjà faite le dit : le Guide ne la
+-- propose plus (Quests/Log.lua, Log.Done)
+local tagsOf = {}               -- (ce qu'une quête a de particulier ne change pas : gardé, sans « déjà faite »)
+local function MakeTags(id)
     local q = Db.Quest(id)
-    if not q then return end
-    local tags = {}
+    if not q then return false end
+    local before, after = {}, {}
     if q.classes and q.classes ~= 0 then
         local _, class = UnitClass("player")
         local name = _G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[class]
         local c = _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[class]
-        if name then tags[#tags + 1] = c and c.colorStr and ("|c%s%s|r"):format(c.colorStr, name) or name end
+        if name then before[#before + 1] = c and c.colorStr and ("|c%s%s|r"):format(c.colorStr, name) or name end
     end
     local instance = Db.Instance(id)
     if instance then
         local word = instance == "raid" and L.QUESTMARK_TAG_RAID or L.QUESTMARK_TAG_DUNGEON
-        tags[#tags + 1] = "|cff" .. DUNGEON_HEX .. word .. "|r"
+        before[#before + 1] = "|cff" .. DUNGEON_HEX .. word .. "|r"
     end
-    if q.repeatable then tags[#tags + 1] = L.QUESTMARK_TAG_REPEAT end
     local step, total = Db.ChainPlace(id)
-    if total > 1 then tags[#tags + 1] = L.QUESTMARK_TAG_CHAIN:format(step, total) end
-    tagsOf[id] = #tags > 0 and table.concat(tags, ns.SEP) or false
-    return tagsOf[id] or nil
+    if total > 1 then after[#after + 1] = L.QUESTMARK_TAG_CHAIN:format(step, total) end
+    return { before = before, after = after, repeatable = q.repeatable and true or false }
+end
+
+function QM.Tags(id)
+    local t = tagsOf[id]
+    if t == nil then
+        t = MakeTags(id)
+        tagsOf[id] = t
+    end
+    if not t then return end
+    local tags = {}
+    for _, s in ipairs(t.before) do tags[#tags + 1] = s end
+    if t.repeatable then
+        tags[#tags + 1] = Log.Done(id) and L.QUESTMARK_TAG_REPEAT_DONE or L.QUESTMARK_TAG_REPEAT
+    end
+    for _, s in ipairs(t.after) do tags[#tags + 1] = s end
+    return #tags > 0 and table.concat(tags, ns.SEP) or nil
 end
 
 -- (une quête suivie : la liste de suivi du jeu, Quests/Log.lua ; si le jeu

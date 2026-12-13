@@ -357,6 +357,9 @@ function Offers.Why(id)
         if Offers.Trivial(id) and ns.Map.Settings.Get("questOffersGrey") ~= true then return L.WHY_Q_GREY end
         if Db.Instance(id) and ns.Map.Settings.Get("questOffersDungeon") == false then return L.WHY_Q_DUNGEON end
         if Offers.EliteOut(id) then return L.WHY_Q_ELITE end
+        -- (3.3.2 : une répétable déjà faite reste sur la carte, le Guide la laisse)
+        local q = Db.Quest(id)
+        if q and q.repeatable and Log.Done(id) then return L.WHY_Q_REPEAT_DONE end
         return L.WHY_Q_OFFERED
     end
     local q = Db.Quest(id)
