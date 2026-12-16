@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 3.3.4
+
+**Le suivi des quêtes se redimensionne, en largeur et en hauteur.** Un `/reload` suffit.
+
+- **La largeur** va maintenant de 200 à 700 px (276 à 500 avant). Tire le bord gauche du suivi, ou le curseur de `/mmir` › Réglages › Suivi des quêtes.
+- **La hauteur** se tire par le bord bas : c'est la hauteur au-delà de laquelle la liste défile. Le suivi reste court quand il y a peu à montrer. Un curseur « Hauteur du suivi » (Automatique = 60 % de l'écran) fait de même dans les Réglages.
+- **Le coin bas-gauche** tire la largeur et la hauteur d'un seul geste.
+- « Remettre le suivi en place » rend aussi la largeur d'origine et la hauteur automatique.
+
 ## 3.3.3
 
 **Les boutons de la quête se coupent aussi dans les Réglages.** (Au milieu de l'écran, le bouton de l'objet de quête et celui de la cible gênaient, et la case pour les couper n'était que dans un détail du calque Quêtes.) Un `/reload` suffit.

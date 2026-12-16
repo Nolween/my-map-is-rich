@@ -730,15 +730,30 @@ K.Rubric({ id = "tracker", order = 4, label = "SET_TRACKER", intro = "SET_TRACKE
         }, g, s, { labelW = 200, enabled = TrackerOn, after = function(v) ns.db.options.trackerCombat = v == "hide" end })
         -- (2.7.1 : sa largeur, en part de celle d'origine ; à la souris, la
         -- poignée de son bord gauche fait de même)
-        local lo, hi = TR() and TR().WIDTH or 276, TR() and TR().WIDTH_MAX or 500
+        local base = TR() and TR().WIDTH or 276
+        local lo, hi = TR() and TR().WIDTH_MIN or 200, TR() and TR().WIDTH_MAX or 700
         local width = K.Slider(c, L.OPT_TRACKER_WIDTH, lo, hi, 4,
-            function(v) return ("%d%%"):format(math.floor(v / lo * 100 + 0.5)) end,
-            function() return TR() and TR().Width() or lo end,
+            function(v) return ("%d%%"):format(math.floor(v / base * 100 + 0.5)) end,
+            function() return TR() and TR().Width() or base end,
             function(v)
                 ns.db.options.trackerWidth = v
                 if TR() then TR().Dirty() end
             end, { labelW = 200, enabled = TrackerOn })
         if width then UI.Tip(width, L.OPT_TRACKER_WIDTH, L.OPT_TRACKER_WIDTH_TIP) end
+        -- (3.3.4 : sa hauteur au plus, en part de l'écran ; 0 = automatique ; à la souris,
+        -- la poignée de son bord bas fait de même)
+        local function ScreenH() return TR() and TR().ScreenHeight() or 1080 end
+        local height = K.Slider(c, L.OPT_TRACKER_HEIGHT, 0, 100, 5,
+            function(v) return v <= 0 and L.OPT_AUTO or ("%d%%"):format(v) end,
+            function()
+                local h = TR() and TR().Height()
+                return h and math.floor(h / ScreenH() * 100 + 0.5) or 0
+            end,
+            function(v)
+                ns.db.options.trackerHeight = v > 0 and math.floor(v / 100 * ScreenH() + 0.5) or nil
+                if TR() then TR().Dirty() end
+            end, { labelW = 200, enabled = TrackerOn })
+        if height then UI.Tip(height, L.OPT_TRACKER_HEIGHT, L.OPT_TRACKER_HEIGHT_TIP) end
         K.Next(c)
         local half = math.floor((c.w - 6) / 2)
         local reset = UI.Button(c.parent, L.OPT_TRACKER_RESET, half, 24, "grey")

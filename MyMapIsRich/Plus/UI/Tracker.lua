@@ -83,7 +83,9 @@ local Where = ns.Quests.Where
 local Party = ns.Quests.Party
 
 local WIDTH = 276            -- px : la colonne de la maquette « Suivi » (la largeur d'origine)
-local WIDTH_MAX = 500        -- px : la plus large (2.7.1, réglage trackerWidth)
+local WIDTH_MIN = 200        -- px : la plus étroite (3.3.4, réglage trackerWidth)
+local WIDTH_MAX = 700        -- px : la plus large (2.7.1, réglage trackerWidth ; 500 jusqu'à la 3.3.3)
+local HEIGHT_MIN = 160       -- px : la plus basse (3.3.4, réglage trackerHeight, en unités de l'écran)
 local GUIDE_W = 400          -- px : la largeur avec le Guide (celle de la liste des quêtes de la carte)
 local GUIDE_H = 500          -- px : la hauteur du Guide au plus (moins s'il n'y a pas la place jusqu'au bas de l'écran)
 local SIDE = 2               -- px : la marge de la colonne
@@ -586,10 +588,20 @@ end
 -- gauche, Réglages › Suivi des quêtes)
 local function TrackW()
     local w = tonumber(Opt().trackerWidth) or WIDTH
-    return math.floor(math.max(WIDTH, math.min(WIDTH_MAX, w)) + 0.5)
+    return math.floor(math.max(WIDTH_MIN, math.min(WIDTH_MAX, w)) + 0.5)
 end
-TR.WIDTH, TR.WIDTH_MAX = WIDTH, WIDTH_MAX
+TR.WIDTH, TR.WIDTH_MIN, TR.WIDTH_MAX = WIDTH, WIDTH_MIN, WIDTH_MAX
 TR.Width = TrackW
+
+-- Sa hauteur au plus (3.3.4) : nil = automatique (une part de l'écran, MAX_SHARE) ;
+-- sinon celle que le joueur a tirée (poignée du bord bas), en unités de l'écran
+local function ScreenH() return math.floor((UIParent:GetHeight() or 768) + 0.5) end
+local function TrackH()
+    local h = tonumber(Opt().trackerHeight)
+    if not h then return nil end
+    return math.floor(math.max(HEIGHT_MIN, math.min(ScreenH(), h)) + 0.5)
+end
+TR.HEIGHT_MIN, TR.Height, TR.ScreenHeight = HEIGHT_MIN, TrackH, ScreenH
 
 -- (la colonne : sa largeur moins ses marges ; la liste, moins sa marge et sa barre)
 local function BoxWidth() return frame and (frame:GetWidth() - 2 * SIDE) or (TrackW() - 2 * SIDE) end
@@ -684,6 +696,7 @@ function TR.ResetPosition()
     if ns.db then
         Opt().trackerPos = nil
         Opt().trackerWidth = nil
+        Opt().trackerHeight = nil
     end
     Place()
     if TR.Dirty then TR.Dirty() end
@@ -1683,7 +1696,7 @@ local function Build()
     grip.line:Hide()
     local function GripTick(self)
         local x = GetCursorPosition() / f:GetEffectiveScale()
-        local w = math.floor(math.max(WIDTH, math.min(WIDTH_MAX, self.w0 + (self.x0 - x))) + 0.5)
+        local w = math.floor(math.max(WIDTH_MIN, math.min(WIDTH_MAX, self.w0 + (self.x0 - x))) + 0.5)
         if w ~= TrackW() then
             Opt().trackerWidth = w
             f:SetWidth(w)
@@ -1710,6 +1723,80 @@ local function Build()
     grip:HookScript("OnEnter", function(self) self.line:Show() end)
     grip:HookScript("OnLeave", function(self) if not self.x0 then self.line:Hide() end end)
     f.grip = grip
+
+    -- (3.3.4 : la poignée du bord bas et celle du coin bas-gauche : le bas du suivi
+    -- suit la souris, c'est la hauteur au plus de la liste, qui défile au-delà ;
+    -- le coin tire aussi la largeur. Hors combat)
+    local function HeightFromCursor()
+        local _, cy = GetCursorPosition()
+        local ftop = f:GetTop()
+        if not ftop then return end
+        local h = ftop * f:GetScale() - cy / UIParent:GetEffectiveScale()
+        h = math.floor(math.max(HEIGHT_MIN, math.min(ScreenH(), h)) + 0.5)
+        if h ~= TrackH() then
+            Opt().trackerHeight = h
+            return true
+        end
+    end
+    local function EdgeStop(self)
+        if not self.drag then return end
+        self.drag = nil
+        self:SetScript("OnUpdate", nil)
+        self.line:SetShown(self:IsMouseOver())
+        Dirty()
+    end
+    local function MakeEdge(corner)
+        local g = CreateFrame("Button", nil, f)
+        g:SetFrameLevel(f:GetFrameLevel() + 30)
+        g:EnableMouse(true)
+        if corner then
+            g:SetSize(10, 10)
+            g:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -2, -2)
+        else
+            g:SetHeight(6)
+            g:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, -2)
+            g:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, -2)
+        end
+        g.line = g:CreateTexture(nil, "OVERLAY")
+        g.line:SetColorTexture(1, 0.82, 0, 0.8)
+        if corner then
+            g.line:SetAllPoints()
+        else
+            g.line:SetHeight(1)
+            g.line:SetPoint("LEFT", 0, 0)
+            g.line:SetPoint("RIGHT", 0, 0)
+        end
+        g.line:Hide()
+        local function Tick(self)
+            local changed = HeightFromCursor()
+            if corner then
+                local x = GetCursorPosition() / f:GetEffectiveScale()
+                local w = math.floor(math.max(WIDTH_MIN, math.min(WIDTH_MAX, self.w0 + (self.x0 - x))) + 0.5)
+                if w ~= TrackW() then
+                    Opt().trackerWidth = w
+                    f:SetWidth(w)
+                    changed = true
+                end
+            end
+            if changed then Dirty() end
+        end
+        g:SetScript("OnMouseDown", function(self, button)
+            if button ~= "LeftButton" or InCombatLockdown() then return end
+            self.drag = true
+            self.x0 = GetCursorPosition() / f:GetEffectiveScale()
+            self.w0 = f:GetWidth() or TrackW()
+            self.line:Show()
+            self:SetScript("OnUpdate", Tick)
+        end)
+        g:SetScript("OnMouseUp", EdgeStop)
+        g:SetScript("OnHide", EdgeStop)
+        UI.Tip(g, L.TRACKER_TITLE, L.TRACKER_TIP_RESIZE)
+        g:HookScript("OnEnter", function(self) self.line:Show() end)
+        g:HookScript("OnLeave", function(self) if not self.drag then self.line:Hide() end end)
+        return g
+    end
+    f.gripBottom = MakeEdge(false)
+    f.gripCorner = MakeEdge(true)
 
     PaintBackground()
     f:Hide()
@@ -1891,7 +1978,7 @@ local function Room(top, below)
     local f = frame
     local k = f:GetScale()
     local ftop = f:GetTop() or UIParent:GetTop() / k
-    return math.min(UIParent:GetHeight() / k * MAX_SHARE, ftop - (UIParent:GetBottom() or 0) / k - 20) - top - below
+    return math.min((TrackH() or UIParent:GetHeight() * MAX_SHARE) / k, ftop - (UIParent:GetBottom() or 0) / k - 20) - top - below
 end
 
 -- Les hauteurs de l'en-tête, des tris, du pied et des lignes (2.3.6 ; depuis
@@ -2139,6 +2226,8 @@ Draw = function()
         if h then y = y + h + 12 + GAP end
     end
 
+    -- (3.3.4 : replié, il n'y a pas de bas à tirer)
+    if f.gripBottom then f.gripBottom:SetShown(not folded); f.gripCorner:SetShown(not folded) end
     if folded then
         if G then G.Body.Detach(f.guideHost) end
         f.box:Hide()
@@ -2152,7 +2241,7 @@ Draw = function()
     if mode == "guide" then
         scroll:Hide()
         f.foot:Hide()
-        local h = math.max(240, math.min(GUIDE_H, Room(y, 0)))
+        local h = TrackH() and math.max(120, Room(y, 0)) or math.max(240, math.min(GUIDE_H, Room(y, 0)))
         f.box:ClearAllPoints()
         f.box:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
         f.box:SetSize(BoxWidth(), h)
