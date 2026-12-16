@@ -1,6 +1,6 @@
 -- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).
 -- Le butin des boss des donjons (Plus/Layers/DungeonView.lua, l'onglet Butin de la carte d'un donjon).
--- Source : la base Forever de QuestieDB 1.1.14 (https://github.com/Questie/QuestieDB, commit 1fe38c78),
+-- Source : la base Forever de QuestieDB 1.1.15 (https://github.com/Questie/QuestieDB, commit 8495a119),
 -- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.
 --   [mapID de l'instance] = { [nom anglais du boss, celui de Data/Map/Places.lua] = "objet,objet,..." }
 --   tout ce qu'il lâche (l'équipement d'abord), sauf le butin du monde (plus de 12 PNJ) ;
@@ -126,7 +126,7 @@ ns.LootData = {
 		["War Master Voone"] = "12582,13173,13177,13179,16676,21524,22231,12335",
 		["Mother Smolderweb"] = "13183,13213,13244,16715,249521",
 		["Urok Doomhowl"] = "13178,13258,13259,22232,12712,18784",
-		["Quartermaster Zigris"] = "13252,13253,12835,273115",
+		["Quartermaster Zigris"] = "13252,13253,16673,16680,16683,16703,16713,16716,16735,12835,273115",
 		["Halycon"] = "13210,13211,13212,22313",
 		["Gizrul the Slavener"] = "13205,13206,13208,16718",
 		["Overlord Wyrmthalak"] = "13143,13161,13162,13163,16679,22321,12337,12780,272018",
@@ -158,7 +158,7 @@ ns.LootData = {
 		["Emperor Dagran Thaurissan"] = "11684,11815,11924,11928,11930,11931,11932,11933,11934,21524,22204,22207,12033,272019",
 	},
 	[249] = {
-		["Onyxia"] = "17064,17068,17075,17966,18422,18423,18705,21108,227905,228114,228117,228310",
+		["Onyxia"] = "17064,17068,17075,17966,18422,18423,18705,21108,227905,228114,228117,228162,228165,228166,228310,278548,278549,278550,278551,278552,278553,279031,279032,279033",
 	},
 	[289] = {
 		["Kirtonos"] = "13955,13956,13957,13960,13967,13969,13983,14024,16734",

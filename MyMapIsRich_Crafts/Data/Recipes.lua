@@ -1,6 +1,6 @@
 -- Généré par tools/crafts/build_recipes.py : ne pas modifier à la main.
 -- Les recettes des métiers, pour le plan de montée de l'objectif Métiers (Plus/Goals/CraftPlan.lua).
--- Source : les tables du client de WoW Forever 1.60.1.71346 (DB2, exportées par https://wago.tools) ;
+-- Source : les tables du client de WoW Forever 1.60.1.71427 (DB2, exportées par https://wago.tools) ;
 -- le contenu du jeu appartient à Blizzard Entertainment.
 --   ns.RecipeData[métier][sort] = "orange,jaune,vert,gris;objet fait,combien;composant:n,...;comment;outils[;s]"
 --   « s » : une recette de Season of Discovery, prise seulement si le jeu la liste
