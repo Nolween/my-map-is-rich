@@ -20,10 +20,9 @@ UI.PROJECTS = {
     { addon = "MyGuildIsRich", name = "My Guild Is Rich", desc = "PROJECT_MGUIR",
         icon = "Interface\\Icons\\INV_Misc_Coin_02",
         url = "https://www.curseforge.com/wow/addons/my-guild-is-rich" },
-    -- (pas encore sur CurseForge : la page de tous les projets en attendant)
     { addon = "MyInterfaceIsRich", name = "My Interface Is Rich", desc = "PROJECT_MIIR",
         icon = "Interface\\Icons\\INV_Misc_Gear_01",
-        url = "https://www.curseforge.com/members/cashandrick/projects" },
+        url = "https://www.curseforge.com/wow/addons/my-interface-is-rich" },
     { addon = "MyMapIsRich", name = "My Map Is Rich", desc = "PROJECT_MMIR",
         icon = "Interface\\Icons\\INV_Misc_Map_01",
         url = "https://www.curseforge.com/wow/addons/my-map-is-rich-forever" },
