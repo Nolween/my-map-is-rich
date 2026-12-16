@@ -133,6 +133,12 @@ function ns.ResetOptions()
     Fill(ns.db.options, DEFAULTS)
 end
 
+-- La valeur d'origine d'un réglage (3.4.0 : le point « modifié » et « Réglages
+-- d'origine de… » des écrans de Réglages ; nil si l'origine est l'absence)
+function ns.OptionDefault(key)
+    return DEFAULTS[key]
+end
+
 ---------------------------------------------------------------------------
 -- Petits événements internes : ns.On(nom, fn), ns.Fire(nom, ...)
 -- (READY : la carte trouvée et lancée ; MAP_SHOW / MAP_HIDE ; OPTIONS ;

@@ -1,15 +1,14 @@
--- Les rubriques Carte, Minimap et Interface de Réglages (depuis la 2.7.0, des
--- écrans de la catégorie Réglages de la fenêtre, en deux colonnes : K.Next)
--- (2.4.0, maquette « Réglages simples » ; avant, les onglets Carte et
--- Affichage). Ce que montre la carte (les calques et leurs détails) se règle
--- sur la carte, au rail des calques (UI/Layers.lua) ; ici, son aspect :
---   Carte      à l'ouverture, la taille de la carte réduite, le zoom maximal,
+-- Les sujets La carte et La minimap de la famille « Ma carte » (3.4.0 ; avant,
+-- les rubriques Carte, Minimap et Interface : celle-ci est passée dans « Confort
+-- et manette », UI/SettingsPages.lua). Ce que montre la carte (les calques et
+-- leurs détails) a ses sujets dans UI/SettingsNav.lua, et se règle aussi au rail
+-- (UI/Layers.lua) ; ici, son aspect :
+--   La carte   à l'ouverture, la taille de la carte réduite, le zoom maximal,
 --              la taille des icônes, les zones inexplorées ; ce qu'elle écrit
 --              (niveaux, grottes), Ctrl+clic, les donjons ; les quêtes cachées
---   Minimap    ce que l'addon pose dessus (le trajet, les étapes du chemin, les
+--   La minimap ce que l'addon pose dessus (le trajet, les étapes du chemin, les
 --              quêtes, la récolte : 2.8.1), la minimap mêlée à la carte de
 --              près, le bouton autour d'elle
---   Interface  la police, les distances, les nouveautés
 -- Chaque réglage passe par ns.Map (Map/Api.lua, Map/Settings.lua) ou
 -- ns.db.options, et la carte se redessine aussitôt. Les pièces : le jeu de
 -- UI/SettingsPages.lua (ns.SettingsKit).
@@ -85,7 +84,11 @@ local I = "Interface\\Icons\\"
 ---------------------------------------------------------------------------
 -- Carte
 ---------------------------------------------------------------------------
-K.Rubric({ id = "map", order = 1, label = "SET_MAP_RUBRIC", intro = "SET_MAP_DESC", icon = I .. "INV_Misc_Map_01",
+K.Rubric({ id = "map", family = "map", order = 2, label = "SET_MAP_RUBRIC", intro = "SET_MAP_DESC", icon = I .. "INV_Misc_Map_01",
+    keys = { "centerOnOpen" },
+    mapKeys = { "iconScale", "maxZoom", "unexplored", "zoneLevels", "underground", "ctrlClickPin", "dungeonInside",
+        "dungeonMinimap", "entranceClick" },
+    reset = function() ns.Map.SetSmallScale(1) end,   -- (la taille de la carte réduite, 2.3.6)
     build = function(c)
         local Look = ns.Map.Look
         local go, so = K.Opt("centerOnOpen")
@@ -136,13 +139,15 @@ K.Rubric({ id = "map", order = 1, label = "SET_MAP_RUBRIC", intro = "SET_MAP_DES
             unhide:SetText(L.OPT_MAP_UNHIDE_N:format(n))
             unhide:SetEnabled(n > 0)
         end)
-        K.Text(c, L.SET_MAP_NOTE, true)
     end })
 
 ---------------------------------------------------------------------------
 -- Minimap
 ---------------------------------------------------------------------------
-K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMAP_DESC", icon = I .. "INV_Misc_Spyglass_02",
+K.Rubric({ id = "minimap", family = "map", order = 3, label = "SET_MINIMAP", intro = "SET_MINIMAP_DESC",
+    icon = I .. "INV_Misc_Spyglass_02",
+    keys = { "travelMinimap" },
+    mapKeys = { "pathMinimap", "questMinimap", "gatherMinimap", "minimapTerrain", "minimap" },
     build = function(c)
         -- (2.8.1 : tout ce que l'addon pose sur la minimap, ici : le trajet
         -- (Travel/Minimap.lua), les étapes du chemin (Layers/Path.lua), les quêtes
@@ -177,21 +182,4 @@ K.Rubric({ id = "minimap", order = 2, label = "SET_MINIMAP", intro = "SET_MINIMA
             function() return not ns.MinimapButton or ns.MinimapButton.IsShown() end,
             function(on) if ns.MinimapButton then ns.MinimapButton.SetShown(on) end end,
             { icon = "Interface\\AddOns\\MyMapIsRich\\Media\\Icon", tip = true })
-        K.Text(c, L.SET_MINIMAP_NOTE, true)
-    end })
-
----------------------------------------------------------------------------
--- Interface
----------------------------------------------------------------------------
-K.Rubric({ id = "interface", order = 8, label = "SET_INTERFACE", intro = "SET_INTERFACE_DESC", icon = I .. "INV_Misc_Note_01",
-    build = function(c)
-        -- (1.8.0 : la police de Rich UI, Marcellus ; pas de case dans une langue
-        -- qu'elle n'écrit pas : UI.Font garde alors la police du jeu)
-        if UI.HasRichFont() then K.OptRow(c, "richFont", L.OPT_RICH_FONT, L.OPT_RICH_FONT_TIP) end
-        local gd, sd = K.Opt("distances")
-        K.Stepper(c, L.OPT_DISTANCES, { { "yards", L.OPT_DIST_YARDS }, { "meters", L.OPT_DIST_METERS } }, gd, sd,
-            { labelW = LABEL_W })
-        K.Next(c)
-        K.OptRow(c, "whatsNew", L.OPT_WHATSNEW, L.OPT_WHATSNEW_TIP)
-        K.Text(c, L.SET_INTERFACE_NOTE, true)
     end })

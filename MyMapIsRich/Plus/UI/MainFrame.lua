@@ -9,8 +9,9 @@
 --   en haut      les écrans de la catégorie, en boutons rouges (celui
 --                affiché cerclé d'or) : Tes objectifs (UI/GoalsHome.lua),
 --                Niveau (le Guide), Métiers, Donjon, Raid, Équipement ; celui
---                de l'objectif suivi porte ◆ et où tu en es. Réglages :
---                L'essentiel puis ses rubriques (UI/SettingsPages.lua, UI/MapPage.lua)
+--                de l'objectif suivi porte ◆ et où tu en es. Réglages : pas de
+--                rangée (3.4.0) : « Que veux-tu régler ? » puis cinq familles,
+--                chacune avec sa liste de sujets (UI/SettingsNav.lua)
 --   le contenu   1248 × 614 : les écrans d'objectif y sont posés
 --                (ns.ObjectiveScreens, MyMapIsRich_Dungeons/DungeonScreen.lua), les autres
 --                pages se construisent à leur première ouverture
@@ -55,6 +56,7 @@ local CATS = {
 local CAT = {}
 for _, c in ipairs(CATS) do CAT[c.key] = c end
 -- (les noms d'avant : la rubrique de Réglages où sont passés leurs réglages)
+-- (3.4.0 : ces noms mènent à un sujet, par ns.SettingsNav.Resolve)
 local ALIAS = { map = "map", display = "map", travel = "travel", quests = "tracker", guide = "goals", pad = "pad" }
 -- (l'écran de chaque objectif ; quêtes libres et Aucun : Tes objectifs)
 local SCREEN_OF = { level = "level", craft = "craft", dungeon = "dungeon", raid = "raid", gear = "gear" }
@@ -150,9 +152,10 @@ local function Subs(cat)
             out[#out + 1] = { key = o.key, label = L[o.label] or o.label, screen = o }
         end
     elseif cat == "settings" then
-        out[1] = { key = "essential", label = L.TAB_ESSENTIAL }
-        local K = ns.SettingsKit
-        for _, r in ipairs(K and K.RUBRICS or {}) do out[#out + 1] = { key = r.id, label = L[r.label] or r.id } end
+        -- (3.4.0 : l'entrée, puis les cinq familles ; pas de rangée de boutons)
+        out[1] = { key = "home", label = L.NAV_ASK }
+        local Nav = ns.SettingsNav
+        for _, f in ipairs(Nav and Nav.FAMILIES or {}) do out[#out + 1] = { key = f.id, label = L[f.label] } end
     end
     return out
 end
@@ -171,8 +174,10 @@ function UI.Page(cat, sub)
     local p = pages[k]
     if not p then
         p = CreateFrame("Frame", nil, frame)
-        p:SetPoint("TOPLEFT", frame, "TOPLEFT", MAIN_X, -MAIN_Y)
-        p:SetSize(MAIN_W, MAIN_H)
+        -- (Réglages : sans rangée d'écrans, la page prend sa place)
+        local top = cat == "settings" and SUB_Y or MAIN_Y
+        p:SetPoint("TOPLEFT", frame, "TOPLEFT", MAIN_X, -top)
+        p:SetSize(MAIN_W, MAIN_H + MAIN_Y - top)
         p:Hide()
         pages[k] = p
     end
@@ -184,10 +189,10 @@ end
 local function Builder(cat, sub)
     if cat == "goals" and sub == "home" then
         return UI.BuildGoalsHome and function(p) UI.BuildGoalsHome(p, MAIN_W, MAIN_H, Add) end
-    elseif cat == "settings" and sub == "essential" then
-        return function(p) UI.BuildEssentialPage(p, MAIN_W, Add) end
+    elseif cat == "settings" and sub == "home" then
+        return UI.BuildSettingsHome and function(p) UI.BuildSettingsHome(p, MAIN_W, MAIN_H + MAIN_Y - SUB_Y, Add) end
     elseif cat == "settings" then
-        return UI.BuildRubricPage and function(p) UI.BuildRubricPage(p, sub, MAIN_W, MAIN_H, Add) end
+        return UI.BuildSettingsFamily and function(p) UI.BuildSettingsFamily(p, sub, MAIN_W, MAIN_H + MAIN_Y - SUB_Y, Add) end
     elseif cat == "help" then
         return function(p) UI.BuildHelpPage(p, MAIN_H) end
     elseif cat == "donate" then
@@ -305,7 +310,7 @@ end
 
 local function LayoutSubs()
     if not subRow then return end
-    local list = Subs(curCat)
+    local list = curCat == "settings" and {} or Subs(curCat)   -- (Réglages : pas de rangée, 3.4.0)
     local followed = curCat == "goals" and ns.Goals and SCREEN_OF[ns.Goals.Active()] or nil
     for _, b in ipairs(subButtons) do b:Hide() end
     subRow:SetShown(#list > 0)
@@ -435,9 +440,26 @@ local function Fit()
     if math.abs((frame:GetScale() or 1) - s) > 0.001 then frame:SetScale(s) end
 end
 
+-- La page construite, sans la montrer (la recherche de Réglages bâtit toutes
+-- les familles pour lire leurs libellés)
+function UI.EnsurePage(cat, sub)
+    if not ns.db then return end
+    local page = UI.Page(cat, sub)
+    if not page.built then
+        page.built = true
+        local b = Builder(cat, sub)
+        if b then
+            local ok, err = pcall(b, page)
+            if not ok and geterrorhandler then geterrorhandler()(err) end
+            UI.SkinControls(page)
+        end
+    end
+    return page
+end
+
 -- La fenêtre sur cette page (sans ouvrir l'écran d'objectif : c'est lui qui
--- l'appelle, depuis son Open)
-function UI.ShowPage(cat, sub)
+-- l'appelle, depuis son Open) ; arg : pour Réglages, le sujet à montrer
+function UI.ShowPage(cat, sub, arg)
     if not ns.db then return end
     Build()
     if not CAT[cat] then cat = "goals" end
@@ -450,18 +472,10 @@ function UI.ShowPage(cat, sub)
     curCat, curSub = cat, sub
     remembered[cat] = sub
     ns.db.options.tab = cat
-    if cat == "settings" and sub ~= "essential" then ns.db.options.rubric = sub end
+    if cat == "settings" and sub ~= "home" then ns.db.options.rubric = sub end
     if cat == "help" then ns.db.helpSeen = ns.VERSION end
-    local page = UI.Page(cat, sub)
-    if not page.built then
-        page.built = true
-        local b = Builder(cat, sub)
-        if b then
-            local ok, err = pcall(b, page)
-            if not ok and geterrorhandler then geterrorhandler()(err) end
-            UI.SkinControls(page)
-        end
-    end
+    local page = UI.EnsurePage(cat, sub)
+    if cat == "settings" and page.nav then page.nav.Select(arg) end
     for _, p in pairs(pages) do
         if p ~= page then p:Hide() end
     end
@@ -480,7 +494,7 @@ Go = function(cat, sub, arg)
     if s and s.screen then
         s.screen.Open(arg)
     else
-        UI.ShowPage(cat, sub or remembered[cat])
+        UI.ShowPage(cat, sub or remembered[cat], arg)
     end
 end
 
@@ -746,14 +760,18 @@ function UI.Show(cat, sub, arg)
         sub = sub or ALIAS[cat]
         cat = "settings"
     elseif cat == "essential" then
-        cat, sub = "settings", "essential"
+        cat, sub = "settings", "home"
     end
     if not cat then
         local saved = ns.db.options.tab
         cat = CAT[saved] and saved or "goals"
     end
     if not CAT[cat] then cat = "goals" end
-    Go(cat, sub or remembered[cat] or (cat == "settings" and ns.db.options.rubric) or nil, arg)
+    sub = sub or remembered[cat] or (cat == "settings" and ns.db.options.rubric) or nil
+    -- (Réglages : un nom d'avant, un sujet, une famille mènent à leur page ;
+    -- la page se rend famille, le sujet se rend arg)
+    if cat == "settings" and ns.SettingsNav then sub, arg = ns.SettingsNav.Resolve(sub, arg) end
+    Go(cat, sub, arg)
 end
 
 -- La catégorie Objectifs, sur l'écran de l'objectif suivi (Tes objectifs en

@@ -220,7 +220,7 @@ local MN = {}
 M.Menu = MN
 -- (2.4.0 : la rubrique Carte de l'onglet Réglages)
 function MN.Shown() return ns.UI and ns.UI.Shown and ns.UI.Shown("settings") or false end
-function MN.Open() if ns.UI and ns.UI.Show then ns.UI.Show("settings", "map") end end
+function MN.Open() if ns.UI and ns.UI.Show then ns.UI.Show("settings", "map", "map") end end
 function MN.Close() if MN.Shown() and ns.UI.Hide then ns.UI.Hide() end end
 function MN.Toggle()
     if MN.Shown() then return MN.Close() end

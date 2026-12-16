@@ -722,10 +722,16 @@ local function BuildPanel(chrome)
     detailChecks = {}
     allSettings = UI.Button(panel, L.MAP_SETTINGS, PANEL_W - 20, 24, "grey")
     allSettings:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 10, 12)
+    -- (3.4.0 : la page de ce calque dans les Réglages, où il se règle aussi ; les deux
+    -- éditent le même réglage)
     allSettings:SetScript("OnClick", function()
-        ns.Map.Settings.OpenPage()
+        if chosen and ns.UI and ns.UI.Show then
+            ns.UI.Show("settings", "map", "layer:" .. chosen.id)
+        else
+            ns.Map.Settings.OpenPage()
+        end
     end)
-    UI.Tip(allSettings, L.MAP_SETTINGS, L.MAP_SETTINGS_TIP)
+    UI.Tip(allSettings, L.MAP_SETTINGS, L.NAV_RAIL_TIP)
     panel:Hide()
     Roots(panel)
     F.RegisterWindow(panel, { onBack = function() LY.HidePanel() end, first = function() return rows[1] end })

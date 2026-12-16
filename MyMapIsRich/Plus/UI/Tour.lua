@@ -309,10 +309,10 @@ local function ArtSettings(a)
             t:SetTextColor(UI.RGB("textDim"))
         end
     end
-    -- (en haut, les écrans de la catégorie : L'essentiel choisi)
+    -- (en haut, les familles de Réglages, 3.4.0 : la première choisie)
     local right = COL + 22
-    Tabs(p, right, -44, { "TAB_ESSENTIAL", "SET_MAP_RUBRIC" })
-    -- (L'essentiel : des cartes d'un seul choix)
+    Tabs(p, right, -44, { "NAV_F_MAP", "NAV_F_GO" })
+    -- (la famille : des cartes)
     local cw = math.floor((BW - right - 14 - 20) / 3)
     for i = 1, 3 do
         local c = CreateFrame("Frame", nil, p)

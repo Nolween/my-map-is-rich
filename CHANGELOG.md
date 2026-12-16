@@ -1,5 +1,19 @@
 # Journal des versions — My Map Is Rich
 
+## 3.4.0
+
+**Les Réglages repensés autour de ce que tu veux changer.** Un fichier est ajouté : il faut relancer le jeu, `/reload` ne suffit pas.
+
+- **« Que veux-tu régler ? »** : `/mmir` › Réglages s'ouvre sur cinq familles : Ma carte, Aller quelque part, Mes quêtes et objectifs, Jouer à plusieurs, Confort et manette. Chaque sujet dit son état (« Affiché », « Coupé », « Équilibrée », « 100 % »…), avec une puce d'or quand tu y as touché.
+- **Une famille, une liste, une page** : la liste des sujets reste à gauche, la page du sujet choisi à droite. Plus de rangée de neuf boutons, plus de note grise « c'est ailleurs » : chaque réglage a une page.
+- **Les calques de la carte se règlent aussi ici** : chaque calque (Ton chemin, Donjons et raids, Maîtres de vol, Quêtes…) a sa page, avec les mêmes détails qu'au rail de la carte. Les deux changent le même réglage. Le bouton « Réglages de la carte… » du rail ouvre la page du calque choisi.
+- **Réglages d'origine, sujet par sujet** : au pied de chaque page, « Réglages d'origine : … » ne remet que ce sujet. Le grand « Tout remettre d'origine » est sur l'entrée, dans « Quelque chose cloche ? ».
+- **Chercher un réglage** : le champ en haut (Y à la manette) trouve un sujet ou un réglage par son nom, et ouvre sa page.
+- **Cinq gestes pour qui sait ce qu'il veut** : le style de la carte, ma touche Objectif, replacer la carte réduite, remettre mes quêtes cachées, couper ou remettre un module.
+- **L'essentiel n'existe plus** : ses choix sont dans leur sujet (la façon de marcher dans Marcher, la Boussole dans La Boussole, le suivi dans Le suivi des quêtes, le groupe dans Partager, les couleurs et le texte dans Texte et couleurs, la manette et ma touche Objectif dans Confort et manette).
+- Les anciens noms (`/mmir reglages`, les « Régler › » des écrans d'objectif, la touche de la carte) mènent toujours au bon sujet.
+- Pas encore : la colonne d'aperçu à droite des pages, le « Plus de réglages ▸ » replié, les sections grisées en combat, X = « Voir sur la carte », « Me guider › » à Select, et « Réglages d'origine » avec point or sur les pages de calque (prévus dans la maquette).
+
 ## 3.3.4
 
 **Le suivi des quêtes se redimensionne, en largeur et en hauteur.** Un `/reload` suffit.
