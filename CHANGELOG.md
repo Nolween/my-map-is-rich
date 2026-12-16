@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 3.3.3
+
+**Les boutons de la quête se coupent aussi dans les Réglages.** (Au milieu de l'écran, le bouton de l'objet de quête et celui de la cible gênaient, et la case pour les couper n'était que dans un détail du calque Quêtes.) Un `/reload` suffit.
+
+- **Une case « Boutons de la quête (objet, cible) »**, en première ligne de `/mmir` › Réglages › Suivi des quêtes. C'est la même que dans le calque Quêtes de la carte (clic droit ou Y sur le calque) : cocher l'une coche l'autre. Elle coupe ou remet ensemble le bouton d'objet et celui de cible ; Maj + glisser les déplace toujours.
+- Les données sont à jour : QuestieDB 1.1.15 et forever-db v2026.12.14.248 (544 bêtes à dépecer).
+
 ## 3.3.2
 
 **La montée guidée laisse les quêtes répétables déjà faites.** (Le joueur : refaite, une répétable rapporte moins et ne sert plus vraiment.) Un `/reload` suffit.
