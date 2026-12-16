@@ -714,6 +714,14 @@ K.Rubric({ id = "tracker", order = 4, label = "SET_TRACKER", intro = "SET_TRACKE
     build = function(c)
         local function TR() return ns.Tracker end
         local function TrackerOn() return ns.db.options.tracker end
+        -- (les boutons posés à l'écran, objet et cible de la quête : la même case que le
+        -- détail du calque Quêtes, UI/Layers.lua ; UI/QuestButtons.lua)
+        K.Row(c, L.LAYER_D_QBUTTONS, L.OPT_QBUTTONS_TIP,
+            function() return ns.Map.Settings.Get("questButtons") ~= false or ns.QuestButtons.TargetOn() end,
+            function(on)
+                ns.Map.Settings.Set("questButtons", on and true or false)
+                ns.Map.Settings.Set("questTarget", on and true or false)
+            end)
         K.OptRow(c, "trackerItems", L.OPT_TRACKER_ITEMS, L.OPT_TRACKER_ITEMS_TIP, { enabled = TrackerOn })
         K.OptRow(c, "trackerParty", L.OPT_TRACKER_PARTY, L.OPT_TRACKER_PARTY_TIP, { enabled = TrackerOn })
         local g, s = K.Opt("trackerCombatMode")

@@ -1564,6 +1564,7 @@ ns.AddLocale("frFR", {
     OPT_TRACKER_PARTY_TIP = "Sous une quête que vous avez en commun, où en sont les membres du groupe qui ont My Map Is Rich. La tienne leur est envoyée.",
     OPT_TRACKER_ITEMS = "Montrer les objets de quête",
     OPT_TRACKER_ITEMS_TIP = "En face d'une quête qui a un objet à utiliser, sa case : un clic l'utilise. En combat, la liste garde son ordre.",
+    OPT_QBUTTONS_TIP = "Les boutons posés à l'écran pour l'objet de la quête et sa cible. Maj+glisser les déplace. Aussi dans le calque Quêtes de la carte.",
     OPT_TRACKER_COMBAT = "En combat",
     TRACKER_COMBAT_FOLD = "Replié",
     TRACKER_COMBAT_SHOW = "Il reste",

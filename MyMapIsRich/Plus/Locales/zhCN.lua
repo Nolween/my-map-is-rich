@@ -1311,6 +1311,7 @@ ns.AddLocale("zhCN", {
     OPT_TRACKER_PARTY_TIP = "在共同的任务下，显示拥有 My Map Is Rich 的队友的进度。你的进度也会发送给他们。",
     OPT_TRACKER_ITEMS = "显示任务物品",
     OPT_TRACKER_ITEMS_TIP = "有可使用物品的任务旁边会显示它的按钮：点击即可使用。战斗中列表保持原有顺序。",
+    OPT_QBUTTONS_TIP = "屏幕上的任务物品按钮和任务目标按钮。按住 Shift 拖动可移动。地图的“任务”图层中也有此选项。",
     OPT_TRACKER_COMBAT = "战斗中",
     TRACKER_COMBAT_FOLD = "折叠",
     TRACKER_COMBAT_SHOW = "保持",

@@ -1311,6 +1311,7 @@ ns.AddLocale("deDE", {
     OPT_TRACKER_PARTY_TIP = "Unter einer gemeinsamen Quest, wie weit die Gruppenmitglieder mit My Map Is Rich sind. Deiner wird ihnen geschickt.",
     OPT_TRACKER_ITEMS = "Questgegenstände zeigen",
     OPT_TRACKER_ITEMS_TIP = "Neben einer Quest mit einem benutzbaren Gegenstand sein Feld: ein Klick benutzt ihn. Im Kampf behält die Liste ihre Reihenfolge.",
+    OPT_QBUTTONS_TIP = "Die Knöpfe auf deinem Bildschirm für den Questgegenstand und das Questziel. Umschalt+Ziehen verschiebt sie. Auch in der Ebene Quests der Karte.",
     OPT_TRACKER_COMBAT = "Im Kampf",
     TRACKER_COMBAT_FOLD = "Eingeklappt",
     TRACKER_COMBAT_SHOW = "Bleibt",

@@ -1564,6 +1564,7 @@ ns.AddLocale("enUS", {
     OPT_TRACKER_PARTY_TIP = "Under a quest you share, how far the group members who have My Map Is Rich are. Yours is sent to them.",
     OPT_TRACKER_ITEMS = "Show quest items",
     OPT_TRACKER_ITEMS_TIP = "Next to a quest that has an item to use, its button: one click uses it. During a fight, the list keeps its order.",
+    OPT_QBUTTONS_TIP = "The buttons set on your screen for the quest item and the quest target. Maj+drag moves them. Also in the map's Quests layer.",
     OPT_TRACKER_COMBAT = "In combat",
     TRACKER_COMBAT_FOLD = "Folded",
     TRACKER_COMBAT_SHOW = "Stays",

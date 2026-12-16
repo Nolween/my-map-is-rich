@@ -1311,6 +1311,7 @@ ns.AddLocale("esES", {
     OPT_TRACKER_PARTY_TIP = "Bajo una misión que compartís, cómo van los miembros del grupo que tienen My Map Is Rich. El tuyo se les envía.",
     OPT_TRACKER_ITEMS = "Mostrar los objetos de misión",
     OPT_TRACKER_ITEMS_TIP = "Junto a una misión con un objeto que usar, su casilla: un clic lo usa. En combate, la lista mantiene su orden.",
+    OPT_QBUTTONS_TIP = "Los botones en tu pantalla para el objeto de misión y su objetivo. Mayús+arrastrar los mueve. También en la capa Misiones del mapa.",
     OPT_TRACKER_COMBAT = "En combate",
     TRACKER_COMBAT_FOLD = "Plegado",
     TRACKER_COMBAT_SHOW = "Se queda",

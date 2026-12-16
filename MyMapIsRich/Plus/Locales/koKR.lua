@@ -1311,6 +1311,7 @@ ns.AddLocale("koKR", {
     OPT_TRACKER_PARTY_TIP = "함께 가진 퀘스트 아래에 My Map Is Rich가 있는 파티원의 진행 상황을 표시합니다. 내 진행 상황도 그들에게 보냅니다.",
     OPT_TRACKER_ITEMS = "퀘스트 아이템 표시",
     OPT_TRACKER_ITEMS_TIP = "사용할 아이템이 있는 퀘스트 옆에 그 버튼이 나타납니다. 클릭하면 사용합니다. 전투 중에는 목록 순서가 유지됩니다.",
+    OPT_QBUTTONS_TIP = "퀘스트 아이템과 그 대상을 위해 화면에 놓이는 버튼입니다. Shift+드래그로 옮길 수 있습니다. 지도의 퀘스트 레이어에도 있습니다.",
     OPT_TRACKER_COMBAT = "전투 중",
     TRACKER_COMBAT_FOLD = "접힘",
     TRACKER_COMBAT_SHOW = "그대로",
