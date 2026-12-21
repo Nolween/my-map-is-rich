@@ -675,7 +675,6 @@ K.Rubric({ id = "button", family = "go", order = 3, label = "NAV_S_BUTTON", intr
 K.Rubric({ id = "tracker", family = "quests", order = 1, label = "SET_TRACKER", intro = "SET_TRACKER_DESC",
     icon = I .. "INV_Misc_Book_08",
     keys = { "tracker", "trackerItems", "trackerCombatMode", "trackerCombat", "trackerWidth", "trackerHeight" },
-    mapKeys = { "questButtons", "questTarget" },
     reset = function() if ns.Tracker and ns.Tracker.Dirty then ns.Tracker.Dirty() end end,
     state = function() return OnOff(ns.db.options.tracker) end,
     build = function(c)
@@ -684,14 +683,8 @@ K.Rubric({ id = "tracker", family = "quests", order = 1, label = "SET_TRACKER", 
         -- (le suivi lui-même ; grisé avec l'objectif Aucun, qui rend le suivi du jeu)
         K.OptRow(c, "tracker", L.ESSENTIAL_TRACKER_CHECK, L.ESSENTIAL_TRACKER_DESC, {
             enabled = function() return not (ns.Goals and ns.Goals.Active() == "none") end })
-        -- (les boutons posés à l'écran, objet et cible de la quête : la même case que le
-        -- détail du calque Quêtes, UI/Layers.lua ; UI/QuestButtons.lua)
-        K.Row(c, L.LAYER_D_QBUTTONS, L.OPT_QBUTTONS_TIP,
-            function() return ns.Map.Settings.Get("questButtons") ~= false or ns.QuestButtons.TargetOn() end,
-            function(on)
-                ns.Map.Settings.Set("questButtons", on and true or false)
-                ns.Map.Settings.Set("questTarget", on and true or false)
-            end)
+        -- (les objets de quête en face des quêtes ; les boutons posés au milieu de
+        -- l'écran, objet et cible, sont retirés en 3.4.1)
         K.OptRow(c, "trackerItems", L.OPT_TRACKER_ITEMS, L.OPT_TRACKER_ITEMS_TIP, { enabled = TrackerOn })
         local g, s = K.Opt("trackerCombatMode")
         K.Stepper(c, L.OPT_TRACKER_COMBAT, {

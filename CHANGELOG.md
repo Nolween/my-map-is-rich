@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 3.4.1
+
+**Les boutons de la quête au milieu de l'écran sont retirés.** (Ils gênaient, surtout sur un petit écran comme celui du Steam Deck, et ne se déplaçaient qu'avec Maj + glisser.) Un fichier est retiré : il faut relancer le jeu, `/reload` ne suffit pas.
+
+- **Le bouton de l'objet de quête et celui de la cible** ne sont plus posés à l'écran, et leurs deux raccourcis (Raccourcis › My Map Is Rich : utiliser l'objet de quête, cibler le monstre de la quête) sont retirés.
+- **Les objets de quête restent dans le suivi des quêtes**, en petit, en face de chaque quête : un clic les utilise. Ils se coupent ou se remettent dans `/mmir` › Réglages › Le suivi des quêtes, « Montrer les objets de quête ».
+- La case « Boutons de la quête (objet, cible) » quitte les détails du calque Quêtes et la page Le suivi des quêtes.
+
 ## 3.4.0
 
 **Les Réglages repensés autour de ce que tu veux changer.** Un fichier est ajouté : il faut relancer le jeu, `/reload` ne suffit pas.

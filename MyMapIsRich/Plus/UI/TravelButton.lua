@@ -10,7 +10,7 @@
 -- d'elle, dit la prochaine étape de l'itinéraire et le temps du vol, avec
 -- « Prendre ce vol » ; un anneau doré marque sa destination sur la carte (posé
 -- sur le bouton de ce maître de vol, rien n'est écrit dans la carte du jeu).
--- C'est un bouton protégé (SecureActionButtonTemplate, comme UI/QuestButtons.lua) :
+-- C'est un bouton protégé (SecureActionButtonTemplate, comme UI/TrackerItems.lua) :
 -- créé, changé, montré ou caché hors combat seulement ; un changement pendant
 -- un combat attend PLAYER_REGEN_ENABLED. Maj+glisser le déplace (hors combat).
 -- Son raccourci : Raccourcis > My Map Is Rich (Bindings.xml : CLICK), à la

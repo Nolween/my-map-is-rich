@@ -1544,8 +1544,8 @@ function UI.SwitchTab(parent, height, font, texture)
 end
 
 -- Une case d'action : un bouton carré avec une icône d'objet ou de sort, sur
--- le fond `dialog`, liseré `edgeLight`, survol en voile doré (les boutons de
--- la quête choisie). name : son nom global (un raccourci CLICK le vise) ;
+-- le fond `dialog`, liseré `edgeLight`, survol en voile doré (les objets du
+-- suivi des quêtes, le bouton de voyage). name : son nom global (un raccourci CLICK le vise) ;
 -- secure : un bouton protégé (SecureActionButtonTemplate), à créer et changer
 -- hors combat seulement, ses attributs posés par celui qui s'en sert.
 -- b.icon ; b.cooldown (un CooldownFrameTemplate sur l'icône) si cooldown.

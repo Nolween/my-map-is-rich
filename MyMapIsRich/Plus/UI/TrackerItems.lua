@@ -13,8 +13,9 @@
 -- changement pendant un combat attend PLAYER_REGEN_ENABLED, et le suivi garde
 -- l'ordre de sa liste tant qu'il y en a (TI.Any). « Masquer en combat » : un
 -- pilote d'état les cache avec lui.
--- À la manette, le suivi ne prend aucun bouton hors de la carte : l'objet de
--- la quête de l'itinéraire garde son raccourci (UI/QuestButtons.lua).
+-- À la manette, le suivi ne prend aucun bouton hors de la carte.
+-- (3.4.1 : les boutons de la quête posés au milieu de l'écran, objet et cible,
+-- et leurs deux raccourcis, sont retirés ; ces cases-ci les remplacent)
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -40,8 +41,28 @@ local function Plain(v)
     return v
 end
 
+local function Call(fn, ...)
+    if type(fn) ~= "function" then return end
+    local results = { pcall(fn, ...) }
+    if not results[1] then return end
+    return unpack(results, 2)
+end
+
 local function On()
     return ns.db and Opt().trackerItems ~= false and not (ns.Conflict and ns.Conflict())
+end
+
+-- L'objet à utiliser d'une quête du journal : { link, icon, itemID, quest }, ou rien
+function TI.ItemOf(id)
+    local get = _G.GetQuestLogSpecialItemInfo
+    if not get then return end
+    local index = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and Plain(Call(C_QuestLog.GetLogIndexForQuestID, id))
+    index = index or (ns.Quests.Log.Quests()[id] or {}).index
+    if not index then return end
+    local link, icon = Call(get, index)
+    link, icon = Plain(link), Plain(icon)
+    if type(link) ~= "string" then return end
+    return { link = link, icon = icon, itemID = tonumber(link:match("item:(%d+)")), quest = id }
 end
 
 -- Des cases sont-elles montrées ? (le suivi garde alors son ordre en combat)
@@ -151,7 +172,7 @@ function TI.Layout()
                 local bt = block.q == q and block:IsShown() and block:GetTop()
                 -- (la case entière dans la partie visible de la liste)
                 if bt and bt <= top + 1 and bt - SIZE >= bottom - 1 then
-                    local it = ns.QuestButtons and ns.QuestButtons.ItemOf(q.id)
+                    local it = TI.ItemOf(q.id)
                     if it and it.itemID then
                         n = n + 1
                         local b = Slot(n)

@@ -80,15 +80,11 @@ local LAYERS = {
             { "LAYER_D_QLEVEL_MINE", level = "mine", base = true },
             { "LAYER_D_QLEVEL_OFFERS", level = "offers", base = true },
             { "LAYER_D_QLEVEL_ALL", level = "all", base = true },
-            -- (hors de la carte : Layers/QuestMinimap.lua, Layers/QuestUnits.lua, UI/QuestButtons.lua)
+            -- (hors de la carte : Layers/QuestMinimap.lua, Layers/QuestUnits.lua ; les
+            -- boutons de la quête à l'écran sont retirés en 3.4.1 : leurs objets sont
+            -- dans le suivi, UI/TrackerItems.lua)
             { "LAYER_D_MINIMAP", "questMinimap", base = true },
             { "LAYER_D_WORLD", keys = { "questTooltips", "questPlates" }, base = true },
-            { "LAYER_D_QBUTTONS", base = true,
-                get = function() return ns.Map.Settings.Get("questButtons") ~= false or ns.QuestButtons.TargetOn() end,
-                set = function(v)
-                    ns.Map.Settings.Set("questButtons", v and true or false)
-                    ns.Map.Settings.Set("questTarget", v and true or false)
-                end },
             { "LAYER_D_QUESTIE", questie = true },
         } },
     -- (les filons et les plantes : 2.2.1 ; 2.8.0 : les bêtes à dépecer, les bancs de poissons,

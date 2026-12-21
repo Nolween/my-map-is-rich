@@ -8,9 +8,6 @@
 	<Binding name="MYMAPISRICH_MENU" category="My Map Is Rich">MyMapIsRich_Binding("menu")</Binding>
 	<!-- ⇄ Objectif (1.10.0) : la fenêtre Tes objectifs, carte ouverte ou non (Plus/UI/GoalPicker.lua) ; pas de touche d'office -->
 	<Binding name="MYMAPISRICH_GOAL" category="My Map Is Rich">MyMapIsRich_Binding("goal")</Binding>
-	<!-- Les boutons protégés de la quête choisie (Plus/UI/QuestButtons.lua) : un clic sur eux -->
-	<Binding name="CLICK MyMapIsRichQuestItem:LeftButton" category="My Map Is Rich"/>
-	<Binding name="CLICK MyMapIsRichQuestTarget:LeftButton" category="My Map Is Rich"/>
 	<!-- Le bouton de voyage (Plus/UI/TravelButton.lua) : la téléportation de l'étape, ou le vol chez le maître de vol -->
 	<Binding name="CLICK MyMapIsRichTravelButton:LeftButton" category="My Map Is Rich"/>
 </Bindings>

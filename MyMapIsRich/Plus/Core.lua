@@ -103,7 +103,8 @@ local DEFAULTS = {
 -- (2.4.0 : les réglages qui ne se règlent plus ; leur valeur est dans le code)
 local REMOVED_OPTIONS = { "magnetRadius", "keyboard", "travelSpeed", "travelTerrain", "travelShareChat",
     "trackerAlpha", "trackerScale", "trackerItemsSide", "trackerLock",
-    "guideTarget" }   -- (2.6.1 : plus de « Jusqu'au niveau », la route du Guide va jusqu'au 60)
+    "guideTarget",    -- (2.6.1 : plus de « Jusqu'au niveau », la route du Guide va jusqu'au 60)
+    "questButtonsPos" }   -- (3.4.1 : les boutons de la quête à l'écran sont retirés)
 
 -- Une table de la sauvegarde : elle-même, ou une neuve si elle manque ou si
 -- elle est abîmée (un nombre, un texte à sa place)
@@ -869,7 +870,8 @@ events:SetScript("OnEvent", function(_, event, arg)
         ns.char.hearth = nil
         ns.Map.InitDB()
         -- (2.5.0 : le calque « À ton niveau » est parti ; ses réglages aussi)
-        for _, k in ipairs({ "levelSpots", "levelTint", "levelMobs" }) do
+        -- (3.4.1 : les boutons de la quête à l'écran sont retirés, leurs réglages aussi)
+        for _, k in ipairs({ "levelSpots", "levelTint", "levelMobs", "questButtons", "questTarget" }) do
             if ns.db.map and ns.db.map.settings then ns.db.map.settings[k] = nil end
             if ns.char.map and ns.char.map.settings then ns.char.map.settings[k] = nil end
         end
