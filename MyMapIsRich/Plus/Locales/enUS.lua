@@ -150,6 +150,10 @@ ns.AddLocale("enUS", {
     ESSENTIAL_COMPASS = "The Compass",
     ESSENTIAL_COMPASS_DESC = "Under the minimap: where to go now, the arrow and the distance.",
     ESSENTIAL_COMPASS_CHECK = "Show the Compass",
+    ESSENTIAL_COMPASS_MOVE = "With the quest tracker off, the Compass stands alone near the top of the screen: drag it with the mouse to move it.",
+    ESSENTIAL_COMPASS_RESET = "Put the Compass back in place",
+    ESSENTIAL_COMPASS_RESET_DONE = "Compass put back in place.",
+    ESSENTIAL_COMPASS_TIP = "Drag it to move it. To put it back: /mmir, %s, %s.",
     ESSENTIAL_TRACKER_DESC = "On the right of the screen, instead of the game's. Its sort is chosen in its menu.",
     ESSENTIAL_TRACKER_CHECK = "My quest tracker",
     ESSENTIAL_GROUP_DESC = "Your destinations and pins go to your group; theirs come to your map.",
@@ -2128,11 +2132,11 @@ ns.AddLocale("enUS", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, levels %d to %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: step done. Next: %s.",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100The Compass can be moved|r: when the quest tracker is off, the Compass stands alone near the top of the screen. Drag it with the mouse; it keeps its place. Settings, The Compass, \"Put the Compass back in place\" (also with a gamepad) or /mmir boussole puts it back.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100The quest buttons in the middle of the screen are gone|r: the quest item button, the target button and their two key bindings. Quest items stay in the quest tracker, beside each quest: Settings, Quest tracker, \"Show quest items\".",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Settings rebuilt around what you want to change|r: /mmir, Settings now opens on \"What do you want to adjust?\": five families (My map, Going somewhere, My quests and goals, Playing together, Comfort and gamepad), each topic saying its state. Every layer has its page there, as on the map's rail, and both change the same setting. Search a setting by name (Y on a gamepad); each topic goes back to its defaults on its own. Essentials is gone: its choices are in their topic.",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100Resizable quest tracker|r: drag its left edge for the width (now from 200 to 700 px), its bottom edge for the height, or the corner for both. Also in Settings, Quest tracker.",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100Guided leveling leaves out repeatable quests you have already done|r: once done, a repeatable quest is no longer worth it, so the Guide no longer sends you there. Never done, it counts like any other. On the map its blue \"!\" stays, and its tooltip says Repeatable, already done.\n• Those handed in before this version: the game does not always remember them, so the Guide learns them at your next hand-in.",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100Guided leveling believes the quest giver|r: when an NPC does not offer the quest the Guide sent you to take, the step is skipped and a line in the chat says so. The quest comes back at your next level. The map already removed its \"!\" this way; the Guide now does too, even with the map\'s \"!\" turned off.\n• A quest the game does not know yet no longer shows [0] in the quest tracker: its level comes from the database.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

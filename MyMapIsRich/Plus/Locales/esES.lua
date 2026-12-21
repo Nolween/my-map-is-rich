@@ -81,6 +81,10 @@ ns.AddLocale("esES", {
     ESSENTIAL_COMPASS = "La Brújula",
     ESSENTIAL_COMPASS_DESC = "Bajo el minimapa: adónde ir ahora, la flecha y la distancia.",
     ESSENTIAL_COMPASS_CHECK = "Mostrar la Brújula",
+    ESSENTIAL_COMPASS_MOVE = "Con el seguimiento de misiones desactivado, la Brújula queda sola arriba de la pantalla: arrástrala con el ratón para moverla.",
+    ESSENTIAL_COMPASS_RESET = "Devolver la Brújula a su sitio",
+    ESSENTIAL_COMPASS_RESET_DONE = "Brújula devuelta a su sitio.",
+    ESSENTIAL_COMPASS_TIP = "Arrástrala para moverla. Para devolverla a su sitio: /mmir, %s, %s.",
     ESSENTIAL_TRACKER_DESC = "A la derecha de la pantalla, en lugar del del juego. Su orden se elige en su menú.",
     ESSENTIAL_TRACKER_CHECK = "Mi seguimiento de misiones",
     ESSENTIAL_GROUP_DESC = "Tus destinos y chinchetas van al grupo; los suyos llegan a tu mapa.",
@@ -1875,11 +1879,11 @@ ns.AddLocale("esES", {
     GUIDE_TITLE_ZONE = "Misiones · %s",
     GUIDE_THEN_ZONE = "%s, niveles %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guía: etapa hecha. Siguiente: %s.",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Brújula se puede mover|r: con el seguimiento de misiones desactivado, la Brújula queda sola arriba de la pantalla. Arrástrala con el ratón; guarda su sitio. Ajustes, La Brújula, «Devolver la Brújula a su sitio» (también con mando) o /mmir boussole la devuelven.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100Se retiran los botones de misión del centro de la pantalla|r: el del objeto de misión, el del objetivo y sus dos atajos. Los objetos de misión siguen en el seguimiento de misiones, junto a cada misión: Ajustes, Seguimiento de misiones, «Mostrar los objetos de misión».",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Ajustes rehechos en torno a lo que quieres cambiar|r: /mmir, Ajustes se abre ahora en \"¿Qué quieres ajustar?\": cinco familias (Mi mapa, Ir a un sitio, Mis misiones y objetivos, Jugar en grupo, Comodidad y mando), cada tema dice su estado. Cada capa tiene allí su página, como en el carril del mapa, y las dos cambian el mismo ajuste. Busca un ajuste por su nombre (Y con el mando); cada tema vuelve solo a sus valores por defecto. Lo esencial ya no existe: sus opciones están en su tema.",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100El seguimiento de misiones se redimensiona|r: arrastra su borde izquierdo para el ancho (ahora de 200 a 700 px), el inferior para el alto, o la esquina para ambos. También en Ajustes, Seguimiento de misiones.",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100La subida guiada deja las misiones repetibles ya hechas|r: hecha una vez, una misión repetible ya no compensa, y la Guía ya no te manda a ella. Si nunca la hiciste, cuenta como las demás. En el mapa su «!» azul sigue, y su descripción dice «Repetible, ya hecha».\n• Las entregadas antes de esta versión, el juego no siempre las recuerda: la Guía las aprende en tu próxima entrega.",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100La subida guiada cree al que da la misión|r: cuando un PNJ no ofrece la misión a la que te manda la Guía, el paso se salta y una línea lo dice en el chat. La misión vuelve en tu próximo nivel. El mapa ya quitaba así su «!»; ahora la Guía también, aunque los «!» del mapa estén apagados.\n• Una misión que el juego aún no conoce ya no muestra [0] en el seguimiento de misiones: su nivel viene de la base de datos.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

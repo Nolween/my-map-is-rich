@@ -1,5 +1,14 @@
 # Journal des versions — My Map Is Rich
 
+## 3.4.2
+
+**La Boussole se déplace.** (Un joueur sur Steam Deck, le suivi des quêtes coupé, ne pouvait pas l'écarter du haut de l'écran.) Un `/reload` suffit.
+
+- **Seule, la Boussole se glisse à la souris** : quand le suivi des quêtes est coupé (ou avec l'objectif Classique, ou le suivi de Questie ou d'EllesmereUI), elle est seule en haut de l'écran. Glisse-la où tu veux : elle garde sa place. Son info-bulle le dit.
+- **« Remettre la Boussole en place »**, dans `/mmir` › Réglages › La Boussole (à la manette aussi), la rend en haut au centre. « Réglages d'origine : La Boussole » fait de même, et la puce d'or du sujet dit qu'elle a été déplacée.
+- **`/mmir boussole`** remet maintenant la Boussole en place (il remettait le suivi des quêtes : c'est toujours `/mmir suivi replacer`).
+- Logée dans le suivi des quêtes, elle ne change pas : elle suit le suivi, qui se glisse par son titre.
+
 ## 3.4.1
 
 **Les boutons de la quête au milieu de l'écran sont retirés.** (Ils gênaient, surtout sur un petit écran comme celui du Steam Deck, et ne se déplaçaient qu'avec Maj + glisser.) Un fichier est retiré : il faut relancer le jeu, `/reload` ne suffit pas.

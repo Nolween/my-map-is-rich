@@ -81,6 +81,10 @@ ns.AddLocale("deDE", {
     ESSENTIAL_COMPASS = "Der Kompass",
     ESSENTIAL_COMPASS_DESC = "Unter der Minikarte: wohin jetzt, der Pfeil und die Entfernung.",
     ESSENTIAL_COMPASS_CHECK = "Kompass zeigen",
+    ESSENTIAL_COMPASS_MOVE = "Ist der Quest-Tracker aus, steht der Kompass allein oben am Bildschirm: Zieh ihn mit der Maus, um ihn zu verschieben.",
+    ESSENTIAL_COMPASS_RESET = "Kompass zurücksetzen",
+    ESSENTIAL_COMPASS_RESET_DONE = "Kompass zurückgesetzt.",
+    ESSENTIAL_COMPASS_TIP = "Zieh ihn, um ihn zu verschieben. Zurücksetzen: /mmir, %s, %s.",
     ESSENTIAL_TRACKER_DESC = "Rechts am Bildschirm, anstelle des Trackers des Spiels. Die Sortierung wählst du in seinem Menü.",
     ESSENTIAL_TRACKER_CHECK = "Mein Quest-Tracker",
     ESSENTIAL_GROUP_DESC = "Deine Ziele und Stecknadeln gehen an die Gruppe, ihre kommen auf deine Karte.",
@@ -1875,11 +1879,11 @@ ns.AddLocale("deDE", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, Stufe %d bis %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: Schritt geschafft. Als Nächstes: %s.",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100Der Kompass lässt sich verschieben|r: Ist der Quest-Tracker aus, steht der Kompass allein oben am Bildschirm. Zieh ihn mit der Maus; er behält seinen Platz. Einstellungen, Der Kompass, „Kompass zurücksetzen“ (auch mit dem Controller) oder /mmir boussole setzt ihn zurück.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100Die Questknöpfe in der Bildschirmmitte sind entfernt|r: der Knopf für den Questgegenstand, der Zielknopf und ihre beiden Tastenbelegungen. Questgegenstände bleiben im Quest-Tracker neben jeder Quest: Einstellungen, Quest-Tracker, „Questgegenstände zeigen“.",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Einstellungen neu gedacht: von dem aus, was du ändern willst|r: /mmir, Einstellungen öffnet jetzt mit \"Was möchtest du einstellen?\": fünf Familien (Meine Karte, Irgendwohin gehen, Meine Quests und Ziele, Zusammen spielen, Komfort und Controller), jedes Thema nennt seinen Zustand. Jede Ebene hat dort ihre Seite, wie an der Leiste der Karte, und beide ändern dieselbe Einstellung. Such eine Einstellung nach Namen (Y am Controller); jedes Thema kehrt allein zu seinen Standardwerten zurück. Das Wesentliche gibt es nicht mehr: Seine Auswahl steht in ihrem Thema.",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100Der Quest-Tracker ist skalierbar|r: Zieh den linken Rand für die Breite (jetzt 200 bis 700 px), den unteren für die Höhe oder die Ecke für beides. Auch in den Einstellungen unter Quest-Tracker.",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100Der geführte Aufstieg lässt schon erledigte wiederholbare Quests weg|r: Einmal erledigt, lohnt sich eine wiederholbare Quest nicht mehr, der Guide schickt dich nicht mehr hin. Nie erledigt, zählt sie wie jede andere. Auf der Karte bleibt ihr blaues „!“, und ihr Tooltip sagt „Wiederholbar, schon erledigt“.\n• Vor dieser Version abgegebene merkt sich das Spiel nicht immer: Der Guide lernt sie bei deiner nächsten Abgabe.",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100Der geführte Aufstieg glaubt dem Questgeber|r: Bietet ein NPC die Quest nicht an, zu der dich der Guide schickt, wird der Schritt übersprungen, und eine Zeile im Chat sagt es. Die Quest kommt mit deiner nächsten Stufe zurück. Die Karte entfernte ihr „!“ schon so; der Guide tut es jetzt auch, selbst wenn die „!“ der Karte aus sind.\n• Eine Quest, die das Spiel noch nicht kennt, zeigt im Quest-Tracker nicht mehr [0]: Ihre Stufe kommt aus der Datenbank.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

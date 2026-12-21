@@ -81,6 +81,10 @@ ns.AddLocale("ptBR", {
     ESSENTIAL_COMPASS = "A Bússola",
     ESSENTIAL_COMPASS_DESC = "Sob o minimapa: para onde ir agora, a seta e a distância.",
     ESSENTIAL_COMPASS_CHECK = "Mostrar a Bússola",
+    ESSENTIAL_COMPASS_MOVE = "Com o rastreador de missões desligado, a Bússola fica sozinha no alto da tela: arraste-a com o mouse para movê-la.",
+    ESSENTIAL_COMPASS_RESET = "Pôr a Bússola de volta no lugar",
+    ESSENTIAL_COMPASS_RESET_DONE = "Bússola de volta ao lugar.",
+    ESSENTIAL_COMPASS_TIP = "Arraste-a para movê-la. Para pô-la de volta no lugar: /mmir, %s, %s.",
     ESSENTIAL_TRACKER_DESC = "À direita da tela, no lugar do rastreador do jogo. A ordem se escolhe no menu dele.",
     ESSENTIAL_TRACKER_CHECK = "Meu rastreador de missões",
     ESSENTIAL_GROUP_DESC = "Seus destinos e alfinetes vão para o grupo; os deles chegam ao seu mapa.",
@@ -1875,11 +1879,11 @@ ns.AddLocale("ptBR", {
     GUIDE_TITLE_ZONE = "Missões · %s",
     GUIDE_THEN_ZONE = "%s, níveis %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guia: etapa feita. Agora: %s.",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100A Bússola pode ser movida|r: com o rastreador de missões desligado, a Bússola fica sozinha no alto da tela. Arraste-a com o mouse; ela guarda o lugar. Ajustes, A Bússola, \"Pôr a Bússola de volta no lugar\" (também no controle) ou /mmir boussole a põem de volta.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100Os botões da missão no meio da tela foram removidos|r: o do item da missão, o do alvo e seus dois atalhos. Os itens de missão continuam no rastreador de missões, ao lado de cada missão: Ajustes, Rastreador de missões, \"Mostrar os itens de missão\".",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Ajustes refeitos em torno do que você quer mudar|r: /mmir, Ajustes agora abre em \"O que você quer ajustar?\": cinco famílias (Meu mapa, Ir a algum lugar, Minhas missões e objetivos, Jogar em grupo, Conforto e controle), cada assunto diz seu estado. Cada camada tem ali a sua página, como na barra do mapa, e as duas mudam o mesmo ajuste. Busque um ajuste pelo nome (Y no controle); cada assunto volta sozinho ao padrão. O essencial não existe mais: as escolhas dele estão no assunto delas.",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100O rastreador de missões é redimensionável|r: arraste a borda esquerda para a largura (agora de 200 a 700 px), a inferior para a altura, ou o canto para ambas. Também em Configurações, Rastreador de missões.",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100A subida guiada deixa de lado as missões repetíveis já feitas|r: feita uma vez, uma missão repetível não compensa mais, e o Guia não manda mais você até ela. Nunca feita, conta como as outras. No mapa o \"!\" azul dela continua, e a dica diz \"Repetível, já feita\".\n• As entregues antes desta versão, o jogo nem sempre lembra: o Guia as aprende na sua próxima entrega.",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100A subida guiada acredita em quem dá a missão|r: quando um PNJ não oferece a missão que o Guia mandou você pegar, a etapa é pulada e uma linha no chat avisa. A missão volta no seu próximo nível. O mapa já tirava assim o seu \"!\"; agora o Guia também, mesmo com os \"!\" do mapa desligados.\n• Uma missão que o jogo ainda não conhece não mostra mais [0] no rastreador de missões: o nível vem do banco de dados.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

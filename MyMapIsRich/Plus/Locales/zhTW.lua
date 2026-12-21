@@ -81,6 +81,10 @@ ns.AddLocale("zhTW", {
     ESSENTIAL_COMPASS = "指南針",
     ESSENTIAL_COMPASS_DESC = "小地圖下方：現在去哪裡、箭頭和距離。",
     ESSENTIAL_COMPASS_CHECK = "顯示指南針",
+    ESSENTIAL_COMPASS_MOVE = "關閉任務追蹤後，指南針單獨顯示在螢幕上方：用滑鼠拖曳即可移動。",
+    ESSENTIAL_COMPASS_RESET = "把指南針放回原位",
+    ESSENTIAL_COMPASS_RESET_DONE = "指南針已放回原位。",
+    ESSENTIAL_COMPASS_TIP = "拖曳即可移動。放回原位：/mmir，%s，%s。",
     ESSENTIAL_TRACKER_DESC = "在螢幕右側，取代遊戲內建的。排序在其選單中選擇。",
     ESSENTIAL_TRACKER_CHECK = "我的任務追蹤",
     ESSENTIAL_GROUP_DESC = "你的目的地和圖釘發給隊伍，隊友的會出現在你的地圖上。",
@@ -1875,11 +1879,11 @@ ns.AddLocale("zhTW", {
     GUIDE_TITLE_ZONE = "任務 · %s",
     GUIDE_THEN_ZONE = "%s，%d-%d 級",
     GUIDE_CIRCUIT_STEP_DONE = "指南：這一步完成了。下一步：%s。",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100指南針可以移動了|r：關閉任務追蹤後，指南針單獨顯示在螢幕上方。用滑鼠拖曳，它會記住位置。設定，指南針，「把指南針放回原位」（手把也可）或 /mmir boussole 可放回原位。",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100移除了螢幕中間的任務按鈕|r：任務物品按鈕、目標按鈕及其兩個快捷鍵。任務物品仍在任務追蹤中，每個任務旁邊：設定，任務追蹤，「顯示任務物品」。",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100設定圍繞你想改的內容重做|r：/mmir，設定現在從「你想調整什麼？」開啟：五個類別（我的地圖、去某個地方、我的任務和目標、一起玩、舒適與手把），每個主題都顯示自己的狀態。每個圖層在這裡都有自己的頁面，和地圖側欄一樣，兩處改的是同一個設定。可依名稱搜尋設定（手把按 Y）；每個主題都能單獨恢復預設。「要點」頁已取消，它的選項都在各自的主題裡。",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100任務追蹤可調整大小|r：拖曳左邊調寬度（現為 200 到 700 px），拖曳下邊調高度，拖曳角則兩者同時調整。設定中的任務追蹤裡也能調。",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100引導升級跳過已完成的可重複任務|r：可重複任務完成一次後就不再划算，指南不再帶你去。從未完成的，和其他任務一樣計算。地圖上它的藍色「!」仍在，提示會寫「可重複，已完成」。\n• 本版本之前交過的，遊戲不一定記得：指南會在你下次交任務時得知。",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100引導升級相信任務發布者|r：如果 NPC 不提供指南要你去接的任務，這一步會被跳過，聊天框裡會有一行說明。該任務在你升到下一級後會再出現。地圖本來就會這樣去掉它的「!」；現在指南也一樣，即使地圖上的「!」已關閉。\n• 遊戲還不認識的任務，在任務追蹤中不再顯示 [0]：它的等級取自資料庫。",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

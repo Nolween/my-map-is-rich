@@ -1,7 +1,8 @@
 -- La Boussole (1.11.0 ; aux maquettes « Boussole », « Suivi » en 1.12.0) :
 -- la bande « maintenant » en haut du suivi des quêtes (UI/Tracker.lua, qui la
--- loge sous son en-tête), sous la minimap ; seule (le suivi coupé), elle se
--- pose à la place du suivi. Elle dit où aller maintenant, en une ligne :
+-- loge sous son en-tête), sous la minimap ; seule (le suivi coupé, l'objectif
+-- Classique, un autre suivi), elle se pose en haut de l'écran, ou là où on l'a
+-- glissée. Elle dit où aller maintenant, en une ligne :
 --   un rond de 34 px et sa flèche, vers ce que tu suis, par rapport à là où
 --   regarde ton personnage (le jeu ne donne pas l'orientation de la caméra) ;
 --   la ligne (« Tuer · Voleurs défias »), la sous-ligne (le lieu et la
@@ -16,8 +17,12 @@
 --   pause, Path/Path.lua), tes quêtes suivies (quêtes libres), un itinéraire
 --   hors du chemin (blanc : l'étape du trajet et l'arrivée), une destination du
 --   groupe (bleu ; carte ouverte, sa fenêtre répond).
--- Le réglage travelArrow (« La Boussole », dans L'essentiel) la coupe ; la carte
--- plein écran la cache. En combat, sa hauteur ne change pas : les objets de
+-- Le réglage travelArrow (Réglages › La Boussole) la coupe ; la carte
+-- plein écran la cache. Seule (3.4.2, demandé par un joueur sur Steam Deck),
+-- elle se glisse à la souris et garde sa place (compassPos : son haut, par
+-- rapport au haut et au milieu de l'écran) ; « Remettre la Boussole en place »
+-- (Réglages › La Boussole, à la manette aussi) ou /mmir boussole la rendent en
+-- haut au centre. Logée dans le suivi, elle suit le suivi. En combat, sa hauteur ne change pas : les objets de
 -- quête du suivi (protégés) restent en face de leurs quêtes.
 local _, root = ...
 local ns = root.Plus
@@ -160,6 +165,26 @@ local function Build()
     f:SetFrameStrata("MEDIUM")
     f:SetFrameLevel(30)
     f:SetSize(262, BAND_H)
+    -- (seule, elle se glisse à la souris : CO.Host la rend sensible ou non)
+    -- (moving : pendant le glisser, le suivi qui se redessine, CO.Host(nil), ne
+    -- la replace pas sous la souris)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self)
+        if hosted then return end
+        self.moving = true
+        self:StartMoving()
+    end)
+    f:SetScript("OnDragStop", function(self)
+        if not self.moving then return end
+        self.moving = nil
+        self:StopMovingOrSizing()
+        if not hosted then CO.SavePosition() end
+    end)
+    UI.Tip(f, L.ESSENTIAL_COMPASS, function()
+        return L.ESSENTIAL_COMPASS_TIP:format(L.TAB_SETTINGS, L.ESSENTIAL_COMPASS)
+    end)
+    f:EnableMouse(false)
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetPoint("TOPLEFT")
     f.bg:SetPoint("TOPRIGHT")
@@ -570,17 +595,56 @@ local function Refont()
     band.acts:Layout()
 end
 
+-- Seule : à sa place gardée (compassPos = { x, y } : son haut, depuis le
+-- milieu et le haut de l'écran), sinon en haut au centre
+local function Place()
+    local pos = Opt().compassPos
+    band:ClearAllPoints()
+    if type(pos) == "table" and tonumber(pos[1]) and tonumber(pos[2]) then
+        band:SetPoint("TOP", UIParent, "TOP", pos[1], pos[2])
+    else
+        band:SetPoint(DEFAULT_POS[1], UIParent, DEFAULT_POS[1], DEFAULT_POS[2], DEFAULT_POS[3])
+    end
+end
+
+-- (après un glisser : sa place gardée, et l'ancre refaite depuis elle)
+function CO.SavePosition()
+    if not (band and ns.db) then return end
+    local cx = band:GetCenter()
+    local top, w, h = band:GetTop(), UIParent:GetWidth(), UIParent:GetTop()
+    if not (cx and top and w and h) then return end
+    local k = band:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    Opt().compassPos = { math.floor(cx * k - w / 2 + 0.5), math.floor(top * k - h + 0.5) }
+    -- (le jeu ne la garde pas dans sa propre liste des cadres déplacés : c'est nous)
+    if band.SetUserPlaced then pcall(band.SetUserPlaced, band, false) end
+    Place()
+end
+
+-- Rendue en haut au centre (Réglages › La Boussole, /mmir boussole)
+function CO.ResetPosition()
+    if ns.db then Opt().compassPos = nil end
+    if band and not hosted then Place() end
+end
+
 function CO.Host(host, x, y, width)
     Build()
     local was = hosted
     hosted = host ~= nil
-    band:ClearAllPoints()
     if host then
+        if band.moving then
+            band.moving = nil
+            band:StopMovingOrSizing()
+        end
+        band:ClearAllPoints()
         if band:GetParent() ~= host then
             band:SetParent(host)
             band:SetFrameLevel(host:GetFrameLevel() + 10)
             Refont()
         end
+        -- (dans le suivi, elle laisse passer la souris : le suivi se glisse par
+        -- son titre ; et elle le suit, même s'il dépasse de l'écran)
+        band:EnableMouse(false)
+        band:SetClampedToScreen(false)
         band:SetPoint("TOPLEFT", host, "TOPLEFT", x or 0, -(y or 0))
         band:SetWidth(width or 272)
         Update(true)
@@ -590,7 +654,9 @@ function CO.Host(host, x, y, width)
             band:SetFrameLevel(30)
             Refont()
         end
-        band:SetPoint(DEFAULT_POS[1], UIParent, DEFAULT_POS[1], DEFAULT_POS[2], DEFAULT_POS[3])
+        band:EnableMouse(true)
+        band:SetClampedToScreen(true)
+        if not band.moving then Place() end
         band:SetWidth(UI.LineH(262, band))
         if was then Update(true) end
     end

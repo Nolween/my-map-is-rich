@@ -150,6 +150,10 @@ ns.AddLocale("frFR", {
     ESSENTIAL_COMPASS = "La Boussole",
     ESSENTIAL_COMPASS_DESC = "Sous la minimap : où aller maintenant, la flèche et la distance.",
     ESSENTIAL_COMPASS_CHECK = "Montrer la Boussole",
+    ESSENTIAL_COMPASS_MOVE = "Le suivi des quêtes coupé, la Boussole est seule en haut de l'écran : glisse-la à la souris pour la déplacer.",
+    ESSENTIAL_COMPASS_RESET = "Remettre la Boussole en place",
+    ESSENTIAL_COMPASS_RESET_DONE = "Boussole remise en place.",
+    ESSENTIAL_COMPASS_TIP = "Glisse-la pour la déplacer. Pour la remettre en place : /mmir, %s, %s.",
     ESSENTIAL_TRACKER_DESC = "À droite de l'écran, à la place de celui du jeu. Son tri se choisit dans son menu.",
     ESSENTIAL_TRACKER_CHECK = "Mon suivi des quêtes",
     ESSENTIAL_GROUP_DESC = "Tes destinations et tes épingles vont au groupe, les siennes arrivent sur ta carte.",
@@ -2128,11 +2132,11 @@ ns.AddLocale("frFR", {
     GUIDE_TITLE_ZONE = "Quêtes · %s",
     GUIDE_THEN_ZONE = "%s, niveaux %d à %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide : étape faite. Ensuite : %s.",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Boussole se déplace|r : le suivi des quêtes coupé, la Boussole est seule en haut de l'écran. Glisse-la à la souris ; elle garde sa place. Réglages, La Boussole, « Remettre la Boussole en place » (à la manette aussi) ou /mmir boussole la remettent.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100Les boutons de la quête au milieu de l'écran sont retirés|r : le bouton de l'objet de quête, celui de la cible et leurs deux raccourcis. Les objets de quête restent dans le suivi des quêtes, en face de chaque quête : Réglages, Le suivi des quêtes, « Montrer les objets de quête ».",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Les réglages repensés autour de ce que tu veux changer|r : /mmir, Réglages s'ouvre sur « Que veux-tu régler ? » : cinq familles (Ma carte, Aller quelque part, Mes quêtes et objectifs, Jouer à plusieurs, Confort et manette), chaque sujet disant son état. Chaque calque y a sa page, comme au rail de la carte, et les deux changent le même réglage. Cherche un réglage par son nom (Y à la manette) ; chaque sujet revient seul à ses réglages d'origine. L'essentiel n'existe plus : ses choix sont dans leur sujet.",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100Le suivi des quêtes se redimensionne|r : tire son bord gauche pour la largeur (de 200 à 700 px maintenant), son bord bas pour la hauteur, ou son coin pour les deux. Aussi dans Réglages, Suivi des quêtes.",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100La montée guidée laisse les quêtes répétables déjà faites|r : faite une fois, une répétable ne vaut plus le coup, le Guide ne t'y envoie plus. Jamais faite, elle compte comme les autres. Sur la carte, son « ! » bleu reste, et son info-bulle dit « Répétable, déjà faite ».\n• Celles rendues avant cette version, le jeu ne les retient pas toujours : le Guide les apprend à ton prochain rendu.",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100La montée guidée croit le donneur|r : quand un PNJ ne propose pas la quête que le Guide t'envoie prendre, l'étape est passée et une ligne le dit dans la discussion. La quête revient à ton prochain niveau. La carte retirait déjà son « ! » ainsi ; le Guide le fait aussi, même avec les « ! » de la carte coupés.\n• Une quête que le jeu ne connaît pas encore n'affiche plus [0] dans le suivi des quêtes : son niveau vient de la base.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

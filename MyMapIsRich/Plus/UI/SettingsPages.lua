@@ -465,6 +465,8 @@ function K.ResetAll(ctx)
     if ns.Layers and ns.Layers.SetStyle then ns.Layers.SetStyle("balanced") end
     UI.SetTheme(ns.db.options.theme, true)
     if UI.SetTextScale then UI.SetTextScale(ns.db.options.textScale or 1) end
+    -- (3.4.2 : la Boussole seule, glissée, revient en haut au centre)
+    if ns.Compass and ns.Compass.ResetPosition then ns.Compass.ResetPosition() end
     K.Changed(ctx)
 end
 
@@ -647,10 +649,18 @@ K.Rubric({ id = "walk", family = "go", order = 1, label = "NAV_S_WALK", intro = 
 
 K.Rubric({ id = "compass", family = "go", order = 2, label = "ESSENTIAL_COMPASS", intro = "ESSENTIAL_COMPASS_DESC",
     icon = I .. "INV_Misc_Spyglass_02",
-    keys = { "travelArrow", "travelSound", "travelRumble" },
+    -- (compassPos, 3.4.2 : sa place, seule, glissée à la souris ; nil = en haut au centre)
+    keys = { "travelArrow", "travelSound", "travelRumble", "compassPos" },
+    reset = function() if ns.Compass then ns.Compass.ResetPosition() end end,
     state = function() return OnOff(ns.db.options.travelArrow) end,
     build = function(c)
         K.OptRow(c, "travelArrow", L.ESSENTIAL_COMPASS_CHECK)
+        -- (seule, elle se glisse à la souris ; le bouton la remet, à la manette aussi)
+        K.Text(c, L.ESSENTIAL_COMPASS_MOVE)
+        K.Button(c, L.ESSENTIAL_COMPASS_RESET, nil, function()
+            if ns.Compass then ns.Compass.ResetPosition() end
+            K.Changed(c.ctx)
+        end)
         K.Next(c)
         -- (une case pour le son et la vibration)
         K.Row(c, L.OPT_TRAVEL_SIGNAL, L.OPT_TRAVEL_SIGNAL_TIP,

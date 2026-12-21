@@ -81,6 +81,10 @@ ns.AddLocale("itIT", {
     ESSENTIAL_COMPASS = "La Bussola",
     ESSENTIAL_COMPASS_DESC = "Sotto la minimappa: dove andare ora, la freccia e la distanza.",
     ESSENTIAL_COMPASS_CHECK = "Mostra la Bussola",
+    ESSENTIAL_COMPASS_MOVE = "Con il tracciamento delle missioni spento, la Bussola resta da sola in alto sullo schermo: trascinala con il mouse per spostarla.",
+    ESSENTIAL_COMPASS_RESET = "Rimetti la Bussola al suo posto",
+    ESSENTIAL_COMPASS_RESET_DONE = "Bussola rimessa al suo posto.",
+    ESSENTIAL_COMPASS_TIP = "Trascinala per spostarla. Per rimetterla al suo posto: /mmir, %s, %s.",
     ESSENTIAL_TRACKER_DESC = "A destra dello schermo, al posto di quello del gioco. L'ordine si sceglie nel suo menu.",
     ESSENTIAL_TRACKER_CHECK = "Il mio tracciamento",
     ESSENTIAL_GROUP_DESC = "Le tue destinazioni e i tuoi segnaposto vanno al gruppo; i loro arrivano sulla tua mappa.",
@@ -1875,11 +1879,11 @@ ns.AddLocale("itIT", {
     GUIDE_TITLE_ZONE = "Missioni · %s",
     GUIDE_THEN_ZONE = "%s, livelli da %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guida: tappa fatta. Ora: %s.",
+    WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Bussola si può spostare|r: con il tracciamento delle missioni spento, la Bussola resta da sola in alto sullo schermo. Trascinala con il mouse; mantiene il suo posto. Impostazioni, La Bussola, «Rimetti la Bussola al suo posto» (anche col controller) o /mmir boussole la rimettono.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100I pulsanti missione al centro dello schermo sono stati rimossi|r: quello dell'oggetto della missione, quello del bersaglio e le loro due scorciatoie. Gli oggetti delle missioni restano nel tracciamento delle missioni, accanto a ogni missione: Impostazioni, Tracciamento delle missioni, «Mostra gli oggetti delle missioni».",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Impostazioni ripensate attorno a ciò che vuoi cambiare|r: /mmir, Impostazioni si apre ora su \"Cosa vuoi regolare?\": cinque famiglie (La mia mappa, Andare da qualche parte, Le mie missioni e obiettivi, Giocare insieme, Comfort e controller), ogni argomento dice il suo stato. Ogni livello ha lì la sua pagina, come sulla barra della mappa, e le due cambiano la stessa impostazione. Cerca un'impostazione per nome (Y con il controller); ogni argomento torna da solo ai suoi valori predefiniti. L'essenziale non c'è più: le sue scelte sono nel loro argomento.",
     WHATSNEW_MMIR_3_3_4 = "• |cffffd100Il tracciamento delle missioni si ridimensiona|r: trascina il bordo sinistro per la larghezza (ora da 200 a 700 px), quello in basso per l'altezza, o l'angolo per entrambe. Anche in Impostazioni, Tracciamento missioni.",
     WHATSNEW_MMIR_3_3_2 = "• |cffffd100La salita guidata lascia le missioni ripetibili già fatte|r: fatta una volta, una missione ripetibile non conviene più, e la Guida non ti ci manda più. Mai fatta, conta come le altre. Sulla mappa il suo «!» blu resta, e il suo suggerimento dice «Ripetibile, già fatta».\n• Quelle consegnate prima di questa versione il gioco non sempre le ricorda: la Guida le impara alla tua prossima consegna.",
-    WHATSNEW_MMIR_3_3_1 = "• |cffffd100La salita guidata crede a chi dà la missione|r: quando un PNG non offre la missione che la Guida ti manda a prendere, il passo viene saltato e una riga in chat lo dice. La missione torna al tuo prossimo livello. La mappa toglieva già così il suo «!»; ora lo fa anche la Guida, anche con i «!» della mappa spenti.\n• Una missione che il gioco non conosce ancora non mostra più [0] nel tracciamento delle missioni: il suo livello viene dal database.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

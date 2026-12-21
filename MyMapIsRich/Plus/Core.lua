@@ -81,6 +81,7 @@ local DEFAULTS = {
     travelButton = true,   -- le bouton de voyage : la téléportation ou le vol de l'étape (UI/TravelButton.lua)
     travelMinimap = true,  -- l'itinéraire aussi sur la minimap
     travelArrow = true,    -- la Boussole (UI/Compass.lua, 1.11.0)
+    -- compassPos (3.4.2) : sa place, seule, glissée à la souris ; absente = en haut au centre
     travelRumble = true,   -- la manette vibre à chaque étape (Pad/Rumble.lua)
     travelSound = true,    -- un son à chaque étape et à l'arrivée
     travelCorpse = true,   -- en fantôme : l'itinéraire jusqu'au corps
@@ -1086,12 +1087,18 @@ SlashCmdList.MYMAPISRICH = function(msg)
         -- (2.7.2 : tout ton chemin, tes étapes et celles de ton objectif, après
         -- la même question que le bouton Vider : Path.AskClear)
         if ns.Path and ns.Path.AskClear then ns.Path.AskClear() end
-    elseif cmd == "suivi replacer" or cmd == "tracker reset" or cmd == "boussole" or cmd == "compass" then
-        -- (le suivi des quêtes remis à sa place : UI/Tracker.lua ; la Boussole
-        -- y loge et ne se déplace plus seule, alors /mmir boussole fait de même)
+    elseif cmd == "suivi replacer" or cmd == "tracker reset" then
+        -- (le suivi des quêtes remis à sa place : UI/Tracker.lua)
         if ns.Tracker then
             ns.Tracker.ResetPosition()
             ns.Print(L.TRACKER_RESET)
+        end
+    elseif cmd == "boussole" or cmd == "compass" or cmd == "boussole replacer" or cmd == "compass reset" then
+        -- (3.4.2 : la Boussole seule, glissée à la souris, rendue en haut au
+        -- centre ; logée dans le suivi, elle suit le suivi)
+        if ns.Compass then
+            ns.Compass.ResetPosition()
+            ns.Print(L.ESSENTIAL_COMPASS_RESET_DONE)
         end
     elseif cmd == "suivi replier" or cmd == "tracker fold" then
         if ns.Tracker then
