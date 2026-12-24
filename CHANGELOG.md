@@ -18,6 +18,7 @@
 - **« C'est fait » quand tu as pris toutes les quêtes que tu peux faire dans le donjon**, celles qui se prennent dedans comprises. Ton niveau, ton groupe et l'entrée ne comptent plus ; une étape passée non plus. Le chemin vers l'entrée reste.
 - **« À ta portée » : jusqu'à 3 niveaux au-dessus de toi**, dans l'écran Donjon et dans Tes objectifs (c'était 10 et 6). « Tous les donjons » montre les autres.
 - **Les quêtes grises restent dans la liste** : tu peux préparer un donjon sous ton niveau. Une phrase de l'écran Donjon disait le contraire.
+- Les données sont à jour : QuestieDB 1.1.16, forever-db v2026.12.24.320 (624 bêtes à dépecer) et les recettes du jeu 1.60.1.71619. Les quêtes des Ruines de Lordaeron sont maintenant rangées dans leur donjon.
 
 ## 3.4.2
 
