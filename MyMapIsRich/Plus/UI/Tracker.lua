@@ -997,6 +997,18 @@ end
 -- (un composant d'une recette, mode Métiers, 2.3.3 : un clic lance le chemin
 -- vers le plus proche endroit où l'avoir ; la souris dessus, l'objet du jeu)
 local function StepTip(self)
+    -- (une ligne d'« Avant d'entrer », le Donjon : son texte entier, quoi
+    -- faire, chez qui et où ; MyMapIsRich_Dungeons/Dungeon.lua)
+    if self.prep and ns.DungeonGoal then
+        local what, where, click = ns.DungeonGoal.Tip(self.prep)
+        GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.prep.show or self.prep.text or "", 1, 0.82, 0, 1, true)
+        if what then GameTooltip:AddLine(what, 1, 1, 1, true) end
+        if where then GameTooltip:AddLine(where, 0.75, 0.75, 0.75, true) end
+        GameTooltip:AddLine(click, 0.75, 0.75, 0.75, true)
+        GameTooltip:Show()
+        return
+    end
     -- (2.6.1 : une étape de la montée guidée : la phrase, qui et où, ses quêtes)
     if self.tip then
         GameTooltip:SetOwner(self, OnRight() and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
@@ -1033,6 +1045,11 @@ local function StepRow(i)
     r.hl:SetAllPoints()
     r.hl:SetColorTexture(1, 0.82, 0, 0.07)
     r:SetScript("OnClick", function(self)
+        -- (le Donjon : le chemin vers cette ligne)
+        if self.prep then
+            if ns.DungeonGoal then ns.DungeonGoal.Go(self.prep) end
+            return
+        end
         if not ns.CraftGoal then return end
         if self.stop then ns.CraftGoal.GoStop(self.stop) elseif self.item then ns.CraftGoal.GoGet(self.item) end
     end)
@@ -1056,8 +1073,9 @@ local function FillStep(r, row)
     r:SetWidth(ContentWidth())
     r.item = row.item
     r.stop = row.stop
+    r.prep = row.prep
     r.tip = row.tip
-    r:EnableMouse(row.item ~= nil or row.stop ~= nil or row.tip ~= nil)
+    r:EnableMouse(row.item ~= nil or row.stop ~= nil or row.tip ~= nil or row.prep ~= nil)
     r.num:SetText((row.ok and not row.sub) and MARK_OK or row.num or "")
     if row.dim then r.num:SetTextColor(UI.RGB("textDim"))
     elseif row.numColor then r.num:SetTextColor(row.numColor[1], row.numColor[2], row.numColor[3])
@@ -1165,25 +1183,38 @@ local function GuidedRows(list, here)
     return rows
 end
 
--- Le Donjon (maquette « Suivi », mode Donjon) : « AVANT D'ENTRER » (ce qui est
--- prêt coché, › pour l'étape en cours, · le reste), puis, dépliée, « DEDANS »
--- (les boss dans l'ordre du jeu). Rend les lignes, le nombre de boss et de
+-- Le Donjon (maquette « Suivi », mode Donjon) : « AVANT D'ENTRER », puis une
+-- rubrique par zone, dans l'ordre du chemin (› l'étape en cours, puis les
+-- numéros ; · ce qui n'y est pas), et celles de ton journal, cochées, repliées
+-- d'abord. Un clic sur une ligne : le chemin vers elle ; sur une rubrique : la
+-- replier ou la déplier. Puis, dépliée, « DEDANS » (les boss dans l'ordre du
+-- jeu). Rend les lignes, le nombre de boss et de
 -- quêtes du donjon pour toi
 local function DungeonRows(open)
     local DG = ns.DungeonGoal
     local d = DG.Chosen()
-    local rows = { { head = L.DG_BEFORE } }
+    local rows = {}
     local list = DG.Ready(d, true)
     local cur = ns.Goals.Call("Current")
     local marked = false
-    for _, p in ipairs(list) do
-        local num = ns.DOT
-        -- (l'étape en cours : sa ligne, ou celle de sa chaîne)
-        if not p.ok and not marked and cur and ((p.kind == "entrance" and cur.entrance)
-            or (p.id and cur.quests and cur.quests[1] == p.id) or (p.kind == "chain" and cur.chain ~= nil)) then
-            num, marked = "›", true
+    local foldedZones = FoldedZones()
+    for _, g in ipairs(DG.Groups(list)) do
+        local zone = g.key ~= "before" and ("dungeon:" .. g.key) or nil
+        local folded = zone ~= nil and foldedZones[zone] or false
+        -- (celles de ton journal : repliées d'abord, un clic les montre)
+        if g.taken then folded = not folded end
+        rows[#rows + 1] = { head = g.title, count = zone and #g.rows or nil, zone = zone, folded = folded }
+        for _, p in ipairs(g.rows) do
+            local num = p.n and tostring(p.n) or ns.DOT
+            -- (l'étape en cours : sa ligne, ou celle de sa chaîne)
+            if not p.ok and not marked and cur and p.step == cur then
+                num, marked = "›", true
+            end
+            if not folded then
+                rows[#rows + 1] = { step = true, ok = p.ok, num = num, text = p.show, right = p.state,
+                    prep = DG.CanGo(p) and p or nil }
+            end
         end
-        rows[#rows + 1] = { step = true, ok = p.ok, num = num, text = p.text, right = p.state }
     end
     local DN = ns.Dungeons
     local bosses = DN and DN.Places and d.inst and ((DN.Places().bosses or {})[d.inst[1]]) or {}

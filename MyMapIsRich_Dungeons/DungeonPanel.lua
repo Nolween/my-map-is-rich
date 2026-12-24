@@ -5,18 +5,18 @@
 --   le résumé     « Préparer Les Mortemines » à la couleur de l'objectif et
 --                 « Régler › » (l'écran Donjon) ; dessous, en gris, « 2 sur 6
 --                 prêts · ≈ 40 min encore » ; la barre des prêts (6 px)
---   avant d'entrer  des lignes de 28 px : la coche verte et le texte pâle pour
---                 ce qui est prêt, › pour l'étape en cours, · le reste ; l'état
---                 à droite (« tu es 15 », « à monter », « 8 min »)
---   les PNJ à voir  les donneurs des étapes (« ! Gryan Fortmantel · la chaîne »,
---                 la distance ou la zone), puis l'entrée (la flèche, le temps) ;
---                 la croix ou la souris en choisit un
+--   l'ordre       ce qu'il faut réunir, une ligne de 28 px par quête, par zone,
+--                 dans l'ordre du chemin (› l'étape en cours, puis les numéros),
+--                 puis l'entrée (la flèche, le temps) ; celles déjà prises, leur
+--                 nombre seulement. La liste défile. La croix ou la souris
+--                 choisit une ligne (l'info-bulle : pour quoi, chez qui, où) ; un
+--                 clic y lance le chemin
 --   le butin      un bouton violet : la carte du donjon, à son onglet Butin
 --                 (ce que lâche chaque boss, depuis la 2.5.0)
 --   les boutons   Reprendre le chemin (le chemin en pause) ou Passer l'étape
---                 (View), Itinéraire (Y) vers le PNJ choisi
+--                 (View), Itinéraire (Y) vers la ligne choisie
 -- Aucun donjon choisi : « Choisis un donjon » et un bouton vers l'écran Donjon.
--- À la manette (RT y entre) : la croix choisit un PNJ, A l'écran Donjon, Y
+-- À la manette (RT y entre) : la croix choisit une ligne, A l'écran Donjon, Y
 -- l'itinéraire, View reprendre ou passer, Menu le butin, LT ⇄ Objectif, B ou
 -- RT revient à la carte, X la taille de la carte.
 -- Écarts : « Tout ajouter au chemin » de la maquette est fait d'office (les
@@ -37,46 +37,26 @@ ns.DungeonPanel = DP
 local HEAD_H = 26
 local ROW_H = 28
 local MARK_W = 16
-local MAX_PNJ = 6
 local GOOD = { 0.25, 1, 0.25 }
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
 
 local root_, host
-local lines = {}             -- les lignes montrées (rubriques, prêts, PNJ)
-local pnj = {}               -- les PNJ : { step, point, name, entrance }
-local sel = 1                -- le PNJ choisi
+local lines = {}             -- les lignes montrées (rubriques, étapes)
+local shown = {}             -- les lignes qui se choisissent : { step, prep (sa ligne de DG.Ready) }
+local sel = 1                -- la ligne choisie
 
 local function DG() return ns.DungeonGoal end
-local function T() return ns.Travel end
 local function Chosen() return DG() and DG().Chosen() or nil end
 
-local function Selected() return pnj[sel] end
-
--- « 320 yd », ou la zone quand c'est loin (un autre continent)
-local function Far(p)
-    local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
-    if here and p and here.cont == p.cont and ns.RouteHud then
-        return ns.RouteHud.Yards(math.sqrt((here.x - p.x) ^ 2 + (here.y - p.y) ^ 2))
-    end
-    return p and ns.TravelPlanner and ns.TravelPlanner.ZoneName(p) or ""
-end
+local function Selected() return shown[sel] end
 
 ---------------------------------------------------------------------------
 -- Les gestes
 ---------------------------------------------------------------------------
--- Y : l'itinéraire vers le PNJ choisi (l'étape en cours : le chemin repart)
+-- Y, ou un clic : l'itinéraire vers la ligne choisie (l'étape en cours : le chemin repart)
 function DP.Route()
     local it = Selected()
-    if not (it and it.point and T()) then return end
-    local cur = ns.Goals and ns.Goals.Call("Current")
-    if cur and cur == it.step and ns.Path then
-        if ns.Path.SetPaused then ns.Path.SetPaused(false) end
-        ns.Path.Drive(true)
-        return
-    end
-    local dest = T().Copy(it.point)
-    dest.name = dest.name or it.name
-    T().Go(dest, true)
+    if it then DG().Go(it.prep) end
 end
 
 -- View : le chemin en pause, il reprend ; sinon, passer l'étape choisie
@@ -129,7 +109,7 @@ local function Button(parent, text, w, style, key)
 end
 
 -- Une ligne : une rubrique (en or, petite, en capitales), ou une ligne de
--- 28 px (la marque, le texte, l'état à droite) ; un PNJ se choisit
+-- 28 px (la marque, le texte, l'état à droite) ; un clic y lance le chemin
 local function Line(i)
     local r = lines[i]
     if r then return r end
@@ -161,17 +141,29 @@ local function Line(i)
     r.text:SetJustifyH("LEFT")
     r.text:SetWordWrap(false)
     r:SetScript("OnClick", function(self)
-        if not self.pnj then return end
-        sel = self.pnj
+        if not self.at then return end
+        sel = self.at
         Fill()
+        DP.Route()
     end)
-    -- (la croix ou la souris dessus : il devient le PNJ choisi)
+    -- (la croix ou la souris dessus : elle devient la ligne choisie)
     r:SetScript("OnEnter", function(self)
-        if self.pnj and sel ~= self.pnj then
-            sel = self.pnj
+        if self.at and sel ~= self.at then
+            sel = self.at
             Fill()
         end
+        -- (le texte entier, quoi faire, chez qui et où)
+        local it = self.at and shown[self.at]
+        if not it then return end
+        local what, where, click = DG().Tip(it.prep)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(it.prep.show or "", 1, 0.82, 0, 1, true)
+        if what then GameTooltip:AddLine(what, 1, 1, 1, true) end
+        if where then GameTooltip:AddLine(where, 0.75, 0.75, 0.75, true) end
+        GameTooltip:AddLine(click, 0.75, 0.75, 0.75, true)
+        GameTooltip:Show()
     end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     lines[i] = r
     return r
 end
@@ -212,9 +204,11 @@ local function Build()
     bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
     f.bar = bar
     -- (les lignes)
-    f.body = CreateFrame("Frame", nil, f)
-    f.body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
-    f.body:SetPoint("RIGHT", f, "RIGHT", -4, 0)
+    -- (elles défilent, entre la barre des prêts et le bouton du butin)
+    f.scroll = UI.Scroll(f, nil, ROW_H * 2)
+    f.scroll:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
+    f.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 84)
+    f.body = f.scroll.child
     f.empty = UI.DimText(f.body, "")
     f.empty:SetPoint("TOPLEFT", 4, -4)
     f.empty:SetPoint("RIGHT", -4, 0)
@@ -261,27 +255,6 @@ local function Fit(b, text, pad)
     if pad then fs:SetPoint("LEFT", 28, 0) else fs:SetPoint("CENTER") end
 end
 
--- Les PNJ à voir : les donneurs des étapes (un par PNJ), puis l'entrée
-local function CollectPnj()
-    wipe(pnj)
-    local seen = {}
-    for _, st in ipairs(DG().Steps()) do
-        if st.entrance then
-            pnj[#pnj + 1] = { step = st, point = st.point, entrance = true, name = st.point and st.point.name }
-        elseif st.point and #pnj < MAX_PNJ then
-            local who = st.giver or st.quest or st.label
-            local key = st.giver or st.key
-            if not seen[key] then
-                seen[key] = true
-                local what = st.chain and L.DG_PNJ_CHAIN or st.quest
-                pnj[#pnj + 1] = { step = st, point = st.point, name = who,
-                    text = what and (who .. ns.SEP .. what) or who }
-            end
-        end
-    end
-    if sel > #pnj then sel = 1 end
-end
-
 Fill = function()
     -- (les hauteurs des lignes à la taille du texte réglée, 2.3.6)
     local HEAD_H, ROW_H = UI.LineH(HEAD_H), UI.LineH(ROW_H)
@@ -296,16 +269,14 @@ Fill = function()
     f.bar.fill:SetColorTexture(r, g, b, 1)
     local n = 0
     local y = 0
-    -- (la place des lignes : jusqu'au bouton du butin)
-    -- (une hauteur pas encore connue, à la première ouverture : 500)
-    local fh = f:GetHeight() or 0
-    if fh < 200 then fh = 500 end
-    local room = fh - 60 - 90
+    -- (la largeur, 384 tant qu'elle n'est pas connue ; à droite, la barre qui défile)
+    local fw = f:GetWidth() or 0
+    if fw < 100 then fw = 384 end
+    f.body:SetWidth(fw - 20)
     local function Head(text)
-        if y + HEAD_H + ROW_H > room then return end
         n = n + 1
         local row = Line(n)
-        row.pnj = nil
+        row.at = nil
         row:SetHeight(HEAD_H)
         row:EnableMouse(false)
         row.edge:SetShown(false)
@@ -326,13 +297,12 @@ Fill = function()
         y = y + HEAD_H
     end
     local function Item(mark, text, state, opts)
-        if y + ROW_H > room then return end
         n = n + 1
         local row = Line(n)
-        row.pnj = opts.pnj
+        row.at = opts.at
         row:SetHeight(ROW_H)
-        row:EnableMouse(opts.pnj ~= nil)
-        row.edge:SetShown(opts.pnj ~= nil and opts.pnj == sel)
+        row:EnableMouse(opts.at ~= nil)
+        row.edge:SetShown(opts.at ~= nil and opts.at == sel)
         row.line:Show()
         row.mark:SetText(mark or "")
         row.mark:SetTextColor(opts.mr or r, opts.mg or g, opts.mb or b)
@@ -363,39 +333,45 @@ Fill = function()
         if bw < 50 then bw = 376 end
         f.bar.fill:SetWidth(math.max(1, (bw - 2) * (#list > 0 and ready / #list or 0)))
         f.bar:Show()
-        CollectPnj()
-        -- (avant d'entrer)
-        Head(L.DG_BEFORE)
+        wipe(shown)
+        -- (avant d'entrer, puis une rubrique par zone, dans l'ordre du chemin)
         local cur = Gl and Gl.Call("Current")
         local marked = false
-        for _, p in ipairs(list) do
-            if p.ok then
-                Item(CHECK, p.text, p.state, { ok = true, faint = true })
-            else
-                local mark = ns.DOT
-                if not marked and cur and ((p.kind == "entrance" and cur.entrance)
-                    or (p.id and cur.quests and cur.quests[1] == p.id) or (p.kind == "chain" and cur.chain ~= nil)) then
-                    mark, marked = "›", true
-                end
-                Item(mark, p.text, p.state, { mr = 1, mg = 0.82, mb = 0 })
+        local function Prep(p)
+            local at
+            if DG().CanGo(p) then
+                at = #shown + 1
+                shown[at] = { step = p.step, prep = p }
             end
+            if p.ok then
+                Item(CHECK, p.show, p.state, { ok = true, faint = true, at = at })
+                return
+            end
+            if p.kind == "entrance" then
+                Item("", p.show, p.state, { at = at, arrow = true })
+                return
+            end
+            local mark = p.n and tostring(p.n) or ns.DOT
+            if not marked and cur and p.step == cur then mark, marked = "›", true end
+            Item(mark, p.show, p.state, { mr = 1, mg = 0.82, mb = 0, at = at })
         end
-        -- (les PNJ à voir, puis l'entrée)
-        if #pnj > 0 then
-            Head(L.DG_PNJ)
-            for i, it in ipairs(pnj) do
-                if it.entrance then
-                    local secs2, zone = ns.DungeonPlan.Away(d)
-                    local state = DG().AtEntrance(d) and L.DG_STATE_HERE or (secs2 and ns.RouteHud and ns.RouteHud.Duration(secs2)) or ""
-                    Item("", zone and L.DG_PRE_ENTRANCE:format(zone) or L.DG_PRE_ENTRANCE_ANY, state, { pnj = i, arrow = true })
-                else
-                    Item("!", it.text, Far(it.point), { pnj = i, mr = 1, mg = 0.82, mb = 0 })
-                end
+        for _, g in ipairs(DG().Groups(list)) do
+            -- (celles de ton journal : leur nombre seulement, elles sont prêtes)
+            if g.taken then
+                Head(g.title .. ns.SEP .. #g.rows)
+            else
+                Head(g.title)
+                for _, p in ipairs(g.rows) do Prep(p) end
             end
         end
         f.empty:Hide()
+        -- (la ligne choisie partie, une quête prise : la première)
+        if sel > #shown then
+            sel = 1
+            for i = 1, n do lines[i].edge:SetShown(lines[i].at == sel) end
+        end
     else
-        wipe(pnj)
+        wipe(shown)
         f.title:SetText(L.DG_CHOOSE)
         f.sub:SetText("")
         f.bar:Hide()
@@ -403,7 +379,7 @@ Fill = function()
         f.empty:Show()
     end
     for i = n + 1, #lines do
-        lines[i].pnj = nil
+        lines[i].at = nil
         lines[i]:Hide()
     end
     f.body:SetHeight(math.max(1, y))
@@ -433,7 +409,7 @@ Fill = function()
     end
     -- (aucun donjon choisi : le bouton vers l'écran Donjon, en gros sous la phrase)
     if ns.QuestPanel then ns.QuestPanel.SetupButton(f, d == nil, w, pad) end
-    f.route:SetEnabled(hasRoute and Selected().point ~= nil)
+    f.route:SetEnabled(hasRoute)
 end
 
 ---------------------------------------------------------------------------
@@ -455,6 +431,7 @@ function DP.Attach(parent)
     sel = 1
     root_:Show()
     Fill()
+    root_.scroll:ToTop()
 end
 
 function DP.Detach(parent)
@@ -468,13 +445,13 @@ end
 function DP.Shown() return root_ ~= nil and root_:IsShown() end
 function DP.Refresh() Fill() end
 
--- La première ligne choisie par la manette (RT) : le PNJ choisi
+-- La première ligne choisie par la manette (RT) : celle déjà choisie
 function DP.First()
     for _, r in ipairs(lines) do
-        if r:IsShown() and r.pnj == sel then return r end
+        if r:IsShown() and r.at == sel then return r end
     end
     for _, r in ipairs(lines) do
-        if r:IsShown() and r.pnj then return r end
+        if r:IsShown() and r.at then return r end
     end
     return nil
 end

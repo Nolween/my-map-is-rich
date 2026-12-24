@@ -4,17 +4,20 @@
 --   le donjon choisi   ns.char.goalDungeon (le mapID de son instance), dans
 --                      l'écran Donjon (MyMapIsRich_Dungeons/DungeonScreen.lua) par « Préparer ce
 --                      donjon » ou « Tout ajouter au chemin »
---   ses étapes         dans l'ordre de la maquette : la chaîne d'abord (les
---                      quêtes à faire avant une quête du donjon), puis les
---                      quêtes à prendre, puis l'entrée. Le chemin (Path/Path.lua)
---                      les suit après tes étapes ; elles se refont quand le
---                      journal change
+--   ses étapes         les quêtes à prendre, celles des chaînes qui les ouvrent
+--                      et celles déjà prises (à finir hors du donjon, à
+--                      rendre), dans l'ordre le plus court depuis toi (Order), puis l'entrée. Le chemin
+--                      (Path/Path.lua) les suit après tes étapes ; elles se
+--                      refont quand le journal change
 --   juste l'entrée     (2.8.1) DG.Direct / DG.SetDirect, gardé par donjon
 --                      (ns.char.dungeonDirect) : une seule étape, l'entrée ;
 --                      les quêtes ne comptent plus avant d'entrer
 --   avant d'entrer     DG.Ready(d, entrance) : le niveau conseillé, la chaîne,
 --                      les quêtes à prendre, le groupe de 5, et l'entrée pour
---                      le panneau et le suivi (1.15.1) ; « 2 sur 6 prêts »
+--                      le panneau et le suivi (1.15.1) ; « 2 sur 6 prêts ».
+--                      Ses lignes sont dans l'ordre du chemin, numérotées (n)
+--   un clic sur une ligne  DG.Go(p) : le chemin vers ce qu'elle demande ;
+--                      DG.Tip(p) : ce qu'il faut y faire, chez qui et où
 --   le temps           DG.Remaining() : de toi d'étape en étape jusqu'à l'entrée,
 --                      à vol d'oiseau avec le détour (DungeonData.lua, D.Secs)
 -- Rien n'est pris ni rendu à ta place ; l'addon ne monte pas ton groupe.
@@ -26,9 +29,10 @@ local DG = {}
 ns.DungeonGoal = DG
 
 local COLOR = { 0.75, 0.54, 1 }          -- #c08aff, la couleur de l'objectif Donjon (maquette « Carte-Objectifs »)
-local MAX_STEPS = 25
+local MAX_STEPS = 40                     -- l'entrée comprise (comme Path.lua)
 local AT_ENTRANCE = 120                  -- yd : « tu y es »
 local cache                              -- (les étapes, gardées jusqu'à ce qui les change)
+local stepOf = {}                        -- quête (ou « entrance ») -> son étape, avec cache
 
 local function D() return ns.DungeonPlan end
 
@@ -93,62 +97,251 @@ end
 
 local function Forget() cache = nil end
 
--- Les étapes du donjon choisi : la chaîne, les quêtes à prendre, l'entrée
-function DG.Steps()
-    if cache then return cache end
+---------------------------------------------------------------------------
+-- L'ordre le plus court : de toi à l'entrée, par toutes les étapes, une zone
+-- finie avant la suivante. Le plus proche d'abord, puis on déplace un arrêt
+-- (ou plusieurs qui se suivent) tant que cela raccourcit. Une quête de chaîne
+-- reste après celles qui l'ouvrent (after). À vol d'oiseau : le vrai trajet se
+-- calcule au départ
+---------------------------------------------------------------------------
+local CROSS = 3000                       -- s : changer de continent, cher (on finit d'abord celui où tu es)
+local SWITCH = 1e5                       -- s : changer de zone, si cher qu'on n'y revient pas
+local PASSES = 4                         -- tours d'amélioration, au plus
+local MAX_BLOCK = 12                     -- arrêts déplacés ensemble, au plus (une zone entière)
+
+local function Order(nodes, from, to)
+    local n = #nodes
+    if n < 2 then return nodes end
+    local function Cost(a, b)
+        if not (a and b) then return 0 end
+        if a.cont ~= b.cont then return CROSS end
+        return D().Secs(a, b)
+    end
+    -- (0 : toi ; n + 1 : l'entrée)
+    local at, rank = { [0] = from, [n + 1] = to }, {}
+    for i, st in ipairs(nodes) do at[i], rank[st] = st.point, i end
+    local cost, needs = {}, {}
+    for i = 0, n + 1 do
+        cost[i] = {}
+        for j = 0, n + 1 do
+            local a, b = nodes[i], nodes[j]
+            cost[i][j] = Cost(at[i], at[j]) + ((a and b and a.zone ~= b.zone) and SWITCH or 0)
+        end
+    end
+    for i, st in ipairs(nodes) do
+        needs[i] = {}
+        for _, x in ipairs(st.after or {}) do
+            -- (avant elle, mais d'un autre groupe : déjà passée)
+            if rank[x] then needs[i][rank[x]] = true end
+        end
+    end
+    -- (le plus proche qu'on peut déjà faire)
+    local path, placed = { [0] = 0 }, {}
+    for k = 1, n do
+        local best, bestC
+        for i = 1, n do
+            if not placed[i] then
+                local free = true
+                for x in pairs(needs[i]) do
+                    if not placed[x] then free = false break end
+                end
+                local c = cost[path[k - 1]][i]
+                if free and (not bestC or c < bestC) then best, bestC = i, c end
+            end
+        end
+        path[k], placed[best] = best, true
+    end
+    path[n + 1] = n + 1
+    -- (le nœud x a-t-il besoin d'un arrêt du bloc i..k ; le bloc a-t-il besoin de x)
+    local function NeedsBlock(x, i, k)
+        for m = i, k do if needs[x][path[m]] then return true end end
+        return false
+    end
+    local function BlockNeeds(x, i, k)
+        for m = i, k do if needs[path[m]][x] then return true end end
+        return false
+    end
+    for _ = 1, PASSES do
+        local moved = false
+        for len = 1, math.min(MAX_BLOCK, n - 1) do
+            for i = 1, n - len + 1 do
+                local k = i + len - 1
+                local s, e = path[i], path[k]
+                local a, b = path[i - 1], path[k + 1]
+                local gain = cost[a][s] + cost[e][b] - cost[a][b]
+                local best, where = 1, nil
+                for j = k + 1, n do
+                    local x, y = path[j], path[j + 1]
+                    if NeedsBlock(x, i, k) then break end
+                    local g = gain - (cost[x][s] + cost[e][y] - cost[x][y])
+                    if g > best then best, where = g, j - len + 1 end
+                end
+                for j = i - 1, 1, -1 do
+                    local x, y = path[j - 1], path[j]
+                    if BlockNeeds(y, i, k) then break end
+                    local g = gain - (cost[x][s] + cost[e][y] - cost[x][y])
+                    if g > best then best, where = g, j end
+                end
+                if where then
+                    local block = {}
+                    for m = 1, len do block[m] = table.remove(path, i) end
+                    for m = 1, len do table.insert(path, where + m - 1, block[m]) end
+                    moved = true
+                end
+            end
+        end
+        if not moved then break end
+    end
     local out = {}
-    local d = DG.Chosen()
+    for k = 1, n do out[k] = nodes[path[k]] end
+    return out
+end
+
+-- Une quête de ton journal : où finir ce qu'il lui reste, ou à qui la rendre
+-- (dans ce donjon : rien à faire avant d'y entrer, nil)
+local function LogPoint(id, d)
+    local Where = ns.Quests.Where
+    local w = Where and Where.Of(id)
+    if not w or (d and w.inside == d.mapID) then return nil end
+    return Where.Point(id), w.kind
+end
+
+-- Le premier donneur de cette quête qui t'est amical
+local function GiverOf(id)
     local Db = ns.Quests.Db
-    if d and D() then
-        -- (juste l'entrée : ni la chaîne ni les quêtes à prendre)
-        local list = DG.Direct(d) and {} or D().Quests(d).list
-        local seen = {}
-        -- (la chaîne : les quêtes à faire avant une quête du donjon qu'on n'a pas encore)
-        for _, e in ipairs(list) do
-            if e.status == "lock" then
-                local road = D().Road(e.id)
-                if road.status == "lock" and not road.item then
-                    for _, x in ipairs(road.quests) do
-                        if not x.inLog and not seen[x.id] and not Skipped(x.id) then
-                            seen[x.id] = true
-                            local q = Db.Quest(x.id)
-                            local giver = q and q.starts and q.starts[1]
-                            local point = giver and GiverPoint({ giver = giver })
-                            if point then
-                                local st = Step("take", L.GUIDE_STEP_TAKE .. ns.SEP .. Db.Title(x.id), point, { x.id }, x.id)
-                                st.giver, st.quest, st.chain = GiverName(giver), Db.Title(x.id), e.name
-                                out[#out + 1] = st
-                            end
+    local q = Db.Quest(id)
+    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    for _, ref in ipairs(q and q.starts or {}) do
+        if bit.band(Db.React(ref), side) ~= 0 then return ref end
+    end
+end
+
+local function LevelOK(id)
+    local q = ns.Quests.Db.Quest(id)
+    if not q then return false end
+    local need = q.minLevel > 0 and q.minLevel or q.level
+    return need <= (UnitLevel("player") or 1)
+end
+
+-- Toutes les étapes de ce donjon, sans ordre, et la table quête -> étape.
+-- Une quête qu'on ne peut pas encore prendre (ton niveau, un objet à trouver,
+-- une étape sans lieu connu ou passée avant elle) n'y est pas
+local function Collect(d)
+    local Db = ns.Quests.Db
+    local nodes, byId = {}, {}
+    local function Add(st, id)
+        st.zone = ns.TravelPlanner.ZoneName(st.point)
+        nodes[#nodes + 1], byId[id] = st, st
+        return st
+    end
+    local function Take(id, giver, after, chain)
+        local point = giver and GiverPoint({ giver = giver })
+        if not point then return nil end
+        local title = Db.Title(id)
+        local st = Step("take", L.GUIDE_STEP_TAKE .. ns.SEP .. title, point, { id }, id)
+        st.giver, st.quest, st.after, st.chain = GiverName(giver), title, after, chain
+        return Add(st, id)
+    end
+    -- (une quête de ton journal : la finir, ou la rendre)
+    local function Finish(id, point, kind, chain)
+        if not point then return nil end
+        local title = Db.Title(id)
+        local verb = kind == "turnin" and L.GUIDE_STEP_TURNIN or L.GUIDE_DG_STEP_FINISH
+        local st = Step(kind == "turnin" and "turnin" or "go", verb .. ns.SEP .. title, point, { id }, id)
+        st.quest, st.chain = title, chain
+        return Add(st, id)
+    end
+    -- (juste l'entrée : ni la chaîne ni les quêtes à prendre)
+    local list = DG.Direct(d) and {} or D().Quests(d).list
+    for _, e in ipairs(list) do
+        if not Skipped(e.id) then
+            if e.status == "offer" then
+                Take(e.id, e.giver)
+            elseif e.status == "log" then
+                -- (une quête du donjon déjà prise : à rendre, ou à finir ailleurs que
+                -- dedans ; le point du jeu seul, « poi », ne dit pas si c'est dedans)
+                local point, kind = LogPoint(e.id, d)
+                if kind ~= "poi" then Finish(e.id, point, kind) end
+            end
+        end
+    end
+    for _, e in ipairs(list) do
+        local road = e.status == "lock" and D().Road(e.id)
+        if road and road.status == "lock" then
+            local before, cut = {}, false
+            for _, x in ipairs(road.quests) do
+                local st = byId[x.id]
+                if not st and not Skipped(x.id) then
+                    if x.inLog then
+                        local point, kind = LogPoint(x.id, d)
+                        st = Finish(x.id, point, kind, e.name)
+                    elseif not x.item then
+                        if ns.Quests.Offers.Check(x.id) == nil then
+                            st = Take(x.id, GiverOf(x.id), nil, e.name)
+                        elseif #before > 0 and not cut and LevelOK(x.id) then
+                            local after = {}
+                            for i, b in ipairs(before) do after[i] = b end
+                            st = Take(x.id, GiverOf(x.id), after, e.name)
                         end
                     end
                 end
+                if st then before[#before + 1] = st else cut = true end
             end
         end
-        -- (les quêtes du donjon à prendre)
-        for _, e in ipairs(list) do
-            if e.status == "offer" and not seen[e.id] and not Skipped(e.id) then
-                seen[e.id] = true
-                local point = GiverPoint(e)
-                if point then
-                    local st = Step("take", L.GUIDE_STEP_TAKE .. ns.SEP .. e.name, point, { e.id }, e.id)
-                    st.giver, st.quest = GiverName(e.giver), e.name
-                    out[#out + 1] = st
-                end
-            end
-        end
-        -- (puis l'entrée)
+    end
+    return nodes, byId
+end
+
+-- Les étapes du donjon choisi : ce que tu peux faire maintenant, dans l'ordre
+-- le plus court, zone par zone ; puis la suite des chaînes (elle remonte dans
+-- la liste dès que la quête d'avant est rendue) ; puis l'entrée
+function DG.Steps()
+    if cache then return cache end
+    local out = {}
+    stepOf = {}
+    local d = DG.Chosen()
+    if d and D() then
         local _, _, entrance = D().Entrance(d)
+        local nodes, byId = Collect(d)
+        local now, later = {}, {}
+        for _, st in ipairs(nodes) do
+            local list = st.after and later or now
+            list[#list + 1] = st
+        end
+        local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+        nodes = Order(now, here, #later == 0 and entrance or nil)
+        local last = nodes[#nodes]
+        for _, st in ipairs(Order(later, last and last.point or here, entrance)) do nodes[#nodes + 1] = st end
+        stepOf = byId
+        for i, st in ipairs(nodes) do
+            st.index, st.current = i, i == 1
+            if i < MAX_STEPS then out[i] = st end
+        end
         if entrance and not Skipped("entrance") then
             local st = Step("go", L.GUIDE_STEP_GO .. ns.SEP .. d.name, entrance, nil, "entrance")
-            st.entrance = true
+            st.entrance, st.index, st.current = true, #nodes + 1, #nodes == 0
+            st.zone = ns.TravelPlanner.ZoneName(entrance)
+            stepOf.entrance = st
             out[#out + 1] = st
         end
     end
-    for i, st in ipairs(out) do
-        if i > MAX_STEPS then out[i] = nil else st.index, st.current = i, i == 1 end
-    end
     cache = out
     return out
+end
+
+-- L'étape d'une ligne d'« Avant d'entrer » (DG.Ready) : sa quête, la première
+-- à faire de sa chaîne, ou l'entrée ; nil : pas (ou plus) sur le chemin
+local function StepOf(p)
+    DG.Steps()
+    if p.kind == "entrance" then return stepOf.entrance end
+    if p.kind == "do" or (p.kind == "take" and not p.ok) then return stepOf[p.id] end
+    if p.kind ~= "chain" then return nil end
+    local best
+    for _, x in ipairs(D().Road(p.id).quests) do
+        local st = stepOf[x.id]
+        if st and (not best or st.index < best.index) then best = st end
+    end
+    return best
 end
 
 -- Tu es à l'entrée du donjon, ou dedans
@@ -162,8 +355,11 @@ function DG.AtEntrance(d)
         and math.sqrt((here.x - p.x) ^ 2 + (here.y - p.y) ^ 2) <= AT_ENTRANCE
 end
 
--- Avant d'entrer : { { ok, text, state, kind }, ... }, le nombre de prêts ;
--- entrance : l'entrée en dernier (le panneau, le suivi, l'état)
+-- Avant d'entrer : { { ok, text, state, kind, id, step, n }, ... }, le nombre
+-- de prêts ; entrance : l'entrée en dernier (le panneau, le suivi, l'état).
+-- Le niveau et le groupe, puis les quêtes à faire dans l'ordre du chemin (step,
+-- l'étape ; n, son numéro) pour le donjon choisi, l'entrée, les quêtes pas
+-- encore pour toi (later), et celles déjà prises (ok)
 function DG.Ready(d, entrance)
     d = d or DG.Chosen()
     local out = {}
@@ -174,31 +370,182 @@ function DG.Ready(d, entrance)
         state = level >= lo and L.DG_STATE_OK or L.DG_STATE_LEVEL:format(level) }
     -- (juste l'entrée : les quêtes ne comptent pas)
     local list = DG.Direct(d) and {} or D().Quests(d).list
+    local chosen = DG.Chosen()
+    local mine = chosen ~= nil and chosen.mapID == d.mapID
+    local rows = {}
     for _, e in ipairs(list) do
         if e.status == "lock" then
             local road = D().Road(e.id)
             if road.status == "lock" and #road.quests > 0 then
-                out[#out + 1] = { kind = "chain", id = e.id, ok = false, text = L.DG_PRE_CHAIN:format(e.name),
+                rows[#rows + 1] = { kind = "chain", id = e.id, ok = false, text = L.DG_PRE_CHAIN:format(e.name),
                     state = L.DG_STATE_STEPS:format(#road.quests) }
             end
         elseif e.status == "offer" then
-            out[#out + 1] = { kind = "take", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO }
+            rows[#rows + 1] = { kind = "take", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO }
+        elseif e.status == "log" and mine and DG.Steps() and stepOf[e.id] then
+            -- (prise, mais il reste à la finir hors du donjon, ou à la rendre)
+            local st = stepOf[e.id]
+            rows[#rows + 1] = { kind = "do", id = e.id, ok = false, text = st.label,
+                state = st.kind == "turnin" and L.GUIDE_DG_READY or L.GUIDE_DG_TAG_LOG }
         elseif e.status == "log" then
-            out[#out + 1] = { kind = "take", id = e.id, ok = true, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TAKEN }
+            rows[#rows + 1] = { kind = "take", id = e.id, ok = true, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TAKEN }
         end
     end
-    local n = (IsInGroup and IsInGroup() and GetNumGroupMembers and GetNumGroupMembers()) or 1
-    out[#out + 1] = { kind = "group", ok = n >= 5, text = L.DG_PRE_GROUP, state = n >= 5 and L.DG_STATE_FULL or L.DG_STATE_GROUP:format(n) }
+    -- (l'ordre du chemin ; à égalité, celui de la liste)
+    for i, p in ipairs(rows) do
+        p.step = mine and StepOf(p) or nil
+        p.sort = p.ok and 2e6 or p.step and p.step.index or 1e6
+        p.at = i
+    end
+    table.sort(rows, function(a, b)
+        if a.sort ~= b.sort then return a.sort < b.sort end
+        return a.at < b.at
+    end)
+    -- (le groupe avant les quêtes : il n'a pas de lieu)
+    local size = (IsInGroup and IsInGroup() and GetNumGroupMembers and GetNumGroupMembers()) or 1
+    out[#out + 1] = { kind = "group", ok = size >= 5, text = L.DG_PRE_GROUP, state = size >= 5 and L.DG_STATE_FULL or L.DG_STATE_GROUP:format(size) }
+    -- (deux lignes à la même étape : le même numéro)
+    local n, last, rest = 0, nil, #rows + 1
+    for i, p in ipairs(rows) do
+        if p.ok or (mine and not p.step) then rest = i break end
+        if p.step then
+            if p.step ~= last then n, last = n + 1, p.step end
+            p.n = n
+        end
+        out[#out + 1] = p
+    end
     if entrance then
         local secs, zone = D().Away(d)
         local here = DG.AtEntrance(d)
         local text = zone and L.DG_PRE_ENTRANCE:format(zone) or L.DG_PRE_ENTRANCE_ANY
         local state = here and L.DG_STATE_HERE or (secs and ns.RouteHud and ns.RouteHud.Duration(secs)) or ""
-        out[#out + 1] = { kind = "entrance", ok = here, text = text, state = state }
+        out[#out + 1] = { kind = "entrance", ok = here, text = text, state = state, zone = zone,
+            step = mine and stepOf.entrance or nil }
+    end
+    for i = rest, #rows do
+        rows[i].later = not rows[i].ok
+        out[#out + 1] = rows[i]
     end
     local ready = 0
     for _, p in ipairs(out) do if p.ok then ready = ready + 1 end end
     return out, ready
+end
+
+-- Les lignes de DG.Ready(nil, true) rangées pour l'écran (le suivi, le panneau
+-- de la carte) : { { key, title, rows }, ... }, « Avant d'entrer » (le niveau,
+-- le groupe), une rubrique par zone dans l'ordre du chemin, « Pas encore », puis
+-- celles de ton journal (taken : à montrer discrètement). Le texte d'une ligne
+-- (show) dit l'étape à faire maintenant : pour une chaîne, sa quête à prendre, à
+-- finir ou à rendre ; deux chaînes à la même étape font une seule ligne (also)
+function DG.Groups(list)
+    local groups, byKey = {}, {}
+    for _, p in ipairs(list) do
+        local key, title
+        if p.kind == "level" or p.kind == "group" then
+            key, title = "before", L.DG_BEFORE
+        elseif p.kind ~= "entrance" and p.ok then
+            key, title = "taken", L.GUIDE_DG_L_LOG
+        elseif p.later then
+            key, title = "later", L.GUIDE_DG_TAG_LOCK
+        else
+            title = p.step and p.step.zone or p.zone or L.DG_PRE_ENTRANCE_ANY
+            key = "zone:" .. title
+            -- (l'entrée, au bout du chemin : pas remontée dans une zone d'avant)
+            local last = groups[#groups]
+            if p.kind == "entrance" and last and last.key ~= key then key = "entrance" end
+        end
+        local g = byKey[key]
+        if not g then
+            g = { key = key, title = title, taken = key == "taken", rows = {} }
+            byKey[key], groups[#groups + 1] = g, g
+        end
+        p.show = p.kind == "chain" and p.step and p.step.label or p.text
+        local prev = g.rows[#g.rows]
+        if prev and p.step and prev.step == p.step then
+            prev.also = prev.also or {}
+            prev.also[#prev.also + 1] = p.text
+        else
+            g.rows[#g.rows + 1] = p
+        end
+    end
+    return groups
+end
+
+---------------------------------------------------------------------------
+-- Un clic sur une ligne d'« Avant d'entrer » : le chemin vers elle
+---------------------------------------------------------------------------
+-- (le niveau et le groupe n'ont pas de lieu)
+function DG.CanGo(p) return p ~= nil and (p.kind == "take" or p.kind == "do" or p.kind == "chain" or p.kind == "entrance") end
+
+-- Où mène une ligne : son étape ; sinon (étape passée, quête déjà prise ou pas
+-- encore pour toi) sa quête elle-même. nil : pas de lieu connu
+local function PointOf(p)
+    local st = StepOf(p)
+    if st then return st.point, st end
+    local d = DG.Chosen()
+    if not d then return nil end
+    local function Giver(id)
+        local giver = GiverOf(id)
+        return giver and GiverPoint({ giver = giver }) or nil
+    end
+    if p.kind == "take" and not p.ok then return Giver(p.id) end
+    if p.kind == "chain" then
+        local x = D().Road(p.id).quests[1]
+        if not x or x.item then return nil end
+        if not x.inLog then return Giver(x.id) end
+        local point = LogPoint(x.id)
+        return point
+    end
+    -- (déjà prise : là où elle se fait ou se rend, sinon l'entrée)
+    local point = p.kind == "take" and LogPoint(p.id) or nil
+    if not point then
+        local _, _, entrance = D().Entrance(d)
+        point = entrance
+    end
+    return point
+end
+
+-- Lancer le chemin vers une étape ou un point. L'étape en cours de l'objectif :
+-- le chemin reprend, sauf si tes propres étapes passeraient devant
+function DG.GoPoint(point, name, step)
+    local t = ns.Travel
+    if not (point and t) then return false end
+    local goal = t.Goal()
+    if step and ns.Path and ns.Goals and ns.Goals.Call("Current") == step and #t.Queue() == 0
+        and not (goal and (goal.corpse or goal.path == "hand")) then
+        ns.Path.SetPaused(false)
+        ns.Path.Drive(true)
+        if t.Goal() then return true end
+    end
+    local dest = t.Copy(point)
+    dest.name = dest.name or name
+    return t.Go(dest)
+end
+
+function DG.Go(p)
+    if not DG.CanGo(p) then return false end
+    local point, st = PointOf(p)
+    if not point then
+        ns.Print(L.DG_NO_POINT)
+        return false
+    end
+    return DG.GoPoint(point, st and st.label or p.text, st)
+end
+
+-- L'info-bulle d'une ligne : les chaînes qu'elle fait avancer (ou nil), chez qui
+-- et où (ou nil), et la phrase du clic
+function DG.Tip(p)
+    local point = PointOf(p)
+    local what
+    if p.also or (p.show and p.show ~= p.text) then
+        what = p.show ~= p.text and p.text or nil
+        for _, text in ipairs(p.also or {}) do what = what and (what .. "\n" .. text) or text end
+    end
+    if not point then return what, nil, L.DG_NO_POINT end
+    local zone = ns.TravelPlanner and ns.TravelPlanner.ZoneName(point)
+    local who = p.kind ~= "entrance" and point.name or nil
+    local where = who and zone and (who .. ns.SEP .. zone) or who or zone
+    return what, where, L.DG_GO_TIP
 end
 
 -- Le temps qui reste : de toi d'étape en étape jusqu'à l'entrée (s), ou nil
@@ -285,6 +632,17 @@ ns.On("QUESTS_CHANGED", function(sigChanged)
     Changed()
 end)
 local events = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE" }) do events:RegisterEvent(e) end
-events:SetScript("OnEvent", Changed)
+for _, e in ipairs({ "PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(e) end
+events:SetScript("OnEvent", function(_, event)
+    if event == "GROUP_ROSTER_UPDATE" then
+        -- (le groupe ne change pas l'ordre : seulement sa ligne)
+        if ns.Goals and ns.Goals.Active() == "dungeon" then ns.Goals.Changed() end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        -- (un autre continent, une pierre de foyer, la sortie d'une instance :
+        -- l'ordre repart d'où tu es, une fois ta position connue)
+        C_Timer.After(2, Changed)
+    else
+        Changed()
+    end
+end)
 ns.On("DUNGEON_GOAL", Forget)

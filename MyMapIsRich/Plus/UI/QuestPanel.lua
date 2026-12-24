@@ -915,13 +915,16 @@ local function FillHead()
     b:GetFontString():SetPoint("LEFT", b.icon, "RIGHT", 5, 0)
     b:SetWidth((pad and 28 or 8) + 12 + 5 + TextW(b:GetFontString()) + 10)
     local link = panel.pathLink
-    link:SetShown(ns.PathView ~= nil and ((isList and steps > 0) or mine > 0))
+    link:SetShown(ns.PathView ~= nil and ((isList and steps > 0) or mine > 0 or (over and key == "dungeon")))
     if link:IsShown() then
-        link:SetText(L.PATH_LINK:format(own and mine or steps))
+        -- (tes quêtes par-dessus le Donjon : le lien ramène à l'ordre de ses quêtes)
+        local back = over and key == "dungeon"
+        link:SetText(back and L.DG_ORDER_LINK or L.PATH_LINK:format(own and mine or steps))
         -- (Menu l'ouvre, sauf en Donjon où Menu montre le butin)
-        link.glyph:SetShown(pad and view ~= "dungeon")
+        -- (ni pour revenir au Donjon : B le fait)
+        link.glyph:SetShown(pad and view ~= "dungeon" and not back)
         local fs = link:GetFontString()
-        local left = pad and 26 or 8
+        local left = pad and not back and 26 or 8
         fs:ClearAllPoints()
         fs:SetPoint("LEFT", left, 0)
         fs:SetPoint("RIGHT", -6, 0)
@@ -2402,7 +2405,9 @@ local function Build(chrome)
     panel.pathLink:SetPoint("TOPRIGHT", panel.goalButton, "TOPLEFT", -8, 4)
     panel.goalName:SetPoint("RIGHT", panel.pathLink, "LEFT", -8, 0)
     panel.pathLink.noGamepad = true
-    panel.pathLink:SetScript("OnClick", function() QP.ShowPath(false) end)
+    panel.pathLink:SetScript("OnClick", function()
+        if QP.ListOver() and ns.Goals and ns.Goals.Active() == "dungeon" then QP.CloseList() else QP.ShowPath(false) end
+    end)
     panel.pathLink:Hide()
     -- (les tris, sur leur ligne : LB, Proches, Suivies, Par zone, Tout, RB)
     panel.sortRow = CreateFrame("Frame", nil, panel)
@@ -2764,7 +2769,10 @@ local function ShowFromGame()
     local again = GetTime() - fromGameAt < 0.3
     fromGameAt = GetTime()
     if OwnPanel(key) and not again then
-        if QP.Shown() and listOpen and view == "list" then
+        -- (en Donjon, la carte qui s'ouvre par le journal montre d'abord
+        -- l'ordre de ses quêtes ; un second appui, tes quêtes)
+        local opening = key == "dungeon" and (not QP.Shown() or GetTime() - openedAt < OPEN_QUIET)
+        if opening or (QP.Shown() and listOpen and view == "list") then
             listOpen = false
         else
             listOpen = true
