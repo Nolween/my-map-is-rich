@@ -1715,6 +1715,7 @@ ns.AddLocale("deDE", {
     DG_HINT_LOOT = "Beute",
     DG_GO_TIP = "Klick: der Weg dorthin.",
     DG_NO_POINT = "Für diese Zeile ist noch kein Ort bekannt: Sie beginnt mit einem Gegenstand, den du finden musst, oder wird im Dungeon erledigt.",
+    DG_FROM = "Zu finden bei: %s",
     DG_ORDER_LINK = "Dungeon-Reihenfolge ›",
     ACT_GUIDE = "Der Guide",
     ACT_GUIDE_TIP = "was jetzt zu tun ist, und wo",

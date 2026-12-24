@@ -1715,6 +1715,7 @@ ns.AddLocale("itIT", {
     DG_HINT_LOOT = "bottino",
     DG_GO_TIP = "Clic: la strada fin lì.",
     DG_NO_POINT = "Ancora nessun luogo noto per questa riga: inizia con un oggetto da trovare, o si fa dentro la spedizione.",
+    DG_FROM = "Si trova su: %s",
     DG_ORDER_LINK = "Ordine della spedizione ›",
     ACT_GUIDE = "La Guida",
     ACT_GUIDE_TIP = "cosa fare ora, e dove",

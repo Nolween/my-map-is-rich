@@ -1069,8 +1069,12 @@ local function StepRow(i)
     return r
 end
 
+-- (wrap : un indice du Donjon, sur plusieurs lignes ; rend alors sa hauteur)
 local function FillStep(r, row)
     r:SetWidth(ContentWidth())
+    r.text:ClearAllPoints()
+    r.text:SetWordWrap(row.wrap and true or false)
+    r.text:SetWidth(row.wrap and ContentWidth() - INDENT - 8 or 0)
     r.item = row.item
     r.stop = row.stop
     r.prep = row.prep
@@ -1094,6 +1098,7 @@ local function FillStep(r, row)
         r.text:SetPoint("LEFT", MARK_W, 0)
     end
     r.side:SetText(row.right or "")
+    if row.wrap then return math.ceil(r.text:GetStringHeight()) + 4 end
     if row.ok or row.good then r.side:SetTextColor(0.25, 1, 0.25) else r.side:SetTextColor(UI.RGB("textDim")) end
     r.text:SetPoint("RIGHT", r, "RIGHT", -(math.ceil(r.side:GetStringWidth()) + 8), 0)
 end
@@ -1213,13 +1218,15 @@ local function DungeonRows(open)
             if not folded then
                 rows[#rows + 1] = { step = true, ok = p.ok, num = num, text = p.show, right = p.state,
                     prep = DG.CanGo(p) and p or nil }
+                -- (3.5.0 : ses indices dessous : quoi faire, sur qui, à qui la rendre)
+                for _, text in ipairs(DG.Hints(p)) do rows[#rows + 1] = { step = true, note = text, wrap = true, prep = p } end
             end
         end
     end
     local DN = ns.Dungeons
     local bosses = DN and DN.Places and d.inst and ((DN.Places().bosses or {})[d.inst[1]]) or {}
     if open and #bosses > 0 then
-        rows[#rows + 1] = { head = L.DG_INSIDE }
+        rows[#rows + 1] = { head = L.DG_INSIDE_N:format(#bosses) }
         for i, name in ipairs(bosses) do
             if i > MAX_BOSSES then break end
             rows[#rows + 1] = { step = true, num = tostring(i), text = name }
@@ -2343,12 +2350,12 @@ Draw = function()
         else
             nStep = nStep + 1
             local s = StepRow(nStep)
-            FillStep(s, row)
-            s:SetHeight(STEP_H)
+            local tall = FillStep(s, row)
+            s:SetHeight(tall or STEP_H)
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(ly + 1))
             s:Show()
-            ly = ly + LINE_H
+            ly = ly + (tall or LINE_H)
         end
     end
     for i = nHead + 1, #heads do heads[i]:Hide() end

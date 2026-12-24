@@ -1715,6 +1715,7 @@ ns.AddLocale("esES", {
     DG_HINT_LOOT = "botín",
     DG_GO_TIP = "Clic: el camino hasta allí.",
     DG_NO_POINT = "Aún no se conoce un lugar para esta línea: empieza con un objeto que encontrar, o se hace dentro de la mazmorra.",
+    DG_FROM = "Se consigue de: %s",
     DG_ORDER_LINK = "Orden de la mazmorra ›",
     ACT_GUIDE = "La Guía",
     ACT_GUIDE_TIP = "qué hacer ahora, y dónde",
