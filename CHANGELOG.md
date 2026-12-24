@@ -12,6 +12,8 @@
 - **Une rubrique par zone**, qui se replie d'un clic dans le suivi. Ce que tu ne peux pas encore faire est sous « Pas encore » ; les quêtes à faire dans le donjon, déjà prises, sont au bout, repliées.
 - **Le panneau de la carte défile** et montre tout l'ordre ; « Les PNJ à voir », qui le répétait, est retiré.
 - **La carte ouverte par le journal (L)** montre d'abord l'ordre du donjon ; un second appui, tes quêtes. « L'ordre du donjon › », en haut du panneau, y ramène.
+- **L'écran Donjon dit la même chose que le panneau et le suivi** (`/mmir donjon`) : une quête déjà prise dit où la finir ou à qui la rendre, et le chemin y mène, au lieu de toujours l'entrée. Une quête qui n'attend que ton niveau dit lequel, là comme dans le suivi. Les comptes laissent de côté les quêtes qui ne sont plus pour toi, et « N choses à faire avant d'entrer » compte tout.
+- **Toutes les quêtes du donjon** sont dans sa liste, qui défile ; elle s'arrêtait à 7.
 
 ## 3.4.2
 
