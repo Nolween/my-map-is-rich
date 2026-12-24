@@ -14,6 +14,7 @@
 - **La carte ouverte par le journal (L)** montre d'abord l'ordre du donjon ; un second appui, tes quêtes. « L'ordre du donjon › », en haut du panneau, y ramène.
 - **L'écran Donjon dit la même chose que le panneau et le suivi** (`/mmir donjon`) : une quête déjà prise dit où la finir ou à qui la rendre, et le chemin y mène, au lieu de toujours l'entrée. Une quête qui n'attend que ton niveau dit lequel, là comme dans le suivi. Les comptes laissent de côté les quêtes qui ne sont plus pour toi, et « N choses à faire avant d'entrer » compte tout.
 - **Toutes les quêtes du donjon** sont dans sa liste, qui défile ; elle s'arrêtait à 7.
+- Les données sont à jour : QuestieDB 1.1.16, forever-db v2026.12.24.320 (624 bêtes à dépecer) et les recettes du jeu 1.60.1.71619. Les quêtes des Ruines de Lordaeron sont maintenant rangées dans leur donjon.
 
 ## 3.4.2
 

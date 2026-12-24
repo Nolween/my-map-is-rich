@@ -1,6 +1,6 @@
 -- Généré par tools/quests/build_quests.py : ne pas modifier à la main (commande /sync-donnees).
 -- Le butin des boss des donjons (Plus/Layers/DungeonView.lua, l'onglet Butin de la carte d'un donjon).
--- Source : la base Forever de QuestieDB 1.1.15 (https://github.com/Questie/QuestieDB, commit 8495a119),
+-- Source : la base Forever de QuestieDB 1.1.16 (https://github.com/Questie/QuestieDB, commit 5a68449a),
 -- données sous GPLv3 (voir LICENSES/QuestieDB.txt) ; le contenu du jeu appartient à Blizzard Entertainment.
 --   [mapID de l'instance] = { [nom anglais du boss, celui de Data/Map/Places.lua] = "objet,objet,..." }
 --   tout ce qu'il lâche (l'équipement d'abord), sauf le butin du monde (plus de 12 PNJ) ;
@@ -48,7 +48,7 @@ ns.LootData = {
 		["Mutanus the Devourer"] = "6461,6463,6627,12053,14565,15333,15503,10441,209838",
 	},
 	[47] = {
-		["Roogug"] = "274149,274152,274155,4957,6841",
+		["Roogug"] = "252515,274149,274152,274155,4957,6841",
 		["Aggem Thorncurse"] = "6681,274158,274159,251376",
 		["Death Speaker Jargba"] = "2816,6682,6685,252514,252824",
 		["Overlord Ramtusk"] = "6686,6687,274161",
@@ -129,7 +129,7 @@ ns.LootData = {
 		["Quartermaster Zigris"] = "13252,13253,16673,16680,16683,16703,16713,16716,16735,12835,273115",
 		["Halycon"] = "13210,13211,13212,22313",
 		["Gizrul the Slavener"] = "13205,13206,13208,16718",
-		["Overlord Wyrmthalak"] = "13143,13161,13162,13163,16679,22321,12337,12780,272018",
+		["Overlord Wyrmthalak"] = "13143,13161,13162,13163,16679,22321,12337,12780,16786,272018",
 		["Pyroguard Emberseer"] = "12905,12926,12927,12929,16672,17322,21988,23320,249520",
 		["Warchief Rend Blackhand"] = "12583,12587,12590,12935,12936,12939,12940,16733,18102,18103,18104,22247,12630,227911,285808",
 		["The Beast"] = "12709,12963,12964,12965,12966,12967,12968,12969,16729,22311,19227,24101,273109",
@@ -158,7 +158,7 @@ ns.LootData = {
 		["Emperor Dagran Thaurissan"] = "11684,11815,11924,11928,11930,11931,11932,11933,11934,21524,22204,22207,12033,272019",
 	},
 	[249] = {
-		["Onyxia"] = "17064,17068,17075,17966,18422,18423,18705,21108,227905,228114,228117,228162,228165,228166,228310,278548,278549,278550,278551,278552,278553,279031,279032,279033",
+		["Onyxia"] = "17064,17068,17075,17966,18422,18423,18705,21108,227905,228114,228117,228162,228165,228166,228310,278548,278549,278550,278551,278552,278553,279031,279032,279033,279047",
 	},
 	[289] = {
 		["Kirtonos"] = "13955,13956,13957,13960,13967,13969,13983,14024,16734",
