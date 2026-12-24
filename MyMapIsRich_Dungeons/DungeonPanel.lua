@@ -11,11 +11,11 @@
 --                 nombre seulement. Sous une quête de ton journal, ses indices :
 --                 quoi faire, sur qui, à qui la rendre (3.5.0). La liste défile. La croix ou la souris
 --                 choisit une ligne (l'info-bulle : pour quoi, chez qui, où) ; un
---                 clic y lance le chemin
+--                 clic y lance le chemin ; sous « Passées », il reprend l'étape
 --   le butin      un bouton violet : la carte du donjon, à son onglet Butin
 --                 (ce que lâche chaque boss, depuis la 2.5.0)
 --   les boutons   Reprendre le chemin (le chemin en pause) ou Passer l'étape
---                 (View), Itinéraire (Y) vers la ligne choisie
+--                 (View), Reprendre l'étape (une étape passée), Itinéraire (Y) vers la ligne choisie
 -- Aucun donjon choisi : « Choisis un donjon » et un bouton vers l'écran Donjon.
 -- À la manette (RT y entre) : la croix choisit une ligne, A l'écran Donjon, Y
 -- l'itinéraire, View reprendre ou passer, Menu le butin, LT ⇄ Objectif, B ou
@@ -60,9 +60,17 @@ function DP.Route()
     if it then DG().Go(it.prep) end
 end
 
--- View : le chemin en pause, il reprend ; sinon, passer l'étape choisie
+-- L'étape passée choisie (sa clé), ou nil
+local function SkippedKey()
+    local it = Selected()
+    return it and it.prep.skipped or nil
+end
+
+-- View : une étape passée revient dans l'ordre ; le chemin en pause, il
+-- reprend ; sinon, passer l'étape choisie
 local function MainLabel()
     if not Chosen() then return L.DG_PICK end
+    if SkippedKey() then return L.DG_UNSKIP end
     if ns.Path and ns.Path.Held and ns.Path.Held() then return L.LEVEL_GO_RESUME end
     local it = Selected()
     if it and it.step then return L.PATH_SKIP end
@@ -71,6 +79,10 @@ end
 function DP.Main()
     if not Chosen() then
         if ns.DungeonScreen then ns.DungeonScreen.Open() end
+        return
+    end
+    if SkippedKey() then
+        DG().Unskip(SkippedKey())
         return
     end
     if ns.Path and ns.Path.Held and ns.Path.Held() then
@@ -354,15 +366,15 @@ Fill = function()
         y = y + h
     end
     if d then
-        local list, ready = DG().Ready(d, true)
+        local list, ready, total = DG().Ready(d, true)
         f.title:SetText(L.DG_TITLE:format(d.name))
-        local sub = L.DG_PANEL_SUB:format(ready, #list)
+        local sub = L.DG_PANEL_SUB:format(ready, total)
         local secs = Gl and Gl.Call("Remaining")
         if secs and secs > 0 and ns.RouteHud then sub = sub .. ns.SEP .. L.DG_LEFT:format(ns.RouteHud.Duration(secs)) end
         f.sub:SetText(sub)
         local bw = f.bar:GetWidth() or 0
         if bw < 50 then bw = 376 end
-        f.bar.fill:SetWidth(math.max(1, (bw - 2) * (#list > 0 and ready / #list or 0)))
+        f.bar.fill:SetWidth(math.max(1, (bw - 2) * (total > 0 and ready / total or 0)))
         f.bar:Show()
         wipe(shown)
         -- (avant d'entrer, puis une rubrique par zone, dans l'ordre du chemin)
@@ -378,7 +390,7 @@ Fill = function()
                 Item(CHECK, p.show, p.state, { ok = true, faint = true, at = at })
                 return
             end
-            if p.kind == "entrance" then
+            if p.kind == "entrance" and not p.skipped then
                 Item("", p.show, p.state, { at = at, arrow = true })
                 return
             end
@@ -433,7 +445,7 @@ Fill = function()
     local w = f:GetWidth() or 0
     if w < 100 then w = 384 end
     w = w - 8
-    local hasRoute = d ~= nil and Selected() ~= nil
+    local hasRoute = d ~= nil and Selected() ~= nil and not SkippedKey()
     f.route:SetShown(hasRoute)
     Fit(f.route, L.FICHE_ROUTE, pad)
     f.main:SetShown(main ~= nil)
@@ -498,7 +510,7 @@ end
 
 P.DefineContext("dungeonpanel", 53, function() return DP.Focused() end, "window")
 P.SetAction("dungeonpanel", "PAD1", DP.Screen, "DG_HINT_SCREEN")
-P.SetAction("dungeonpanel", "PAD4", DP.Route, function() return (Chosen() and Selected()) and "FICHE_ROUTE" or nil end)
+P.SetAction("dungeonpanel", "PAD4", DP.Route, function() return (Chosen() and Selected() and not SkippedKey()) and "FICHE_ROUTE" or nil end)
 P.SetAction("dungeonpanel", "PADBACK", DP.Main, function() return MainLabel() end)
 P.SetAction("dungeonpanel", "PADFORWARD", DP.Loot, function() return Chosen() and "DG_HINT_LOOT" or nil end)
 P.SetAction("dungeonpanel", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")

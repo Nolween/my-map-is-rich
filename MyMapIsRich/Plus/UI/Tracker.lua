@@ -1193,7 +1193,7 @@ end
 -- numéros ; · ce qui n'y est pas), et celles de ton journal, cochées, repliées
 -- d'abord. Un clic sur une ligne : le chemin vers elle ; sur une rubrique : la
 -- replier ou la déplier. Puis, dépliée, « DEDANS » (les boss dans l'ordre du
--- jeu). Rend les lignes, le nombre de boss et de
+-- jeu). Un clic sous « Passées » reprend l'étape. Rend les lignes, le nombre de boss et de
 -- quêtes du donjon pour toi
 local function DungeonRows(open)
     local DG = ns.DungeonGoal
@@ -2091,9 +2091,8 @@ Draw = function()
     if mode == "emptied" then
         side, title = "", L.PATH_EMPTY_TITLE
     elseif mode == "dungeon" then
-        local list
-        list, ready = ns.DungeonGoal.Ready(nil, true)
-        nReady = #list
+        local _
+        _, ready, nReady = ns.DungeonGoal.Ready(nil, true)
         side = L.DG_SIDE:format(ready, nReady)
         title = Gl.Call("Title") or ""
     elseif mode == "gear" then

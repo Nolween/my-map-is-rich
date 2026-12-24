@@ -126,11 +126,6 @@ end
 ---------------------------------------------------------------------------
 -- Ce qu'il montre
 ---------------------------------------------------------------------------
--- À ta portée : de quelques niveaux sous toi à quelques niveaux au-dessus
-local function InReach(d, level)
-    return d.lo ~= nil and (d.hi or d.lo) >= level - 3 and d.lo <= level + 10
-end
-
 -- Les donjons montrés : le demandé en tête, puis celui que tu suis s'il n'est
 -- pas à ta portée, puis tous ceux à ta portée (pas les raids) ; déplié
 -- (« Tous les donjons »), les autres ensuite, par niveau
@@ -150,9 +145,9 @@ local function Collect()
     end
     Add(pinnedID and D().Find(pinnedID))
     local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
-    if chosen and not chosen.raid and not InReach(chosen, level) then Add(chosen) end
+    if chosen and not chosen.raid and not D().InReach(chosen, level) then Add(chosen) end
     for _, d in ipairs(D().List()) do
-        if not d.raid and InReach(d, level) then Add(d) end
+        if not d.raid and D().InReach(d, level) then Add(d) end
     end
     top = #dungeons
     for _, d in ipairs(D().List()) do
@@ -171,9 +166,9 @@ local function Note(d)
     local _, zone = D().Away(d)
     if zone then parts[#parts + 1] = zone end
     parts[#parts + 1] = L.DG_N_QUESTS:format(D().Counts(d).mine)
-    if d.lo and d.lo > level + 3 then
+    if D().Later(d, level) then
         parts[#parts + 1] = L.DG_LATER
-    elseif (d.hi or d.lo or level) < level - 3 then
+    elseif D().TooLow(d, level) then
         parts[#parts + 1] = L.DG_LOW
     else
         local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
@@ -379,10 +374,11 @@ local function FillNeeds(s)
     end
     -- (avant d'entrer)
     local list = ns.DungeonGoal and ns.DungeonGoal.Ready(d) or {}
-    -- (tout compte, même ce que la place ne montre pas ; pas ce qui se prend une fois dedans)
+    -- (tout compte, même ce que la place ne montre pas ; ni ce qui se prend une
+    -- fois dedans, ni les étapes passées)
     local todo = 0
     for _, p in ipairs(list) do
-        if not p.ok and not p.inside then todo = todo + 1 end
+        if not p.ok and not p.inside and not p.skipped then todo = todo + 1 end
     end
     local n = math.min(MAX_PRE, #list)
     local more = #list > MAX_PRE and #list - MAX_PRE + 1 or 0

@@ -122,7 +122,7 @@ local CHOICES = {
             if chosen then out[1] = { chosen.mapID, chosen.name, (chosen.lo or "?") .. "-" .. (chosen.hi or chosen.lo or "?") } end
             for _, d in ipairs(D.List()) do
                 if #out >= MAX_CHOICES then break end
-                if not d.raid and d.lo and (d.hi or d.lo) >= level - 3 and d.lo <= level + 6
+                if not d.raid and D.InReach(d, level)
                     and not (chosen and chosen.mapID == d.mapID) then
                     out[#out + 1] = { d.mapID, d.name, d.lo .. "-" .. (d.hi or d.lo) }
                 end

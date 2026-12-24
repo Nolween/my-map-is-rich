@@ -14,6 +14,10 @@
 - **La carte ouverte par le journal (L)** montre d'abord l'ordre du donjon ; un second appui, tes quêtes. « L'ordre du donjon › », en haut du panneau, y ramène.
 - **L'écran Donjon dit la même chose que le panneau et le suivi** (`/mmir donjon`) : une quête déjà prise dit où la finir ou à qui la rendre, et le chemin y mène, au lieu de toujours l'entrée. Une quête qui n'attend que ton niveau dit lequel, là comme dans le suivi. Les comptes laissent de côté les quêtes qui ne sont plus pour toi, et « N choses à faire avant d'entrer » compte tout.
 - **Toutes les quêtes du donjon** sont dans sa liste, qui défile ; elle s'arrêtait à 7.
+- **Une étape passée se reprend** : elle est sous « Passées », dans le suivi des quêtes et dans le panneau de la carte. Un clic (View à la manette, « Reprendre l'étape ») la remet à sa place dans l'ordre. Avant, il fallait rechoisir le donjon.
+- **« C'est fait » quand tu as pris toutes les quêtes que tu peux faire dans le donjon**, celles qui se prennent dedans comprises. Ton niveau, ton groupe et l'entrée ne comptent plus ; une étape passée non plus. Le chemin vers l'entrée reste.
+- **« À ta portée » : jusqu'à 3 niveaux au-dessus de toi**, dans l'écran Donjon et dans Tes objectifs (c'était 10 et 6). « Tous les donjons » montre les autres.
+- **Les quêtes grises restent dans la liste** : tu peux préparer un donjon sous ton niveau. Une phrase de l'écran Donjon disait le contraire.
 
 ## 3.4.2
 

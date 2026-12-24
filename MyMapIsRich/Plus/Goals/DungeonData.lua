@@ -11,6 +11,7 @@
 --   D.Quests(d)    les quêtes d'un donjon pour ton personnage (ta faction, ta
 --                  race, ta classe : Layers/Dungeons.lua, DN.BaseQuests), avec
 --                  leur statut, et combien sont pour d'autres
+--   D.InReach(d, level)  un donjon à ta portée (3 niveaux au plus au-dessus de toi)
 --   D.Road(id)     la feuille de route d'une quête que tu n'as pas : les
 --                  quêtes à faire avant (sa chaîne, remontée jusqu'à ce que tu
 --                  peux prendre maintenant), le niveau qu'il te faut ; ou
@@ -30,6 +31,7 @@ local K = ns.Map.Coords
 
 local MAX_DEPTH = 25            -- quêtes en chaîne, au plus, avant d'abandonner
 local FAR_SECS = 600            -- s : une entrée sur un autre continent
+local REACH = 3                 -- niveaux : à ta portée, sous toi et au-dessus
 local DETOUR = 1.3              -- la marche réelle par rapport à la ligne droite
 
 local function Pl() return ns.TravelPlanner end
@@ -113,6 +115,15 @@ function D.Counts(d)
     c.mine = c.log + c.offer + c.lock
     d.open = c
     return c
+end
+
+-- Au-dessus de toi, un donjon de plus tard ; en dessous, un donjon trop bas ; à
+-- ta portée, entre les deux (3.5.0 : la même règle dans l'écran Donjon et dans
+-- Tes objectifs)
+function D.Later(d, level) return d.lo ~= nil and d.lo > level + REACH end
+function D.TooLow(d, level) return (d.hi or d.lo or level) < level - REACH end
+function D.InReach(d, level)
+    return d.lo ~= nil and not D.Later(d, level) and not D.TooLow(d, level)
 end
 
 -- Le donjon de cette instance (mapID), ou nil
