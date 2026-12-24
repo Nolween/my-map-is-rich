@@ -4,7 +4,7 @@
 
 **L'objectif Donjon dit quoi faire, dans le meilleur ordre.** (Le joueur : « je ne sais pas trop où aller ».) Un `/reload` suffit.
 
-- **L'ordre le plus court** : les quêtes à prendre, à finir et à rendre avant d'entrer sont numérotées depuis ta position, une zone après l'autre, puis l'entrée. Avant, les chaînes passaient d'abord, puis les quêtes par niveau. Les distances de cet ordre sont à vol d'oiseau, sans les vols ni les bateaux.
+- **L'ordre le plus court** : les quêtes à prendre, à finir et à rendre avant d'entrer sont numérotées depuis ta position, une zone après l'autre, puis l'entrée. **La zone où tu es passe en premier** ; quand tu changes de zone, la liste et le tracé se remettent dans l'ordre depuis là. « Avant d'entrer » (ton niveau, ton groupe) descend juste avant l'entrée. Avant, les chaînes passaient d'abord, puis les quêtes par niveau. Les distances de cet ordre sont à vol d'oiseau, sans les vols ni les bateaux.
 - **Étape par étape** : pour une chaîne, la ligne dit la quête à prendre, à finir ou à rendre maintenant ; la suivante arrive dès que c'est fait. Les quêtes qui se prennent dans le donjon ou s'y font ont leur rubrique, « Dedans », après l'entrée. Une quête du donjon déjà prise, à finir dehors ou à rendre, est dans l'ordre aussi.
 - **Un clic sur une ligne lance le chemin**, dans le suivi des quêtes et dans le panneau à droite de la carte (Y à la manette). L'info-bulle dit chez qui et où.
 - **Les indices d'une quête prise** : elle reste à sa place dans l'ordre, et dessous tu lis ce qu'elle demande, ce qu'il te reste à faire, sur qui se trouve un objet, à qui la rendre, puis la quête suivante de sa chaîne. Avant, une quête dont le jeu ne donne pas le lieu (« écouter une histoire ») quittait l'ordre.
