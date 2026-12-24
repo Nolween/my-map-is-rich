@@ -1718,6 +1718,7 @@ ns.AddLocale("zhCN", {
     DG_HINT_LOOT = "战利品",
     DG_GO_TIP = "点击：前往那里的路径。",
     DG_NO_POINT = "这一行还没有已知地点：它从一件要找的物品开始，或在地下城内完成。",
+    DG_FROM = "来源：%s",
     DG_ORDER_LINK = "地下城顺序 ›",
     ACT_GUIDE = "指南",
     ACT_GUIDE_TIP = "现在做什么，去哪里",

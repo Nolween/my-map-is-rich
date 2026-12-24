@@ -1718,6 +1718,7 @@ ns.AddLocale("zhTW", {
     DG_HINT_LOOT = "戰利品",
     DG_GO_TIP = "點擊：前往那裡的路徑。",
     DG_NO_POINT = "這一行還沒有已知地點：它從一件要找的物品開始，或在地城內完成。",
+    DG_FROM = "來源：%s",
     DG_ORDER_LINK = "地城順序 ›",
     ACT_GUIDE = "指南",
     ACT_GUIDE_TIP = "現在做什麼，去哪裡",

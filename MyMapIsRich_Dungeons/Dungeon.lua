@@ -31,6 +31,8 @@ ns.DungeonGoal = DG
 
 local COLOR = { 0.75, 0.54, 1 }          -- #c08aff, la couleur de l'objectif Donjon (maquette « Carte-Objectifs »)
 local MAX_STEPS = 40                     -- l'entrée comprise (comme Path.lua)
+local MAX_SOURCES = 40                   -- les sources d'un objet regardées (comme Quests/Where.lua)
+local MAX_NAMES = 3                      -- les noms écrits dans un indice (qui lâche l'objet)
 local AT_ENTRANCE = 120                  -- yd : « tu y es »
 local cache                              -- (les étapes, gardées jusqu'à ce qui les change)
 local stepOf = {}                        -- quête (ou « entrance ») -> son étape, avec cache
@@ -207,27 +209,68 @@ local function IsInside(ref, d)
     return #spots > 0
 end
 
--- Une quête de ton journal : où finir ce qu'il lui reste, ou à qui la rendre
--- (dans ce donjon : rien à faire avant d'y entrer, nil)
-local function LogPoint(id, d)
-    local Where, Db = ns.Quests.Where, ns.Quests.Db
-    local w = Where and Where.Of(id)
-    if not w or w.kind == "poi" then
-        -- (rien à y faire que d'aller voir quelqu'un : le jeu ne la dit pas finie,
-        -- elle est à rendre)
-        local q = Db.Quest(id)
-        local to = q and q.ends[1]
-        if to and #q.goals == 0 and #q.items == 0 and not q.explore and #ns.Quests.Log.Goals(id) == 0 then
-            if IsInside(to, d) then return nil end
-            local point = GiverPoint({ giver = to })
-            if point then
-                point.questID, point.title = id, Db.Title(id)
-                return point, "turnin"
-            end
+-- Où faire une quête que le jeu ne relie pas à la base : le plus proche de ses
+-- monstres, de ses objets ou de leurs sources ; inside : tout est dans ce donjon
+local function BasePoint(q, d)
+    local Db = ns.Quests.Db
+    local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    local best, bestD, inside
+    local function Try(ref)
+        if IsInside(ref, d) then
+            inside = true
+            return
+        end
+        local p = GiverPoint({ giver = ref })
+        local secs = p and (here and D().Secs(here, p) or 0)
+        if p and (not bestD or secs < bestD) then best, bestD = p, secs end
+    end
+    for _, goal in ipairs(q.goals) do
+        for _, ref in ipairs(goal) do Try(ref) end
+    end
+    for _, item in ipairs(q.items) do
+        for i, src in ipairs(Db.Sources(item)) do
+            if i > MAX_SOURCES then break end
+            Try(src[1])
         end
     end
-    if not w or (d and w.inside == d.mapID) then return nil end
-    return Where.Point(id), w.kind
+    local spot = not best and Db.Explore(q.id)[1]
+    if spot then best = ns.TravelPlanner.PointAtUV(spot[1], spot[2]) end
+    return best, not best and inside or false
+end
+
+-- Une quête de ton journal : où finir ce qu'il lui reste ("goal"), ou à qui la
+-- rendre ("turnin"). Tout se passe dans ce donjon : nil, "inside". Le jeu n'en
+-- relie pas toujours l'objectif (« écouter une histoire ») : la base dit alors où
+-- aller, sinon celui qui la reprend, pour que la ligne ne se perde pas (3.5.0)
+local function LogPoint(id, d)
+    local Where, Db, Log = ns.Quests.Where, ns.Quests.Db, ns.Quests.Log
+    local w = Where and Where.Of(id)
+    if w and w.kind ~= "poi" then
+        if d and w.inside == d.mapID then return nil, "inside" end
+        return Where.Point(id), w.kind
+    end
+    local q = Db.Quest(id)
+    if not q then return w and Where.Point(id) or nil, "poi" end
+    local function Mark(point)
+        point.questID, point.title = id, Db.Title(id)
+        return point
+    end
+    local mine = Log.Quests()[id]
+    local todo = not (mine and mine.complete)
+    if todo and (#q.goals > 0 or #q.items > 0 or q.explore) then
+        local point, inside = BasePoint(q, d)
+        if point then return w and Where.Point(id) or Mark(point), "goal" end
+        if inside or Db.IsDungeonQuest(id) then return nil, "inside" end
+    end
+    -- (rien à y faire que d'aller voir quelqu'un : à rendre, même si le jeu ne la
+    -- dit pas finie)
+    local kind = (todo and #Log.Goals(id) > 0) and "goal" or "turnin"
+    local to = q.ends[1]
+    if IsInside(to, d) then return nil, "inside" end
+    if kind == "goal" and w then return Where.Point(id), kind end
+    local point = to and GiverPoint({ giver = to })
+    if point then return Mark(point), kind end
+    return w and Where.Point(id) or nil, "poi"
 end
 
 -- Le premier donneur de cette quête qui t'est amical
@@ -404,7 +447,7 @@ function DG.TakenInside(e, d) return IsInside(e.giver, d) end
 -- de prêts ; entrance : l'entrée en dernier (le panneau, le suivi, l'état).
 -- Le niveau et le groupe, puis les quêtes à faire dans l'ordre du chemin (step,
 -- l'étape ; n, son numéro) pour le donjon choisi, l'entrée, celles qui se
--- prennent dedans (inside), les quêtes pas encore pour toi (later), et celles déjà prises (ok)
+-- prennent ou se font dedans (inside), les quêtes pas encore pour toi (later), et celles déjà prises (ok)
 function DG.Ready(d, entrance)
     d = d or DG.Chosen()
     local out = {}
@@ -417,12 +460,23 @@ function DG.Ready(d, entrance)
     local list = DG.Direct(d) and {} or D().Quests(d).list
     local chosen = DG.Chosen()
     local mine = chosen ~= nil and chosen.mapID == d.mapID
+    local Db, Offers = ns.Quests.Db, ns.Quests.Offers
     local rows = {}
     for _, e in ipairs(list) do
         if e.status == "lock" then
             local road = D().Road(e.id)
             if road.status == "lock" and #road.quests > 0 then
+                -- (sa quête du moment se fait, ou se prend, dans le donjon)
+                local x = road.quests[1]
+                local label
+                if mine and x.inLog then
+                    local _, kind = LogPoint(x.id, d)
+                    if kind == "inside" then label = L.GUIDE_DG_STEP_FINISH .. ns.SEP .. Db.Title(x.id) end
+                elseif mine and not x.item and Offers.Check(x.id) == nil and IsInside(GiverOf(x.id), d) then
+                    label = L.GUIDE_STEP_TAKE .. ns.SEP .. Db.Title(x.id)
+                end
                 rows[#rows + 1] = { kind = "chain", id = e.id, ok = false, text = L.DG_PRE_CHAIN:format(e.name),
+                    inside = label ~= nil, label = label,
                     state = #road.quests == 1 and L.TRAVEL_ONE_STEP or L.DG_STATE_STEPS:format(#road.quests) }
             elseif road.status == "lock" then
                 -- (rien à faire avant elle : il te manque le niveau)
@@ -491,8 +545,8 @@ end
 
 -- Les lignes de DG.Ready(nil, true) rangées pour l'écran (le suivi, le panneau
 -- de la carte) : { { key, title, rows }, ... }, « Avant d'entrer » (le niveau,
--- le groupe), une rubrique par zone dans l'ordre du chemin, celles à prendre
--- dedans, « Pas encore », puis
+-- le groupe), une rubrique par zone dans l'ordre du chemin, celles du
+-- donjon même (inside), « Pas encore », puis
 -- celles de ton journal (taken : à montrer discrètement). Le texte d'une ligne
 -- (show) dit l'étape à faire maintenant : pour une chaîne, sa quête à prendre, à
 -- finir ou à rendre ; deux chaînes à la même étape font une seule ligne (also)
@@ -505,7 +559,7 @@ function DG.Groups(list)
         elseif p.kind ~= "entrance" and p.ok then
             key, title = "taken", L.GUIDE_DG_L_LOG
         elseif p.inside then
-            key, title = "inside", L.DG_INSIDE .. ns.SEP .. L.DG_STATE_TODO
+            key, title = "inside", L.DG_INSIDE
         elseif p.later then
             key, title = "later", L.GUIDE_DG_TAG_LOCK
         else
@@ -520,7 +574,7 @@ function DG.Groups(list)
             g = { key = key, title = title, taken = key == "taken", rows = {} }
             byKey[key], groups[#groups + 1] = g, g
         end
-        p.show = p.kind == "chain" and p.step and p.step.label or p.text
+        p.show = p.kind == "chain" and (p.step and p.step.label or p.label) or p.text
         -- (sa zone est déjà le titre de la rubrique)
         if p.kind == "entrance" then p.show = L.DG_PRE_ENTRANCE_ANY end
         local prev = g.rows[#g.rows]
@@ -619,7 +673,60 @@ function DG.Go(p)
     return DG.GoPoint(point, st and st.label or p.text, st)
 end
 
--- L'info-bulle d'une ligne : les chaînes qu'elle fait avancer (ou nil), chez qui
+-- Les indices d'une ligne (3.5.0, demandé par le joueur : « tous les indices pour
+-- pouvoir l'exécuter »), des phrases : pour une quête de ton journal, ce que le jeu
+-- en dit, ses objectifs qui restent, sur qui se trouve un objet, à qui la rendre ;
+-- full (l'info-bulle, l'étape en cours) : aussi chez qui la prendre, et la suite
+-- de sa chaîne
+function DG.Hints(p, full)
+    local out = {}
+    local Db, Log = ns.Quests.Db, ns.Quests.Log
+    local st = p and not p.ok and p.step
+    local id = st and st.quests and st.quests[1]
+    if not id then return out end
+    full = full or st.current
+    if st.kind == "take" then
+        if full and st.giver then
+            out[1] = st.zone and L.TRACKER_TAKE_AT:format(st.giver, st.zone) or L.TRACKER_TAKE:format(st.giver)
+        end
+    else
+        local q = Db.Quest(id)
+        local mine = Log.Quests()[id]
+        local to = q and q.ends[1] and Db.Name(q.ends[1])
+        if st.kind == "turnin" then
+            if to then out[1] = st.zone and L.TRACKER_TURNIN_AT:format(to, st.zone) or L.TRACKER_TURNIN:format(to) end
+        else
+            local goals = {}
+            for _, o in ipairs(Log.Goals(id)) do
+                if not o.finished then goals[#goals + 1] = o end
+            end
+            local QP = ns.QuestPanel
+            local summary = QP and QP.Summary and QP.Summary(id, mine and mine.index)
+            if summary then out[#out + 1] = summary end
+            for _, o in ipairs(goals) do
+                out[#out + 1] = o.text
+                local names, seen = {}, {}
+                for _, src in ipairs(o.item and Db.Sources(o.item) or {}) do
+                    local name = Db.Name(src[1])
+                    if name and not seen[name] and #names < MAX_NAMES then
+                        seen[name], names[#names + 1] = true, name
+                    end
+                end
+                if #names > 0 then out[#out + 1] = L.DG_FROM:format(table.concat(names, ", ")) end
+            end
+            if to then out[#out + 1] = L.TRACKER_THEN_TURNIN:format(to) end
+        end
+    end
+    if full and p.kind == "chain" then
+        local quests = D().Road(p.id).quests
+        for i, x in ipairs(quests) do
+            if x.id == id and quests[i + 1] then out[#out + 1] = L.COMPASS_THEN:format(Db.Title(quests[i + 1].id)) end
+        end
+    end
+    return out
+end
+
+-- L'info-bulle d'une ligne : les chaînes qu'elle fait avancer (ou nil) et ses indices, chez qui
 -- et où (ou nil), et la phrase du clic
 function DG.Tip(p)
     local point = PointOf(p)
@@ -627,6 +734,11 @@ function DG.Tip(p)
     if p.also or (p.show and p.show ~= p.text) then
         what = p.show ~= p.text and p.text or nil
         for _, text in ipairs(p.also or {}) do what = what and (what .. "\n" .. text) or text end
+    end
+    local st = p.step
+    if st and st.kind ~= "take" then
+        local hints = table.concat(DG.Hints(p, true), "\n")
+        if hints ~= "" then what = what and (what .. "\n" .. hints) or hints end
     end
     if not point then return what, nil, L.DG_NO_POINT end
     local zone = ns.TravelPlanner and ns.TravelPlanner.ZoneName(point)

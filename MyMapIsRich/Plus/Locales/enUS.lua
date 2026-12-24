@@ -1971,6 +1971,7 @@ ns.AddLocale("enUS", {
     DG_HINT_LOOT = "loot",
     DG_GO_TIP = "Click: the way there.",
     DG_NO_POINT = "No known place for this line yet: it starts with an item to find, or it's done inside the dungeon.",
+    DG_FROM = "Found on: %s",
     DG_ORDER_LINK = "Dungeon order ›",
     ACT_GUIDE = "The Guide",
     ACT_GUIDE_TIP = "what to do now, and where",

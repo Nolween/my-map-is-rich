@@ -1971,6 +1971,7 @@ ns.AddLocale("frFR", {
     DG_HINT_LOOT = "butin",
     DG_GO_TIP = "Clic : le chemin jusque-là.",
     DG_NO_POINT = "Pas encore de lieu connu pour cette ligne : elle commence par un objet à trouver, ou se fait dans le donjon.",
+    DG_FROM = "À trouver sur : %s",
     DG_ORDER_LINK = "L'ordre du donjon ›",
     ACT_GUIDE = "Le Guide",
     ACT_GUIDE_TIP = "quoi faire maintenant, et où",

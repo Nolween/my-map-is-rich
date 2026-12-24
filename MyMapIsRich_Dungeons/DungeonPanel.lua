@@ -8,7 +8,8 @@
 --   l'ordre       ce qu'il faut réunir, une ligne de 28 px par quête, par zone,
 --                 dans l'ordre du chemin (› l'étape en cours, puis les numéros),
 --                 puis l'entrée (la flèche, le temps) ; celles déjà prises, leur
---                 nombre seulement. La liste défile. La croix ou la souris
+--                 nombre seulement. Sous une quête de ton journal, ses indices :
+--                 quoi faire, sur qui, à qui la rendre (3.5.0). La liste défile. La croix ou la souris
 --                 choisit une ligne (l'info-bulle : pour quoi, chez qui, où) ; un
 --                 clic y lance le chemin
 --   le butin      un bouton violet : la carte du donjon, à son onglet Butin
@@ -291,6 +292,8 @@ Fill = function()
         row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", f.body, "RIGHT", 0, 0)
         row.text:ClearAllPoints()
+        row.text:SetWordWrap(false)
+        row.text:SetWidth(0)
         row.text:SetPoint("BOTTOMLEFT", 2, 4)
         row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
         row:Show()
@@ -317,10 +320,38 @@ Fill = function()
         row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", f.body, "RIGHT", 0, 0)
         row.text:ClearAllPoints()
+        row.text:SetWordWrap(false)
+        row.text:SetWidth(0)
         row.text:SetPoint("LEFT", MARK_W + 10, 0)
         row.text:SetPoint("RIGHT", row.state, "LEFT", -8, 0)
         row:Show()
         y = y + ROW_H + 1
+    end
+    -- (un indice sous une ligne : en gris, sur plusieurs lignes au besoin)
+    local function Note(text)
+        n = n + 1
+        local row = Line(n)
+        row.at = nil
+        row:EnableMouse(false)
+        row.edge:SetShown(false)
+        row.line:Hide()
+        row.mark:SetText("")
+        row.arrow:Hide()
+        row.state:SetText("")
+        row.text:SetFontObject(UI.Font("GameFontHighlightSmall", row.text))
+        row.text:SetText(text)
+        row.text:SetTextColor(UI.RGB("textDim"))
+        row.text:ClearAllPoints()
+        row.text:SetWordWrap(true)
+        row.text:SetWidth(fw - 20 - MARK_W - 14)
+        row.text:SetPoint("TOPLEFT", MARK_W + 10, -2)
+        local h = math.ceil(row.text:GetStringHeight()) + 5
+        row:SetHeight(h)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", f.body, "RIGHT", 0, 0)
+        row:Show()
+        y = y + h
     end
     if d then
         local list, ready = DG().Ready(d, true)
@@ -361,7 +392,10 @@ Fill = function()
                 Head(g.title .. ns.SEP .. #g.rows)
             else
                 Head(g.title)
-                for _, p in ipairs(g.rows) do Prep(p) end
+                for _, p in ipairs(g.rows) do
+                    Prep(p)
+                    for _, text in ipairs(DG().Hints(p)) do Note(text) end
+                end
             end
         end
         f.empty:Hide()

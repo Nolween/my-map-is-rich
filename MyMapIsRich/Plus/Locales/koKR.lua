@@ -1718,6 +1718,7 @@ ns.AddLocale("koKR", {
     DG_HINT_LOOT = "전리품",
     DG_GO_TIP = "클릭: 그곳까지의 길.",
     DG_NO_POINT = "이 줄의 위치는 아직 알 수 없습니다: 찾아야 할 아이템으로 시작하거나 던전 안에서 진행합니다.",
+    DG_FROM = "얻는 곳: %s",
     DG_ORDER_LINK = "던전 순서 ›",
     ACT_GUIDE = "가이드",
     ACT_GUIDE_TIP = "지금 할 일과 장소",
