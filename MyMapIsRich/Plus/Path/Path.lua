@@ -37,6 +37,7 @@ local UNDO_SECS = 10         -- s : le temps d'« Annuler » après que ton chem
 
 local function T() return ns.Travel end
 local paused = false
+local reached = false        -- arrivé à une étape de l'objectif, pas encore faite : la suivante attend (3.5.0)
 
 local cache, lastSig
 
@@ -158,7 +159,8 @@ function Path.Drive(force)
     local dest = t.Copy(step.point)
     dest.name = dest.name or step.label
     dest.path = "goal"
-    t.Go(dest, true)
+    -- (tu y es déjà : pas de trajet, le suivant partira quand elle sera faite)
+    if not t.Go(dest, true) and not t.Goal() then reached = true end
 end
 
 -- La pause (1.12.0) : la Boussole la met quand tu t'éloignes d'une étape
@@ -354,15 +356,28 @@ local function Refresh()
     ns.Fire("PATH")
 end
 
-ns.On("TRAVEL", Refresh)
+ns.On("TRAVEL", function()
+    if T() and T().Goal() then reached = false end
+    Refresh()
+end)
+ns.On("TRAVEL_ARRIVED", function(goal)
+    if goal and goal.path == "goal" then reached = true end
+end)
 -- (une étape de l'objectif faite ou changée sans que tu sois arrivé : « Juste
 -- l'entrée », un autre donjon suivi, une quête finie ailleurs. Le trajet vers
 -- l'ancienne étape part vers la nouvelle ; Drive garde la pause, le corps, tes
--- étapes et les trajets que tu as lancés toi-même)
+-- étapes et les trajets que tu as lancés toi-même. Depuis la 3.5.0, une étape
+-- faite une fois sur place (la quête prise chez son donneur : le trajet s'est
+-- arrêté à l'arrivée) lance aussi le trajet vers la suivante ; un trajet que tu
+-- as annulé ne repart pas)
 ns.On("GOAL_STEPS", function()
     Refresh()
     local t = T()
     local goal = t and t.Goal()
+    if t and not goal and reached then
+        Path.Drive()
+        return
+    end
     if not (goal and goal.path == "goal") then return end
     local step = ns.Goals and ns.Goals.Call("Current")
     if not (type(step) == "table" and step.point) or Same(goal, step.point) then return end
@@ -372,7 +387,7 @@ end)
 -- chemin, et le trajet y va tout de suite : choisir, c'est partir)
 ns.On("GOAL", function(_, from)
     OnNewGoal(from)
-    paused = false
+    paused, reached = false, false
     Refresh()
     Path.Drive()
     -- (le trajet vers une étape de l'ancien objectif : Drive l'a remplacé par

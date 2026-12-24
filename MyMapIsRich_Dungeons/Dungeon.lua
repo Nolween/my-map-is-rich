@@ -547,6 +547,8 @@ end
 
 -- Lancer le chemin vers une étape ou un point. L'étape en cours de l'objectif :
 -- le chemin reprend, sauf si tes propres étapes passeraient devant
+local picked                             -- { dest, key, kind } : le trajet lancé d'un clic vers une étape
+
 function DG.GoPoint(point, name, step)
     local t = ns.Travel
     if not (point and t) then return false end
@@ -559,7 +561,29 @@ function DG.GoPoint(point, name, step)
     end
     local dest = t.Copy(point)
     dest.name = dest.name or name
+    picked = step and { dest = dest, key = step.key, kind = step.kind } or nil
     return t.Go(dest)
+end
+
+-- L'étape choisie d'un clic est faite avant la fin du trajet : finie, le trajet
+-- va la rendre ; prise ou rendue, il reprend l'ordre du donjon
+local function FollowPicked()
+    local t = ns.Travel
+    local goal = t and t.Goal()
+    if not (picked and goal) or goal ~= picked.dest then
+        picked = nil
+        return
+    end
+    if ns.Path and ns.Path.Paused and ns.Path.Paused() then return end
+    DG.Steps()
+    local st = stepOf[picked.key]
+    if st and st.kind == picked.kind then return end
+    if st and st.kind == "turnin" then
+        DG.GoPoint(st.point, st.label, st)
+    elseif ns.Path then
+        picked = nil
+        ns.Path.Drive(true)
+    end
 end
 
 function DG.Go(p)
@@ -665,7 +689,10 @@ ns.Goals.Register("dungeon", Provider)
 -- (le journal, ton niveau, ton groupe changent : les étapes se refont)
 local function Changed()
     Forget()
-    if ns.Goals and ns.Goals.Active() == "dungeon" then ns.Goals.Changed() end
+    if ns.Goals and ns.Goals.Active() == "dungeon" then
+        ns.Goals.Changed()
+        FollowPicked()
+    end
 end
 ns.On("QUESTS_CHANGED", function(sigChanged)
     if sigChanged == false then return end
