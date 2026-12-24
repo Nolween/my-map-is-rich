@@ -127,10 +127,9 @@ local function FollowExtra(key)
             return p and p.skill and (p.skill .. "/" .. (p.max or 300))
         end
         if key == "dungeon" then
-            local list = ns.DungeonGoal.Ready()
-            local ok2 = 0
-            for _, x in ipairs(list or {}) do if x.ok then ok2 = ok2 + 1 end end
-            return list and #list > 0 and (ok2 .. "/" .. #list) or nil
+            -- (l'entrée comprise : le même compte que le suivi et le panneau)
+            local list, ready = ns.DungeonGoal.Ready(nil, true)
+            return #list > 0 and (ready .. "/" .. #list) or nil
         end
         if key == "gear" then
             local n = #ns.GearGoal.Wish()

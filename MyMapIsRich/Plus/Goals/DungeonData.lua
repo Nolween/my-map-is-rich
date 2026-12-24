@@ -98,6 +98,23 @@ function D.List()
     return list
 end
 
+-- Ses quêtes pour toi, comptées (l'écran Donjon, le suivi) : { log, offer, lock
+-- (pas encore : une chaîne avant, ton niveau), mine (les trois) }. Celles qui ne
+-- sont plus pour toi n'y sont pas ; d.counts, lui, compte tout. Calculé quand on
+-- le montre : la route de chaque quête, pour tous les donjons, serait long
+function D.Counts(d)
+    if d.open then return d.open end
+    local c = { log = 0, offer = 0, lock = 0 }
+    for _, e in ipairs(D.Quests(d).list) do
+        if c[e.status] and not (e.status == "lock" and D.Road(e.id).status == "closed") then
+            c[e.status] = c[e.status] + 1
+        end
+    end
+    c.mine = c.log + c.offer + c.lock
+    d.open = c
+    return c
+end
+
 -- Le donjon de cette instance (mapID), ou nil
 function D.Find(mapID)
     for _, d in ipairs(D.List()) do

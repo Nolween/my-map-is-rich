@@ -10,7 +10,7 @@
 --   2 · Ce qu'il faut réunir avant d'entrer (MyMapIsRich_Dungeons/Dungeon.lua, DG.Ready : le
 --                            niveau conseillé, les chaînes, les quêtes à prendre,
 --                            le groupe) ; toutes les quêtes du donjon (LT / RT :
---                            à faire, toutes), leur état
+--                            à faire, toutes), qui défilent, leur état
 --   3 · Où la prendre, comment y aller
 --                            la quête choisie : son donneur, pourquoi, sa chaîne,
 --                            le trajet ; Cette quête au chemin (View), La carte du
@@ -44,7 +44,9 @@ local SEC_H = OS.COL_H
 local LIST_ROWS = 5           -- les donjons qu'on voit avant de faire défiler
 local ROW_H = 48               -- (une ligne de donjon : 44, et 4 d'écart)
 local OTHERS_H = 24            -- (l'étiquette « Les autres donjons »)
-local MAX_QUESTS = 7
+local QUEST_H = 49             -- (une ligne de quête : 46, et 3 d'écart)
+local MAX_PRE = 6              -- lignes d'« Avant d'entrer », celle qui compte les autres comprise
+local MAX_CHAIN = 5            -- quêtes d'une chaîne montrées
 local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat = { 0.35, 0.62, 1 },
     zeppelin = { 1, 0.38, 0.32 }, portal = { 0.75, 0.45, 1 }, tram = { 0.65, 0.72, 0.8 }, teleport = { 0.45, 0.85, 1 } }
 local STATUS = {
@@ -165,11 +167,10 @@ local function Selected() return dungeons[dSel] end
 
 local function Note(d)
     local level = Level()
-    local c = d.counts or {}
     local parts = {}
     local _, zone = D().Away(d)
     if zone then parts[#parts + 1] = zone end
-    parts[#parts + 1] = L.DG_N_QUESTS:format((c.log or 0) + (c.offer or 0) + (c.lock or 0))
+    parts[#parts + 1] = L.DG_N_QUESTS:format(D().Counts(d).mine)
     if d.lo and d.lo > level + 3 then
         parts[#parts + 1] = L.DG_LATER
     elseif (d.hi or d.lo or level) < level - 3 then
@@ -182,28 +183,71 @@ local function Note(d)
     return table.concat(parts, ns.SEP)
 end
 
--- Les quêtes du donjon choisi (à faire, ou toutes)
+-- Les quêtes du donjon choisi (à faire, ou toutes) : { e, status, road (pas
+-- encore pour toi), point et kind (au journal, à finir ou à rendre hors du
+-- donjon : comme le panneau de la carte et le suivi, DG.LogState), inside (elle
+-- se prend dans le donjon) }
 local function CollectQuests(d)
     wipe(quests)
     if not d then return end
     for _, e in ipairs(D().Quests(d).list) do
-        local status = e.status
-        if status == "lock" then
-            local road = D().Road(e.id)
-            if road.status == "closed" then status = "closed" end
+        local DG = ns.DungeonGoal
+        local q = { e = e, status = e.status }
+        if e.status == "lock" then
+            q.road = D().Road(e.id)
+            if q.road.status == "closed" then q.status = "closed" end
+        elseif e.status == "log" and DG then
+            q.point, q.kind = DG.LogState(e.id, d)
+        elseif e.status == "offer" and DG then
+            q.inside = DG.TakenInside(e, d)
         end
-        if showAll or (status ~= "done" and status ~= "closed") then
-            quests[#quests + 1] = { e = e, status = status }
-        end
+        if showAll or (q.status ~= "done" and q.status ~= "closed") then quests[#quests + 1] = q end
     end
 end
 
-local function GiverText(e)
-    local DN = ns.Dungeons
+-- Sous le titre d'une quête : où la prendre, la finir ou la rendre
+local function GiverText(q)
+    local DN, e = ns.Dungeons, q.e
+    if q.point then
+        local parts = { q.kind == "turnin" and L.GUIDE_STEP_TURNIN or L.GUIDE_DG_STEP_FINISH }
+        parts[#parts + 1] = q.point.name
+        parts[#parts + 1] = ns.TravelPlanner and ns.TravelPlanner.ZoneName(q.point)
+        return table.concat(parts, ns.SEP)
+    end
+    if q.status == "log" then return L.DG_Q_IN_LOG_WHERE end
     local name = e.giver and ns.Quests.Db.Name(e.giver) or ""
     local zone = DN and DN.GiverZone and DN.GiverZone(e)
-    if e.status == "log" then return L.DG_Q_IN_LOG_WHERE end
     return zone and (name .. ns.SEP .. zone) or name
+end
+
+-- L'étiquette d'une quête, et sa couleur
+local function StatusTag(q)
+    local st = STATUS[q.status] or STATUS.offer
+    local text = L[st[1]]
+    if q.kind == "turnin" then
+        text = L.GUIDE_DG_READY
+    elseif q.status == "lock" and #q.road.quests == 0 then
+        -- (pas de chaîne : il te manque le niveau)
+        text = q.road.level and L.GUIDE_DG_LEVEL:format(q.road.level) or L.GUIDE_DG_L_LOCK
+    end
+    return text, st[2]
+end
+
+-- Pourquoi elle est là, et quoi en faire
+local function WhyText(q)
+    local road = q.road
+    if q.status == "log" then
+        return q.kind == "turnin" and L.DG_WHY_TURNIN or q.point and L.DG_WHY_OUTSIDE or L.DG_WHY_LOG
+    elseif q.status == "offer" then
+        return q.inside and L.DG_WHY_INSIDE or L.DG_WHY_OFFER
+    elseif q.status == "done" then
+        return L.DG_WHY_DONE
+    elseif q.status == "closed" then
+        return road and road.why or L.DG_WHY_CLOSED
+    elseif road and #road.quests == 0 then
+        return road.level and L.GUIDE_DG_WHY_LEVEL:format(road.level, Level()) or q.e.why or ""
+    end
+    return road and road.level and L.DG_WHY_LEVEL:format(road.level) or L.DG_WHY_CHAIN
 end
 
 ---------------------------------------------------------------------------
@@ -315,8 +359,8 @@ local function FillDungeons(s)
         local secs, zone = D().Away(d)
         s.well.desc:SetText(L.DG_DESC:format(zone or "?", d.lo or 0, d.hi or d.lo or 0,
             ns.RouteHud and secs and ns.RouteHud.Duration(secs) or "?"))
-        local c = d.counts or {}
-        s.well.count:SetText(L.DG_COUNTS:format((c.log or 0) + (c.offer or 0) + (c.lock or 0), c.log or 0, c.offer or 0, c.lock or 0))
+        local c = D().Counts(d)
+        s.well.count:SetText(L.DG_COUNTS:format(c.mine, c.log, c.offer, c.lock))
         s.well:SetHeight(12 + 16 + 4 + math.ceil(s.well.desc:GetStringHeight()) + 8 + math.ceil(s.well.count:GetStringHeight()) + 12)
         s.well:Show()
     else
@@ -335,10 +379,16 @@ local function FillNeeds(s)
     end
     -- (avant d'entrer)
     local list = ns.DungeonGoal and ns.DungeonGoal.Ready(d) or {}
+    -- (tout compte, même ce que la place ne montre pas ; pas ce qui se prend une fois dedans)
     local todo = 0
-    for i, p in ipairs(list) do
-        if i > 6 then break end
-        if not p.ok then todo = todo + 1 end
+    for _, p in ipairs(list) do
+        if not p.ok and not p.inside then todo = todo + 1 end
+    end
+    local n = math.min(MAX_PRE, #list)
+    local more = #list > MAX_PRE and #list - MAX_PRE + 1 or 0
+    for i = 1, n do
+        local p = list[i]
+        if more > 0 and i == n then p = { more = true, text = L.CRAFT_MORE:format(more) } end
         local r = preRows[i]
         if not r then
             r = CreateFrame("Frame", nil, s.preWell)
@@ -359,7 +409,8 @@ local function FillNeeds(s)
         end
         local cr, cg, cb = 1, 0.82, 0
         if p.ok then cr, cg, cb = 0.25, 1, 0.25 elseif i == 1 then cr, cg, cb = 1, 0.5, 0.25 end
-        r.mark:SetText(p.ok and CHECK or (i == 1 and "!" or ns.DOT))
+        if p.more then cr, cg, cb = 0.6, 0.6, 0.6 end
+        r.mark:SetText(p.more and "" or p.ok and CHECK or (i == 1 and "!" or ns.DOT))
         r.mark:SetTextColor(cr, cg, cb)
         r.text:SetText(p.text)
         r.state:SetText(p.state or "")
@@ -369,7 +420,6 @@ local function FillNeeds(s)
     -- (juste l'entrée : les quêtes restent listées, mais ne comptent pas)
     local direct = ns.DungeonGoal and ns.DungeonGoal.Direct(d)
     s.side:SetText(direct and L.DG_DIRECT_SIDE or L.DG_TODO:format(todo))
-    local n = math.min(6, #list)
     s.preWell:SetHeight(8 + n * 28)
     s.preWell:Show()
     -- (toutes les quêtes du donjon)
@@ -380,12 +430,27 @@ local function FillNeeds(s)
     s.qFilter:SetPoint("TOPRIGHT", s, "TOPRIGHT", -14, -y)
     s.qFilter:SetText(showAll and L.DG_FILTER_ALL or L.DG_FILTER_TODO)
     y = y + 18
+    -- (toutes, dans la place qui reste au-dessus du pied : au-delà, la liste défile)
+    local child = s.list.child
+    local contentH = math.max(0, #quests * QUEST_H - 3)
+    local listH = math.max(1, math.min(contentH, SEC_H - 36 - y))
+    local scrolls = contentH > listH + 0.5
+    local listW = COL2 - 20 - (scrolls and 12 or 0)
+    s.list:ClearAllPoints()
+    s.list:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
+    s.list:SetSize(listW, listH)
+    child:SetSize(listW, math.max(1, contentH))
+    s.list:SetShown(#quests > 0)
+    -- (sa barre est posée sur la colonne : cachée avec elle)
+    if s.list.bar then s.list.bar:SetShown(scrolls) end
+    -- (un autre donjon, un autre filtre : du début)
+    local listKey = d.mapID .. (showAll and "+" or "")
+    if s.listKey ~= listKey or not scrolls then s.list:ToTop() end
+    s.listKey = listKey
     for i, q in ipairs(quests) do
-        -- (autant que la colonne en tient, au-dessus de son pied)
-        if i > MAX_QUESTS or y + 46 > SEC_H - 36 then break end
         local b = qRows[i]
         if not b then
-            b = ListButton(s, 46)
+            b = ListButton(child, 46)
             b.lvl = UI.Text(b, "GameFontHighlightSmall")
             b.lvl:SetPoint("LEFT", 10, 0)
             b.lvl:SetWidth(32)
@@ -416,19 +481,18 @@ local function FillNeeds(s)
         end
         b.index = i
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", s, "TOPLEFT", 10, -y)
-        b:SetPoint("RIGHT", s, "RIGHT", -10, 0)
+        b:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(i - 1) * QUEST_H)
+        b:SetPoint("RIGHT", child, "RIGHT", 0, 0)
         local e = q.e
         b.lvl:SetText("[" .. (e.level or "?") .. "]")
         b.lvl:SetTextColor(LevelColor(e.level))
         b.title:SetText(e.name)
-        b.giver:SetText(GiverText(e))
-        local st = STATUS[q.status] or STATUS.offer
-        b.tag:SetText(L[st[1]])
-        b.tag.text:SetTextColor(st[2][1], st[2][2], st[2][3])
+        b.giver:SetText(GiverText(q))
+        local tag, tc = StatusTag(q)
+        b.tag:SetText(tag)
+        b.tag.text:SetTextColor(tc[1], tc[2], tc[3])
         b:SetSelected(i == qSel)
         b:Show()
-        y = y + 49
     end
     s.qEmpty:ClearAllPoints()
     s.qEmpty:SetPoint("TOPLEFT", s, "TOPLEFT", 16, -y)
@@ -437,8 +501,10 @@ end
 
 local function SelectedQuest() return quests[qSel] end
 
+-- Où mène la quête choisie : là où la finir ou la rendre, son donneur, sinon l'entrée
 local function TargetPoint(q, d)
     local DN = ns.Dungeons
+    if q and q.point then return q.point end
     if q and q.status ~= "log" and q.status ~= "done" then
         local p = DN and DN.GiverPoint and DN.GiverPoint(q.e)
         if p then return p end
@@ -455,6 +521,7 @@ local function FillWhere(s)
     for _, r in ipairs(chainRows) do r:Hide() end
     for _, g in ipairs(s.legs) do g:Hide() end
     s.chainLabel:Hide()
+    s.chainMore:Hide()
     s.legsLabel:Hide()
     if not (d and q) then
         s.qTitle:SetText(d and d.name or "")
@@ -463,20 +530,12 @@ local function FillWhere(s)
     else
         local e = q.e
         s.qTitle:SetText(e.name)
-        s.qGiver:SetText(GiverText(e))
-        local road
-        if q.status == "lock" or q.status == "closed" then road = D().Road(e.id) end
-        local why
-        if q.status == "log" then why = L.DG_WHY_LOG
-        elseif q.status == "offer" then why = L.DG_WHY_OFFER
-        elseif q.status == "done" then why = L.DG_WHY_DONE
-        elseif road and road.status == "closed" then why = road.why or L.DG_WHY_CLOSED
-        else why = road and road.level and L.DG_WHY_LEVEL:format(road.level) or L.DG_WHY_CHAIN end
-        s.qWhy:SetText(why)
+        s.qGiver:SetText(GiverText(q))
+        s.qWhy:SetText(WhyText(q))
     end
     local y = 44 + 22 + 16 + math.ceil(s.qWhy:GetStringHeight()) + 10
     -- (la chaîne avant)
-    local road = q and q.status == "lock" and D().Road(q.e.id) or nil
+    local road = q and q.road
     if road and road.status == "lock" and #road.quests > 0 then
         s.chainLabel:ClearAllPoints()
         s.chainLabel:SetPoint("TOPLEFT", s, "TOPLEFT", 14, -y)
@@ -484,7 +543,7 @@ local function FillWhere(s)
         s.chainLabel:Show()
         y = y + 18
         for i, x in ipairs(road.quests) do
-            if i > 5 then break end
+            if i > MAX_CHAIN then break end
             local r = chainRows[i]
             if not r then
                 r = CreateFrame("Frame", nil, s)
@@ -515,6 +574,13 @@ local function FillWhere(s)
             r.text:SetText((x.inLog and (CHECK .. " ") or "") .. ns.Quests.Db.Title(x.id))
             r:Show()
             y = y + 30
+        end
+        if #road.quests > MAX_CHAIN then
+            s.chainMore:ClearAllPoints()
+            s.chainMore:SetPoint("TOPLEFT", s, "TOPLEFT", 40, -(y + 2))
+            s.chainMore:SetText(L.CRAFT_MORE:format(#road.quests - MAX_CHAIN))
+            s.chainMore:Show()
+            y = y + 20
         end
     end
     -- (comment y aller : le trajet jusqu'au donneur, ou jusqu'à l'entrée)
@@ -557,7 +623,7 @@ end
 ---------------------------------------------------------------------------
 -- Les gestes
 ---------------------------------------------------------------------------
--- View : la quête choisie au chemin (son donneur, ou l'entrée)
+-- View : la quête choisie au chemin (son donneur, là où la finir ou la rendre, ou l'entrée)
 function DS.QueueQuest()
     local d = Selected()
     local q = SelectedQuest()
@@ -676,6 +742,7 @@ local function Build()
     c2.preWell:SetPoint("RIGHT", c2, "RIGHT", -10, 0)
     c2.qLabel = UI.Label(c2, L.DG_ALL_QUESTS)
     c2.qFilter = UI.Text(c2, "GameFontDisableSmall")
+    c2.list = UI.Scroll(c2, nil, QUEST_H)
     c2.qEmpty = UI.DimText(c2, L.DG_NO_QUESTS)
     c2.foot = UI.Text(c2, "GameFontDisableSmall", L.DG_FOOT2)
     c2.foot:SetPoint("BOTTOMLEFT", 14, 12)
@@ -696,6 +763,7 @@ local function Build()
     c3.qWhy:SetPoint("RIGHT", c3, "RIGHT", -14, 0)
     c3.qWhy:SetJustifyH("LEFT")
     c3.chainLabel = UI.Text(c3, "GameFontDisableSmall")
+    c3.chainMore = UI.DimText(c3, "")
     c3.legsLabel = UI.Text(c3, "GameFontDisableSmall")
     c3.legs = {}
     for k = 1, 4 do

@@ -1225,11 +1225,7 @@ local function DungeonRows(open)
             rows[#rows + 1] = { step = true, num = tostring(i), text = name }
         end
     end
-    local nq = 0
-    for _, e in ipairs(ns.DungeonPlan.Quests(d).list) do
-        if e.status == "log" or e.status == "offer" or e.status == "lock" then nq = nq + 1 end
-    end
-    return rows, #bosses, nq
+    return rows, #bosses, ns.DungeonPlan.Counts(d).mine
 end
 
 -- L'Équipement : « TA LISTE » (les objets d'après celui en cours, leur gain,

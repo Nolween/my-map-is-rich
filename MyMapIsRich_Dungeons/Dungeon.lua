@@ -389,6 +389,17 @@ function DG.AtEntrance(d)
         and math.sqrt((here.x - p.x) ^ 2 + (here.y - p.y) ^ 2) <= AT_ENTRANCE
 end
 
+-- Une quête de ton journal, pour ce donjon : le point où la finir (« go ») ou la
+-- rendre (« turnin ») hors du donjon ; nil : elle se finit dedans (l'écran Donjon)
+function DG.LogState(id, d)
+    local point, kind = LogPoint(id, d)
+    if not point or kind == "poi" then return nil end
+    return point, kind == "turnin" and "turnin" or "go"
+end
+
+-- Le donneur de cette quête (e, DungeonData.lua) est dans ce donjon
+function DG.TakenInside(e, d) return IsInside(e.giver, d) end
+
 -- Avant d'entrer : { { ok, text, state, kind, id, step, n }, ... }, le nombre
 -- de prêts ; entrance : l'entrée en dernier (le panneau, le suivi, l'état).
 -- Le niveau et le groupe, puis les quêtes à faire dans l'ordre du chemin (step,
@@ -413,6 +424,10 @@ function DG.Ready(d, entrance)
             if road.status == "lock" and #road.quests > 0 then
                 rows[#rows + 1] = { kind = "chain", id = e.id, ok = false, text = L.DG_PRE_CHAIN:format(e.name),
                     state = #road.quests == 1 and L.TRAVEL_ONE_STEP or L.DG_STATE_STEPS:format(#road.quests) }
+            elseif road.status == "lock" then
+                -- (rien à faire avant elle : il te manque le niveau)
+                rows[#rows + 1] = { kind = "wait", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name),
+                    state = road.level and L.GUIDE_DG_LEVEL:format(road.level) or L.GUIDE_DG_L_LOCK }
             end
         elseif e.status == "offer" then
             rows[#rows + 1] = { kind = "take", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO,
@@ -422,6 +437,13 @@ function DG.Ready(d, entrance)
             local st = stepOf[e.id]
             rows[#rows + 1] = { kind = "do", id = e.id, ok = false, text = st.label,
                 state = st.kind == "turnin" and L.GUIDE_DG_READY or L.GUIDE_DG_TAG_LOG }
+        elseif e.status == "log" and not mine and DG.LogState(e.id, d) then
+            -- (de même pour un donjon qui n'est pas ton objectif : pas d'étape)
+            local _, kind = DG.LogState(e.id, d)
+            local turnin = kind == "turnin"
+            rows[#rows + 1] = { kind = "do", id = e.id, ok = false,
+                text = (turnin and L.GUIDE_STEP_TURNIN or L.GUIDE_DG_STEP_FINISH) .. ns.SEP .. e.name,
+                state = turnin and L.GUIDE_DG_READY or L.GUIDE_DG_TAG_LOG }
         elseif e.status == "log" then
             rows[#rows + 1] = { kind = "take", id = e.id, ok = true, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TAKEN }
         end
@@ -429,7 +451,8 @@ function DG.Ready(d, entrance)
     -- (l'ordre du chemin ; à égalité, celui de la liste)
     for i, p in ipairs(rows) do
         p.step = mine and StepOf(p) or nil
-        p.sort = p.ok and 2e6 or p.step and p.step.index or p.inside and 5e5 or 1e6
+        p.sort = p.ok and 2e6 or p.step and p.step.index or p.inside and (mine and 5e5 or 1.2e6)
+            or p.kind == "wait" and 1.5e6 or 1e6
         p.at = i
     end
     table.sort(rows, function(a, b)
@@ -442,7 +465,7 @@ function DG.Ready(d, entrance)
     -- (deux lignes à la même étape : le même numéro)
     local n, last, rest = 0, nil, #rows + 1
     for i, p in ipairs(rows) do
-        if p.ok or (mine and not p.step) then rest = i break end
+        if p.ok or p.inside or p.kind == "wait" or (mine and not p.step) then rest = i break end
         if p.step then
             if p.step ~= last then n, last = n + 1, p.step end
             p.n = n
