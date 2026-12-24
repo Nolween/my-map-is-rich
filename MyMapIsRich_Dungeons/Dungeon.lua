@@ -33,6 +33,8 @@ local COLOR = { 0.75, 0.54, 1 }          -- #c08aff, la couleur de l'objectif Do
 local MAX_STEPS = 40                     -- l'entrée comprise (comme Path.lua)
 local MAX_SOURCES = 40                   -- les sources d'un objet regardées (comme Quests/Where.lua)
 local MAX_NAMES = 3                      -- les noms écrits dans un indice (qui lâche l'objet)
+local WATCH = 3                          -- s : où tu es, regardé
+local MOVED = 400                        -- yd : assez loin pour refaire l'ordre, sans trajet en cours
 local AT_ENTRANCE = 120                  -- yd : « tu y es »
 local cache                              -- (les étapes, gardées jusqu'à ce qui les change)
 local stepOf = {}                        -- quête (ou « entrance ») -> son étape, avec cache
@@ -102,7 +104,8 @@ local function Forget() cache = nil end
 
 ---------------------------------------------------------------------------
 -- L'ordre le plus court : de toi à l'entrée, par toutes les étapes, une zone
--- finie avant la suivante. Le plus proche d'abord, puis on déplace un arrêt
+-- finie avant la suivante, et d'abord celle où tu es (zone, si elle a des
+-- étapes ; demandé par le joueur, 3.5.0). Le plus proche d'abord, puis on déplace un arrêt
 -- (ou plusieurs qui se suivent) tant que cela raccourcit. Une quête de chaîne
 -- reste après celles qui l'ouvrent (after). À vol d'oiseau : le vrai trajet se
 -- calcule au départ
@@ -112,7 +115,7 @@ local SWITCH = 1e5                       -- s : changer de zone, si cher qu'on n
 local PASSES = 4                         -- tours d'amélioration, au plus
 local MAX_BLOCK = 12                     -- arrêts déplacés ensemble, au plus (une zone entière)
 
-local function Order(nodes, from, to)
+local function Order(nodes, from, to, zone)
     local n = #nodes
     if n < 2 then return nodes end
     local function Cost(a, b)
@@ -128,7 +131,8 @@ local function Order(nodes, from, to)
         cost[i] = {}
         for j = 0, n + 1 do
             local a, b = nodes[i], nodes[j]
-            cost[i][j] = Cost(at[i], at[j]) + ((a and b and a.zone ~= b.zone) and SWITCH or 0)
+            local left = a and a.zone or (i == 0 and zone)
+            cost[i][j] = Cost(at[i], at[j]) + ((left and b and left ~= b.zone) and SWITCH or 0)
         end
     end
     for i, st in ipairs(nodes) do
@@ -372,6 +376,8 @@ end
 -- Les étapes du donjon choisi : ce que tu peux faire maintenant, dans l'ordre
 -- le plus court, zone par zone ; puis la suite des chaînes (elle remonte dans
 -- la liste dès que la quête d'avant est rendue) ; puis l'entrée
+local orderAt                            -- { point, zone } : d'où l'ordre a été fait
+
 function DG.Steps()
     if cache then return cache end
     local out = {}
@@ -386,9 +392,11 @@ function DG.Steps()
             list[#list + 1] = st
         end
         local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
-        nodes = Order(now, here, #later == 0 and entrance or nil)
+        local zone = here and ns.TravelPlanner.ZoneName(here) or nil
+        orderAt = here and { point = here, zone = zone } or nil
+        nodes = Order(now, here, #later == 0 and entrance or nil, zone)
         local last = nodes[#nodes]
-        for _, st in ipairs(Order(later, last and last.point or here, entrance)) do nodes[#nodes + 1] = st end
+        for _, st in ipairs(Order(later, last and last.point or here, entrance, last and last.zone or zone)) do nodes[#nodes + 1] = st end
         stepOf = byId
         for i, st in ipairs(nodes) do
             st.index, st.current = i, i == 1
@@ -521,8 +529,9 @@ function DG.Ready(d, entrance)
 end
 
 -- Les lignes de DG.Ready(nil, true) rangées pour l'écran (le suivi, le panneau
--- de la carte) : { { key, title, rows }, ... }, « Avant d'entrer » (le niveau,
--- le groupe), une rubrique par zone dans l'ordre du chemin, celles du
+-- de la carte) : { { key, title, rows }, ... }, une rubrique par zone dans
+-- l'ordre du chemin (la tienne d'abord), « Avant d'entrer » (le niveau, le
+-- groupe) et l'entrée, celles du
 -- donjon même (inside), « Pas encore », puis
 -- celles de ton journal (taken : à montrer discrètement). Le texte d'une ligne
 -- (show) dit l'étape à faire maintenant : pour une chaîne, sa quête à prendre, à
@@ -561,6 +570,16 @@ function DG.Groups(list)
         else
             g.rows[#g.rows + 1] = p
         end
+    end
+    -- (le niveau et le groupe ne servent qu'à la porte : après les zones)
+    local before = byKey.before
+    if before then
+        table.remove(groups, 1)
+        local at = #groups + 1
+        for i, g in ipairs(groups) do
+            if not g.key:find("^zone:") then at = i break end
+        end
+        table.insert(groups, at, before)
     end
     return groups
 end
@@ -824,4 +843,25 @@ events:SetScript("OnEvent", function(_, event)
         Changed()
     end
 end)
+-- (tu as changé de zone, ou tu t'es éloigné sans suivre le trajet : l'ordre
+-- repart d'où tu es. Pas en vol, ni pour un pas de l'autre côté d'une limite :
+-- la nouvelle zone doit tenir deux regards)
+local seenZone
+C_Timer.NewTicker(WATCH, ns.Metered("Tick Dungeon", function()
+    if not (cache and orderAt and ns.Goals and ns.Goals.Active() == "dungeon" and DG.Chosen()) then return end
+    if UnitOnTaxi and UnitOnTaxi("player") then return end
+    local here = ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+    if not here then return end
+    local zone = ns.TravelPlanner.ZoneName(here)
+    if zone ~= orderAt.zone then
+        if zone == seenZone then Changed() end
+        seenZone = zone
+        return
+    end
+    seenZone = nil
+    local goal = ns.Travel and ns.Travel.Goal()
+    if goal and goal.path == "goal" then return end
+    local p = orderAt.point
+    if p.cont ~= here.cont or (p.x - here.x) ^ 2 + (p.y - here.y) ^ 2 > MOVED ^ 2 then Changed() end
+end))
 ns.On("DUNGEON_GOAL", Forget)
