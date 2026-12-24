@@ -456,18 +456,33 @@ K.GoalKeyPicker = GoalKeyPicker
 K.GoalKey = GoalKey
 K.KeyText = KeyText
 
+-- Le geste d'un sujet qui se remet (son style, son thème, sa place...)
+local function RunReset(r)
+    if not r.reset then return end
+    local ok, err = pcall(r.reset)
+    if not ok and geterrorhandler then geterrorhandler()(err) end
+end
+
 -- Tout remettre comme à l'origine : les réglages de l'addon, ceux de la
--- carte (UI/MapPage.lua : K.ResetMap), le style de la carte, le thème, la
--- taille du texte
+-- carte et de ses calques (UI/MapPage.lua : K.ResetMap), puis le geste de
+-- chaque sujet (le style de la carte, sa taille, le thème, la taille du
+-- texte, la Boussole, le bouton de la minimap), et la place du suivi
 function K.ResetAll(ctx)
     ns.ResetOptions()
     if K.ResetMap then K.ResetMap() end
-    if ns.Layers and ns.Layers.SetStyle then ns.Layers.SetStyle("balanced") end
-    UI.SetTheme(ns.db.options.theme, true)
-    if UI.SetTextScale then UI.SetTextScale(ns.db.options.textScale or 1) end
-    -- (3.4.2 : la Boussole seule, glissée, revient en haut au centre)
-    if ns.Compass and ns.Compass.ResetPosition then ns.Compass.ResetPosition() end
+    for _, r in ipairs(K.RUBRICS) do RunReset(r) end
+    if ns.Tracker and ns.Tracker.ResetPosition then ns.Tracker.ResetPosition() end
     K.Changed(ctx)
+end
+
+-- La question avant de tout remettre : le bouton de Réglages, et /mmir reset
+-- (3.5.0 : la commande fait la même chose que le bouton)
+function K.AskResetAll(ctx)
+    UI.Confirm(L.OPT_RESET, L.OPT_RESET_TIP, nil, L.OPT_RESET, function()
+        K.ResetAll(ctx)
+        if UI.RefreshAll then UI.RefreshAll() end
+        ns.Print(L.RESET_DONE)
+    end)
 end
 
 -- Le nom d'un sujet (sa clé de texte, ou son texte : les calques)
@@ -512,10 +527,7 @@ function K.ResetSubject(r)
         for _, key in ipairs(r.mapKeys or {}) do S.Set(key, nil) end
         if r.mapKeys then S.Refresh() end
     end
-    if r.reset then
-        local ok, err = pcall(r.reset)
-        if not ok and geterrorhandler then geterrorhandler()(err) end
-    end
+    RunReset(r)
     ns.Fire("OPTIONS")
 end
 

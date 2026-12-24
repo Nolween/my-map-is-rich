@@ -1067,10 +1067,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
         ns.Fire("OPTIONS")
         ns.Print(cmd == "on" and L.TURNED_ON or L.TURNED_OFF)
     elseif cmd == "reset" then
-        ns.ResetOptions()
-        if ns.UI and ns.UI.SetTheme then ns.UI.SetTheme(ns.db.options.theme, true) end
-        ns.Fire("OPTIONS")
-        ns.Print(L.RESET_DONE)
+        -- (la même question et la même remise à zéro que « Réglages par défaut » :
+        -- UI/SettingsPages.lua, 3.5.0)
+        if ns.SettingsKit then ns.SettingsKit.AskResetAll() end
     elseif cmd == "minimap" then
         if ns.MinimapButton then ns.MinimapButton.Toggle() end
     elseif cmd == "lieux" or cmd == "places" then

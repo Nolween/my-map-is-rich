@@ -49,7 +49,8 @@ end
 -- Les calques. keys : les réglages qu'il allume ou éteint ensemble ;
 -- details : { libellé, clé } ou { libellé, get =, set = } ou { libellé, folk = { types } }
 -- (base = true : un détail qui demande la base des quêtes, Data/Quests.lua ;
--- prof = ligne : un détail qui demande ce métier de récolte, MyMapIsRich_Gathering/Gathering.lua)
+-- prof = ligne : un détail qui demande ce métier de récolte, MyMapIsRich_Gathering/Gathering.lua ;
+-- own = { clés } : les réglages derrière un get / set, pour les remettre à l'origine, LY.ResetKeys)
 local function Faction()
     local ok, f = pcall(UnitFactionGroup, "player")
     return ok and f or nil
@@ -63,7 +64,7 @@ local LAYERS = {
             { "LAYER_D_BOSSES", "dungeonBosses" },
             { "LAYER_D_DQUESTS", "dungeonQuests" },
             { "LAYER_D_DMAPS", get = function() return ns.Map.Dungeons.MapsOn() end,
-                set = function(v) ns.Map.Dungeons.SetMaps(v) end },
+                set = function(v) ns.Map.Dungeons.SetMaps(v) end, own = { "dungeonMaps" } },
         } },
     { id = "flights", label = "LAYER_FLIGHTS", texture = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green",
         atlasFn = function() return Faction() == "Horde" and "TaxiNode_Horde" or "TaxiNode_Alliance" end,
@@ -101,7 +102,7 @@ local LAYERS = {
             -- (« Quels points », 2.8.1 : trois choix, l'un ou l'autre ; décocher
             -- celui qui est choisi ne fait rien, il reste choisi. MyMapIsRich_Gathering/GatherLayer.lua, GL.Range)
             { "LAYER_D_GATHER_MINE", get = function() return GatherRange() == "mine" end,
-                set = function() SetGatherRange("mine") end },
+                set = function() SetGatherRange("mine") end, own = { "gatherMyLevel", "gatherLow" } },
             { "LAYER_D_GATHER_LOW", get = function() return GatherRange() == "low" end,
                 set = function() SetGatherRange("low") end },
             { "LAYER_D_GATHER_ALL", get = function() return GatherRange() == "all" end,
@@ -139,6 +140,31 @@ table.insert(LAYERS, 1, { id = "path", label = "LAYER_PATH", texture = Icon("Abi
         { "LAYER_D_PATH_LINE", "pathLine" },
         { "LAYER_D_PATH_MINIMAP", "pathMinimap" },
     } })
+
+-- (3.5.0 : toutes les clés des calques et de leurs détails, pour « Réglages
+-- par défaut » ; relevées ici, avant l'élagage : celles d'un module décoché
+-- aussi. Les niveaux de Quêtes, les bateaux, les citadins : le style de la carte)
+local ALL_KEYS = {}
+do
+    local function Take(keys)
+        for _, k in ipairs(keys or {}) do ALL_KEYS[#ALL_KEYS + 1] = k end
+    end
+    for _, layer in ipairs(LAYERS) do
+        Take(layer.keys)
+        for _, d in ipairs(layer.details) do
+            Take(d.keys)
+            Take(d.own)
+            if d[2] then Take({ d[2] }) end
+        end
+    end
+end
+
+-- Les calques et leurs détails comme à l'origine (le style, ensuite, règle
+-- les siens : LY.SetStyle). Tes épingles sont montrées de nouveau, jamais effacées.
+function LY.ResetKeys()
+    for _, k in ipairs(ALL_KEYS) do ns.Map.Settings.Set(k, nil) end
+    if ns.Map.Settings.Get("pinsHidden") then ns.Map.MyPins.SetHidden(false) end
+end
 
 -- (3.0.0 : le calque d'un module décoché n'est pas là. LAYERS s'écrit au
 -- chargement du cœur, avant les modules : on l'élague à la première lecture

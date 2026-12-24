@@ -53,19 +53,19 @@ local function Percent(v) return ("%d%%"):format(math.floor(v * 100 + 0.5)) end
 local function Times(v) return ("×%g"):format(v) end
 
 -- Les réglages de la carte remis à leur valeur d'origine : ceux d'ici, et
--- ceux qui ne se règlent plus depuis la 2.4.0 (« Remettre les réglages
--- d'origine », dans L'essentiel ; la migration de Plus/Core.lua)
+-- ceux qui ne se règlent plus depuis la 2.4.0 (« Réglages par défaut », en bas
+-- de l'accueil de Réglages, et /mmir reset ; la migration de Plus/Core.lua)
 K.MAP_FIXED = { "darkening", "darkenColor", "colorMatch", "desaturate", "iconsFrom", "soften", "playerArrow",
     "minimapMix", "minimapFrom", "minimapDeep", "cityMinimap", "gapMinimap", "questSource", "allQuests", "questTracked" }
--- (et ceux des rubriques Carte, Minimap et Groupe : tout revient, sauf les
--- épingles et le chemin)
-local RUBRIC_KEYS = { "iconScale", "maxZoom", "unexplored", "zoneLevels", "underground", "ctrlClickPin",
-    "dungeonInside", "dungeonMinimap", "entranceClick", "minimap", "minimapTerrain", "pinsShared", "pinsGroupAdd",
-    "pinsFollowNew", "pinsShareGroup" }
+-- (et ceux de chaque sujet de Réglages, lus dans leur liste, mapKeys, et ceux
+-- des calques, UI/Layers.lua : un réglage ajouté à un sujet revient tout seul,
+-- 3.5.0. Les épingles et le chemin eux-mêmes ne changent pas)
 function K.ResetMap()
     for _, key in ipairs(K.MAP_FIXED) do ns.Map.Settings.Set(key, nil) end
-    for _, key in ipairs(RUBRIC_KEYS) do ns.Map.Settings.Set(key, nil) end
-    ns.Map.SetSmallScale(1)          -- (la taille de la carte réduite, 2.3.6)
+    for _, r in ipairs(K.RUBRICS) do
+        for _, key in ipairs(r.mapKeys or {}) do ns.Map.Settings.Set(key, nil) end
+    end
+    if ns.Layers and ns.Layers.ResetKeys then ns.Layers.ResetKeys() end
     ns.Map.Settings.Refresh()
 end
 
@@ -148,6 +148,8 @@ K.Rubric({ id = "minimap", family = "map", order = 3, label = "SET_MINIMAP", int
     icon = I .. "INV_Misc_Spyglass_02",
     keys = { "travelMinimap" },
     mapKeys = { "pathMinimap", "questMinimap", "gatherMinimap", "minimapTerrain", "minimap" },
+    -- (le bouton autour de la minimap a son propre réglage : MinimapButton.lua)
+    reset = function() if ns.MinimapButton then ns.MinimapButton.SetShown(true) end end,
     build = function(c)
         -- (2.8.1 : tout ce que l'addon pose sur la minimap, ici : le trajet
         -- (Travel/Minimap.lua), les étapes du chemin (Layers/Path.lua), les quêtes

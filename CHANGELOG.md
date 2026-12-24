@@ -18,6 +18,9 @@
 - **« C'est fait » quand tu as pris toutes les quêtes que tu peux faire dans le donjon**, celles qui se prennent dedans comprises. Ton niveau, ton groupe et l'entrée ne comptent plus ; une étape passée non plus. Le chemin vers l'entrée reste.
 - **« À ta portée » : jusqu'à 3 niveaux au-dessus de toi**, dans l'écran Donjon et dans Tes objectifs (c'était 10 et 6). « Tous les donjons » montre les autres.
 - **Les quêtes grises restent dans la liste** : tu peux préparer un donjon sous ton niveau. Une phrase de l'écran Donjon disait le contraire.
+- **« Réglages par défaut » remet vraiment tout** : les calques de la carte et leurs détails, le chemin, les quêtes et la récolte sur la minimap, le bouton de la minimap, la place du suivi. Avant, ceux-là restaient comme tu les avais mis. Tes épingles et ton chemin ne changent pas ; des épingles cachées se voient de nouveau.
+- **`/mmir reset` fait la même chose que ce bouton**, et demande d'abord si tu es sûr.
+- **Des textes disaient l'ancien rangement des Réglages** : un module coupé, les quêtes élites écartées, « Y aller » coupé, l'Aide et la visite nomment maintenant la bonne page. L'Aide dit aussi `/mmir boussole`, `/mmir suivi replier` et `/mmir camera`.
 - Les données sont à jour : QuestieDB 1.1.16, forever-db v2026.12.24.320 (624 bêtes à dépecer) et les recettes du jeu 1.60.1.71619. Les quêtes des Ruines de Lordaeron sont maintenant rangées dans leur donjon.
 
 ## 3.4.2

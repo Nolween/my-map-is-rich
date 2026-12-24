@@ -4,7 +4,7 @@ My Map Is Rich est né d'un fork d'OpenMap 0.8.11. Le but : retirer tout le code
 
 On avance **une version par étape**, et l'addon reste jouable entre deux. Les règles du chantier sont dans [CLAUDE.md](CLAUDE.md), à la section « D'où vient le code », et le détail pour le joueur dans le [CHANGELOG](CHANGELOG.md).
 
-**Le chantier en cours est la 2.0** (section « La 2.0 : un objectif, un chemin », plus bas) : la 1.8.0 en est la première étape, faite le 4 décembre 2026.
+**La 2.0 est faite** (section « La 2.0 : un objectif, un chemin », plus bas), et l'addon en est à la 3.5.0 : ce document garde l'histoire et les décisions de ces chantiers, ce qui a changé depuis est dans le [CHANGELOG](CHANGELOG.md).
 
 État au 25 novembre 2026 : **1.2.0. Le chantier d'OpenMap est fini depuis la 1.0.0.** Les douze étapes sont faites (la 0.13.0 prévue, le dessin et les icônes, a été coupée en deux : les icônes, puis le dessin). Il ne reste plus une ligne de code d'OpenMap qui tourne à part : tout est dans `Plus/`. Restent ses données (`Data/Map/`, `Media/Map/`) et le code de son dessin, porté (`Plus/Map/Art.lua`, `Close.lua`).
 

@@ -431,7 +431,7 @@ function UI.BuildSettingsHome(page, W, H, Add)
         if ns.Tour and ns.Tour.Open then ns.Tour.Open() end
     end)
     Card(half + GAP, L.NAV_TROUBLE, L.NAV_TROUBLE_D, L.OPT_RESET, function()
-        UI.Confirm(L.OPT_RESET, L.OPT_RESET_TIP, nil, L.OPT_RESET, function() K.ResetAll(ctx) end)
+        K.AskResetAll(ctx)
     end)
 
     page.pad = {
