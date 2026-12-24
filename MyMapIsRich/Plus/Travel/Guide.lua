@@ -157,7 +157,7 @@ end
 local function Copy(goal)
     return { cont = goal.cont, x = goal.x, y = goal.y, map = goal.map, mx = goal.mx, my = goal.my,
         title = goal.title, questID = goal.questID, name = goal.name, rally = goal.rally, style = goal.style,
-        spawn = goal.spawn, depth = goal.depth, path = goal.path }
+        spawn = goal.spawn, depth = goal.depth, path = goal.path, city = goal.city }
 end
 T.Copy = Copy
 

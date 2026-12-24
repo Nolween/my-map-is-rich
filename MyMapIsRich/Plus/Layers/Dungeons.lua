@@ -325,7 +325,7 @@ local function GiverPoint(q)
         if d < bestD then best, bestD = p, d end
     end
     local point = Pl.PointAtUV(best[1], best[2])
-    if point then point.name = ns.Quests.Db.Name(q.giver) end
+    if point then point.name, point.city = ns.Quests.Db.Name(q.giver), best.city end
     return point
 end
 

@@ -80,16 +80,16 @@ end
 ---------------------------------------------------------------------------
 local spotsOf = {}              -- questID -> { kind, poi, list = { { u, v, cont, x, y, ref, name, inside, point } } }
 
-local function Add(list, u, v, ref, inside, name)
+local function Add(list, u, v, ref, inside, name, city)
     local cont = ContAt(u, v)
     if not cont then return end
     local x, y = Yards(cont, u, v)
     if not x then return end
-    list[#list + 1] = { u = u, v = v, cont = cont, x = x, y = y, ref = ref, inside = inside, name = name }
+    list[#list + 1] = { u = u, v = v, cont = cont, x = x, y = y, ref = ref, inside = inside, name = name, city = city }
 end
 
 local function AddRef(list, ref)
-    for _, p in ipairs(Db.Places(ref)) do Add(list, p[1], p[2], ref, p.inside) end
+    for _, p in ipairs(Db.Places(ref)) do Add(list, p[1], p[2], ref, p.inside, nil, p.city) end
 end
 
 -- Qui la reprend : la base, sinon le PNJ appris à un rendu d'avant
@@ -218,6 +218,7 @@ function Where.Point(questID)
     goal.questID = questID
     goal.title = (q and q.title) or Db.Title(questID)
     goal.name = nil
+    goal.city = w.spot.city
     -- (l'apparition d'un PNJ, d'un monstre ou d'un objet, sans hauteur : visée
     -- dessous si elle est sur une grotte, Travel/Nav.lua)
     goal.spawn = w.spot.ref and true or nil

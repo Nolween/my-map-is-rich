@@ -484,12 +484,14 @@ end
 local function DecodeMap(mapID, s, out)
     if not (type(s) == "string" and K.Rect(mapID)) then return end
     local byte = string.byte
+    local cities = ns.Map.Data.CityZones()
+    local city = cities and cities[mapID] and mapID or nil
     for i = 1, #s - 5, 6 do
         local a, b, c, d, e, f = byte(s, i, i + 5)
         local x = (B64[a] * 4096 + B64[b] * 64 + B64[c] - 32768) / 10000
         local y = (B64[d] * 4096 + B64[e] * 64 + B64[f] - 32768) / 10000
         local u, v = K.ToWorld(mapID, x, y)
-        if u then out[#out + 1] = { u, v } end
+        if u then out[#out + 1] = { u, v, city = city } end
     end
 end
 
@@ -521,7 +523,8 @@ local function Entrance(mapID)
     return entrances[mapID]
 end
 
--- Les points d'un PNJ (ref > 0) ou d'un objet (ref < 0) : { { u, v } } ; à
+-- Les points d'un PNJ (ref > 0) ou d'un objet (ref < 0) : { { u, v } } ; dans une
+-- ville : city (sa carte ; près de son bord, le point seul donne la zone autour) ; à
 -- l'entrée d'un donjon : inside (son mapID d'instance) et minLevel (son niveau mini)
 -- passing : décodés sans être gardés (une revue de milliers de PNJ)
 function Db.Places(ref, passing)

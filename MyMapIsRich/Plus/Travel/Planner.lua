@@ -132,9 +132,11 @@ function Pl.MapPoint(point)
     return mapID, mx, my
 end
 
--- Le nom de la zone où est un point (le nom que le jeu lui donne)
+-- Le nom de la zone où est un point (le nom que le jeu lui donne) ; un PNJ
+-- d'une ville (city, Quests/Db.lua) : sa ville, même près du bord ; devant la
+-- porte d'un donjon (city aussi, Dungeon.lua) : la zone de son entrée
 function Pl.ZoneName(point)
-    local mapID = Pl.MapPoint(point)
+    local mapID = point.city or Pl.MapPoint(point)
     if not (mapID and C_Map and C_Map.GetMapInfo) then return end
     local ok, info = pcall(C_Map.GetMapInfo, mapID)
     return ok and type(info) == "table" and info.name or nil

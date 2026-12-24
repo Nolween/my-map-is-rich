@@ -198,11 +198,34 @@ local function Order(nodes, from, to)
     return out
 end
 
+-- Ce PNJ ou cet objet n'est que dans ce donjon
+local function IsInside(ref, d)
+    local spots = d and ref and ns.Quests.Db.Places(ref) or {}
+    for _, p in ipairs(spots) do
+        if p.inside ~= d.mapID then return false end
+    end
+    return #spots > 0
+end
+
 -- Une quête de ton journal : où finir ce qu'il lui reste, ou à qui la rendre
 -- (dans ce donjon : rien à faire avant d'y entrer, nil)
 local function LogPoint(id, d)
-    local Where = ns.Quests.Where
+    local Where, Db = ns.Quests.Where, ns.Quests.Db
     local w = Where and Where.Of(id)
+    if not w or w.kind == "poi" then
+        -- (rien à y faire que d'aller voir quelqu'un : le jeu ne la dit pas finie,
+        -- elle est à rendre)
+        local q = Db.Quest(id)
+        local to = q and q.ends[1]
+        if to and #q.goals == 0 and #q.items == 0 and not q.explore and #ns.Quests.Log.Goals(id) == 0 then
+            if IsInside(to, d) then return nil end
+            local point = GiverPoint({ giver = to })
+            if point then
+                point.questID, point.title = id, Db.Title(id)
+                return point, "turnin"
+            end
+        end
+    end
     if not w or (d and w.inside == d.mapID) then return nil end
     return Where.Point(id), w.kind
 end
@@ -226,16 +249,26 @@ end
 
 -- Toutes les étapes de ce donjon, sans ordre, et la table quête -> étape.
 -- Une quête qu'on ne peut pas encore prendre (ton niveau, un objet à trouver,
--- une étape sans lieu connu ou passée avant elle) n'y est pas
+-- une étape sans lieu connu ou passée avant elle), ou qui se prend dans le
+-- donjon, n'y est pas
 local function Collect(d)
     local Db = ns.Quests.Db
     local nodes, byId = {}, {}
+    local _, _, entrance = D().Entrance(d)
     local function Add(st, id)
-        st.zone = ns.TravelPlanner.ZoneName(st.point)
+        -- (devant la porte du donjon, souvent sous une montagne : la zone de l'entrée)
+        local p = st.point
+        if entrance and p.cont == entrance.cont
+            and (p.x - entrance.x) ^ 2 + (p.y - entrance.y) ^ 2 <= AT_ENTRANCE ^ 2 then
+            p.city = entrance.city or ns.TravelPlanner.MapPoint(entrance)
+        end
+        st.zone = ns.TravelPlanner.ZoneName(p)
         nodes[#nodes + 1], byId[id] = st, st
         return st
     end
     local function Take(id, giver, after, chain)
+        -- (son donneur est dans le donjon : à prendre une fois dedans)
+        if IsInside(giver, d) then return nil end
         local point = giver and GiverPoint({ giver = giver })
         if not point then return nil end
         local title = Db.Title(id)
@@ -359,8 +392,8 @@ end
 -- Avant d'entrer : { { ok, text, state, kind, id, step, n }, ... }, le nombre
 -- de prêts ; entrance : l'entrée en dernier (le panneau, le suivi, l'état).
 -- Le niveau et le groupe, puis les quêtes à faire dans l'ordre du chemin (step,
--- l'étape ; n, son numéro) pour le donjon choisi, l'entrée, les quêtes pas
--- encore pour toi (later), et celles déjà prises (ok)
+-- l'étape ; n, son numéro) pour le donjon choisi, l'entrée, celles qui se
+-- prennent dedans (inside), les quêtes pas encore pour toi (later), et celles déjà prises (ok)
 function DG.Ready(d, entrance)
     d = d or DG.Chosen()
     local out = {}
@@ -379,10 +412,11 @@ function DG.Ready(d, entrance)
             local road = D().Road(e.id)
             if road.status == "lock" and #road.quests > 0 then
                 rows[#rows + 1] = { kind = "chain", id = e.id, ok = false, text = L.DG_PRE_CHAIN:format(e.name),
-                    state = L.DG_STATE_STEPS:format(#road.quests) }
+                    state = #road.quests == 1 and L.TRAVEL_ONE_STEP or L.DG_STATE_STEPS:format(#road.quests) }
             end
         elseif e.status == "offer" then
-            rows[#rows + 1] = { kind = "take", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO }
+            rows[#rows + 1] = { kind = "take", id = e.id, ok = false, text = L.DG_PRE_TAKE:format(e.name), state = L.DG_STATE_TODO,
+                inside = IsInside(e.giver, d) }
         elseif e.status == "log" and mine and DG.Steps() and stepOf[e.id] then
             -- (prise, mais il reste à la finir hors du donjon, ou à la rendre)
             local st = stepOf[e.id]
@@ -395,7 +429,7 @@ function DG.Ready(d, entrance)
     -- (l'ordre du chemin ; à égalité, celui de la liste)
     for i, p in ipairs(rows) do
         p.step = mine and StepOf(p) or nil
-        p.sort = p.ok and 2e6 or p.step and p.step.index or 1e6
+        p.sort = p.ok and 2e6 or p.step and p.step.index or p.inside and 5e5 or 1e6
         p.at = i
     end
     table.sort(rows, function(a, b)
@@ -424,7 +458,7 @@ function DG.Ready(d, entrance)
             step = mine and stepOf.entrance or nil }
     end
     for i = rest, #rows do
-        rows[i].later = not rows[i].ok
+        rows[i].later = not rows[i].ok and not rows[i].inside
         out[#out + 1] = rows[i]
     end
     local ready = 0
@@ -434,7 +468,8 @@ end
 
 -- Les lignes de DG.Ready(nil, true) rangées pour l'écran (le suivi, le panneau
 -- de la carte) : { { key, title, rows }, ... }, « Avant d'entrer » (le niveau,
--- le groupe), une rubrique par zone dans l'ordre du chemin, « Pas encore », puis
+-- le groupe), une rubrique par zone dans l'ordre du chemin, celles à prendre
+-- dedans, « Pas encore », puis
 -- celles de ton journal (taken : à montrer discrètement). Le texte d'une ligne
 -- (show) dit l'étape à faire maintenant : pour une chaîne, sa quête à prendre, à
 -- finir ou à rendre ; deux chaînes à la même étape font une seule ligne (also)
@@ -446,6 +481,8 @@ function DG.Groups(list)
             key, title = "before", L.DG_BEFORE
         elseif p.kind ~= "entrance" and p.ok then
             key, title = "taken", L.GUIDE_DG_L_LOG
+        elseif p.inside then
+            key, title = "inside", L.DG_INSIDE .. ns.SEP .. L.DG_STATE_TODO
         elseif p.later then
             key, title = "later", L.GUIDE_DG_TAG_LOCK
         else
@@ -461,6 +498,8 @@ function DG.Groups(list)
             byKey[key], groups[#groups + 1] = g, g
         end
         p.show = p.kind == "chain" and p.step and p.step.label or p.text
+        -- (sa zone est déjà le titre de la rubrique)
+        if p.kind == "entrance" then p.show = L.DG_PRE_ENTRANCE_ANY end
         local prev = g.rows[#g.rows]
         if prev and p.step and prev.step == p.step then
             prev.also = prev.also or {}
