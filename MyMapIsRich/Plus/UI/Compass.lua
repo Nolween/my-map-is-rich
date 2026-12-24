@@ -763,9 +763,11 @@ ns.On("GOAL_STEPS", function()
     if lastCurrent and id and id > lastCurrent.index then
         Done(lastCurrent.label)
         -- (le son et la vibration d'une arrivée : l'étape s'est faite sans trajet)
-        if ns.Travel and ns.Travel.Feedback then ns.Travel.Feedback("arrive") end
+        -- (3.5.1 : pas si cette arrivée a déjà été signalée)
+        local told = ns.Path and ns.Path.Told and ns.Path.Told(lastCurrent)
+        if not told and ns.Travel and ns.Travel.Feedback then ns.Travel.Feedback("arrive") end
     end
-    lastCurrent = step and { index = step.index, label = step.label } or nil
+    lastCurrent = step and { index = step.index, label = step.label, kind = step.kind, point = step.point } or nil
 end)
 ns.On("GOAL", function(key)
     if not ns.Goals then return end

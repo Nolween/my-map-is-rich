@@ -34,10 +34,14 @@ ns.Path = Path
 
 local MAX = 40               -- étapes au plus (le calque, l'onglet)
 local UNDO_SECS = 10         -- s : le temps d'« Annuler » après que ton chemin a été vidé
+local AROUND = 150           -- yd : le même endroit (les PNJ d'un camp, les monstres d'une quête)
+local SAME_STEP = 400        -- yd : la même étape, un peu plus loin (d'autres monstres de la même quête)
 
 local function T() return ns.Travel end
 local paused = false
 local reached = false        -- arrivé à une étape de l'objectif, pas encore faite : la suivante attend (3.5.0)
+local at                     -- l'étape (StepId) où tu es arrivé
+local told                   -- la dernière arrivée signalée : { point, id } (3.5.1)
 
 local cache, lastSig
 
@@ -65,6 +69,38 @@ end
 -- (deux destinations au même endroit : comme le circuit du Guide les reconnaît)
 local function Same(a, b)
     return a and b and a.x == b.x and a.y == b.y and a.cont == b.cont
+end
+
+-- (la même étape, même si son point a changé : le monstre le plus proche
+-- n'est plus le même)
+local function StepId(step)
+    if type(step) ~= "table" then return nil end
+    local what = step.key
+    if what == nil and type(step.quests) == "table" and #step.quests > 0 then what = table.concat(step.quests, ",") end
+    return tostring(step.kind or "") .. ":" .. tostring(what or step.label or "")
+end
+
+local function Within(a, b, yards)
+    return a and b and a.cont == b.cont and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= yards * yards or false
+end
+
+local function Here() return ns.TravelPlanner and ns.TravelPlanner.PlayerPoint() end
+
+-- Un seul signal par endroit (3.5.1, demandé par le joueur : « une fois qu'on
+-- est arrivé, c'est bon ») : un petit trajet vers un point tout près de
+-- l'arrivée déjà signalée se fait sans son ni vibration. Revenir de loin
+-- signale de nouveau
+local function Quiet(point, id)
+    if not told then return false end
+    local yards = id ~= nil and id == told.id and SAME_STEP or AROUND
+    return Within(point, told.point, yards) and Within(Here(), point, yards)
+end
+
+-- Une étape qui se fait en arrivant (prendre, rendre, aller à), là où
+-- l'arrivée vient d'être signalée : la dire faite ne sonne pas une fois de plus
+function Path.Told(step)
+    if not (step and (step.kind == "take" or step.kind == "turnin" or step.kind == "go")) then return false end
+    return told ~= nil and Within(step.point, told.point, AROUND)
 end
 
 function Path.Steps()
@@ -156,11 +192,16 @@ function Path.Drive(force)
     if not (type(step) == "table" and step.point) then return end
     -- (déjà en route vers elle : rien à refaire)
     if goal and goal.path == "goal" and Same(goal, step.point) then return end
+    -- (3.5.1 : arrivé à cette étape, tu y es encore, elle n'est pas finie : pas
+    -- de nouveau trajet pour un pas de côté ou le monstre d'après)
+    local id = StepId(step)
+    if not goal and not force and reached and id == at and Within(Here(), step.point, AROUND) then return end
     local dest = t.Copy(step.point)
+    dest.step, dest.quiet = id, Quiet(step.point, id)
     dest.name = dest.name or step.label
     dest.path = "goal"
     -- (tu y es déjà : pas de trajet, le suivant partira quand elle sera faite)
-    if not t.Go(dest, true) and not t.Goal() then reached = true end
+    if not t.Go(dest, true) and not t.Goal() then reached, at = true, id end
 end
 
 -- La pause (1.12.0) : la Boussole la met quand tu t'éloignes d'une étape
@@ -361,7 +402,11 @@ ns.On("TRAVEL", function()
     Refresh()
 end)
 ns.On("TRAVEL_ARRIVED", function(goal)
-    if goal and goal.path == "goal" then reached = true end
+    if not goal then return end
+    if goal.path == "goal" then reached, at = true, goal.step end
+    if not (goal.corpse or goal.quiet) then
+        told = { point = { cont = goal.cont, x = goal.x, y = goal.y }, id = goal.step }
+    end
 end)
 -- (une étape de l'objectif faite ou changée sans que tu sois arrivé : « Juste
 -- l'entrée », un autre donjon suivi, une quête finie ailleurs. Le trajet vers
@@ -387,7 +432,7 @@ end)
 -- chemin, et le trajet y va tout de suite : choisir, c'est partir)
 ns.On("GOAL", function(_, from)
     OnNewGoal(from)
-    paused, reached = false, false
+    paused, reached, at, told = false, false, nil, nil
     Refresh()
     Path.Drive()
     -- (le trajet vers une étape de l'ancien objectif : Drive l'a remplacé par

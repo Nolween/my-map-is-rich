@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 3.5.1
+
+**Un seul signal à l'arrivée.** (Le joueur : « une fois qu'on est arrivé, c'est bon, on a compris ».) Un `/reload` suffit.
+
+- **Le son et la vibration de la manette ne se répètent plus** sur le lieu d'une quête : une fois en arrivant, puis plus rien pour les monstres ou les PNJ autour de toi. Avant, chaque monstre tué pouvait lancer un petit trajet vers le suivant, avec son arrivée et son signal. Ils reviennent à l'endroit suivant, ou si tu repars loin et que tu reviens.
+- **Le tracé ne repart plus pour quelques pas** tant que tu es sur place et que l'étape n'est pas finie. L'étape faite, il part vers la suivante, comme avant.
+
 ## 3.5.0
 
 **L'objectif Donjon dit quoi faire, dans le meilleur ordre.** (Le joueur : « je ne sais pas trop où aller ».) Un `/reload` suffit.

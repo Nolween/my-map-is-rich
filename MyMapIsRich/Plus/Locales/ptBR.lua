@@ -1886,11 +1886,11 @@ ns.AddLocale("ptBR", {
     GUIDE_TITLE_ZONE = "Missões · %s",
     GUIDE_THEN_ZONE = "%s, níveis %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guia: etapa feita. Agora: %s.",
+    WHATSNEW_MMIR_3_5_1 = "• |cffffd100Um só sinal na chegada|r: o som e a vibração do controle não se repetem mais no local de uma missão: uma vez ao chegar e mais nada para os monstros e PNJs ao redor. Eles voltam no próximo local.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Objetivo Masmorra: o que fazer, na melhor ordem|r: as missões a pegar, terminar e entregar são numeradas pelo caminho mais curto a partir de onde você está, uma zona após a outra, e depois a entrada. Um clique em uma linha, no rastreador ou ao lado do mapa, inicia o caminho.\n• Aberto com L, o mapa mostra primeiro a ordem da masmorra; aperte de novo para ver suas missões.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100A Bússola pode ser movida|r: com o rastreador de missões desligado, a Bússola fica sozinha no alto da tela. Arraste-a com o mouse; ela guarda o lugar. Ajustes, A Bússola, \"Pôr a Bússola de volta no lugar\" (também no controle) ou /mmir boussole a põem de volta.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100Os botões da missão no meio da tela foram removidos|r: o do item da missão, o do alvo e seus dois atalhos. Os itens de missão continuam no rastreador de missões, ao lado de cada missão: Ajustes, Rastreador de missões, \"Mostrar os itens de missão\".",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Ajustes refeitos em torno do que você quer mudar|r: /mmir, Ajustes agora abre em \"O que você quer ajustar?\": cinco famílias (Meu mapa, Ir a algum lugar, Minhas missões e objetivos, Jogar em grupo, Conforto e controle), cada assunto diz seu estado. Cada camada tem ali a sua página, como na barra do mapa, e as duas mudam o mesmo ajuste. Busque um ajuste pelo nome (Y no controle); cada assunto volta sozinho ao padrão. O essencial não existe mais: as escolhas dele estão no assunto delas.",
-    WHATSNEW_MMIR_3_3_4 = "• |cffffd100O rastreador de missões é redimensionável|r: arraste a borda esquerda para a largura (agora de 200 a 700 px), a inferior para a altura, ou o canto para ambas. Também em Configurações, Rastreador de missões.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

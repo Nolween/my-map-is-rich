@@ -2139,11 +2139,11 @@ ns.AddLocale("frFR", {
     GUIDE_TITLE_ZONE = "Quêtes · %s",
     GUIDE_THEN_ZONE = "%s, niveaux %d à %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide : étape faite. Ensuite : %s.",
+    WHATSNEW_MMIR_3_5_1 = "• |cffffd100Un seul signal à l'arrivée|r : le son et la vibration de la manette ne se répètent plus quand tu es sur le lieu d'une quête : une fois en arrivant, puis plus rien pour les monstres et les PNJ autour de toi. Ils reviennent à l'endroit suivant.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100L'objectif Donjon dit quoi faire, dans le meilleur ordre|r : les quêtes à prendre, à finir et à rendre sont numérotées au plus court depuis ta position, une zone après l'autre, puis l'entrée. Un clic sur une ligne, dans le suivi des quêtes ou à droite de la carte, lance le chemin.\n• Ouverte par L, la carte montre d'abord l'ordre du donjon ; un second appui, tes quêtes.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Boussole se déplace|r : le suivi des quêtes coupé, la Boussole est seule en haut de l'écran. Glisse-la à la souris ; elle garde sa place. Réglages, La Boussole, « Remettre la Boussole en place » (à la manette aussi) ou /mmir boussole la remettent.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100Les boutons de la quête au milieu de l'écran sont retirés|r : le bouton de l'objet de quête, celui de la cible et leurs deux raccourcis. Les objets de quête restent dans le suivi des quêtes, en face de chaque quête : Réglages, Le suivi des quêtes, « Montrer les objets de quête ».",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Les réglages repensés autour de ce que tu veux changer|r : /mmir, Réglages s'ouvre sur « Que veux-tu régler ? » : cinq familles (Ma carte, Aller quelque part, Mes quêtes et objectifs, Jouer à plusieurs, Confort et manette), chaque sujet disant son état. Chaque calque y a sa page, comme au rail de la carte, et les deux changent le même réglage. Cherche un réglage par son nom (Y à la manette) ; chaque sujet revient seul à ses réglages d'origine. L'essentiel n'existe plus : ses choix sont dans leur sujet.",
-    WHATSNEW_MMIR_3_3_4 = "• |cffffd100Le suivi des quêtes se redimensionne|r : tire son bord gauche pour la largeur (de 200 à 700 px maintenant), son bord bas pour la hauteur, ou son coin pour les deux. Aussi dans Réglages, Suivi des quêtes.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

@@ -2139,11 +2139,11 @@ ns.AddLocale("enUS", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, levels %d to %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: step done. Next: %s.",
+    WHATSNEW_MMIR_3_5_1 = "• |cffffd100One signal when you arrive|r: the sound and the controller's vibration no longer repeat while you are at a quest spot: once on arrival, then nothing for the monsters and NPCs around you. They come back at the next place.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Dungeon goal: what to do, in the best order|r: quests to pick up, finish and hand in are numbered along the shortest way from where you are, one zone at a time, then the entrance. A click on a line, in the quest tracker or beside the map, starts the way there.\n• Opened with L, the map shows the dungeon's order first; press again for your quests.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100The Compass can be moved|r: when the quest tracker is off, the Compass stands alone near the top of the screen. Drag it with the mouse; it keeps its place. Settings, The Compass, \"Put the Compass back in place\" (also with a gamepad) or /mmir boussole puts it back.",
     WHATSNEW_MMIR_3_4_1 = "• |cffffd100The quest buttons in the middle of the screen are gone|r: the quest item button, the target button and their two key bindings. Quest items stay in the quest tracker, beside each quest: Settings, Quest tracker, \"Show quest items\".",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Settings rebuilt around what you want to change|r: /mmir, Settings now opens on \"What do you want to adjust?\": five families (My map, Going somewhere, My quests and goals, Playing together, Comfort and gamepad), each topic saying its state. Every layer has its page there, as on the map's rail, and both change the same setting. Search a setting by name (Y on a gamepad); each topic goes back to its defaults on its own. Essentials is gone: its choices are in their topic.",
-    WHATSNEW_MMIR_3_3_4 = "• |cffffd100Resizable quest tracker|r: drag its left edge for the width (now from 200 to 700 px), its bottom edge for the height, or the corner for both. Also in Settings, Quest tracker.",
 })
 
 -- Réglages repensés (3.4.0 : « Que veux-tu régler ? », UI/SettingsNav.lua)

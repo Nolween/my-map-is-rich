@@ -133,6 +133,8 @@ function T.Say(msg, ...)
     if ns.db and ns.db.options.travelArrow == false then ns.Print(msg, ...) end
 end
 
+-- (un petit trajet tout près d'une arrivée déjà signalée ne sonne ni ne vibre :
+-- goal.quiet, posé par Path/Path.lua, 3.5.1)
 function T.Feedback(kind)
     if ns.Rumble then ns.Rumble.Play(kind) end
     if not (ns.db and ns.db.options.travelSound ~= false and PlaySound) then return end
@@ -741,8 +743,10 @@ function T.Start(plan, goal, mode)
     Save(goal)
     R.Show(plan, 1)
     local steps = #plan.legs
-    T.Say(L[MESSAGES[mode] or "TRAVEL_PLANNED"],
-        steps == 1 and L.TRAVEL_ONE_STEP or L.TRAVEL_STEPS:format(steps), R.Clock(plan.secs))
+    if not goal.quiet then
+        T.Say(L[MESSAGES[mode] or "TRAVEL_PLANNED"],
+            steps == 1 and L.TRAVEL_ONE_STEP or L.TRAVEL_STEPS:format(steps), R.Clock(plan.secs))
+    end
     -- (recalculé en chemin : l'étape n'est redite que si elle a changé)
     Aim(mode ~= "replan")
     Redraw(true)
@@ -1104,13 +1108,13 @@ end
 
 local function Arrived()
     local goal = state.goal
-    T.Feedback("arrive")
+    if not goal.quiet then T.Feedback("arrive") end
     if goal.corpse then
         T.Say(L.TRAVEL_CORPSE_REACHED)
         T.Cancel(false)
         return
     end
-    T.Say(L.TRAVEL_ARRIVED)
+    if not goal.quiet then T.Say(L.TRAVEL_ARRIVED) end
     ns.Fire("TRAVEL_ARRIVED", goal)
     T.Cancel(false)
     -- (la suite du chemin : tes étapes, puis celles de ton objectif ; Path/Path.lua)
@@ -1283,7 +1287,7 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
                 state.index = j + 1
                 replanGap = REPLAN_GAP
                 state.progress, state.target, state.proj, state.off = nil, nil, nil, 0
-                T.Feedback("step")
+                if not state.goal.quiet then T.Feedback("step") end
                 Aim(true)
                 Redraw(true)
                 ns.Fire("TRAVEL")
@@ -1301,7 +1305,7 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
             lastReplan = GetTime()
             -- (tu restes loin du chemin, une quête à côté : les recalculs s'espacent)
             replanGap = math.min(REPLAN_MAX, replanGap * 2)
-            T.Feedback("off")
+            if not state.goal.quiet then T.Feedback("off") end
             Plan(state.goal, true, "replan")
             return
         end

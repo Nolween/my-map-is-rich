@@ -1600,7 +1600,9 @@ ns.On("QUESTS_CHANGED", function()
             while active.stops[active.at] and StopDone(active.stops[active.at]) do active.at = active.at + 1 end
             if active.stops[active.at] then C.Reoptimize(active, here, true) end
             -- (le signal du trajet, son et vibration ; la suivante part toute seule)
-            if T() and T().Feedback then T().Feedback("step") end
+            -- (3.5.1 : pas une fois de plus là où l'arrivée vient d'être signalée)
+            local told = ns.Path and ns.Path.Told and ns.Path.Told(s)
+            if not told and T() and T().Feedback then T().Feedback("step") end
             Advance(true)
             local nxt = active and active.stops[active.at]
             if nxt and T() and T().Say then T().Say(L.GUIDE_CIRCUIT_STEP_DONE, nxt.label or "") end

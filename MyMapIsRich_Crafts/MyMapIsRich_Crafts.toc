@@ -22,7 +22,7 @@
 ## Notes-zhCN: My Map Is Rich 的专业目标：一步步提升一门专业：现在该制作什么、你的购物清单（我购买：按记录的价格在拍卖行采购；我采集：前往矿脉、草药和野兽的路线）、每种材料的来源、训练师和要学的配方，以及专业窗口旁的工作台。采集专业需要采集模块。不需要就取消勾选。
 ## Notes-zhTW: My Map Is Rich 的專業目標：一步步提升一門專業：現在該製作什麼、你的購物清單（我購買：按記錄的價格在拍賣場採購；我採集：前往礦脈、草藥和野獸的路線）、每種材料的來源、訓練師和要學的配方，以及專業視窗旁的工作台。採集專業需要採集模組。不需要就取消勾選。
 ## Author: nolwe
-## Version: 3.5.0
+## Version: 3.5.1
 ## Dependencies: MyMapIsRich
 ## OptionalDeps: MyMapIsRich_Gathering
 ## Group: MyMapIsRich
