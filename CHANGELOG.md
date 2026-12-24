@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 3.5.0
+
+**L'objectif Donjon dit quoi faire, dans le meilleur ordre.** (Le joueur : « je ne sais pas trop où aller ».) Un `/reload` suffit.
+
+- **L'ordre le plus court** : les quêtes à prendre, à finir et à rendre avant d'entrer sont numérotées depuis ta position, une zone après l'autre, puis l'entrée. Avant, les chaînes passaient d'abord, puis les quêtes par niveau. Les distances de cet ordre sont à vol d'oiseau, sans les vols ni les bateaux.
+- **Étape par étape** : pour une chaîne, la ligne dit la quête à prendre, à finir ou à rendre maintenant ; la suivante arrive dès que c'est fait. Une quête du donjon déjà prise, à finir dehors ou à rendre, est dans l'ordre aussi.
+- **Un clic sur une ligne lance le chemin**, dans le suivi des quêtes et dans le panneau à droite de la carte (Y à la manette). L'info-bulle dit chez qui et où.
+- **Une rubrique par zone**, qui se replie d'un clic dans le suivi. Ce que tu ne peux pas encore faire est sous « Pas encore » ; les quêtes à faire dans le donjon, déjà prises, sont au bout, repliées.
+- **Le panneau de la carte défile** et montre tout l'ordre ; « Les PNJ à voir », qui le répétait, est retiré.
+- **La carte ouverte par le journal (L)** montre d'abord l'ordre du donjon ; un second appui, tes quêtes. « L'ordre du donjon › », en haut du panneau, y ramène.
+
 ## 3.4.2
 
 **La Boussole se déplace.** (Un joueur sur Steam Deck, le suivi des quêtes coupé, ne pouvait pas l'écarter du haut de l'écran.) Un `/reload` suffit.

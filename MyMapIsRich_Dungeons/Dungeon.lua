@@ -6,7 +6,8 @@
 --                      donjon » ou « Tout ajouter au chemin »
 --   ses étapes         les quêtes à prendre, celles des chaînes qui les ouvrent
 --                      et celles déjà prises (à finir hors du donjon, à
---                      rendre), dans l'ordre le plus court depuis toi (Order), puis l'entrée. Le chemin
+--                      rendre), dans l'ordre le plus court depuis toi, zone
+--                      par zone (Order, 3.5.0), puis l'entrée. Le chemin
 --                      (Path/Path.lua) les suit après tes étapes ; elles se
 --                      refont quand le journal change
 --   juste l'entrée     (2.8.1) DG.Direct / DG.SetDirect, gardé par donjon
