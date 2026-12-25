@@ -1888,7 +1888,7 @@ ns.AddLocale("deDE", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, Stufe %d bis %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: Schritt geschafft. Als Nächstes: %s.",
-    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Mehr Dungeons zur Auswahl|r: Unter Deine Vorhaben zeigt Dungeon alle Dungeons in deiner Reichweite, der deiner Stufe nächste zuerst. Vorher endete die Liste bei den vier niedrigsten.",
+    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Mehr Dungeons zur Auswahl|r: Unter Deine Vorhaben zeigt Dungeon alle Dungeons in deiner Reichweite, der deiner Stufe nächste zuerst. Vorher endete die Liste bei den vier niedrigsten.\n• |cffffd100Fehlende Dungeonquests|r: Der Dungeon im Krater von Un'Goro zeigt seine Quests wieder, und Dalaran hat eine weitere für die Allianz.",
     WHATSNEW_MMIR_3_5_2 = "• |cffffd100Die Addons haben ihren Discord|r: Neuigkeiten, Hilfe, Fehler und Ideen, auf Englisch und Französisch. Der Link zum Kopieren steht oben in Entdecken.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Nur noch ein Signal bei der Ankunft|r: Ton und Vibration des Controllers wiederholen sich an einem Questort nicht mehr: einmal bei der Ankunft, dann nichts mehr für die Monster und NSCs um dich herum. Am nächsten Ort kommen sie wieder.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Dungeon-Ziel: was zu tun ist, in der besten Reihenfolge|r: Quests zum Annehmen, Abschließen und Abgeben sind auf dem kürzesten Weg ab deiner Position nummeriert, eine Zone nach der anderen, dann der Eingang. Ein Klick auf eine Zeile, in der Questverfolgung oder neben der Karte, startet den Weg dorthin.\n• Mit L geöffnet, zeigt die Karte zuerst die Reihenfolge des Dungeons; ein zweiter Druck zeigt deine Quests.",

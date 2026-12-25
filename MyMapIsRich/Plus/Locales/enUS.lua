@@ -2141,7 +2141,7 @@ ns.AddLocale("enUS", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, levels %d to %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: step done. Next: %s.",
-    WHATSNEW_MMIR_3_5_3 = "• |cffffd100More dungeons to choose from|r: in Your objectives, Dungeon lists every dungeon within your reach, the closest to your level first. It used to stop at the four lowest ones.",
+    WHATSNEW_MMIR_3_5_3 = "• |cffffd100More dungeons to choose from|r: in Your objectives, Dungeon lists every dungeon within your reach, the closest to your level first. It used to stop at the four lowest ones.\n• |cffffd100Missing dungeon quests|r: the dungeon in Un'Goro Crater shows its quests again, and Dalaran has one more for the Alliance.",
     WHATSNEW_MMIR_3_5_2 = "• |cffffd100The addons have their Discord|r: news, help, bug reports and ideas, in English and in French. The link to copy is at the top of Discover.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100One signal when you arrive|r: the sound and the controller's vibration no longer repeat while you are at a quest spot: once on arrival, then nothing for the monsters and NPCs around you. They come back at the next place.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Dungeon goal: what to do, in the best order|r: quests to pick up, finish and hand in are numbered along the shortest way from where you are, one zone at a time, then the entrance. A click on a line, in the quest tracker or beside the map, starts the way there.\n• Opened with L, the map shows the dungeon's order first; press again for your quests.",

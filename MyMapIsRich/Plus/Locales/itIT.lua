@@ -1888,7 +1888,7 @@ ns.AddLocale("itIT", {
     GUIDE_TITLE_ZONE = "Missioni · %s",
     GUIDE_THEN_ZONE = "%s, livelli da %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guida: tappa fatta. Ora: %s.",
-    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Più istanze tra cui scegliere|r: in I tuoi obiettivi, Istanza mostra tutte quelle alla tua portata, prima la più vicina al tuo livello. Prima l'elenco si fermava alle quattro più basse.",
+    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Più istanze tra cui scegliere|r: in I tuoi obiettivi, Istanza mostra tutte quelle alla tua portata, prima la più vicina al tuo livello. Prima l'elenco si fermava alle quattro più basse.\n• |cffffd100Missioni delle istanze ritrovate|r: l'istanza del Cratere di Un'Goro mostra di nuovo le sue missioni, e Dalaran ne ha una in più per l'Alleanza.",
     WHATSNEW_MMIR_3_5_2 = "• |cffffd100Gli addon hanno il loro Discord|r: novità, aiuto, bug e idee, in inglese e in francese. Il link da copiare è in alto, in Scopri.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Un solo segnale all'arrivo|r: il suono e la vibrazione del controller non si ripetono più nel luogo di una missione: una volta all'arrivo, poi nulla per i mostri e i PNG intorno a te. Tornano al luogo successivo.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Obiettivo Spedizione: cosa fare, nell'ordine migliore|r: le missioni da prendere, finire e consegnare sono numerate lungo la strada più breve da dove sei, una zona dopo l'altra, poi l'entrata. Un clic su una riga, nel tracciamento o accanto alla mappa, avvia la strada.\n• Aperta con L, la mappa mostra prima l'ordine della spedizione; premi ancora per le tue missioni.",

@@ -2141,7 +2141,7 @@ ns.AddLocale("frFR", {
     GUIDE_TITLE_ZONE = "Quêtes · %s",
     GUIDE_THEN_ZONE = "%s, niveaux %d à %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide : étape faite. Ensuite : %s.",
-    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Plus de donjons au choix|r : dans Tes objectifs, Donjon montre tous les donjons à ta portée, le plus proche de ton niveau d'abord. Avant, la liste s'arrêtait aux quatre plus bas.",
+    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Plus de donjons au choix|r : dans Tes objectifs, Donjon montre tous les donjons à ta portée, le plus proche de ton niveau d'abord. Avant, la liste s'arrêtait aux quatre plus bas.\n• |cffffd100Des quêtes de donjon retrouvées|r : le donjon du cratère d'Un'Goro montre de nouveau ses quêtes, et celui de Dalaran en a une de plus pour l'Alliance.",
     WHATSNEW_MMIR_3_5_2 = "• |cffffd100Les addons ont leur Discord|r : nouveautés, aide, bugs et idées, en français et en anglais. Le lien à copier est en haut de Découvrir.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Un seul signal à l'arrivée|r : le son et la vibration de la manette ne se répètent plus quand tu es sur le lieu d'une quête : une fois en arrivant, puis plus rien pour les monstres et les PNJ autour de toi. Ils reviennent à l'endroit suivant.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100L'objectif Donjon dit quoi faire, dans le meilleur ordre|r : les quêtes à prendre, à finir et à rendre sont numérotées au plus court depuis ta position, une zone après l'autre, puis l'entrée. Un clic sur une ligne, dans le suivi des quêtes ou à droite de la carte, lance le chemin.\n• Ouverte par L, la carte montre d'abord l'ordre du donjon ; un second appui, tes quêtes.",

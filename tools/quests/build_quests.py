@@ -459,7 +459,10 @@ def main():
     hidden = set(fixes.get("hideQuests", []))
     # (les donjons de Forever que QuestieDB ne relie pas encore à leur zone : forever_fixes.json)
     for inst, area in fixes.get("instances", {}).items():
-        db.instance_to_area[int(inst)] = int(area)
+        if int(inst) not in db.instance_to_area:
+            db.instance_to_area[int(inst)] = int(area)
+    for alt, area in fixes.get("dungeonAreas", {}).items():
+        db.dungeon_alt_areas.setdefault(int(alt), int(area))
     area_inst = {a: i for i, a in db.instance_to_area.items()}
     # (une autre zone d'un donjon : la même instance)
     dungeon_areas = {alt: base for alt, base in db.dungeon_alt_areas.items()
@@ -921,6 +924,13 @@ def main():
     print("  cartes : %d (Rives Claires, 2548 : %d PNJ)" % (len(maps), maps.get(2548, 0)))
     if 7 in quests:
         print("  contrôle : quête 7 %r, cibles %s" % (quests[7]["rec"][0], quests[7]["rec"][9]))
+    # (un donjon ou un raid de la carte sans aucune quête : sa zone a sans doute changé chez QuestieDB)
+    with_quests = {dungeon_areas.get(q["rec"][6], q["rec"][6]) for q in quests.values()}
+    with open(PLACES, "r", encoding="utf-8") as f:
+        dungeons = dict(re.findall(r'\{ (\d+), "([^"]+)", (?:true|false)', f.read()))
+    for inst, name in sorted(dungeons.items(), key=lambda d: int(d[0])):
+        if db.instance_to_area.get(int(inst)) not in with_quests:
+            print("  donjon sans quête, à vérifier (forever_fixes.json) : %s %s" % (inst, name))
     write_gear(db, gear, npcs, objects, quests)
     write_crafts(db, crafts, npcs, objects)
     write_loot(db, area_inst)

@@ -8,14 +8,12 @@
         "addQuests : les quêtes que QuestieDB n'a pas : { id : { title, level, minLevel, starts : [PNJ], ends : [PNJ], races, classes (masques, 0 pour tous : à remplir pour une quête de classe ou de race) } }.",
         "addNpcs : les PNJ que QuestieDB n'a pas : { id : { name, react (1 Alliance, 2 Horde, 3 les deux), spawns : { carte : [[x, y]] } } }.",
         "(addQuests et addNpcs : /mmir quetes export les donne, appris en jeu ; à relire avant de les coller ici).",
-        "instances : { mapID d'instance : zone de ses quêtes } pour les donjons de Forever que QuestieDB ne relie pas encore (instanceIdToAreaId.lua) ; les zones viennent de src/corrections/enum/zones.lua."
+        "instances : { mapID d'instance : zone de ses quêtes } pour un donjon de Forever que QuestieDB ne relie pas (instanceIdToAreaId.lua) ; celles de QuestieDB passent d'abord, une zone changée chez eux ne se perd plus.",
+        "dungeonAreas : { autre zone d'un donjon : la zone du donjon } quand des quêtes y sont rangées et que QuestieDB ne le dit pas (dungeons.lua) ; 16560 est la Cité de Dalaran (16544)."
     ],
-    "instances": {
-        "2970": 16550,
-        "2974": 16554,
-        "2994": 16620,
-        "3001": 16985,
-        "3039": 16842
+    "instances": {},
+    "dungeonAreas": {
+        "16560": 16544
     },
     "hideQuests": [],
     "quests": {},

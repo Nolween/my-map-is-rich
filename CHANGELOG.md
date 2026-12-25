@@ -6,6 +6,8 @@
 
 - **Tes objectifs, Donjon** montre tous les donjons à ta portée, le plus proche de ton niveau d'abord. Avant, la liste s'arrêtait à quatre, et c'étaient les plus bas : au niveau 59, il manquait Scholomance, Stratholme, la Terrasse du Façonneur et Blackmaw Hold. La liste défile si elle est longue.
 - **Raid** aussi montre tous les raids : il s'arrêtait à quatre sur six.
+- **La Terrasse du Façonneur a de nouveau ses quêtes** (cratère d'Un'Goro, cinq quêtes : deux pour l'Alliance, trois pour la Horde), dans l'objectif Donjon comme sur la carte. La base de Questie avait changé le numéro de ce donjon, et l'addon les cherchait encore sous l'ancien. Une sixième, « Digestible Research », attend que Questie sache qui la donne.
+- **La Cité de Dalaran** a une quête de plus pour l'Alliance, « More Unstable Magic ».
 
 ## 3.5.2
 
