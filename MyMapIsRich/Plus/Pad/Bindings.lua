@@ -21,6 +21,8 @@
 -- l'addon et les bloque. Seuls les boutons du contexte sont pris : les autres
 -- restent à la carte du jeu et à notre vue (Map/View.lua ; sur la carte
 -- seule : A, X, B, le stick gauche et son clic, le stick droit).
+-- (3.6.1) Une fenêtre peut aussi se mener sans la carte (P.SetStandalone) : la
+-- fenêtre de l'addon (UI/MainFrame.lua), carte fermée ou carte du jeu devant.
 -- L'interface manette refait les raccourcis de la carte à chaque changement
 -- de carte (son pied de page, worldMapFooter) : les nôtres sont reposés
 -- après (Setup, en bas de ce fichier).
@@ -329,15 +331,27 @@ end
 -- (sa durée rangée : /mmir carte temps)
 local function Bind(name) return ns.Timed("Pad.Bind", BindNow, name) end
 
+-- (3.6.1) La fenêtre qui se mène à la manette même sans notre carte : fn() dit
+-- si elle est devant. Seulement avec l'interface manette du jeu
+local standalone
+function P.SetStandalone(fn) standalone = fn end
+local function Alone()
+    if not (standalone and ns.PadUI()) then return false end
+    local ok, on = pcall(standalone)
+    return ok and on and true or false
+end
+
 -- Pourquoi l'addon ne prend rien (pour /mmir etat) : la première condition
 -- qui manque, sinon nil
 function P.WhyNone()
     if not ns.db then return "WHY_NONE_DB" end
     if not ns.db.options.enabled then return "WHY_NONE_OFF" end
     if not ns.Ready() then return "WHY_NONE_OPENMAP" end
-    if not ns.ViewReady() then return "WHY_NONE_VIEW" end
-    if not ns.MapShown() then return "WHY_NONE_MAP" end
-    if not ns.ViewOn() then return "WHY_NONE_VIEW_OFF" end
+    if not Alone() then
+        if not ns.ViewReady() then return "WHY_NONE_VIEW" end
+        if not ns.MapShown() then return "WHY_NONE_MAP" end
+        if not ns.ViewOn() then return "WHY_NONE_VIEW_OFF" end
+    end
     if InCombatLockdown() then return "WHY_NONE_COMBAT" end
     for _, c in ipairs(sorted) do
         local ok, on = pcall(c.detect)
@@ -349,8 +363,8 @@ end
 -- Le contexte qui s'applique maintenant (nil : l'addon ne prend rien)
 local function Resolve()
     if P.suspended then return nil end   -- (/mmir test en cours)
-    if not (ns.db and ns.db.options.enabled and ns.Ready() and ns.ViewReady()) then return nil end
-    if not (ns.MapShown() and ns.ViewOn()) then return nil end
+    if not (ns.db and ns.db.options.enabled and ns.Ready()) then return nil end
+    if not (ns.ViewReady() and ns.MapShown() and ns.ViewOn()) and not Alone() then return nil end
     if InCombatLockdown() then return nil end
     for _, c in ipairs(sorted) do
         local ok, on = pcall(c.detect)
@@ -530,9 +544,25 @@ driver:SetScript("OnUpdate", function(_, elapsed)
     wait = wait - elapsed
     if wait > 0 and not dirty then return end
     wait, dirty = EVERY, false
+    -- (carte fermée, la fenêtre aussi : tout est rendu, une fois le bouton
+    -- relâché, sinon son relâchement irait au jeu)
+    if not ns.MapShown() and not Alone() then
+        if P.current and Holding() then return end
+        if P.current then Bind(nil) end
+        driver:Hide()
+        return
+    end
     Watch()
     P.Refresh()
 end)
+
+-- (3.6.1) Une fenêtre qui se mène sans la carte vient de s'ouvrir
+function P.Wake()
+    dirty = true
+    if driver:IsShown() then return end
+    P.gaveUp, retakes = false, 0
+    driver:Show()
+end
 
 local function OnMapShow()
     dirty = true
@@ -546,6 +576,8 @@ local function OnMapHide()
     driver:Hide()
     Bind(nil)
     ns.Fire("MAP_HIDE")
+    -- (la fenêtre de l'addon restée ouverte : elle reprend la manette)
+    if Alone() then P.Wake() end
 end
 
 local function Setup()

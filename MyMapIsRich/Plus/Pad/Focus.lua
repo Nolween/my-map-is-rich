@@ -22,7 +22,9 @@ local P = ns.Pad
 local F = {}
 ns.Focus = F
 
--- Les fenêtres de l'addon : cadre -> { onBack = fn, onTab = fn(dir) }
+-- Les fenêtres de l'addon : cadre -> { onBack = fn, onTab = fn(dir),
+-- pick = fn(élément, liste, dx, dy) : où va la croix (sinon le plus proche),
+-- keep : toujours un élément choisi, même quand sa page change }
 local own = {}
 function F.RegisterWindow(frame, opts)
     own[frame] = opts or {}
@@ -265,6 +267,14 @@ end
 
 -- Au bord d'une liste aux lignes réutilisées (la liste des épingles, nos
 -- listes) : elle défile d'un cran, le cadre reste sur la même ligne
+local function ScrollRows(f, dy)
+    local p = f:GetParent()
+    if not (p and p.rows and p.SetOffset and p.offset) then return false end
+    local before = p.offset
+    p:SetOffset(p.offset - dy)
+    return p.offset ~= before
+end
+
 local function ScrollList(f, dy)
     -- (nos listes, UI.ScrollList / Places.lua : rows, offset, SetOffset)
     local p = f:GetParent()
@@ -324,13 +334,23 @@ function F.Move(dx, dy)
         return
     end
     local cx, cy = Center(current)
-    local nextOne = Nearest(cx, cy, list, dx, dy, current)
-    if nextOne then
+    local opts = scope and own[scope]
+    local nextOne
+    if opts and opts.pick then
+        nextOne = opts.pick(current, list, dx, dy)
+    else
+        nextOne = Nearest(cx, cy, list, dx, dy, current)
+    end
+    -- (3.6.1 : au bord d'une liste, elle défile jusqu'au bout avant d'en sortir ;
+    -- un bouton placé dessous l'arrêtait à ses premières lignes)
+    local scrolled = dy ~= 0 and (not nextOne or nextOne:GetParent() ~= current:GetParent())
+        and ScrollRows(current, dy)
+    if nextOne and not scrolled then
         SetCurrent(nextOne)
         EnsureVisible(nextOne)
         return
     end
-    if dy ~= 0 and ScrollList(current, dy) then
+    if scrolled or (dy ~= 0 and ScrollList(current, dy)) then
         -- (la ligne a changé de contenu : son info-bulle refaite)
         local f = current
         C_Timer.After(0, function()
@@ -538,7 +558,8 @@ end)
 -- (une autre fenêtre passe au-dessus, une s'en va : le cadre la suit)
 local watcher = CreateFrame("Frame")
 local lastTop
-watcher:SetScript("OnUpdate", function()
+local bare = 0               -- s : depuis quand rien n'est choisi (opts.keep)
+watcher:SetScript("OnUpdate", function(_, elapsed)
     if not InWindow(P.current) then
         lastTop = nil
         return
@@ -553,6 +574,20 @@ watcher:SetScript("OnUpdate", function()
             SetCurrent(nil)
             if top then C_Timer.After(0, function() F.Move(0, 0) end) end
         end
+        bare = 0
+        return
+    end
+    -- (3.6.1 : la page a changé sous le cadre, dans la même fenêtre et le même
+    -- contexte, d'une famille de Réglages à l'autre : rien d'autre ne
+    -- rechoisirait un élément, et la croix semblait morte)
+    if (current and current:IsVisible()) or not (top and own[top] and own[top].keep) then
+        bare = 0
+        return
+    end
+    bare = bare + elapsed
+    if bare >= 0.1 then
+        bare = 0
+        F.Move(0, 0)
     end
 end)
 

@@ -67,7 +67,10 @@ local function Place()
     -- (la carte plein écran : en bas de l'écran, le pied de la carte du jeu caché
     -- dessous ; réduite, en bas de sa fenêtre)
     local view = ns.MapSmall() and ns.Map.View.Frame()
-    if view and ns.MapWindow and ns.MapWindow.Shown() then
+    if not ns.MapShown() then
+        -- (3.6.1 : la fenêtre de l'addon menée à la manette carte fermée)
+        bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 6)
+    elseif view and ns.MapWindow and ns.MapWindow.Shown() then
         -- (2.6.0 : le pied de la fenêtre de la carte réduite, sous la carte ;
         -- UI/MapWindow.lua l'entoure)
         bar:SetPoint("TOP", view, "BOTTOM", 0, -(UI.PAGE_GAP or 6))

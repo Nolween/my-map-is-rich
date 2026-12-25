@@ -348,6 +348,11 @@ local function GoalButton(i)
     b.sub:SetJustifyH("LEFT")
     b.sub:SetWordWrap(false)
     b:SetScript("OnClick", function(self)
+        -- (à la manette, A sur la ligne déjà ouverte : entrer dans sa page)
+        if curCat == "goals" and curSub == self.key and F.Current() == self then
+            F.Move(1, 0)
+            return
+        end
         Click()
         Go("goals", self.key)
     end)
@@ -569,6 +574,8 @@ function UI.ShowPage(cat, sub, arg)
         if p ~= page then p:Hide() end
     end
     page:Show()
+    -- (3.6.1 : la croix retenue dans le panneau d'un donjon, RT : la fenêtre passe devant)
+    if F and F.Forced and F.Forced() then F.SetForced(nil) end
     if not frame:IsShown() then frame:Show() end
     frame:Raise()
     ApplyPad(page)
@@ -619,6 +626,55 @@ end
 local function Back()
     local t = table.remove(trail)
     if t then Go(t.cat, t.sub) else frame:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- La croix de la manette (3.6.1). Les sept objectifs de la colonne tiennent
+-- toute la hauteur : au plus proche, haut et bas y ramenaient depuis la page.
+-- Quatre endroits, on ne passe de l'un à l'autre que dans un sens :
+--   la colonne   haut / bas la ligne d'à côté ; droite entre dans la page
+--   la page      le plus proche ; à gauche, au bord, la ligne choisie de la
+--                colonne ; en haut la visite, en bas Aide et Découvrir
+---------------------------------------------------------------------------
+local function Zone(f)
+    while f and f ~= frame do
+        if f == side then return "side" end
+        if f == head then return "head" end
+        if f == catButtons.help or f == catButtons.donate then return "foot" end
+        f = f:GetParent()
+    end
+    return "page"
+end
+
+local function SideRow()
+    for _, b in ipairs(goalButtons) do
+        if curCat == "goals" and b:IsShown() and b.key == curSub then return b end
+    end
+    return catButtons.settings
+end
+
+local function Pick(cur, list, dx, dy)
+    local zones = { side = {}, page = {}, head = {}, foot = {} }
+    for _, b in ipairs(list) do
+        local z = zones[Zone(b)]
+        z[#z + 1] = b
+    end
+    local x, y = cur:GetCenter()
+    local es = cur:GetEffectiveScale()
+    x, y = x * es, y * es
+    local function To(zone) return F.Nearest(x, y, zones[zone], dx, dy, cur) end
+    local here = Zone(cur)
+    if here == "side" then
+        if dx <= 0 then return dy ~= 0 and To("side") or nil end
+        local f = padOpts.first()
+        if f and Zone(f) == "page" then return f end
+        return To("page") or To("foot") or To("head")
+    end
+    local to = To(here)
+    if to then return to end
+    if dx < 0 then return SideRow() end
+    if here ~= "page" then return dy ~= 0 and To("page") or nil end
+    if dy ~= 0 then return To(dy > 0 and "head" or "foot") end
 end
 
 ---------------------------------------------------------------------------
@@ -700,6 +756,7 @@ Build = function()
     -- (le titre : My Map Is Rich et sa version ; à droite, ton personnage)
     local title, close = UI.WindowChrome(f, TITLE_H, L.TITLE, 84)
     f.close = close
+    close.noGamepad = true       -- (B ferme)
     version = UI.Text(f, "GameFontDisableSmall")
     version:SetPoint("LEFT", title, "RIGHT", 10, 0)
     UI.Portrait(f, "Interface\\AddOns\\MyMapIsRich\\Media\\Icon")
@@ -829,14 +886,18 @@ Build = function()
         Fit()
         RefreshAll()
         C_Timer.After(0, LayoutSide)
+        -- (à la manette aussi carte fermée, 3.6.1)
+        if ns.Pad and ns.Pad.Wake then ns.Pad.Wake() end
     end)
     f:HookScript("OnHide", function()
         -- (la première ouverture vue : plus de « Bienvenue »)
         if ns.db then ns.db.goalsHomeSeen = true end
         if ns.Pad and ns.Pad.Dirty then ns.Pad.Dirty() end
     end)
-    -- (carte ouverte, la manette la mène comme les autres fenêtres : la croix,
-    -- A, B un pas en arrière, LB / RB la ligne d'à côté ; Pad/Focus.lua)
+    -- (la manette la mène comme les autres fenêtres, carte ouverte ou fermée :
+    -- la croix, A, B un pas en arrière, LB / RB la ligne d'à côté ; Pad/Focus.lua)
+    padOpts.pick = Pick
+    padOpts.keep = true
     padOpts.onBack = Back
     padOpts.onTab = CycleSide
     padOpts.tabHint = "HINT_GOAL"
@@ -926,6 +987,13 @@ end)
 for _, e in ipairs({ "TRACKER", "GOAL", "GOAL_STEPS", "PATH", "MODULES", "DUNGEON_GOAL", "CRAFTS", "RAID", "GEAR" }) do
     ns.On(e, function() if Live() then RefreshAll() end end)
 end
+
+-- (3.6.1) Ouverte sans la carte (la minimap, le suivi, /mmir, la touche
+-- Objectif) : elle prend la manette quand même, hors combat, jusqu'à sa fermeture
+ns.Pad.SetStandalone(function()
+    return Live() and not (ns.Tour and ns.Tour.HasPad and ns.Tour.HasPad())
+        and not (ns.Tutorial and ns.Tutorial.HasPad and ns.Tutorial.HasPad())
+end)
 
 -- À la manette, dans Réglages : LT / RT la famille d'à côté (comme les parties
 -- d'un écran d'objectif) ; le reste comme les autres fenêtres

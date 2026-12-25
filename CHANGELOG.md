@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.1
+
+**La manette dans la fenêtre de l'addon.** (Le joueur : « la navigation à la manette sur cette interface ne marche plus ».) Un `/reload` suffit si la 3.6.0 est déjà en place.
+
+- **La croix ne saute plus de la page à la colonne de gauche** : avec les sept objectifs dans la colonne, haut et bas y ramenaient sans prévenir. Dans la colonne, haut et bas changent de ligne, A l'ouvre (et, si elle est déjà ouverte, entre dans sa page), droite entre dans la page. Dans la page, gauche au bord revient à la ligne ouverte.
+- **Il y a toujours un élément choisi** : le cadre doré disparaissait entre Montée guidée et Quêtes libres (LB / RB), et d'une famille de Réglages à l'autre (LT / RT).
+- **Carte fermée aussi** : ouverte par la minimap, le suivi des quêtes, `/mmir` ou la touche Objectif, la fenêtre prend la manette, hors combat, et la rend en se fermant. Avant, ses boutons ne répondaient que par-dessus la carte.
+- **Une liste défile jusqu'au bout à la croix**, même avec un bouton placé dessous (Équipement).
+- **Ouverte depuis le plan d'un donjon**, la fenêtre prend la manette même si la croix était dans le panneau du plan.
+
 ## 3.6.0
 
 **Le Donjon, refait, et les mêmes boutons partout.** (Le joueur : « à la manette, c'est un enfer », « qu'on arrive facilement à trouver comment faire les quêtes ».) Des fichiers sont neufs : **relance le jeu**, un `/reload` ne suffit pas.

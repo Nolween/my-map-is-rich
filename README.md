@@ -101,6 +101,7 @@ Sur une terre que la carte d'un seul tenant n'a pas encore (l'île de Zephras, a
 | Fenêtre | Croix, A / B, View, LB / RB | D'un élément à l'autre, valider / retour, clic droit (View sur la carte, X ailleurs), onglets |
 | Aller à…, fiche d'un point | A / Y / View | Montrer le lieu (dans Épingles : sa fiche) / l'itinéraire / l'ajouter au chemin, dans les quatre onglets |
 | Aperçu d'un itinéraire | A | Sur un style de marche : le choisir ; A de nouveau, ou ailleurs : partir |
+| La fenêtre de l'addon | croix | haut / bas dans la colonne, droite entre dans la page, gauche au bord y revient ; carte ouverte ou fermée, hors combat (3.6.1) |
 | Écrans d'objectif | Y / X / LB, RB | Y aller / voir sur la carte / l'objectif d'à côté dans la colonne (3.6.0 : les mêmes partout) |
 | Écran Donjon | LT / RT, A, View | Ce que tu veux y faire (ses quêtes, l'entrée, les boss, le butin) ; le boss sur le plan, ou celui qui lâche l'objet ; passer l'étape, ta liste ★ |
 | Panneau du donjon (carte) | LB / RB, A, Y, View, Menu, croix gauche / droite, B | Quêtes, Carte, Butin ; ouvrir la ligne ; y aller ; passer l'étape, ★, nouveau passage ; changer de donjon ; l'étage ; un pas en arrière |
