@@ -277,15 +277,15 @@ local function ArtKeys(a)
     A.Caption(a, L.WHATSNEW_V2_KEYS_ART)
 end
 
--- Tes réglages : /mmir, sa colonne de catégories à gauche (2.7.0 : Objectifs,
--- Réglages, puis Aide et Découvrir en bas), Réglages choisi et L'essentiel
+-- Tes réglages : /mmir, sa colonne à gauche (3.6.0 : les objectifs un
+-- par un, Réglages tout en bas), Réglages choisi et ses familles
 -- en haut ; puis la taille du texte
 local function ArtSettings(a)
     local BW = ART_W - 60
     local p = Box(a, BW, 170, "TOP", 0, -30)
     local title = UI.Text(p, "GameFontNormalLarge", "/mmir")
     title:SetPoint("TOPLEFT", 14, -12)
-    -- (la colonne : la catégorie choisie en or, sur un fond)
+    -- (la colonne : la ligne choisie en or, sur un fond)
     local COL = 118
     local col = CreateFrame("Frame", nil, p)
     col:SetPoint("TOPLEFT", 10, -40)
@@ -293,8 +293,9 @@ local function ArtSettings(a)
     local cbg = col:CreateTexture(nil, "BACKGROUND")
     cbg:SetAllPoints()
     cbg:SetColorTexture(0, 0, 0, 0.3)
-    for i, c in ipairs({ { "WIN_GOALS", 8 }, { "TAB_SETTINGS", 32, true }, { "TAB_HELP", 76 }, { "TAB_DONATE", 98 } }) do
-        local t = UI.Text(col, i <= 2 and "GameFontNormalSmall" or "GameFontHighlightSmall", L[c[1]] or "")
+    for _, c in ipairs({ { "WIN_LEVEL_SHORT", 8 }, { "WIN_FREE_SHORT", 25 }, { "GOAL_CRAFT", 42 },
+        { "GOAL_DUNGEON", 59 }, { "GOAL_RAID", 76 }, { "TAB_SETTINGS", 100, true } }) do
+        local t = UI.Text(col, c[3] and "GameFontNormalSmall" or "GameFontHighlightSmall", L[c[1]] or "")
         t:SetPoint("TOPLEFT", 10, -c[2])
         t:SetPoint("RIGHT", col, "RIGHT", -4, 0)
         t:SetJustifyH("LEFT")

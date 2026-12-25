@@ -1,16 +1,16 @@
 -- Les objectifs (1.10.0) : leur signe, leur liste et ce qu'on lit sous chacun,
--- pour Tes objectifs (UI/GoalsHome.lua), l'écran Donjon, la visite et le
--- tutoriel. Choisir un objectif se fait dans Tes objectifs, la page de la
--- fenêtre de l'addon (2.7.0), qui s'ouvre aussi par-dessus la carte.
+-- pour la colonne de la fenêtre de l'addon (UI/MainFrame.lua), la visite et le
+-- tutoriel. Choisir un objectif se fait dans cette fenêtre, qui s'ouvre aussi
+-- par-dessus la carte (3.6.0 : un par un dans sa colonne de gauche).
 --   GP.Mark     le signe d'un objectif dans un rond à sa couleur
 --   GP.Keys     les objectifs proposés, dans l'ordre de Goals.ORDER
 --   GP.Line     où il t'emmène (« D'abord : Tuer · Voleurs défias · 190 m »)
---   GP.Open, GP.Toggle  Tes objectifs, carte ouverte ou fermée : « Objectif »
+--   GP.Open, GP.Toggle  cette fenêtre sur ton objectif, carte ouverte ou fermée : « Objectif »
 --               en haut du panneau de la carte (LT), le bouton du suivi, le
 --               raccourci MYMAPISRICH_GOAL. Avant la 2.8.0, carte ouverte, ils
 --               ouvraient ici une petite fenêtre à part (« Tes objectifs » sur la
 --               carte) : partie, il n'y a plus qu'un endroit pour choisir.
--- Sans le module Guide, la montée guidée n'y est pas (Tes objectifs le dit).
+-- Sans le module Guide, la montée guidée n'y est pas (la colonne le dit).
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -98,7 +98,7 @@ function GP.Line(key)
     return L.GOAL_GO_TO:format(label)
 end
 
--- Tes objectifs, dans la fenêtre de l'addon (par-dessus la carte si elle est ouverte)
+-- La fenêtre de l'addon sur ton objectif (par-dessus la carte si elle est ouverte)
 function GP.Open()
     if not (ns.db and ns.Goals) then return end
     if ns.GoalsHome and ns.GoalsHome.Show then ns.GoalsHome.Show() end

@@ -13,8 +13,9 @@ local F = ns.Focus
 ---------------------------------------------------------------------------
 -- Les écrans d'objectif (Niveau dans le Guide, Métiers, Donjon, Raid,
 -- Équipement). Depuis la 2.7.0, des pages de la fenêtre de l'addon
--- (UI/MainFrame.lua) : ses boutons rouges du haut passent de l'un à l'autre
--- (LB / RB à la manette) ; chacun a en bas la même barre d'action (OS.Bar).
+-- (UI/MainFrame.lua) : sa colonne de gauche passe de l'un à l'autre
+-- (LB / RB à la manette) ; le nom de l'objectif et sa phrase sont écrits
+-- au-dessus par la fenêtre ; chacun a en bas la même barre d'action (OS.Bar).
 ---------------------------------------------------------------------------
 local OS = { list = {}, bars = {} }
 ns.ObjectiveScreens = OS
@@ -50,14 +51,44 @@ function OS.Close(key) if OS.Shown(key) then UI.Hide() end end
 -- À la manette : la fenêtre devant, sur lui
 function OS.Active(key) return UI.ScreenActive ~= nil and UI.ScreenActive(key) or false end
 
--- À la manette : ce que fait Y, son libellé, l'élément choisi d'abord
--- (opts = { onY, yHint, first })
-function OS.Pad(key, opts) OS.Host(key).pad = opts end
+-- À la manette : voir sur la carte (onY, son libellé yHint ; sur X depuis la
+-- 3.6.0, les noms viennent d'avant), l'élément choisi d'abord (first)
+function OS.Pad(key, opts)
+    local host = OS.Host(key)
+    host.screenPad = opts
+    host.pad = { first = opts and opts.first }
+end
+
+-- (3.6.0) Les deux boutons communs aux écrans d'objectif, comme sur la carte :
+-- Y y aller (l'écran montre ton objectif suivi), X voir sur la carte.
+-- context : celui de l'écran ; key() ou key : son objectif ; win() : son cadre
+function OS.PadKeys(context, key, win)
+    local function Opts()
+        local k = type(key) == "function" and key() or key
+        return k and OS.Host(k).screenPad or {}
+    end
+    P.SetAction(context, "PAD4", function() OS.GoIf(win()) end,
+        function() return OS.CanGo(win()) and (OS.Held() and "LEVEL_GO_RESUME" or "SHARE_GO") or nil end)
+    P.SetAction(context, "PAD3", function()
+        local o = Opts()
+        if o.onY then o.onY() end
+    end, function()
+        local o = Opts()
+        return o.onY and o.yHint or nil
+    end)
+end
+
+-- (2.7.2) Le chemin de ton objectif vidé : il reste choisi, « Reprendre le chemin »
+function OS.Held() return ns.Goals ~= nil and ns.Goals.Emptied ~= nil and ns.Goals.Emptied() == true end
 
 -- Y aller : le trajet vers l'étape en cours de ton objectif (ou tes étapes
 -- à toi, d'abord) ; la fenêtre se ferme pour qu'on parte
 function OS.Go()
-    if ns.Path and ns.Path.Drive then ns.Path.Drive(true) end
+    if OS.Held() and ns.Path and ns.Path.Resume then
+        ns.Path.Resume()
+    elseif ns.Path and ns.Path.Drive then
+        ns.Path.Drive(true)
+    end
     UI.Hide()
 end
 
@@ -71,15 +102,16 @@ end
 ---------------------------------------------------------------------------
 -- La barre d'action (2.7.0, maquette « Donjon : une barre d'action fixe ») :
 -- 1248 × 50 en bas de chaque écran, toujours les mêmes boutons au même endroit.
---   suivi      « ◆ Ton objectif : X », son étape ; Y aller (X à la manette),
---              le bouton Y de l'écran, Arrêter
+--   suivi      « ◆ Ton objectif : X », son étape ; Y aller (Y à la manette ;
+--              « Reprendre le chemin » si tu l'as vidé), la carte (X), Arrêter
 --   pas suivi  « Tu regardes X. Ton objectif reste Y tant que tu ne choisis
 --              pas. » et Suivre : X (Suivre plutôt : X, le même objectif)
 --   Annuler    les 10 s après un changement d'objectif, ton chemin d'avant
 -- spec = { goal, Subject() (ce que l'écran montre, ou nil), Followed() (vrai :
 -- c'est ton objectif, ce choix-là), Follow(), yLabel (clé L), onY(),
 -- Alt(followed) et OnAlt() (un second choix, à gauche ; 2.8.1), altTip
--- ({ clé du titre, clé du texte }) }
+-- ({ clé du titre, clé du texte }), still (vrai : rien à faire une fois suivi,
+-- Classique) }
 ---------------------------------------------------------------------------
 local function BarButton(bar, text, style, key, h)
     local b = UI.Button(bar, text, 120, h or 30, style)
@@ -122,9 +154,9 @@ function OS.Bar(win, spec)
     bar.text = UI.DimText(bar, "")
     bar.text:SetJustifyH("LEFT")
     bar.text:SetWordWrap(false)
-    bar.go = BarButton(bar, L.SHARE_GO, "red", "PAD3")
+    bar.go = BarButton(bar, L.SHARE_GO, "red", "PAD4")
     bar.go:SetScript("OnClick", function() OS.Go() end)
-    bar.y = BarButton(bar, "", "grey", "PAD4")
+    bar.y = BarButton(bar, "", "grey", "PAD3")
     bar.y:SetScript("OnClick", function() if spec.onY then spec.onY() end end)
     bar.stop = BarButton(bar, L.WIN_STOP, "grey")
     bar.stop:SetScript("OnClick", function() OS.Stop() end)
@@ -132,7 +164,8 @@ function OS.Bar(win, spec)
     bar.follow = BarButton(bar, "", "red", nil, 34)
     bar.follow:SetScript("OnClick", function()
         if spec.Follow then spec.Follow() end
-        if UI.Flash and ns.Goals then UI.Flash(L.WIN_FOLLOWED:format(ns.Goals.Name())) end
+        -- (rien à suivre encore, un métier pas choisi : ne pas dire que c'est fait)
+        if UI.Flash and ns.Goals and ns.Goals.Active() == spec.goal then UI.Flash(L.WIN_FOLLOWED:format(UI.GoalName(ns.Goals.Active()))) end
         bar:Refresh()
     end)
     bar.undo = BarButton(bar, "", "grey")
@@ -172,14 +205,14 @@ function OS.Bar(win, spec)
             self.title:SetText(L.WIN_BAR_FOLLOWING:format(name))
             local GP = ns.GoalPicker
             self.text:SetText(GP and GP.Line(G.Active()) or "")
-            self.go:Fit(L.SHARE_GO)
-            shown[#shown + 1] = self.go
+            self.go:Fit(OS.Held() and L.LEVEL_GO_RESUME or L.SHARE_GO)
+            if not spec.still then shown[#shown + 1] = self.go end
             if spec.onY and spec.yLabel then
                 self.y:Fit(L[spec.yLabel])
                 shown[#shown + 1] = self.y
             end
-            shown[#shown + 1] = self.stop
             self.stop:Fit(L.WIN_STOP)
+            if not spec.still then shown[#shown + 1] = self.stop end
         else
             self.title:SetText("")
             local same = G.Active() == spec.goal
@@ -212,7 +245,7 @@ function OS.Bar(win, spec)
     return bar
 end
 
--- X à la manette : y aller, quand l'écran montre ton objectif suivi
+-- Y à la manette : y aller, quand l'écran montre ton objectif suivi
 function OS.CanGo(win)
     local bar = win and win.bar
     return bar ~= nil and bar.spec.Followed ~= nil and bar.spec.Followed() == true

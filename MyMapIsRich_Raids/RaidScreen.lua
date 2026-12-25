@@ -11,7 +11,7 @@
 --                            manque, aux prix relevés ; Remettre les préréglages
 --   3 · Où l'avoir           l'objet choisi : toi-même (un de tes métiers),
 --                            un marchand, un monstre, l'hôtel des ventes ; le
---                            trajet ; View au chemin, Y la carte
+--                            trajet ; View au chemin, X la carte
 -- Écarts à la maquette : pas de date de raid ni d'« écrit par toi » ; pas de
 -- « Faire faire » à un ami ni de réputation ; pas de chemin « Avant le raid »
 -- (banque, boîte aux lettres, pierre de rencontre) ; View ajoute au chemin (la
@@ -313,7 +313,7 @@ function RS.Make()
 end
 
 -- LT / RT : la quantité de l'objet choisi
--- (LT à 1 retire l'objet : X garde son sens, y aller depuis la 2.7.0)
+-- (LT à 1 retire l'objet : X garde son sens, voir sur la carte)
 function RS.Count(dir)
     local n = needs[itemSel]
     if not n then return end
@@ -612,7 +612,7 @@ local function Build()
     c3.queue = Btn(L.ACT_QUEUE, "red", "PADBACK")
     c3.queue:SetPoint("BOTTOMLEFT", 10, 10)
     c3.queue:SetScript("OnClick", function() RS.AddPath() end)
-    c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD4")
+    c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD3")
     c3.map:SetPoint("LEFT", c3.queue, "RIGHT", 6, 0)
     c3.map:SetScript("OnClick", function() RS.Show() end)
     win.c3 = c3
@@ -666,8 +666,8 @@ if ns.ObjectiveScreens then
 end
 
 -- À la manette : la croix d'un élément à l'autre, A les presse ; View au
--- chemin, Menu Préparer ce raid, LT / RT la quantité (LT à 1 retire), Y la
--- carte, X y aller, LB / RB l'écran d'à côté, B ferme
+-- chemin, Menu Préparer ce raid, LT / RT la quantité (LT à 1 retire), X la
+-- carte, Y y aller, LB / RB l'objectif d'à côté, B ferme
 P.DefineContext("raidscreen", 58, function() return OS().Active("raid") end, "window")
 P.SetAction("raidscreen", "PADBACK", function() RS.AddPath() end, "LEVEL_HINT_ADD")
 P.SetAction("raidscreen", "PADFORWARD", function() RS.Make() end, "CRAFT_HINT_MAKE")
@@ -676,8 +676,9 @@ P.SetAction("raidscreen", "PADLTRIGGER", function() RS.Count(-1) end, function()
     return (n and n.per <= 1) and "RAID_HINT_REMOVE" or nil
 end)
 P.SetAction("raidscreen", "PADRTRIGGER", function() RS.Count(1) end, "RAID_HINT_COUNT")
--- (X : y aller, ton objectif suivi ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
-P.SetAction("raidscreen", "PAD3", function() OS().GoIf(win) end, function() return OS().CanGo(win) and "SHARE_GO" or nil end)
+-- (Y : y aller, ton objectif suivi ; X : voir sur la carte ; LB / RB : la ligne
+-- d'à côté dans la colonne de la fenêtre)
+if OS() then OS().PadKeys("raidscreen", "raid", function() return win end) end
 P.SetAction("raidscreen", "PAD2", function() RS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.raidscreen = true
 
