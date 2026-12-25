@@ -109,8 +109,8 @@ end
 --   Annuler    les 10 s après un changement d'objectif, ton chemin d'avant
 -- spec = { goal, Subject() (ce que l'écran montre, ou nil), Followed() (vrai :
 -- c'est ton objectif, ce choix-là), Follow(), yLabel (clé L), onY(),
--- Alt(followed) et OnAlt() (un second choix, à gauche ; 2.8.1), altTip
--- ({ clé du titre, clé du texte }), still (vrai : rien à faire une fois suivi,
+-- FollowLabel() (le texte du bouton rouge, que Y
+-- presse alors ; 3.6.0), still (vrai : rien à faire une fois suivi,
 -- Classique) }
 ---------------------------------------------------------------------------
 local function BarButton(bar, text, style, key, h)
@@ -161,7 +161,7 @@ function OS.Bar(win, spec)
     bar.stop = BarButton(bar, L.WIN_STOP, "grey")
     bar.stop:SetScript("OnClick", function() OS.Stop() end)
     UI.Tip(bar.stop, L.WIN_STOP, L.WIN_STOP_TIP)
-    bar.follow = BarButton(bar, "", "red", nil, 34)
+    bar.follow = BarButton(bar, "", "red", "PAD4", 34)
     bar.follow:SetScript("OnClick", function()
         if spec.Follow then spec.Follow() end
         -- (rien à suivre encore, un métier pas choisi : ne pas dire que c'est fait)
@@ -170,14 +170,6 @@ function OS.Bar(win, spec)
     end)
     bar.undo = BarButton(bar, "", "grey")
     bar.undo:SetScript("OnClick", function() if ns.Path then ns.Path.Undo() end end)
-    -- (un second choix, pour l'écran qui le demande : spec.Alt(followed) rend
-    -- son libellé ou nil, spec.OnAlt() agit ; l'écran Donjon : juste l'entrée)
-    bar.alt = BarButton(bar, "", "grey")
-    bar.alt:SetScript("OnClick", function()
-        if spec.OnAlt then spec.OnAlt() end
-        bar:Refresh()
-    end)
-    if spec.altTip then UI.Tip(bar.alt, L[spec.altTip[1]], L[spec.altTip[2]]) end
 
     function bar:Refresh()
         local G = ns.Goals
@@ -196,11 +188,6 @@ function OS.Bar(win, spec)
             shown[#shown + 1] = self.undo
         end
         self.dia:SetShown(followed)
-        local alt = spec.Alt and spec.Alt(followed) or nil
-        if alt then
-            self.alt:Fit(alt)
-            shown[#shown + 1] = self.alt
-        end
         if followed then
             self.title:SetText(L.WIN_BAR_FOLLOWING:format(name))
             local GP = ns.GoalPicker
@@ -217,11 +204,14 @@ function OS.Bar(win, spec)
             self.title:SetText("")
             local same = G.Active() == spec.goal
             self.text:SetText(L.WIN_BAR_LOOKING:format(name, UI.FollowShort and UI.FollowShort() or G.Name()))
-            self.follow:Fit((same and L.WIN_FOLLOW_INSTEAD or L.WIN_FOLLOW):format(name))
+            -- (l'écran Donjon a deux façons de suivre : il dit laquelle, 3.6.0)
+            local pick = spec.FollowLabel and spec.FollowLabel()
+            self.follow.glyph:SetShown(pad and pick ~= nil)
+            self.follow:Fit(pick or (same and L.WIN_FOLLOW_INSTEAD or L.WIN_FOLLOW):format(name))
             shown[#shown + 1] = self.follow
         end
         -- (à droite, de droite à gauche ; le texte prend ce qui reste)
-        for _, b in ipairs({ self.go, self.y, self.stop, self.follow, self.undo, self.alt }) do b:Hide() end
+        for _, b in ipairs({ self.go, self.y, self.stop, self.follow, self.undo }) do b:Hide() end
         local prev
         for i = #shown, 1, -1 do
             local b = shown[i]

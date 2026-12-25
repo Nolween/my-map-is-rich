@@ -914,6 +914,10 @@ local function FillHead()
     b:GetFontString():ClearAllPoints()
     b:GetFontString():SetPoint("LEFT", b.icon, "RIGHT", 5, 0)
     b:SetWidth((pad and 28 or 8) + 12 + 5 + TextW(b:GetFontString()) + 10)
+    -- (le titre à la largeur de son texte, le compte juste après ; trop long, il se
+    -- coupe pour que le compte reste avant « Objectif » : il passait dessous, 3.6.0)
+    panel.goalTitle:SetWidth(math.max(20, math.min(math.ceil(TextW(panel.goalTitle)) + 2,
+        WIDTH - 2 - 12 - 8 - math.ceil(TextW(panel.goalCount)) - 10 - b:GetWidth() - 8 - 22 - 10)))
     local link = panel.pathLink
     link:SetShown(ns.PathView ~= nil and ((isList and steps > 0) or mine > 0 or (over and key == "dungeon")))
     if link:IsShown() then
@@ -1332,7 +1336,9 @@ function ShowView(v)
         armed = nil
     end
     -- (2.6.0 : la carte « Maintenant », selon la vue)
-    if ns.NowCard then ns.NowCard.SetView(v) end
+    if ns.NowCard then
+        ns.NowCard.SetView(v == "dungeon" and ns.DungeonPanel.Card() or v)
+    end
     FillHead()
     P.Dirty()
     Spot()
@@ -1364,6 +1370,9 @@ end
 -- Ton chemin ouvert à la main (/mmir chemin, Menu) passe aussi devant)
 local pathOpen = false
 local listOpen = false
+-- (3.6.0 : le donjon dont tu regardes le plan sans en avoir fait ton objectif ;
+-- son mapID. Le panneau est le sien le temps de le regarder)
+local peek
 local function PathSteps() return ns.Path and ns.Path.Count() or 0 end
 
 -- Le panneau propre à l'objectif (Donjon, Équipement, Métiers, Raid), ou nil
@@ -1378,6 +1387,7 @@ end
 local function BodyView()
     local Gl = ns.Goals
     local key = Gl and Gl.Active()
+    if peek and ns.DungeonPanel then return "dungeon" end
     if pathOpen and ns.PathView and PathSteps() > 0 then return "route" end
     local own = OwnPanel(key)
     if own then return listOpen and "list" or own end
@@ -1472,6 +1482,16 @@ function QP.ClosePath(focus)
     if QP.Shown() then QP.ShowBody(focus) end
 end
 
+-- Le panneau montre ce donjon le temps qu'on le regarde (mapID ; nil : il
+-- revient à ton objectif). MyMapIsRich_Dungeons/DungeonPanel.lua
+function QP.Peeked() return peek end
+function QP.Peek(mapID)
+    if peek == mapID and (view == "dungeon" or not mapID) then return end
+    peek = mapID
+    if mapID or view == "dungeon" then listOpen, pathOpen = false, false end
+    if QP.Shown() then QP.ShowBody() end
+end
+
 -- Tes quêtes par-dessus le panneau de l'objectif (Donjon, Équipement,
 -- Métiers, Raid) : ouvertes ? les refermer (retour au panneau de l'objectif)
 function QP.ListOver() return listOpen and QP.Shown() and view == "list" end
@@ -1494,7 +1514,7 @@ ns.On("PATH", function()
 end)
 
 ns.On("GOAL", function()
-    pathOpen, listOpen = false, false
+    pathOpen, listOpen, peek = false, false, nil
     local G = Guide()
     if G and G.Body.SetTab and ns.Goals.Active() ~= "free" then
         G.Body.SetTab(ns.Goals.Call("Current") and "circuit" or "now")
@@ -2240,6 +2260,7 @@ function QP.Place()
         -- UI/MapWindow.lua l'entoure)
         panel:SetPoint("TOPLEFT", panel.chrome, "TOPRIGHT", UI.PAGE_GAP or 6, 0)
         panel:SetPoint("BOTTOMLEFT", panel.chrome, "BOTTOMRIGHT", UI.PAGE_GAP or 6, 0)
+        if ns.DungeonView then ns.DungeonView.Place() end
         return
     end
     -- (l'habillage grossit d'un bloc avec la taille du texte, 2.3.6 : ses
@@ -2249,6 +2270,8 @@ function QP.Place()
     if ns.MapChrome and ns.MapChrome.ButtonsBottom then top = math.max(top, ns.MapChrome.ButtonsBottom() * z + 6) end
     panel:SetPoint("TOPRIGHT", panel.chrome, "TOPRIGHT", -EDGE * z, -top)
     panel:SetPoint("BOTTOMRIGHT", panel.chrome, "BOTTOMRIGHT", -EDGE * z, BOTTOM * z)
+    -- (le plan d'un donjon s'arrête au bord du panneau)
+    if ns.DungeonView then ns.DungeonView.Place() end
 end
 
 -- Un objectif pas encore réglé (Équipement sans liste, Donjon sans donjon,
@@ -2399,7 +2422,6 @@ local function Build(chrome)
     -- (le nombre de quêtes à côté de « Tes quêtes », en gris : maquette « Carte-Journal »)
     panel.goalCount = UI.DimText(panel.switch, nil, "GameFontHighlightSmall")
     panel.goalCount:SetPoint("BOTTOMLEFT", panel.goalTitle, "BOTTOMRIGHT", 8, 1)
-    panel.goalTitle:SetPoint("RIGHT", panel.goalButton, "LEFT", -60, 0)
     -- (sur la ligne du nom de l'objectif, à gauche de « Objectif »)
     panel.pathLink = Button(panel.switch, "", 120, 18, "grey", "PADFORWARD")
     panel.pathLink:SetPoint("TOPRIGHT", panel.goalButton, "TOPLEFT", -8, 4)
@@ -2613,7 +2635,10 @@ local function Build(chrome)
     -- (2.6.0 : ouvert ou fermé, la fenêtre de la carte réduite s'élargit ou se
     -- resserre aussitôt ; UI/MapWindow.lua)
     for _, script in ipairs({ "OnShow", "OnHide" }) do
-        panel:HookScript(script, function() if ns.MapWindow then ns.MapWindow.Refresh() end end)
+        panel:HookScript(script, function()
+            if ns.MapWindow then ns.MapWindow.Refresh() end
+            if ns.DungeonView then ns.DungeonView.Place() end
+        end)
     end
     panel.padPassive = true    -- (au repos tant que Menu n'y entre pas)
     ns.Map.Cursor.AddRoot(panel)
@@ -2682,6 +2707,9 @@ function QP.Show()
         local q = Selected()
         if q then ShowOnMap(q) end
     end
+    -- (le plan d'un donjon déjà ouvert : le panneau est le sien)
+    local inst = ns.Map.Dungeons.Inst and ns.Map.Dungeons.Inst()
+    if inst and ns.DungeonPanel then ns.DungeonPanel.Welcome(inst) end
     P.Dirty()
 end
 
@@ -2761,6 +2789,7 @@ end
 local fromGameAt = 0
 local function ShowFromGame()
     userHidden = false
+    peek = nil
     -- (un objectif qui a son panneau : le journal y met tes quêtes, un second
     -- appui y revient, comme le jeu ouvre et ferme son journal. Un même geste
     -- arrive parfois deux fois, le panneau latéral puis le journal : un seul
@@ -3046,6 +3075,8 @@ local function AtLeftEdge()
 end
 function QP.LeftToMap()
     if not (QP.Focused() and F.Top() == panel) or view == "list" or view == "quest" then return false end
+    -- (le plan d'un donjon : la croix y change d'étage)
+    if view == "dungeon" and ns.DungeonPanel.WantsSides() then return false end
     local cur = F.Current and F.Current()
     local now = GetTime()
     if cur ~= edgeFor or now - edgeAt > EDGE_EVERY then

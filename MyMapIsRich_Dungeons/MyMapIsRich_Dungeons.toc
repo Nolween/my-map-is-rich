@@ -40,6 +40,7 @@ Init.lua
 Data\Encounters.lua
 Dungeon.lua
 Kills.lua
+Lists.lua
 DungeonScreen.lua
 DungeonPanel.lua
 Module.lua

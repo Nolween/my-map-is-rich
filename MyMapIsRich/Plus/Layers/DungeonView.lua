@@ -14,6 +14,11 @@
 --                donjon » ouvre l'écran Donjon (MyMapIsRich_Dungeons/DungeonScreen.lua) ; ta
 --                meilleure amélioration dans son butin.
 --   Boss         un clic (A) : son butin ; sur la carte aussi.
+--   Depuis la 3.6.0, quand le panneau de droite de la carte est là, c'est lui
+--   qui montre le donjon (Quêtes, Carte, Butin : MyMapIsRich_Dungeons/DungeonPanel.lua)
+--   et la vue s'arrête à son bord ; son propre panneau ne sert que sans lui (le
+--   module Donjon décoché, le panneau fermé). Sur le plan : les boss tués, le boss
+--   visé, et le chemin jusqu'à lui depuis le dernier tué.
 --   Butin        (2.5.0) ce que lâche chaque boss (Data/Loot.lua, DN.Loot),
 --                par boss puis par qualité ; en vert, une amélioration pour
 --                ta spé (MyMapIsRich_Gear/Gear.lua) ; un clic (A), dans ta liste ★ ou
@@ -29,6 +34,8 @@ local UI = ns.UI
 local DV = {}
 ns.DungeonView = DV
 local DN = ns.Dungeons
+local PA = ns.DungeonPath
+local LO = ns.DungeonLoot
 local DG = ns.Map.Dungeons
 local K = ns.Map.Coords
 local SK = ns.Map.Sketch
@@ -60,7 +67,7 @@ local TABS = {
 }
 
 local view
-local Layout, Fill, ShowFloor, PlaceMarks, PlacePins, EndMarkup
+local Layout, Fill, ShowFloor, PlaceMarks, PlacePins, PlaceTrace, EndMarkup
 
 local function Sound(name)
     if PlaySound and SOUNDKIT and SOUNDKIT[name] then PlaySound(SOUNDKIT[name]) end
@@ -112,6 +119,7 @@ Layout = function()
         t:SetPoint("TOPLEFT", view.page, "TOPLEFT", col * 256 * s, -row * 256 * s)
         t:SetTexCoord(0, tw / 256, 0, th / 256)
     end
+    PlaceTrace(pw, ph)
     PlaceMarks(pw, ph)
     PlacePins(pw, ph)
 end
@@ -341,41 +349,57 @@ local function BossKey(inst)
     return key
 end
 
--- Les boss du donjon dans l'ordre du jeu, puis ceux que les places connaissent en plus
+-- Les boss du donjon dans l'ordre du chemin (Layers/DungeonPath.lua), puis
+-- ceux que tu as placés en plus
 local function BossNames(inst)
     local names, seen = {}, {}
-    for _, n in ipairs((DN.Places().bosses or {})[inst[1]] or {}) do
-        if not seen[n] then names[#names + 1], seen[n] = n, true end
-    end
-    local key = BossKey(inst)
-    local shipped = ns.Map.Data.DungeonBosses()
+    for _, n in ipairs(PA.Bosses(inst[1])) do names[#names + 1], seen[n] = n, true end
     local db = ns.Map.DB()
-    for _, src in ipairs({ shipped and shipped[key], db and db.bossPlaced and db.bossPlaced[key] }) do
-        local extra = {}
-        for n in pairs(src or {}) do
-            if not seen[n] then extra[#extra + 1] = n end
-        end
-        table.sort(extra)
-        for _, n in ipairs(extra) do names[#names + 1], seen[n] = n, true end
+    local extra = {}
+    for n in pairs(db and db.bossPlaced and db.bossPlaced[BossKey(inst)] or {}) do
+        n = PA.Canon(inst[1], n)
+        if not seen[n] then extra[#extra + 1], seen[n] = n, true end
     end
+    table.sort(extra)
+    for _, n in ipairs(extra) do names[#names + 1] = n end
     return names
 end
 
 -- La place d'un boss : { étage, x, y }, la tienne d'abord ; nil s'il n'en a pas
-local function BossAt(inst, name)
-    local key = BossKey(inst)
-    local db = ns.Map.DB()
-    local mine = db and db.bossPlaced and db.bossPlaced[key]
-    if mine and mine[name] then return mine[name], true end
-    local shipped = ns.Map.Data.DungeonBosses()
-    return shipped and shipped[key] and shipped[key][name]
+local function BossAt(inst, name) return PA.Place(inst[1], name, BossKey(inst)) end
+
+-- Les boss tués dans ton passage (MyMapIsRich_Dungeons/Kills.lua) : boss -> sa
+-- mort ; et le dernier. Sans le module Donjon : aucun
+local function Kills(inst)
+    local KL = ns.DungeonKills
+    local out = {}
+    if not KL then return out end
+    for _, b in ipairs((KL.Bosses(inst[1]))) do
+        if b.boss and b.kill then out[b.boss] = b.kill end
+    end
+    return out, KL.Last(inst[1])
+end
+
+-- Le boss visé : celui que tu as choisi, sinon le premier encore debout
+local function NextBoss(inst)
+    local kills = Kills(inst)
+    local names = BossNames(inst)
+    for _, n in ipairs(names) do if not kills[n] and BossAt(inst, n) then return n end end
+    return nil
 end
 
 local function BossTip(pin)
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:AddLine(("%d. %s"):format(pin.index, pin.name), 1, 0.82, 0)
     if pin.mine then GameTooltip:AddLine(L.DUNGEON_BOSS_MINE, 0.6, 0.6, 0.6) end
-    GameTooltip:AddLine(L.DUNGEON_BOSS_LOOT, 0.6, 0.6, 0.6)
+    if pin.kill then
+        GameTooltip:AddLine(L.DG_KILLED_AT:format(date("%H:%M", pin.kill.at)), 0.25, 1, 0.25)
+        for _, it in ipairs(pin.kill.loot or {}) do
+            local who = it.me and L.DG_YOU or it.who and ns.ShortName(it.who) or nil
+            if it.link then GameTooltip:AddDoubleLine(it.link, who or "", 1, 1, 1, 0.8, 0.8, 0.8) end
+        end
+    end
+    GameTooltip:AddLine(L.DG_BOSS_CLICK, 0.6, 0.6, 0.6)
     if _G.NeedRoll_ShowMap then GameTooltip:AddLine(L.DUNGEON_NR_MAP, 0.6, 0.6, 0.6) end
     GameTooltip:Show()
 end
@@ -384,35 +408,50 @@ local function MakePin(i)
     local pin = CreateFrame("Button", nil, view.page)
     pin:SetSize(PIN_SIZE, PIN_SIZE)
     pin:SetFrameLevel(view.page:GetFrameLevel() + 3)
+    -- (le boss visé : un anneau d'or)
+    pin.gold = UI.Disc(pin, PIN_SIZE + 12, "BACKGROUND", -1)
+    pin.gold:SetColorTexture(1, 0.82, 0, 1)
     local ring = UI.Disc(pin, PIN_SIZE + 6, "BACKGROUND")
-    ring:SetColorTexture(0, 0, 0, 0.7)
+    ring:SetColorTexture(0, 0, 0, 0.85)
     pin.icon = pin:CreateTexture(nil, "ARTWORK")
     pin.icon:SetAllPoints()
     if not Atlas(pin.icon, "DungeonSkull") then pin.icon:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull") end
+    pin.check = pin:CreateTexture(nil, "OVERLAY")
+    pin.check:SetSize(PIN_SIZE - 4, PIN_SIZE - 4)
+    pin.check:SetPoint("CENTER")
+    pin.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
     pin.num = UI.Text(pin, "GameFontNormalSmall")
     pin.num:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
     pin.num:SetShadowColor(0, 0, 0, 1)
     pin.num:SetShadowOffset(1, -1)
     pin:SetScript("OnEnter", BossTip)
     pin:SetScript("OnLeave", GameTooltip_Hide)
-    pin:SetScript("OnClick", function(self) DV.BossLoot(self.name) end)
+    pin:SetScript("OnClick", function(self) DV.PickBoss(self.name) end)
     view.bossPins[i] = pin
     return pin
 end
 
 PlacePins = function(pw, ph)
     view.bossPins = view.bossPins or {}
-    local n = 0
+    local n, aimed = 0, nil
     local inst = view.inst
     local f = view.floors and view.floors[view.floor]
     if inst and Get("dungeonBosses") ~= false and f and not f.blank then
+        local kills = Kills(inst)
         for i, name in ipairs(BossNames(inst)) do
             local p, mine = BossAt(inst, name)
             if type(p) == "table" and p[1] == view.floor then
                 n = n + 1
                 local pin = view.bossPins[n] or MakePin(n)
-                pin.index, pin.name, pin.mine = i, name, mine
+                local dead = kills[name] ~= nil
+                pin.index, pin.name, pin.mine, pin.kill = i, name, mine, kills[name]
                 pin.num:SetText(i)
+                pin.num:SetShown(not dead)
+                pin.icon:SetDesaturated(dead)
+                pin.icon:SetAlpha(dead and 0.45 or 1)
+                pin.check:SetShown(dead)
+                pin.gold:SetShown(name == view.boss)
+                if name == view.boss then aimed = pin end
                 pin:ClearAllPoints()
                 pin:SetPoint("CENTER", view.page, "TOPLEFT", p[2] * pw, -p[3] * ph)
                 pin:Show()
@@ -420,11 +459,154 @@ PlacePins = function(pw, ph)
         end
     end
     for i = n + 1, #view.bossPins do view.bossPins[i]:Hide() end
+    -- (le nom du boss visé, sous lui)
+    local tag = view.bossTag
+    if aimed and not tag then
+        tag = UI.Panel(view.page)
+        tag:SetHeight(22)
+        tag:SetFrameLevel(view.page:GetFrameLevel() + 4)
+        tag.text = UI.Text(tag, "GameFontNormalSmall")
+        tag.text:SetPoint("CENTER")
+        view.bossTag = tag
+    end
+    if tag then
+        tag:SetShown(aimed ~= nil)
+        if aimed then
+            tag.text:SetText(aimed.kill and aimed.kill.name or aimed.name)
+            tag:SetWidth(TextWidth(tag.text) + 18)
+            tag:ClearAllPoints()
+            tag:SetPoint("TOP", aimed, "BOTTOM", 0, -8)
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Le chemin jusqu'au boss visé (3.6.0, Layers/DungeonPath.lua) : il part du
+-- dernier boss tué, sinon de l'entrée (le jeu ne dit pas où tu es dans un
+-- donjon). À un escalier, un petit bouton : l'étage où le chemin continue
+---------------------------------------------------------------------------
+local TRACE = { { 7, 0.1, 0.04, 0.17, 0.9 }, { 3.5, 0.75, 0.54, 1, 1 } }   -- épaisseur, couleur (celle de l'objectif Donjon)
+
+local function StairsButton(i)
+    local b = view.stairs[i]
+    if b then return b end
+    b = UI.Button(view.page, "", 80, 22, "grey")
+    b:SetFrameLevel(view.page:GetFrameLevel() + 4)
+    b:SetScript("OnClick", function(self) ShowFloor(self.to) end)
+    view.stairs[i] = b
+    return b
+end
+
+PlaceTrace = function(pw, ph)
+    view.traceLines, view.stairs = view.traceLines or { {}, {} }, view.stairs or {}
+    local n, stairs = 0, 0
+    local f = view.floors and view.floors[view.floor]
+    local inst = view.inst
+    local shown = inst and f and not f.blank and Get("dungeonBosses") ~= false
+    local t = shown and view.boss and PA.Trace(inst[1], view.boss, view.lastKill, BossKey(inst)) or nil
+    for i, seg in ipairs(t or {}) do
+        if seg[1] == view.floor then
+            for k = 2, #seg - 3, 2 do
+                n = n + 1
+                for layer, look in ipairs(TRACE) do
+                    local line = view.traceLines[layer][n]
+                    if not line then
+                        line = view.page:CreateLine(nil, "BORDER", nil, layer)
+                        line:SetThickness(look[1])
+                        line:SetColorTexture(look[2], look[3], look[4], look[5])
+                        view.traceLines[layer][n] = line
+                    end
+                    line:SetStartPoint("TOPLEFT", view.page, seg[k] * pw, -seg[k + 1] * ph)
+                    line:SetEndPoint("TOPLEFT", view.page, seg[k + 2] * pw, -seg[k + 3] * ph)
+                    line:Show()
+                end
+            end
+            local after = t[i + 1]
+            if after and after[1] ~= seg[1] and view.floors[after[1]] then
+                stairs = stairs + 1
+                local b = StairsButton(stairs)
+                b.to = after[1]
+                b:SetText(FloorName(after[1]) .. "  |cffffd100>|r")
+                b:SetWidth(TextWidth(b:GetFontString()) + 20)
+                b:ClearAllPoints()
+                b:SetPoint("CENTER", view.page, "TOPLEFT", seg[#seg - 1] * pw, -seg[#seg] * ph)
+                b:Show()
+            end
+        end
+    end
+    for _, layer in ipairs(view.traceLines) do
+        for i = n + 1, #layer do layer[i]:Hide() end
+    end
+    for i = stairs + 1, #view.stairs do view.stairs[i]:Hide() end
+    -- (la porte)
+    local floor, x, y
+    if shown then floor, x, y = PA.Start(inst[1], view.boss, BossKey(inst)) end
+    local on = floor ~= nil and floor == view.floor
+    if on and not view.door then
+        view.door = CreateFrame("Frame", nil, view.page)
+        view.door:SetSize(10, 10)
+        view.door:SetFrameLevel(view.page:GetFrameLevel() + 2)
+        local dot = UI.Disc(view.door, 12, "ARTWORK")
+        dot:SetColorTexture(1, 0.82, 0, 1)
+        local text = UI.Text(view.door, "GameFontNormal", L.DG_DOOR)
+        text:SetPoint("TOP", view.door, "BOTTOM", 0, -4)
+        text:SetShadowColor(0, 0, 0, 1)
+        text:SetShadowOffset(1, -1)
+    end
+    if view.door then
+        view.door:SetShown(on)
+        if on then
+            view.door:ClearAllPoints()
+            view.door:SetPoint("CENTER", view.page, "TOPLEFT", x * pw, -y * ph)
+        end
+    end
 end
 
 local function RedrawPins()
     local pw, ph = view.page:GetSize()
-    if pw and pw > 0 then PlacePins(pw, ph) end
+    if pw and pw > 0 then
+        PlaceTrace(pw, ph)
+        PlacePins(pw, ph)
+    end
+end
+
+-- Le boss visé
+function DV.Boss() return Shown() and view.boss or nil end
+
+-- Viser ce boss : son étage, son chemin (stay : sans changer d'étage)
+function DV.SetBoss(name, stay)
+    if not Shown() then return end
+    view.boss = name
+    local p = name and BossAt(view.inst, name)
+    if p and p[1] ~= view.floor and view.floors[p[1]] and not stay then
+        ShowFloor(p[1])
+    else
+        RedrawPins()
+    end
+    ns.Fire("DUNGEON_BOSS", name)
+end
+
+-- Un clic sur un boss du plan : le viser ; dans le panneau du donjon, sa ligne
+-- s'éclaire ; sans ce panneau, son butin. Maj+clic : la carte de NeedRoll
+function DV.PickBoss(name)
+    if not Shown() then return end
+    if IsShiftKeyDown() and _G.NeedRoll_ShowMap then
+        DN.OpenNeedRoll(view.inst, name, "map")
+        return
+    end
+    DV.SetBoss(name, true)
+    if not view.hosted then DV.BossLoot(name) end
+end
+
+-- La place d'un boss sur le plan de ce donjon (étage, ou nil), et le nom de l'étage
+function DV.FloorOf(inst, name)
+    local floors, source = DN.Floors(inst)
+    if not floors then return nil end
+    local key = StrokesKey(inst)
+    local p = PA.Place(inst[1], name, source == "minimap" and key and ("minimap:" .. key) or key)
+    local f = p and floors[p[1]]
+    if not f then return nil end
+    return p[1], f.name or L.DUNGEON_FLOOR:format(p[1]), #floors
 end
 
 ---------------------------------------------------------------------------
@@ -455,14 +637,9 @@ local function SelectTab(key, boss)
     Fill()
 end
 
--- Le butin d'un boss (un clic sur lui, dans l'onglet Boss ou sur la carte) ;
--- Maj+clic : sa place sur la carte de NeedRoll, s'il est installé
+-- Le butin d'un boss (un clic sur lui, dans l'onglet Boss ou sur la carte)
 function DV.BossLoot(name)
     if not Shown() then return end
-    if IsShiftKeyDown() and _G.NeedRoll_ShowMap then
-        DN.OpenNeedRoll(view.inst, name, "map")
-        return
-    end
     SelectTab("loot", name)
 end
 
@@ -528,117 +705,28 @@ local function DungeonOf(inst)
 end
 
 ---------------------------------------------------------------------------
--- Le butin (2.5.0) : DN.Loot, et ce que l'objectif Équipement en dit
--- (MyMapIsRich_Gear/Gear.lua : ta spé, le gain, ta liste ★)
+-- Le butin (Layers/DungeonLoot.lua)
 ---------------------------------------------------------------------------
-local GetItemInfo = ns.Item.Info
-
--- Un objet du butin : { e, name, quality, link, gear, gain, up, wish, owned } ;
--- name nil : pas encore chargé (il est demandé, GET_ITEM_INFO_RECEIVED redessine)
-local function LootLine(e)
-    local GG = ns.GearGoal
-    local name, quality, link
-    if GG then
-        local _
-        name, quality, _, link = GG.Info(e.id)
-    else
-        local _
-        name, link, quality = GetItemInfo(e.id)
-    end
-    local x = { e = e, name = name, quality = quality or 1, link = link }
-    if not name then
-        view.waiting = view.waiting or {}
-        view.waiting[e.id] = true
-        return x
-    end
-    local slot = GG and GG.SlotOf(e.id)
-    local r = slot and GG.Record(e.id)
-    if r then
-        x.gear = true
-        x.wish = GG.InWish(e.id)
-        x.owned = GG.Owned(e.id)
-        local _, class = UnitClass("player")
-        local level = UnitLevel("player") or 1
-        local W = ns.GearWeights
-        -- (une amélioration : que ta classe porte, à ta portée, plus forte que ce que tu as)
-        if W and W.CanWear(class, r.cls, r.sub, math.max(level, r.req)) then
-            x.gain = GG.Gain(e.id, slot)
-            x.up = x.gain and x.gain > GG.SMALL and r.req <= level + 3 and not x.owned or false
-        end
-    end
-    return x
-end
-
--- Les lignes du butin, par boss, puis de la meilleure qualité à la moindre
-local function LootLines(inst, boss)
-    local out = {}
-    for _, e in ipairs(DN.Loot(inst, boss)) do out[#out + 1] = LootLine(e) end
-    table.sort(out, function(a, b)
-        if a.e.index ~= b.e.index then return a.e.index < b.e.index end
-        if a.quality ~= b.quality then return a.quality > b.quality end
-        if (a.name ~= nil) ~= (b.name ~= nil) then return a.name ~= nil end
-        if a.name and b.name and a.name ~= b.name then return a.name < b.name end
-        return a.e.id < b.e.id
-    end)
-    return out
-end
-
--- Le clic sur un objet : Maj, son lien dans la discussion ; Ctrl, l'essayer ;
--- sinon (A à la manette), un équipement entre dans ta liste ★ ou en sort
+-- Le clic sur un objet : Maj, son lien ; Ctrl, l'essayer ; sinon (A à la
+-- manette), un équipement entre dans ta liste ★ ou en sort
 local function LootClick(x)
-    local _, link = GetItemInfo(x.e.id)
-    if IsShiftKeyDown() then
-        local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
-        if link and type(insert) == "function" then pcall(insert, link) end
-        return
-    end
-    if IsControlKeyDown() then
-        if link and type(_G.DressUpItemLink) == "function" then pcall(_G.DressUpItemLink, link) end
-        return
-    end
-    if x.gear and ns.GearGoal then
-        ns.GearGoal.ToggleWish(x.e.id)
-        Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
-        Fill(true)
-    end
-end
-
-local function LootTip(owner, x)
-    GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
-    local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, x.e.id)
-    if not ok then GameTooltip:SetText(x.name or ("item " .. x.e.id), UI.QualityColor(x.quality)) end
-    GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L.DUNGEON_LOOT_FROM:format(x.e.index, x.e.boss), 1, 0.82, 0)
-    if x.gain then
-        local r, g, b = 0.6, 0.6, 0.6
-        if x.up then r, g, b = 0.25, 1, 0.25 end
-        GameTooltip:AddLine(L.DUNGEON_LOOT_GAIN:format(ns.GearGoal.Pct(x.gain)), r, g, b)
-    end
-    if x.owned then GameTooltip:AddLine(L.DUNGEON_LOOT_OWNED, 0.25, 1, 0.25) end
-    if x.gear then
-        GameTooltip:AddLine(x.wish and L.DUNGEON_LOOT_UNWISH or L.DUNGEON_LOOT_WISH, 0.6, 0.6, 0.6, true)
-    end
-    GameTooltip:AddLine(L.DUNGEON_LOOT_SHIFT, 0.6, 0.6, 0.6)
-    GameTooltip:AddLine(L.DUNGEON_LOOT_CTRL, 0.6, 0.6, 0.6)
-    GameTooltip:Show()
+    if not LO.Click(x) and LO.Star(x) then Fill(true) end
 end
 
 -- La ligne d'un objet : son nom dans sa couleur ; à droite l'étoile (ta
 -- liste), la coche (tu l'as), le boss (tout le donjon) ou le gain (un seul
 -- boss), en vert pour une amélioration. (Les polices n'ont ni « ★ » ni « ✓ » :
 -- des icônes du jeu, comme l'écran Équipement et le suivi.)
-local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t"
-local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
+local STAR, CHECK = LO.STAR, LO.CHECK
 local function LootRow(x, one)
-    local r, g, b = UI.QualityColor(x.quality)
-    local left = x.name and ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, x.name) or Dim("…")
+    local left = LO.Name(x)
     local right = {}
     if x.wish then right[#right + 1] = STAR end
     if x.owned then right[#right + 1] = CHECK end
     local what = one and (x.gain and ns.GearGoal.Pct(x.gain) or "") or x.e.boss
     if what ~= "" then right[#right + 1] = x.up and ("|cff40ff40" .. what .. "|r") or what end
     return { kind = "row", left, right = table.concat(right, " "), good = x.up,
-        click = function() LootClick(x) end, tip = function(owner) LootTip(owner, x) end }
+        click = function() LootClick(x) end, tip = function(owner) LO.Tip(owner, x, true) end }
 end
 
 -- Ce que montre chaque onglet : { kind = "row" | "text" | "button" | "well", ... }
@@ -672,7 +760,7 @@ local function Items(tab, inst)
         -- (ta meilleure amélioration dans son butin, s'il y en a une)
         local best
         for _, e in ipairs(DN.Loot(inst)) do
-            local x = LootLine(e)
+            local x = LO.Line(e)
             if x.up and (not best or x.gain > best.gain) then best = x end
         end
         if best then
@@ -690,11 +778,11 @@ local function Items(tab, inst)
             Text(UI.Hex("textFaint") .. L.DUNGEON_FOR_PREP_TEXT .. "|r")
         end
     elseif tab == "bosses" then
-        local bosses = (DN.Places().bosses or {})[inst[1]] or {}
+        local bosses = BossNames(inst)
         -- (un clic, ou A : son butin)
         for i, name in ipairs(bosses) do
             items[#items + 1] = { kind = "row", Dim(i .. ".") .. "  " .. name,
-                click = function() DV.BossLoot(name) end,
+                click = function() DV.PickBoss(name) end,
                 tip = function(owner)
                     GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
                     GameTooltip:AddLine(name, 1, 0.82, 0)
@@ -789,7 +877,7 @@ local function Items(tab, inst)
             Button(L.DUNGEON_LOOT_ALL, function() SelectTab("loot") end)
             items[#items + 1] = { kind = "text", "|cffffd100" .. boss .. "|r", small = true }
         end
-        local lines = LootLines(inst, boss)
+        local lines = LO.Lines(inst, boss)
         local gear = false
         for _, x in ipairs(lines) do
             items[#items + 1] = LootRow(x, boss ~= nil)
@@ -807,10 +895,9 @@ end
 
 -- (keep : garder la place dans la liste, quand seule une ligne a changé)
 Fill = function(keep)
-    if not Shown() then return end
+    if not Shown() or view.hosted then return end
     local side, inst = view.side, view.inst
     local offset = keep and side.scroll:GetVerticalScroll() or 0
-    view.waiting = nil
     side.title:SetText(K.InstanceName(inst) or "")
     local sub = {}
     if DN.Range(inst) then sub[#sub + 1] = (LEVEL or "Level") .. " " .. DN.Range(inst) end
@@ -1102,6 +1189,32 @@ local function Build()
     return view
 end
 
+-- La vue dans la carte : jusqu'au panneau de droite de la carte (UI/QuestPanel.lua)
+-- quand il est posé dessus (la carte réduite l'a dehors). Le panneau du donjon
+-- (MyMapIsRich_Dungeons/DungeonPanel.lua) s'y montre avec ses onglets : la vue
+-- n'a alors pas le sien (3.6.0 : le butin s'ouvrait caché derrière les quêtes)
+function DV.Place()
+    if not view then return end
+    local host = ns.Map.View.Frame()
+    local QP, DP = ns.QuestPanel, ns.DungeonPanel
+    local panel = QP and QP.Shown() and QP.Frame() or nil
+    local inset = 0
+    if panel and not ns.MapSmall() then
+        local left, right = panel:GetLeft(), host:GetRight()
+        if left and right then
+            inset = math.max(0, right * host:GetEffectiveScale() - left * panel:GetEffectiveScale()) / view:GetEffectiveScale()
+        end
+    end
+    view:ClearAllPoints()
+    view:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    view:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -inset, 0)
+    local was = view.hosted
+    view.hosted = view.inst ~= nil and DP ~= nil and DP.Hosts ~= nil and DP.Hosts(view.inst[1]) or false
+    view.side:SetShown(not view.hosted)
+    view.port:SetPoint("BOTTOMRIGHT", -(view.hosted and GAP or SIDE_W + 2 * GAP), GAP)
+    if was ~= view.hosted then Fill() end
+end
+
 -- Ouvrir la carte d'un donjon ; pin : son entrée (d'où l'on revient) ;
 -- inside : ouverte parce que tu es dedans
 function DV.Open(inst, pin, inside)
@@ -1121,10 +1234,19 @@ function DV.Open(inst, pin, inside)
     view.back:SetText("|cffffd100<|r  " .. (info and info.name and L.DUNGEON_BACK_TO:format(info.name) or L.DUNGEON_BACK))
     view.back:SetWidth(math.max(110, math.min(300, TextWidth(view.back:GetFontString()) + 28)))
     view.floor = nil
+    local _, last = Kills(inst)
+    view.lastKill = last
+    view.boss = NextBoss(inst)
     view:Show()
+    -- (le panneau de droite de la carte devient celui de ce donjon)
+    if ns.DungeonPanel and ns.DungeonPanel.Welcome then ns.DungeonPanel.Welcome(inst) end
+    DV.Place()
     Sound("IG_QUEST_LOG_OPEN")
-    ShowFloor(DN.FirstFloor(inst, floors), true)
+    -- (dedans, là où tu en es ; sinon le début)
+    local at = inside and view.boss and BossAt(inst, view.boss)
+    ShowFloor(at and floors[at[1]] and at[1] or DN.FirstFloor(inst, floors), true)
     Fill()
+    ns.Fire("DUNGEON_VIEW", true)
     -- (les premières fois : comment revenir)
     local hints = Get("dungeonHints") or 0
     if hints < HINTS then
@@ -1146,12 +1268,27 @@ function DV.Close(quiet)
     if not quiet then Sound("IG_QUEST_LOG_CLOSE") end
     local inside = view.inside
     view:Hide()
+    ns.Fire("DUNGEON_VIEW", false)
     if inside and not quiet then
         local u, v, zoom = DN.EntranceView()
         local _, _, now = ns.Map.View.Now()
         if u and (zoom or now) then ns.Map.View.Show(u, v, zoom or now) end
     end
 end
+
+-- Un boss tué : son signe, et le chemin repart de lui vers le suivant
+ns.On("DUNGEON_KILLS", function(mapID)
+    if not Shown() or view.inst[1] ~= mapID then return end
+    local kills, last = Kills(view.inst)
+    local fresh = last ~= view.lastKill
+    view.lastKill = last
+    if fresh and (not view.boss or kills[view.boss]) then
+        DV.SetBoss(NextBoss(view.inst))
+    else
+        RedrawPins()
+    end
+    Fill(true)
+end)
 
 -- Les réglages ont changé : le panneau, les boss, les traits
 function DV.Refresh()
@@ -1179,7 +1316,10 @@ function DG.Shown() return Shown() end
 function DG.Frame() return view end
 function DG.Close(quiet) DV.Close(quiet) end
 -- Le panneau du donjon (la manette y passe), la zone de la carte
-function DG.Side() return Shown() and view.side or nil end
+function DG.Side() return Shown() and not view.hosted and view.side or nil end
+-- Le donjon montré (son inst), et si le panneau de droite de la carte est le sien
+function DG.Inst() return Shown() and view.inst or nil end
+function DG.Hosted() return Shown() and view.hosted or false end
 function DG.Port() return Shown() and view.port or nil end
 -- Déplacer la carte de dx, dy px (vers la droite, vers le haut : on regarde plus loin de ce côté)
 function DG.Pan(dx, dy)
@@ -1215,6 +1355,7 @@ end
 -- L'onglet précédent ou suivant du panneau
 function DG.SideTab(dir)
     if not Shown() then return false end
+    if view.hosted then return ns.DungeonPanel.StepTab(dir) end
     local list = view.side.shownTabs or {}
     if #list == 0 then return false end
     local at = 1
@@ -1236,16 +1377,5 @@ questEvents:SetScript("OnEvent", function()
     if Shown() then C_Timer.After(0.5, function() if Shown() then Fill() end end) end
 end)
 
--- (un objet du butin arrivé du serveur, la carte d'un donjon ouverte : ses
--- lignes se redessinent une fois, à leur place ; view.waiting : ceux attendus)
-local itemEvents = CreateFrame("Frame")
-local itemSoon = false
-pcall(itemEvents.RegisterEvent, itemEvents, "GET_ITEM_INFO_RECEIVED")
-itemEvents:SetScript("OnEvent", function(_, _, id)
-    if itemSoon or not (Shown() and view.waiting and view.waiting[id]) then return end
-    itemSoon = true
-    C_Timer.After(0.3, function()
-        itemSoon = false
-        if Shown() then Fill(true) end
-    end)
-end)
+-- (un objet du butin arrivé du serveur : les lignes se redessinent à leur place)
+ns.On("DUNGEON_LOOT", function() if Shown() and not view.hosted then Fill(true) end end)

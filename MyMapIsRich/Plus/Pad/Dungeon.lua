@@ -1,13 +1,13 @@
 -- La carte d'un donjon (Layers/DungeonView.lua) à la manette :
 --   curseur au bord : déplacer la carte
 --   stick droit     : zoomer autour du curseur de la manette
---   LT / RT         : étage précédent / suivant
---   LB / RB         : onglet précédent / suivant du panneau (Pour toi, Boss,
---                     Quêtes, Butin) ; LT / RT et LB / RB échangés en 1.15.2,
---                     comme la barre d'aide de la maquette « Carte-Donjon »
---   View            : passer dans le panneau (la croix y choisit, B en ressort)
--- « Préparer ce donjon » (l'onglet Pour toi) : View, la croix, A. Pas Menu :
--- la carte est lue sans raccourcis, et Menu reste au jeu (la carte non plus ne le prend pas)
+--   LT              : Objectif, comme dans les panneaux de la carte
+--   RT              : entrer dans le panneau de droite (3.6.0 ; RT ou B en ressort)
+--   LB / RB         : onglet précédent / suivant du panneau de droite (Quêtes,
+--                     Carte, Butin)
+-- Un étage : ses flèches en haut, le nom de l'étage où le chemin continue, ou la
+-- croix gauche / droite dans le panneau. « Préparer ce donjon » (sans le panneau
+-- de droite) : RT, la croix, A.
 -- A (les boss, les boutons sous le curseur, dont « < … » qui revient au monde)
 -- reste à la vue de la carte ; X, la taille de la carte ; la croix, Y et B à
 -- l'interface manette (B ferme la carte : la barre d'aide le dit).
@@ -41,17 +41,16 @@ end
 -- siens ; X, la taille de la carte ; le retour au monde, le bouton « < … »
 -- du haut, au curseur et A)
 P.DefineContext("dungeon", 40, Shown, nil, "read")
-P.SetAction("dungeon", "PADLTRIGGER", function() DG.Floor(-1) end)
-P.SetAction("dungeon", "PADRTRIGGER", function() DG.Floor(1) end, function()
-    return DG.HasFloors() and "HINT_FLOORS" or nil
-end)
+P.SetAction("dungeon", "PADLTRIGGER", function() if ns.GoalPicker then ns.GoalPicker.Open() end end, "HINT_GOAL")
+P.SetAction("dungeon", "PADRTRIGGER", function()
+    if DG.Side() then
+        Side()
+    elseif ns.QuestPanel then
+        ns.QuestPanel.PadMenu()
+    end
+end, "HINT_SIDE")
 P.SetAction("dungeon", "PADLSHOULDER", function() DG.SideTab(-1) end)
-P.SetAction("dungeon", "PADRSHOULDER", function() DG.SideTab(1) end, function()
-    return DG.Side() and "HINT_TABS" or nil
-end)
-P.SetAction("dungeon", "PADBACK", Side, function()
-    return DG.Side() and "HINT_SIDE" or nil
-end)
+P.SetAction("dungeon", "PADRSHOULDER", function() DG.SideTab(1) end, "HINT_TABS")
 P.SetAction("dungeon", "PAD3", ns.PadMapSize, ns.PadMapSizeHint)
 P.SetPassive("dungeon", "RSTICK", "HINT_ZOOM")
 P.SetPassive("dungeon", "LSTICK", "HINT_EDGE_PAN")

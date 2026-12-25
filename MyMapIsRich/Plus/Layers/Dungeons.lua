@@ -219,13 +219,17 @@ function DN.Loot(inst, boss)
     local all = loot[key]
     if not all then
         all = {}
+        -- (dans l'ordre du chemin ; un combat à deux noms, une fois : DungeonPath.lua)
         local data = ns.LootData and ns.LootData[key] or {}
-        local seen, index = {}, 0
-        for _, name in ipairs((Places().bosses or {})[key] or {}) do
-            if not seen[name] then
-                seen[name], index = true, index + 1
-                for id in (data[name] or ""):gmatch("%d+") do
-                    all[#all + 1] = { id = tonumber(id), boss = name, index = index }
+        local PA = ns.DungeonPath
+        for index, name in ipairs(PA.Bosses(key)) do
+            local seen = {}
+            for _, other in ipairs(PA.Names(key, name)) do
+                for id in (data[other] or ""):gmatch("%d+") do
+                    if not seen[id] then
+                        seen[id] = true
+                        all[#all + 1] = { id = tonumber(id), boss = name, index = index }
+                    end
                 end
             end
         end

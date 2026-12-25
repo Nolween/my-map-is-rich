@@ -9,11 +9,11 @@
 --   DP.Place(mapID, name, key)  sa place { étage, x, y } (x, y de 0 à 1) et vrai si c'est
 --                         toi qui l'as posée ; ta place d'abord, puis celle du
 --                         chemin, puis Data/Map/DungeonBosses.lua
---   DP.Trace(mapID, name, from)  le tracé jusqu'à ce boss, depuis le boss « from » s'il est
+--   DP.Trace(mapID, name, from, key)  le tracé jusqu'à ce boss, depuis le boss « from » s'il est
 --                         sur le même chemin, sinon depuis l'entrée :
 --                         { { floor, x, y, x, y... }, ..., from = le boss ou nil,
 --                         rough = un chemin à peu près } ; nil : pas de chemin
---   DP.Start(mapID, name) l'entrée de l'aile de ce boss : étage, x, y
+--   DP.Start(mapID, name, key) l'entrée de l'aile de ce boss : étage, x, y
 -- Le jeu ne dit pas où tu es dans un donjon : le tracé part donc du dernier boss
 -- tué (MyMapIsRich_Dungeons/Kills.lua), jamais de toi.
 local _, root = ...
@@ -38,6 +38,14 @@ local SAME = {
 }
 
 local function Routes(mapID) return ns.DungeonRoutes and ns.DungeonRoutes[mapID] end
+
+-- Le plan montré (sa clé, comme DP.Place) est-il celui du chemin ? Les chemins sont
+-- sur la carte du jeu quand le donjon en a une, sinon sur celle de la minicarte
+local function OnPlan(mapID, key)
+    if key == nil or key == mapID then return true end
+    local maps = ns.Map.Data.DungeonMaps and ns.Map.Data.DungeonMaps()
+    return not (maps and maps[mapID])
+end
 
 function DP.Canon(mapID, name)
     return SAME[mapID] and SAME[mapID][name] or name
@@ -89,7 +97,7 @@ function DP.Place(mapID, name, key)
     for _, n in ipairs(names) do
         if mine and mine[n] then return mine[n], true end
     end
-    local r = Routes(mapID)
+    local r = OnPlan(mapID, key) and Routes(mapID) or nil
     for _, n in ipairs(names) do
         local p = r and r.at and r.at[n]
         if p then return { p[1], p[2] / 1e4, p[3] / 1e4 } end
@@ -238,18 +246,19 @@ end
 
 local traces = {}                -- « mapID:boss:départ » -> le tracé (faux : aucun)
 
-function DP.Trace(mapID, name, from)
+function DP.Trace(mapID, name, from, plan)
+    if not OnPlan(mapID, plan) then return nil end
     local key = mapID .. ":" .. name .. ":" .. (from or "")
     if traces[key] ~= nil then return traces[key] or nil end
     traces[key] = false
     local r = Routes(mapID)
-    local p = DP.Place(mapID, name)
+    local p = DP.Place(mapID, name, plan)
     if not (r and r[1] and p) then return nil end
     local g, goal = WingOf(mapID, p)
     if not g then return nil end
     -- (le dernier boss tué, sur la même aile ; sinon la porte de l'aile)
     local start, at = 1, nil
-    local q = from and from ~= name and DP.Place(mapID, from)
+    local q = from and from ~= name and DP.Place(mapID, from, plan)
     if q then
         local other, i = WingOf(mapID, q)
         if other == g then start, at = i, q end
@@ -286,12 +295,10 @@ function DP.Trace(mapID, name, from)
     return out
 end
 
--- Les places posées à la main ont changé
-function DP.Forget() wipe(traces) end
-
 -- L'entrée de l'aile de ce boss (ou la première) : étage, x, y
-function DP.Start(mapID, name)
-    local p = name and DP.Place(mapID, name)
+function DP.Start(mapID, name, plan)
+    if not OnPlan(mapID, plan) then return nil end
+    local p = name and DP.Place(mapID, name, plan)
     local g = p and WingOf(mapID, p) or Graphs(mapID)[1]
     local n = g and g.nodes[1]
     if n then return n.floor, n.x, n.y end

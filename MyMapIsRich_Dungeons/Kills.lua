@@ -115,26 +115,38 @@ end
 -- connaît pas ; et combien sont tués
 function KL.Bosses(mapID)
     local out, seen, killed = {}, {}, 0
+    local PA = ns.DungeonPath
     local run = KL.Current(mapID)
     local byBoss = {}
     for _, kill in ipairs(run and run.kills or {}) do
-        if kill.boss then byBoss[kill.boss] = kill end
-        killed = killed + 1
+        local boss = kill.boss and PA.Canon(mapID, kill.boss)
+        -- (un combat à deux noms : une seule mort)
+        if not (boss and byBoss[boss]) then killed = killed + 1 end
+        if boss then byBoss[boss] = kill end
     end
-    local places = ns.Dungeons and ns.Dungeons.Places and ns.Dungeons.Places()
-    for _, boss in ipairs(places and places.bosses and places.bosses[mapID] or {}) do
-        if not seen[boss] then
-            seen[boss] = true
-            local kill = byBoss[boss]
-            out[#out + 1] = { boss = boss, name = kill and kill.name or boss, kill = kill }
-        end
+    for _, boss in ipairs(PA.Bosses(mapID)) do
+        seen[boss] = true
+        local kill = byBoss[boss]
+        out[#out + 1] = { boss = boss, name = kill and kill.name or boss, kill = kill }
     end
     for _, kill in ipairs(run and run.kills or {}) do
-        if not (kill.boss and seen[kill.boss]) then
-            out[#out + 1] = { boss = kill.boss, name = kill.name or kill.boss or "?", kill = kill }
+        local boss = kill.boss and PA.Canon(mapID, kill.boss)
+        if not (boss and seen[boss]) then
+            out[#out + 1] = { boss = boss, name = kill.name or boss or "?", kill = kill }
+            if boss then seen[boss] = true end
         end
     end
     return out, killed
+end
+
+-- Le dernier boss tué dans ce passage (son nom dans les données), ou nil
+function KL.Last(mapID)
+    local run = KL.Current(mapID)
+    local last
+    for _, kill in ipairs(run and run.kills or {}) do
+        if kill.boss and (not last or kill.at >= last.at) then last = kill end
+    end
+    return last and ns.DungeonPath.Canon(mapID, last.boss) or nil
 end
 
 ---------------------------------------------------------------------------

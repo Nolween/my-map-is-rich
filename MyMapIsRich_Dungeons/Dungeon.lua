@@ -291,6 +291,8 @@ local function GiverOf(id)
     end
 end
 
+DG.GiverOf = GiverOf
+
 local function LevelOK(id)
     local q = ns.Quests.Db.Quest(id)
     if not q then return false end
@@ -476,13 +478,40 @@ local function ChainLabel(id, d)
     return verb .. ns.SEP .. ns.Quests.Db.Title(id)
 end
 
+-- Les lignes qui demandent la même chose maintenant, réunies dans la première
+local function Merge(rows)
+    local out, by = {}, {}
+    for _, p in ipairs(rows) do
+        p.ids = { p.id }
+        local key
+        if not p.ok and not p.skipped and p.kind ~= "wait" then
+            local x = p.kind == "chain" and D().Road(p.id).quests[1]
+            key = p.step or (x and x.id) or p.id
+        end
+        local first = key and by[key]
+        if first then
+            first.also = first.also or {}
+            first.also[#first.also + 1] = p.text
+            first.ids[#first.ids + 1] = p.id
+        else
+            if key then by[key] = p end
+            out[#out + 1] = p
+        end
+    end
+    return out
+end
+
 -- Avant d'entrer : { { ok, text, state, kind, id, step, n }, ... }, le nombre
 -- de prêts, et combien comptent (tout, sauf les étapes passées : skipped, la
 -- clé de l'étape) ; entrance : l'entrée en dernier (le panneau, le suivi, l'état).
 -- Le niveau et le groupe, puis les quêtes à faire dans l'ordre du chemin (step,
 -- l'étape ; n, son numéro) pour le donjon choisi, l'entrée, celles qui se
 -- prennent ou se font dedans (inside), les quêtes pas encore pour toi (later), et celles déjà prises (ok)
-function DG.Ready(d, entrance)
+-- all (3.6.0) : les quêtes même quand tu vas juste à l'entrée (l'écran Donjon, le
+-- panneau de la carte les montrent toujours). Deux quêtes qui demandent la même
+-- chose maintenant (leur chaîne commence pareil) font une seule ligne, comptée
+-- une fois : also, les autres ; ids, toutes
+function DG.Ready(d, entrance, all)
     d = d or DG.Chosen()
     local out = {}
     if not (d and D()) then return out, 0, 0 end
@@ -491,9 +520,11 @@ function DG.Ready(d, entrance)
     out[#out + 1] = { kind = "level", ok = level >= lo, text = L.DG_PRE_LEVEL:format(lo),
         state = level >= lo and L.DG_STATE_OK or L.DG_STATE_LEVEL:format(level) }
     -- (juste l'entrée : les quêtes ne comptent pas)
-    local list = DG.Direct(d) and {} or D().Quests(d).list
+    local list = DG.Direct(d) and not all and {} or D().Quests(d).list
     local chosen = DG.Chosen()
     local mine = chosen ~= nil and chosen.mapID == d.mapID
+    -- (son chemin passe par ses quêtes)
+    local follows = mine and not DG.Direct(d)
     local Db, Offers = ns.Quests.Db, ns.Quests.Offers
     local rows = {}
     for _, e in ipairs(list) do
@@ -525,7 +556,7 @@ function DG.Ready(d, entrance)
             local st = stepOf[e.id]
             rows[#rows + 1] = { kind = "do", id = e.id, ok = false, text = st.label,
                 state = st.kind == "turnin" and L.GUIDE_DG_READY or L.GUIDE_DG_TAG_LOG }
-        elseif e.status == "log" and (not mine or Skipped(e.id)) and DG.LogState(e.id, d) then
+        elseif e.status == "log" and (not follows or Skipped(e.id)) and DG.LogState(e.id, d) then
             -- (de même pour une étape passée, ou un donjon qui n'est pas ton
             -- objectif : pas d'étape)
             local _, kind = DG.LogState(e.id, d)
@@ -559,13 +590,14 @@ function DG.Ready(d, entrance)
         if a.sort ~= b.sort then return a.sort < b.sort end
         return a.at < b.at
     end)
+    rows = Merge(rows)
     -- (le groupe avant les quêtes : il n'a pas de lieu)
     local size = (IsInGroup and IsInGroup() and GetNumGroupMembers and GetNumGroupMembers()) or 1
     out[#out + 1] = { kind = "group", ok = size >= 5, text = L.DG_PRE_GROUP, state = size >= 5 and L.DG_STATE_FULL or L.DG_STATE_GROUP:format(size) }
     -- (deux lignes à la même étape : le même numéro)
     local n, last, rest = 0, nil, #rows + 1
     for i, p in ipairs(rows) do
-        if p.ok or p.inside or p.kind == "wait" or (mine and not p.step) then rest = i break end
+        if p.ok or p.inside or p.kind == "wait" or (follows and not p.step) then rest = i break end
         if p.step then
             if p.step ~= last then n, last = n + 1, p.step end
             p.n = n
@@ -670,10 +702,12 @@ function DG.CanGo(p) return p ~= nil and (p.kind == "take" or p.kind == "do" or 
 
 -- Où mène une ligne : son étape ; sinon (étape passée, quête déjà prise ou pas
 -- encore pour toi) sa quête elle-même. nil : pas de lieu connu
-local function PointOf(p)
-    local st = StepOf(p)
+-- d : son donjon, s'il n'est pas celui que tu suis
+local function PointOf(p, d)
+    local chosen = DG.Chosen()
+    d = d or chosen
+    local st = d and chosen and d.mapID == chosen.mapID and StepOf(p)
     if st then return st.point, st end
-    local d = DG.Chosen()
     if not d then return nil end
     local function Giver(id)
         local giver = GiverOf(id)
@@ -699,6 +733,8 @@ local function PointOf(p)
     end
     return point
 end
+
+DG.PointOf = PointOf
 
 -- Lancer le chemin vers une étape ou un point. L'étape en cours de l'objectif :
 -- le chemin reprend, sauf si tes propres étapes passeraient devant
