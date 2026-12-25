@@ -1,5 +1,23 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.0
+
+**Le Donjon, refait, et les mêmes boutons partout.** (Le joueur : « à la manette, c'est un enfer », « qu'on arrive facilement à trouver comment faire les quêtes ».) Des fichiers sont neufs : **relance le jeu**, un `/reload` ne suffit pas.
+
+- **La page Donjon** (`/mmir donjon`) demande d'abord quel donjon (ceux à ta portée, le plus proche de ton niveau en premier), puis ce que tu veux y faire :
+  - **Faire ses quêtes** : quoi prendre, où et chez qui, dans l'ordre, jusqu'à l'entrée ; à côté, toutes les étapes de la quête choisie.
+  - **Aller à l'entrée** : droit à la porte, sans quête en route, avec le temps du trajet.
+  - **Voir les boss** : dans l'ordre où tu les croises, avec ce que chacun lâche.
+  - **Voir le butin** : ce qui vaut mieux que ce que tu portes d'abord, et la différence point par point.
+- **Sur la carte, un seul panneau pour le donjon**, à droite, avec trois onglets : **Quêtes**, **Carte** et **Butin**. Le butin ne s'ouvre plus caché derrière les quêtes, et B ramène toujours aux quêtes. « Changer » (Menu) passe à un autre donjon.
+- **Le chemin jusqu'à chaque boss** : sur le plan du donjon, choisis un boss, son chemin se dessine depuis le dernier boss tué, sinon depuis l'entrée ; un bouton à l'escalier mène à l'étage suivant. Quelques donjons (Scholomance, sept donjons neufs de Forever) n'ont pas encore de places connues : leurs boss sont listés dans l'ordre.
+- **Les boss tués** sont cochés, avec l'heure, ce qu'ils ont lâché et qui l'a eu. « Nouveau passage » repart de zéro.
+- **Tes objectifs sont un par un dans la colonne de gauche** de la fenêtre, **Réglages tout en bas** ; la page « Tes objectifs » disparaît. Aide et Découvrir sont en petit, en bas à droite.
+- **À la manette, un bouton fait la même chose partout** : A choisir, Y y aller, X la carte, B un pas en arrière, View l'autre geste de la ligne (passer l'étape, ta liste ★), LB / RB l'onglet ou l'objectif d'à côté. Dans la page Donjon, LT / RT changent ce que tu veux y faire.
+- **Corrigé** : une même quête affichée trois fois quand elle en ouvrait plusieurs ; « La carte du donjon » qui pouvait ne rien ouvrir depuis la fenêtre, carte fermée ; le compte de ton journal caché sous le bouton Objectif.
+
+Le jeu ne dit pas à l'addon où tu es dans un donjon : ta place et celle de ton groupe sur le plan attendent un essai.
+
 ## 3.5.3
 
 **Plus de donjons au choix.** (Le joueur : « là je suis niveau 59, je devrais avoir un peu plus de choix ».) Un `/reload` suffit.

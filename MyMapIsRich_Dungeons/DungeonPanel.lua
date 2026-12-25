@@ -74,6 +74,8 @@ local function Land()
 end
 
 local function Repaint()
+    -- (le plan déjà ouvert : ce panneau devient le sien, ou ne l'est plus)
+    if ns.DungeonView.Place then ns.DungeonView.Place() end
     Fill()
     if root_ then root_.scroll:ToTop() end
     DP.Reveal()
@@ -362,7 +364,7 @@ local function ListQuest(d)
     if s.why then Note(s.why) end
     Head(L.DG_ITS_STEPS)
     for _, r in ipairs(s.rows) do
-        if r.note then Note(r.note) else Add(r, false) end
+        if r.note then rows[#rows + 1] = r else Add(r, false) end
     end
     Keep("quest", function() return false end)
 end
@@ -381,7 +383,7 @@ local function ListBosses(d)
             if #fell == 0 then rows[#rows + 1] = { small = UI.Hex("textDim") .. L.DG_NO_LOOT_SEEN .. "|r" } end
         end
     end
-    if #list > 0 then Note(L.DG_TRACE_NOTE) end
+    if ns.DungeonView.Boss() then Note(L.DG_TRACE_NOTE) end
     Keep("map", function(r) return r.boss and r.boss.boss == aimed end, function(r) return not r.boss.kill end)
 end
 
@@ -575,8 +577,8 @@ local function Card(parent, label)
     c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     c.name = UI.Text(c, "GameFontNormalLarge")
     c.name:SetPoint("LEFT", c.icon, "RIGHT", 12, 0)
-    c.name:SetPoint("RIGHT", c, "RIGHT", -14, 0)
     c.name:SetJustifyH("LEFT")
+    c.name:SetWordWrap(false)
     c.sub = UI.DimText(c, "")
     c.sub:SetPoint("TOPLEFT", 16, -90)
     c.sub:SetPoint("RIGHT", c, "RIGHT", -14, 0)
@@ -646,6 +648,8 @@ local function Compare(x)
             self.new:ClearAllPoints()
             self.new:SetPoint("TOPLEFT", self, "TOP", -w / 2, -24)
             self.new:SetSize(each, h)
+            self.new.name:SetWidth(each - 86)
+            self.old.name:SetWidth(each - 86)
             self.old:ClearAllPoints()
             self.old:SetPoint("TOPLEFT", self.new, "TOPRIGHT", 12, 0)
             self.old:SetSize(each, h)

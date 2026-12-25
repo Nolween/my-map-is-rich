@@ -20,6 +20,11 @@ Data that come from forever-db (GPLv3) and Drop Tables (CC BY-SA 4.0; their noti
   Plus/Data/Quests.lua                   the fishing pools' positions (forever-db, from VMaNGOS and
                                          cMaNGOS classic-db; tools/skins/pools.json)
 
+Data that come from Forever Dungeon Routes (GPL-3.0-or-later, by Checkov23,
+https://github.com/Checkov23/ForeverDungeonRoutes), no code copied:
+  Plus/Data/DungeonRoutes.lua            where each dungeon boss stands, and the way from one to the next
+                                         (made by tools/dungeonroutes/build_routes.py)
+
 Figures and rules taken up from Polestar (GPL-3.0, https://github.com/fitzforge/polestar), no code copied:
   Plus/Travel/Nav.lua                    the walking styles (Fastest, Balanced, Roads): the price of a
                                          yard on each kind of ground (Polestar_Nav/Routing/Costs.lua);

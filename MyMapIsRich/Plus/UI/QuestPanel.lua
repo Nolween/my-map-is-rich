@@ -893,6 +893,8 @@ local function FillHead()
     else
         title = L.TRACKER_WHAT_NOW
     end
+    -- (3.6.0 : un donjon qu'on regarde sans qu'il soit ton objectif)
+    if view == "dungeon" then title = L.GOAL_DUNGEON end
     panel.goalTitle:SetText(title)
     -- (3.2.0 : le compte de ton journal sur son maximum, quel que soit
     -- l'objectif ; à côté d'un autre titre que « Tes quêtes », l'icône d'une

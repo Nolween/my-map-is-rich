@@ -186,6 +186,7 @@ local function FNote(text) if text and text ~= "" then facts[#facts + 1] = { not
 local function LootFact(x)
     local r = DL.LootRow(x, true)
     r.mark = r.mark ~= "" and r.mark or ns.DOT
+    r.touch = true
     return r
 end
 
@@ -356,6 +357,14 @@ local function Cross(_, i)
 end
 local function Tip(frame, r) if r.x then LO.Tip(frame, r.x) end end
 
+-- Où se pose la manette : la ligne choisie ; sans liste (l'entrée), le donjon
+local function First()
+    local at = win.list:First(sel[want])
+    if at then return at end
+    for _, b in ipairs(dRows) do if b:IsShown() and b.mapID == current then return b end end
+    return dRows[1]
+end
+
 local function Build()
     if win then return end
     win = CreateFrame("Frame", nil, OS.Host("dungeon"))
@@ -392,9 +401,9 @@ local function Build()
     r.name = UI.Text(r, "GameFontNormalLarge")
     r.name:SetPoint("TOPLEFT", 16, -14)
     r.lvl = UI.Text(r, "GameFontHighlight")
-    r.lvl:SetPoint("BOTTOMLEFT", r.name, "BOTTOMRIGHT", 12, 0)
+    r.lvl:SetPoint("LEFT", r.name, "RIGHT", 12, 0)
     r.where = UI.DimText(r, "")
-    r.where:SetPoint("BOTTOMLEFT", r.lvl, "BOTTOMRIGHT", 12, 0)
+    r.where:SetPoint("LEFT", r.lvl, "RIGHT", 12, 0)
     r.state = UI.Text(r, "GameFontNormal")
     r.state:SetPoint("TOPRIGHT", -16, -16)
     r.tabs = {}
@@ -479,12 +488,7 @@ local function Build()
     OS.Pad("dungeon", {
         onY = function() DS.Show() end,
         yHint = "LEVEL_SHOW",
-        first = function()
-            local at = win.list:First(sel[want])
-            if at then return at end
-            for _, b in ipairs(dRows) do if b:IsShown() and b.mapID == current then return b end end
-            return dRows[1]
-        end,
+        first = First,
     })
 end
 
@@ -614,7 +618,7 @@ function DS.Want(key)
     want = key
     DS.Refresh(true)
     if ns.PadUI() and OS.Active("dungeon") then
-        F.SetCurrent(win.list:First(sel[want]) or win.left.more)
+        F.SetCurrent(First())
     end
 end
 
@@ -729,12 +733,18 @@ local function OnList()
     return cur ~= nil and win ~= nil and win.list:Has(cur)
 end
 
+-- (le détail : la croix y passe pour le lire en entier, rien ne s'y choisit)
+local function OnDetail()
+    local cur = F.Current and F.Current()
+    return cur ~= nil and win ~= nil and win.detail:Has(cur)
+end
+
 P.DefineContext("dungeonscreen", 58, function() return OS.Active("dungeon") end, "window")
 P.SetAction("dungeonscreen", "PAD1", function()
     if OnList() then DS.OpenRow() else F.Activate("LeftButton") end
 end, function()
     if OnList() then return OpenLabel() end
-    return "HINT_SELECT"
+    return not OnDetail() and "HINT_SELECT" or nil
 end)
 P.SetAction("dungeonscreen", "PADBACK", DS.More, MoreLabel)
 P.SetAction("dungeonscreen", "PADLTRIGGER", function() DS.StepWant(-1) end)

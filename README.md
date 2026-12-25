@@ -101,7 +101,11 @@ Sur une terre que la carte d'un seul tenant n'a pas encore (l'île de Zephras, a
 | Fenêtre | Croix, A / B, View, LB / RB | D'un élément à l'autre, valider / retour, clic droit (View sur la carte, X ailleurs), onglets |
 | Aller à…, fiche d'un point | A / Y / View | Montrer le lieu (dans Épingles : sa fiche) / l'itinéraire / l'ajouter au chemin, dans les quatre onglets |
 | Aperçu d'un itinéraire | A | Sur un style de marche : le choisir ; A de nouveau, ou ailleurs : partir |
-| Écrans d'objectif | A | Sur une ligne, le bouton marqué A : Niveau, reprendre ou mettre au chemin ; Donjon, la carte du donjon ; Équipement, ★ Ma liste. Raid : LT / RT la quantité, LT sous 1 retire l'objet |
+| Écrans d'objectif | Y / X / LB, RB | Y aller / voir sur la carte / l'objectif d'à côté dans la colonne (3.6.0 : les mêmes partout) |
+| Écran Donjon | LT / RT, A, View | Ce que tu veux y faire (ses quêtes, l'entrée, les boss, le butin) ; le boss sur le plan, ou celui qui lâche l'objet ; passer l'étape, ta liste ★ |
+| Panneau du donjon (carte) | LB / RB, A, Y, View, Menu, croix gauche / droite, B | Quêtes, Carte, Butin ; ouvrir la ligne ; y aller ; passer l'étape, ★, nouveau passage ; changer de donjon ; l'étage ; un pas en arrière |
+| Carte d'un donjon | LT / RT | Objectif / entrer dans le panneau (RT ou B en ressort) |
+| Écrans d'objectif | A | Sur une ligne, le bouton marqué A : Niveau, reprendre ou mettre au chemin ; Équipement, ★ Ma liste. Raid : LT / RT la quantité, LT sous 1 retire l'objet |
 | Roue, plume, carte d'un donjon | B | Ferme la carte : la carte y est lue sans raccourcis, le jeu garde B (la barre d'aide le dit) |
 | Rail des calques | View | Les détails du calque choisi |
 | Champ de texte | A | Clavier virtuel |
@@ -176,7 +180,7 @@ Depuis la 3.4.0, **les Réglages** (`UI/SettingsNav.lua`, maquettes « Réglages
 - `/mmir pourquoi <quête>` (son numéro ou son nom) : pourquoi une quête n'a pas de « ! » sur la carte ; `/mmir quetes export` : les quêtes apprises en jouant, à copier dans `tools/quests/forever_fixes.json`
 - `/mmir etat` : où en est l'addon ; `/mmir trajet` (`trajet stop`, `trajet passer`) : l'itinéraire en cours
 - `/mmir suivi` : le suivi des quêtes montré ou coupé (`suivi replacer` : remis en place ; `suivi replier`)
-- `/mmir objectifs` (ou `goals`) : Tes objectifs ; `/mmir reglages` (ou `settings`, `options`) : les réglages ; `/mmir niveau` (ou `level`) : l'écran Niveau ; `/mmir donjon` (ou `dungeon`) : l'écran Donjon (2.7.0)
+- `/mmir objectifs` (ou `goals`) : la fenêtre, sur ton objectif ; `/mmir reglages` (ou `settings`, `options`) : les réglages ; `/mmir niveau` (ou `level`) : l'écran Niveau ; `/mmir donjon` (ou `dungeon`) : l'écran Donjon (2.7.0)
 - `/mmir raid` : l'écran Raid (2.3.0)
 - `/mmir metiers` (ou `crafts`) : l'écran Métiers (2.2.0)
 - `/mmir sonde boss` : les boss tués à ton dernier passage dans un donjon, leur butin, qui l'a eu, et ce que le jeu en a dit
@@ -209,7 +213,8 @@ MyMapIsRich_Guide/          le module Guide (un sous-addon : ## Dependencies: My
   Plan.lua Suggest.lua Circuit.lua Dungeons.lua Panel.lua Module.lua
                             la route, les propositions, le circuit, le panneau, l'inscription
   Data/Zones.lua            les quêtes de chaque carte (tools/guide/build_guide.py)
-MyMapIsRich_Dungeons/       3.0.0 : l'objectif Donjon (Dungeon.lua, DungeonScreen.lua, DungeonPanel.lua)
+MyMapIsRich_Dungeons/       3.0.0 : l'objectif Donjon (Dungeon.lua, Kills.lua, Lists.lua : les listes communes,
+                            DungeonScreen.lua, DungeonPanel.lua)
 MyMapIsRich_Raids/          l'objectif Raid (Raid.lua, RaidScreen.lua, RaidPanel.lua)
 MyMapIsRich_Crafts/         l'objectif Métiers (Crafts.lua, CraftPlan.lua, CraftScreen.lua, CraftPanel.lua,
                             Workbench.lua, Shopping.lua ; Data/Crafts.lua, Data/Recipes.lua)
@@ -350,6 +355,10 @@ py tools/quests/build_quests.py
 ```
 py -I tools/citymap/build_citymap.py [cache] [planche.png]
 ```
+
+## Les chemins dans les donjons
+
+Depuis la 3.6.0, `MyMapIsRich/Plus/Data/DungeonRoutes.lua` dit où est chaque boss sur le plan de son étage, dans quel ordre on les croise et le chemin de l'un à l'autre. `Plus/Layers/DungeonPath.lua` en tire le tracé (`PA.Trace` : du dernier boss tué, sinon de l'entrée, étage par étage), `Plus/Layers/DungeonView.lua` le dessine. Les données viennent de [Forever Dungeon Routes](https://github.com/Checkov23/ForeverDungeonRoutes), de Checkov23 (GPL-3.0-or-later), lues comme du texte et posées sur nos plans. Scholomance et sept donjons neufs de Forever n'y sont pas : leurs boss restent sans place. À refaire quand cet addon change : `tools/dungeonroutes/build_routes.py` (son en-tête dit comment). Le jeu ne donne aucune position dans un donjon : ni la tienne ni celle du groupe ne sont sur le plan.
 
 ## Les boss tués et leur butin
 

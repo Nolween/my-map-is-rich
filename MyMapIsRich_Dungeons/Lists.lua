@@ -144,7 +144,7 @@ function DL.Steps(d, p)
     local Log = ns.Quests.Log
     local id = p.id
     local function Add(mark, mc, text, sub, state, sc, dim)
-        out.rows[#out.rows + 1] = { mark = mark, mc = mc or GOLD, text = text, sub = sub, state = state, sc = sc, dim = dim }
+        out.rows[#out.rows + 1] = { mark = mark, mc = mc or GOLD, text = text, sub = sub, state = state, sc = sc, dim = dim, touch = true }
     end
     local q = Db().Quest(id)
     out.title = Db().Title(id)
@@ -162,7 +162,7 @@ function DL.Steps(d, p)
             Add(tostring(i), Now(i == 1), Db().Title(x.id), sub, x.inLog and L.DG_STATE_TAKEN or nil, GOOD)
             if i == 1 then
                 for _, text in ipairs(DG().Hints({ kind = "chain", id = id, step = p.step }, true)) do
-                    out.rows[#out.rows + 1] = { note = text }
+                    out.rows[#out.rows + 1] = { note = text, under = true }
                 end
             end
         end
@@ -189,7 +189,7 @@ function DL.Steps(d, p)
         local summary = mine and QP and QP.Summary and QP.Summary(id, mine.index) or nil
         Add(tostring(n), GOLD, L.DG_STEP_DO, summary)
     elseif taken and p.step then
-        for _, text in ipairs(DG().Hints(p, true)) do out.rows[#out.rows + 1] = { note = text } end
+        for _, text in ipairs(DG().Hints(p, true)) do out.rows[#out.rows + 1] = { note = text, under = true } end
     end
     local to = q and q.ends[1] and Db().Name(q.ends[1])
     if to then
@@ -334,10 +334,12 @@ end
 ---------------------------------------------------------------------------
 -- Une liste qui défile (le panneau de la carte, l'écran Donjon). Ses lignes :
 --   { head, state }        une rubrique, en or
---   { title }, { note }    un titre, une phrase (sur plusieurs lignes)
+--   { title }, { note }    un titre, une phrase (sur plusieurs lignes) ; under : un
+--                          indice, sous le texte de la ligne d'avant
 --   { small, state, sc }   une petite ligne (un objet lâché)
 --   { mark, mc, text, tc, sub, state, sc, arrow, dim, pick }  une ligne ; pick :
---                          elle se choisit
+--                          elle se choisit ; touch : la croix y va seulement, pour
+--                          faire défiler un détail plus long que sa place
 -- on = { Click(ligne, i), Cross(ligne, i) (la croix y arrive), Tip(cadre, ligne) }
 ---------------------------------------------------------------------------
 local HEAD_H, ROW_H, TALL_H, SMALL_H = 26, 32, 44, 20
@@ -401,8 +403,9 @@ function List:Paint(rows, chosen, fw)
     for i, r in ipairs(rows) do
         local b = Line(self, i)
         b.at = i
-        b:EnableMouse(r.pick and true or false)
-        b.noGamepad = not r.pick
+        local reach = r.pick or r.touch
+        b:EnableMouse(reach and true or false)
+        b.noGamepad = not reach
         local on = r.pick and i == chosen
         b.edge:SetShown(on)
         b.bg:SetShown(on)
@@ -435,9 +438,7 @@ function List:Paint(rows, chosen, fw)
             if r.title then b.text:SetTextColor(1, 0.82, 0) else b.text:SetTextColor(UI.RGB("textDim")) end
             b.text:SetWordWrap(true)
             -- (un indice est sous le texte de sa ligne)
-            local above = rows[i - 1]
-            local x = r.note and above and (above.text or above.note and above.x == 28) and above.mark ~= nil and 28 or 4
-            r.x = x
+            local x = r.under and 28 or 4
             b.text:SetWidth(fw - x - 8)
             b.text:SetPoint("TOPLEFT", x, -3)
             h = math.ceil(b.text:GetStringHeight()) + 8
@@ -501,7 +502,8 @@ end
 function List:First(chosen)
     local first
     for _, b in ipairs(self.lines) do
-        if b:IsShown() and b.at and self.rows[b.at].pick then
+        local r = b.at and self.rows[b.at]
+        if r and r.pick and b:IsVisible() then
             if b.at == chosen then return b end
             first = first or b
         end
