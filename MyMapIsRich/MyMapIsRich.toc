@@ -97,6 +97,7 @@ Plus\Data\Teleports.lua
 Plus\Data\Transit.lua
 Plus\Data\Quests.lua
 Plus\Data\Loot.lua
+Plus\Data\DungeonRoutes.lua
 Plus\Data\CityMinimap.lua
 Plus\Quests\Db.lua
 Plus\Quests\Log.lua
@@ -133,7 +134,9 @@ Plus\Layers\QuestMinimap.lua
 Plus\Layers\MinimapTerrain.lua
 Plus\Layers\QuestUnits.lua
 Plus\Layers\Townsfolk.lua
+Plus\Layers\DungeonPath.lua
 Plus\Layers\Dungeons.lua
+Plus\Layers\DungeonLoot.lua
 Plus\Layers\DungeonView.lua
 Plus\Layers\Sketch.lua
 Plus\Layers\Path.lua
