@@ -93,8 +93,25 @@ Une version suit le schéma `X.Y.Z` (la première est la 0.1.0). Dans le même c
 3. La fenêtre Nouveautés ([Plus/UI/WhatsNew.lua](MyMapIsRich/Plus/UI/WhatsNew.lua)) : la version en tête de `NOTES` (5 au plus, on retire la plus ancienne) et sa clé `WHATSNEW_MMIR_X_Y_Z` **dans les 10 langues**.
 4. Si l'onglet Découvrir change (un projet, un lien), [Plus/UI/Projects.lua](MyMapIsRich/Plus/UI/Projects.lua) se reporte dans les autres addons, qui ont le même fichier.
 5. `.\build.ps1` écrit `..\Releases\MyMapIsRich\MyMapIsRich-<version>.zip`.
+6. La version approuvée sur CurseForge, son post de mise à jour sur le Discord (voir « Le Discord des addons »).
 
 Commits : seulement quand on le demande, sur le modèle `Version X.Y.Z : résumé en français` (ou une phrase en français pour un changement hors version).
+
+## Le Discord des addons
+
+Les cinq addons « … Is Rich » ont un Discord commun, le serveur **Cashandrick**, en français et en anglais : https://discord.gg/sSvyWUmXUU. Cette invitation n'expire jamais ; ne pas la supprimer. En jeu, elle est en haut de l'onglet Découvrir (`UI.DISCORD_URL` dans [Plus/UI/Projects.lua](MyMapIsRich/Plus/UI/Projects.lua), le même fichier dans tous les addons : si le lien change, le changer partout).
+
+Les salons utiles : `my-map-is-rich` (le forum de cet addon : questions, idées, mises à jour), `bug-reports` (les bugs de tous les addons), `addons-news` et `addons-discussion`.
+
+**À chaque version publiée, un post de mise à jour, sans attendre qu'on le demande** (demande de l'utilisateur, 2026-12-25) :
+1. Attendre que CurseForge montre la version « Approved » : pas de post pour une version que les joueurs ne peuvent pas encore prendre, ni pour une version jamais publiée.
+2. Regarder dans le forum `my-map-is-rich` que le post de cette version n'existe pas déjà.
+3. Y créer un post « Version X.Y.Z » : le français d'abord, puis l'anglais ; ce que voit le joueur et où le trouver, tiré du CHANGELOG et des notes de CurseForge, depuis la dernière version annoncée ; `/reload` ou relancer le jeu ; le lien https://www.curseforge.com/wow/addons/my-map-is-rich-forever. Court, sans mention de rôle ni de tout le monde.
+4. Dire à l'utilisateur que c'est posté, avec le titre.
+
+Le post se fait par l'outil Discord de Claude (`discord-mcp`, le bot « Architecte ») : il crée des posts dans les forums, mais n'écrit pas dans les salons de texte comme `addons-news`. Il tourne sur le PC de l'utilisateur, l'application Claude ouverte. S'il n'est pas là : donner le texte prêt à coller, et le dire. Ne jamais demander, lire ni écrire son jeton.
+
+Tout le reste (répondre à un membre, une annonce, changer ou effacer un post, toucher aux salons et aux rôles) demande l'accord de l'utilisateur.
 
 ## Vérifier
 
