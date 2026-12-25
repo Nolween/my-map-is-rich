@@ -1,25 +1,30 @@
 -- La fenêtre de l'addon (2.7.0, maquettes « Une seule fenêtre », page 2 :
 -- https://claude.ai/artifact/UZREFGnKzLpcBj3XcmVNYG). Une seule fenêtre de
 -- 1448 × 740, ouverte par le bouton de la minimap, /mmir, « Régler › » :
---   à gauche     la colonne des catégories (comme My Guild Is Rich) :
---                Objectifs (et l'objectif suivi, ◆), Réglages ; « Sur la
---                carte » : Ouvrir la carte, Aller à…, Ton chemin (la carte
---                s'ouvre, la fenêtre se ferme) ; en bas, Aide (« nouveau »
---                après une mise à jour) et Découvrir
---   en haut      les écrans de la catégorie, en boutons rouges (celui
---                affiché cerclé d'or) : Tes objectifs (UI/GoalsHome.lua),
---                Niveau (le Guide), Métiers, Donjon, Raid, Équipement ; celui
---                de l'objectif suivi porte ◆ et où tu en es. Réglages : pas de
---                rangée (3.4.0) : « Que veux-tu régler ? » puis cinq familles,
---                chacune avec sa liste de sujets (UI/SettingsNav.lua)
+--   à gauche     (3.6.0, maquette « Tes objectifs dans la colonne ») les
+--                objectifs un par un, toujours visibles : montée guidée, quêtes
+--                libres, métiers, donjon, raid, équipement, Classique ; ◆ sur
+--                celui que tu suis. En montrer un ne change rien : on le suit par
+--                la barre du bas. Dessous, « Sur la carte » : Ouvrir la carte,
+--                Aller à…, Ton chemin (la carte s'ouvre, la fenêtre se ferme) ;
+--                tout en bas, Réglages
+--   en haut      le nom de l'objectif montré et sa phrase (à la toute première
+--                ouverture, « Bienvenue ! » et La visite en 1 minute). Réglages :
+--                « Que veux-tu régler ? » puis cinq familles, chacune avec sa
+--                liste de sujets (UI/SettingsNav.lua)
 --   le contenu   1248 × 614 : les écrans d'objectif y sont posés
 --                (ns.ObjectiveScreens, MyMapIsRich_Dungeons/DungeonScreen.lua), les autres
 --                pages se construisent à leur première ouverture
---   en bas       la barre d'état, ce que font les boutons de la manette, la version
+--   en bas       la barre d'état, ce que font les boutons de la manette, et en
+--                petit Aide (« nouveau » après une mise à jour) et Découvrir
+-- À la manette : LB / RB la ligne d'à côté dans la colonne (les objectifs, puis
+-- Réglages) ; LT / RT la partie d'à côté dans l'écran (les familles de
+-- Réglages) ; Y y aller, X voir sur la carte, comme sur la carte ; B recule d'un
+-- pas (une famille, l'entrée de Réglages, ton objectif), et ferme au dernier.
 -- Elle s'ouvre aussi par-dessus la carte (« Régler › », la carte d'un
 -- donjon) : elle n'est donc plus dans UISpecialFrames (règle de CLAUDE.md,
 -- 2.7.0) ; Échap la ferme par son propre capteur de touche (hors combat),
--- B à la manette. Rien n'assombrit l'écran autour.
+-- B à la manette (au dernier pas). Rien n'assombrit l'écran autour.
 -- UI.Show(catégorie, écran, arg) ; les noms d'onglets d'avant la 2.7.0
 -- (essential, map, travel, quests, guide, pad…) mènent à leur place.
 local _, root = ...
@@ -30,14 +35,14 @@ local F = ns.Focus
 
 local WIDTH, HEIGHT = 1448, 740
 local TITLE_H = 40               -- (la barre de titre, liseré compris)
-local SIDE_X, SIDE_W = 10, 174   -- (la colonne des catégories)
+local SIDE_X, SIDE_W = 10, 174   -- (la colonne)
 local SIDE_TOP = 26              -- (sous le portrait, qui déborde sur la colonne)
 local MAIN_X = 190               -- (le contenu, depuis le bord gauche)
-local SUB_Y, SUB_H = 46, 26      -- (la rangée des écrans)
+local HEAD_Y, HEAD_H = 46, 28    -- (le nom de l'objectif montré et sa phrase)
+local GOAL_H = 56                -- (un objectif dans la colonne)
 local MAIN_Y = 80                -- (le haut du contenu)
 local MAIN_W, MAIN_H = 1248, 614
 local STATUS_Y = 704             -- (le trait de la barre d'état)
-local SUB_MIN = 112              -- px : la largeur la plus petite d'un bouton d'écran
 
 -- (la bande d'accueil des pages, UI.PageIntro : plus de portrait à côté, la
 -- phrase part du bord ; maquette « L'essentiel » : 30 px, puis les panneaux)
@@ -47,28 +52,33 @@ UI.PAGE_TOP = -38
 UI.MAIN_W, UI.MAIN_H = MAIN_W, MAIN_H
 
 local I = "Interface\\Icons\\"
+-- (goals : les objectifs de la colonne ; les autres ont leur bouton, Réglages en
+-- bas de la colonne, Aide et Découvrir en petit dans la barre d'état)
 local CATS = {
-    { key = "goals", label = "WIN_GOALS", icon = I .. "Ability_Hunter_Pathfinding", h = 52 },
-    { key = "settings", label = "TAB_SETTINGS", icon = I .. "Trade_Engineering", h = 46 },
-    { key = "help", label = "TAB_HELP", icon = I .. "INV_Misc_Book_08", h = 30, small = true },
-    { key = "donate", label = "TAB_DONATE", icon = UI.DONATE_ICON, h = 30, small = true },
+    { key = "goals", label = "WIN_GOALS" },
+    { key = "settings", label = "TAB_SETTINGS" },
+    { key = "help", label = "TAB_HELP", icon = I .. "INV_Misc_Book_08" },
+    { key = "donate", label = "TAB_DONATE", icon = UI.DONATE_ICON },
 }
 local CAT = {}
 for _, c in ipairs(CATS) do CAT[c.key] = c end
 -- (les noms d'avant : la rubrique de Réglages où sont passés leurs réglages)
 -- (3.4.0 : ces noms mènent à un sujet, par ns.SettingsNav.Resolve)
 local ALIAS = { map = "map", display = "map", travel = "travel", quests = "tracker", guide = "goals", pad = "pad" }
--- (l'écran de chaque objectif ; quêtes libres et Aucun : Tes objectifs)
-local SCREEN_OF = { level = "level", craft = "craft", dungeon = "dungeon", raid = "raid", gear = "gear" }
-UI.SCREEN_OF = SCREEN_OF
+local GOAL_ICONS = {
+    level = I .. "Spell_Holy_HolyBolt", free = I .. "INV_Misc_Note_01", craft = I .. "Trade_BlackSmithing",
+    dungeon = I .. "INV_Misc_Bone_HumanSkull_01", raid = I .. "INV_Misc_Head_Dragon_01", gear = I .. "INV_Chest_Plate06",
+    none = I .. "INV_Misc_Book_09",   -- (3.2.0 : Classique, le journal du jeu)
+}
 
-local frame, titleCat, who, status, version
-local side, subRow, hints
-local catButtons, subButtons = {}, {}
+local frame, who, status, version
+local side, head, hints
+local catButtons, goalButtons = {}, {}
 local pages = {}
 local refreshers = {}
-local curCat, curSub = "goals", "home"
+local curCat, curSub = "goals", nil
 local remembered = {}            -- catégorie -> le dernier écran montré
+local trail = {}                 -- les pages d'où l'on vient, pour B : { { cat, sub, depth } }
 local flashText, flashUntil
 
 local function Add(fn) refreshers[#refreshers + 1] = fn end
@@ -118,25 +128,38 @@ local function FollowShort()
 end
 UI.FollowShort = FollowShort
 
--- Où en est l'objectif suivi, en très court (sur le bouton de son écran)
-local function FollowExtra(key)
+-- Le nom court d'un objectif (la colonne, le haut de son écran)
+local function GoalName(key)
+    if key == "level" then return L.WIN_LEVEL_SHORT end
+    if key == "free" then return L.WIN_FREE_SHORT end
+    return ns.Goals and ns.Goals.Name(key) or ""
+end
+UI.GoalName = GoalName
+
+-- Ce qu'on lit sous un objectif, dans la colonne : ton choix, où tu en es
+local function SideLine(key)
+    local G = ns.Goals
     local ok, text = pcall(function()
-        if key == "level" then return L.WIN_EXTRA_LEVEL:format(UnitLevel("player") or 1) end
+        if key == "free" then
+            local Log = ns.Quests and ns.Quests.Log
+            return Log and L.MAIN_LOG_COUNT:format(Log.CountText())
+        end
         if key == "craft" then
             local _, p = ns.CraftGoal.Chosen()
-            return p and p.skill and (p.skill .. "/" .. (p.max or 300))
+            return p and (p.skill and ("%s %d / %d"):format(p.name, p.skill, p.max or 300) or p.name)
         end
         if key == "dungeon" then
-            -- (l'entrée comprise : le même compte que le suivi et le panneau)
-            local _, ready, total = ns.DungeonGoal.Ready(nil, true)
-            return total > 0 and (ready .. "/" .. total) or nil
+            local d = ns.DungeonGoal.Chosen()
+            return d and d.name
         end
-        if key == "gear" then
-            local n = #ns.GearGoal.Wish()
-            return n > 0 and L.WIN_EXTRA_GEAR:format(n) or nil
+        if key == "raid" then
+            local r = ns.RaidGoal.Chosen()
+            return r and r.name
         end
+        if key == "none" then return L.GOAL_ST_NONE end
+        return G.Status(key)
     end)
-    return ok and text or nil
+    return ok and text or ""
 end
 
 ---------------------------------------------------------------------------
@@ -145,10 +168,13 @@ end
 local function Subs(cat)
     local out = {}
     if cat == "goals" then
-        out[1] = { key = "home", label = L.GOAL_PICK_TITLE }
-        local OS = ns.ObjectiveScreens
-        for _, o in ipairs(OS and OS.list or {}) do
-            out[#out + 1] = { key = o.key, label = L[o.label] or o.label, screen = o }
+        -- (3.6.0 : un écran par objectif, dans l'ordre de Goals.ORDER ; ceux d'un
+        -- module décoché ne sont pas là)
+        local screens = {}
+        local OS, GP = ns.ObjectiveScreens, ns.GoalPicker
+        for _, o in ipairs(OS and OS.list or {}) do screens[o.key] = o end
+        for _, key in ipairs(GP and GP.Keys() or {}) do
+            if screens[key] then out[#out + 1] = { key = key, label = GoalName(key), screen = screens[key] } end
         end
     elseif cat == "settings" then
         -- (3.4.0 : l'entrée, puis les cinq familles ; pas de rangée de boutons)
@@ -173,8 +199,8 @@ function UI.Page(cat, sub)
     local p = pages[k]
     if not p then
         p = CreateFrame("Frame", nil, frame)
-        -- (Réglages : sans rangée d'écrans, la page prend sa place)
-        local top = cat == "settings" and SUB_Y or MAIN_Y
+        -- (Réglages : la page a sa bande à elle, à la place du nom de l'objectif)
+        local top = cat == "settings" and HEAD_Y or MAIN_Y
         p:SetPoint("TOPLEFT", frame, "TOPLEFT", MAIN_X, -top)
         p:SetSize(MAIN_W, MAIN_H + MAIN_Y - top)
         p:Hide()
@@ -186,12 +212,10 @@ end
 -- Ce que construit une page à sa première ouverture (les écrans d'objectif
 -- se construisent eux-mêmes)
 local function Builder(cat, sub)
-    if cat == "goals" and sub == "home" then
-        return UI.BuildGoalsHome and function(p) UI.BuildGoalsHome(p, MAIN_W, MAIN_H, Add) end
-    elseif cat == "settings" and sub == "home" then
-        return UI.BuildSettingsHome and function(p) UI.BuildSettingsHome(p, MAIN_W, MAIN_H + MAIN_Y - SUB_Y, Add) end
+    if cat == "settings" and sub == "home" then
+        return UI.BuildSettingsHome and function(p) UI.BuildSettingsHome(p, MAIN_W, MAIN_H + MAIN_Y - HEAD_Y, Add) end
     elseif cat == "settings" then
-        return UI.BuildSettingsFamily and function(p) UI.BuildSettingsFamily(p, sub, MAIN_W, MAIN_H + MAIN_Y - SUB_Y, Add) end
+        return UI.BuildSettingsFamily and function(p) UI.BuildSettingsFamily(p, sub, MAIN_W, MAIN_H + MAIN_Y - HEAD_Y, Add) end
     elseif cat == "help" then
         return function(p) UI.BuildHelpPage(p, MAIN_H) end
     elseif cat == "donate" then
@@ -217,19 +241,24 @@ local function RefreshStatus()
             -- presque plein, en rouge plein)
             local Log = ns.Quests and ns.Quests.Log
             local count = Log and ("   " .. UI.Hex("textDim") .. L.MAIN_LOG_COUNT:format(Log.CountText()) .. "|r") or ""
-            status:SetText("|cff40ff40" .. L.WIN_STATUS_GOAL:format(ns.Goals.Name()) .. "|r" .. count)
+            status:SetText("|cff40ff40" .. L.WIN_STATUS_GOAL:format(UI.GoalName(ns.Goals.Active())) .. "|r" .. count)
         elseif view then
             status:SetText("|cff40ff40" .. L.STATUS_BAR_READY .. "|r")
         else
             status:SetText(L.STATUS_BAR_WAIT)
         end
     end
-    version:SetText(L.TITLE .. " " .. ns.VERSION)
+    version:SetText(ns.VERSION)
 end
+
+local LayoutSide
 
 -- (3.2.0 : le journal a changé, la barre d'état aussi, fenêtre ouverte)
 ns.On("QUESTS_CHANGED", function()
-    if frame and frame:IsShown() then RefreshStatus() end
+    if frame and frame:IsShown() then
+        RefreshStatus()
+        LayoutSide()
+    end
 end)
 
 -- Un message dans la barre d'état, quelques secondes (« Ton objectif : … ;
@@ -242,7 +271,8 @@ function UI.Flash(text, secs)
 end
 
 -- (à la manette : ce que font les boutons, à droite de la barre d'état)
-local HINTS = { { "DPAD", "HINT_MOVE" }, { "PAD1", "HINT_SELECT" }, { "PADLSHOULDER", nil, "PADRSHOULDER" }, { "PAD2", "HINT_CLOSE" } }
+local HINTS = { { "DPAD", "HINT_MOVE" }, { "PAD1", "HINT_SELECT" }, { "PADLSHOULDER", "HINT_GOAL", "PADRSHOULDER" },
+    { "PADLTRIGGER", "WIN_HINT_CATEGORY", "PADRTRIGGER", only = "settings" }, { "PAD2", "HINT_CLOSE", back = true } }
 
 local function LayoutHints()
     if not hints then return end
@@ -251,36 +281,146 @@ local function LayoutHints()
     if not pad then return end
     local x = 0
     for _, h in ipairs(hints.items) do
-        h.g:ClearAllPoints()
-        h.g:SetPoint("LEFT", hints, "LEFT", x, 0)
-        x = x + 18
-        if h.g2 then
-            h.g2:ClearAllPoints()
-            h.g2:SetPoint("LEFT", hints, "LEFT", x + 2, 0)
-            x = x + 20
+        local on = not h.only or h.only == curCat
+        h.g:SetShown(on)
+        h.t:SetShown(on)
+        if h.g2 then h.g2:SetShown(on) end
+        if on then
+            h.g:ClearAllPoints()
+            h.g:SetPoint("LEFT", hints, "LEFT", x, 0)
+            x = x + 18
+            if h.g2 then
+                h.g2:ClearAllPoints()
+                h.g2:SetPoint("LEFT", hints, "LEFT", x + 2, 0)
+                x = x + 20
+            end
+            -- (B : un pas en arrière, ou fermer au dernier)
+            if h.back then h.t:SetText(#trail > 0 and L.HINT_BACK or L.HINT_CLOSE) end
+            h.t:ClearAllPoints()
+            h.t:SetPoint("LEFT", hints, "LEFT", x + 4, 0)
+            x = x + 4 + TextW(h.t) + 14
         end
-        if h.isTab then h.t:SetText(#Subs(curCat) > 1 and L.WIN_HINT_SCREEN or L.WIN_HINT_CATEGORY) end
-        h.t:ClearAllPoints()
-        h.t:SetPoint("LEFT", hints, "LEFT", x + 4, 0)
-        x = x + 4 + TextW(h.t) + 14
     end
     hints:SetWidth(math.max(1, x))
 end
 
 ---------------------------------------------------------------------------
--- La colonne et la rangée des écrans
+-- La colonne : les objectifs, la carte, Réglages
 ---------------------------------------------------------------------------
-local function LayoutSide()
-    if not side then return end
-    for _, c in ipairs(CATS) do
-        local b = catButtons[c.key]
-        b:SetSelected(c.key == curCat)
+local Go
+
+local function Click()
+    if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_TAB) end
+end
+
+-- L'info-bulle d'un objectif : sa phrase, et ce qui change quand on le suit
+local function GoalTip(key)
+    local K = key:upper()
+    local out = { L["GOAL_" .. K .. "_DESC"] or "", "", UI.Hex("textDim") .. L.HOME_SEEN .. "|r" }
+    for _, s in ipairs({ { "HOME_ON_MAP", "MAP" }, { "HOME_ON_TRACKER", "TRACKER" }, { "HOME_ON_PATH", "PATH" } }) do
+        out[#out + 1] = "|cffffd100" .. L[s[1]] .. "|r : " .. (L["HOME_" .. K .. "_" .. s[2]] or "")
     end
-    local goals = catButtons.goals
-    goals.sub:SetText(FollowShort())
+    return table.concat(out, "\n")
+end
+
+local GOAL_TEXT_X = 52
+local function GoalButton(i)
+    local b = goalButtons[i]
+    if b then return b end
+    b = UI.NavButton(side, GOAL_H)
+    b:SetPoint("TOPLEFT", side, "TOPLEFT", 6, -SIDE_TOP - (i - 1) * (GOAL_H + 4))
+    b:SetPoint("RIGHT", side, "RIGHT", -6, 0)
+    b.text:Hide()
+    local box = b:CreateTexture(nil, "ARTWORK")
+    box:SetSize(36, 36)
+    box:SetPoint("LEFT", 8, 0)
+    UI.Fill(box, "well", 1)
+    b.icon:ClearAllPoints()
+    b.icon:SetSize(32, 32)
+    b.icon:SetPoint("CENTER", box, "CENTER")
+    b.icon:SetDrawLayer("OVERLAY")
+    b.icon:Show()
+    b.name = UI.Text(b, "GameFontNormal")
+    b.name:SetJustifyH("LEFT")
+    if b.name.SetMaxLines then b.name:SetMaxLines(2) end
+    b.dia = Diamond(b, 6)
+    b.sub = UI.DimText(b, "")
+    b.sub:SetJustifyH("LEFT")
+    b.sub:SetWordWrap(false)
+    b:SetScript("OnClick", function(self)
+        Click()
+        Go("goals", self.key)
+    end)
+    UI.Tip(b, function() return GoalName(b.key) end, function() return GoalTip(b.key) end)
+    goalButtons[i] = b
+    return b
+end
+
+-- Le nom et sa ligne, centrés ensemble dans le bouton ; un nom trop long pour
+-- la colonne passe en petit, sur deux lignes s'il le faut (l'allemand, le russe)
+local function PlaceGoal(b, on, followed)
+    local room = SIDE_W - 12 - GOAL_TEXT_X - 4
+    b.name:SetFontObject(UI.Font(on and "GameFontHighlight" or "GameFontNormal", b))
+    b.name:SetWidth(0)
+    b.name:SetText(b.label)
+    if (b.name:GetStringWidth() or 0) > room then
+        b.name:SetFontObject(UI.Font(on and "GameFontHighlightSmall" or "GameFontNormalSmall", b))
+    end
+    b.name:SetWidth(room)
+    b.sub:SetText(b.line or "")
+    if followed then b.sub:SetTextColor(1, 0.82, 0) else b.sub:SetTextColor(UI.RGB("textDim")) end
+    local has = (b.line or "") ~= "" or followed
+    local nameH = math.ceil(b.name:GetStringHeight() or 12)
+    local subH = has and math.ceil(b.sub:GetStringHeight() or 10) or 0
+    local top = math.floor((GOAL_H - nameH - (has and subH + 4 or 0)) / 2)
+    b.name:ClearAllPoints()
+    b.name:SetPoint("TOPLEFT", b, "TOPLEFT", GOAL_TEXT_X, -top)
+    b.sub:ClearAllPoints()
+    b.sub:SetPoint("TOPLEFT", b, "TOPLEFT", GOAL_TEXT_X + (followed and 12 or 0), -(top + nameH + 4))
+    b.sub:SetPoint("RIGHT", b, "RIGHT", -6, 0)
+    b.dia:SetShown(followed)
+    b.dia:ClearAllPoints()
+    b.dia:SetPoint("LEFT", b.sub, "LEFT", -11, 0)
+end
+
+LayoutSide = function()
+    if not side then return end
+    local list = Subs("goals")
+    local active = ns.Goals and ns.Goals.Active()
+    for i, s in ipairs(list) do
+        local b = GoalButton(i)
+        b.key, b.label, b.line = s.key, s.label, SideLine(s.key)
+        b.icon:SetTexture(GOAL_ICONS[s.key] or GOAL_ICONS.none)
+        local on = curCat == "goals" and s.key == curSub
+        b:SetSelected(on)
+        PlaceGoal(b, on, s.key == active)
+        b:Show()
+    end
+    for i = #list + 1, #goalButtons do goalButtons[i]:Hide() end
+    -- (3.0.0 : des modules d'objectif décochés, leurs objectifs ne sont pas là :
+    -- une ligne à leur place le dit et mène à Réglages › Modules, qui les remet)
+    local names = {}
+    for _, m in ipairs(ns.Modules and ns.Modules.Off() or {}) do
+        if m.goal then names[#names + 1] = L[m.label] or m.key end
+    end
+    side.off:SetShown(#names > 0)
+    side.off.names = table.concat(names, ", ")
+    side.off:ClearAllPoints()
+    side.off:SetPoint("TOPLEFT", side, "TOPLEFT", 6, -SIDE_TOP - #list * (GOAL_H + 4))
+    side.off:SetPoint("RIGHT", side, "RIGHT", -6, 0)
+    local pad = ns.PadUI()
+    side.lb:SetShown(pad)
+    side.rb:SetShown(pad)
+    catButtons.settings:SetSelected(curCat == "settings")
     -- (Aide : « nouveau » après une mise à jour, jusqu'à ce qu'on l'ouvre)
     local seen = ns.db and ns.db.helpSeen
-    catButtons.help.new:SetShown(seen ~= nil and seen ~= ns.VERSION)
+    for _, key in ipairs({ "help", "donate" }) do
+        local b = catButtons[key]
+        local tag = key == "help" and seen ~= nil and seen ~= ns.VERSION
+        b.ring:SetShown(curCat == key)
+        b.new:SetShown(tag)
+        b:SetWidth(30 + TextW(b:GetFontString()) + 10 + (tag and b.new:GetWidth() + 6 or 0))
+    end
     -- (ton chemin : combien d'étapes)
     local n = ns.Path and ns.Path.Count and ns.Path.Count() or 0
     side.path.badge:SetCount(n)
@@ -289,98 +429,28 @@ local function LayoutSide()
     if key then side.map.key:SetKey(GetBindingText and GetBindingText(key) or key) end
 end
 
-local Go
-
-local function SubButton(i)
-    local b = subButtons[i]
-    if b then return b end
-    b = UI.Button(subRow, "", SUB_MIN, SUB_H, "red")
-    b.ring = UI.Border(b, 1, 0.82, 0, 1, 0, "OVERLAY")
-    b.ring2 = UI.Border(b, 1, 0.82, 0, 0.45, -1, "OVERLAY")
-    b.dia = Diamond(b, 7)
-    b.extra = UI.Text(b, "GameFontDisableSmall")
-    b:SetScript("OnClick", function(self)
-        if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_TAB) end
-        Go(self.cat, self.key)
-    end)
-    subButtons[i] = b
-    return b
-end
-
-local function LayoutSubs()
-    if not subRow then return end
-    local list = curCat == "settings" and {} or Subs(curCat)   -- (Réglages : pas de rangée, 3.4.0)
-    local followed = curCat == "goals" and ns.Goals and SCREEN_OF[ns.Goals.Active()] or nil
-    for _, b in ipairs(subButtons) do b:Hide() end
-    subRow:SetShown(#list > 0)
-    if #list == 0 then return end
-    local pad = ns.PadUI() and #list > 1
-    subRow.lb:SetShown(pad)
-    subRow.rb:SetShown(pad)
-    local room = MAIN_W - (pad and 2 * 24 or 0)
-    -- (les boutons : leur texte et 12 px de chaque côté, au moins SUB_MIN ;
-    -- serrés, puis en petit, s'ils ne tiennent pas)
-    local function Measure(margin, minW, small)
-        local total, widths = 0, {}
-        for i, s in ipairs(list) do
-            local b = SubButton(i)
-            local fs = b:GetFontString()
-            fs:SetFontObject(UI.Font(small and "GameFontNormalSmall" or "GameFontNormal", b))
-            b:SetText(s.label)
-            local mark = s.key == followed
-            local extra = mark and FollowExtra(s.key) or nil
-            b.extra:SetText(extra or "")
-            local w = TextW(fs) + (mark and 12 or 0) + (extra and (6 + TextW(b.extra)) or 0) + 2 * margin
-            widths[i] = math.max(minW, w)
-            total = total + widths[i] + 6
-        end
-        return total - 6, widths
+-- Le haut de la page : l'objectif montré et sa phrase ; à la toute première
+-- ouverture, « Bienvenue ! » et la visite ; Aide, Découvrir : leur nom
+local function LayoutHead()
+    if not head then return end
+    head:SetShown(curCat ~= "settings")
+    if curCat == "settings" then return end
+    local goal = curCat == "goals" and curSub
+    local first = goal and ns.db and not ns.db.goalsHomeSeen
+    head.name:SetText(goal and GoalName(curSub) or L[CAT[curCat].label])
+    head.tour:SetShown(first)
+    if first then
+        head.desc:SetText("|cffffd100" .. L.HOME_WELCOME .. "|r " .. L.HOME_WELCOME_TEXT)
+    else
+        head.desc:SetText(goal and L["GOAL_" .. curSub:upper() .. "_DESC"] or "")
     end
-    local total, widths = Measure(12, SUB_MIN, false)
-    if total > room then total, widths = Measure(6, 0, false) end
-    local small = false
-    if total > room then
-        small = true
-        total, widths = Measure(4, 0, true)
-    end
-    local x = pad and 24 or 0
-    for i, s in ipairs(list) do
-        local b = SubButton(i)
-        b.cat, b.key = curCat, s.key
-        local on = s.key == curSub
-        local mark = s.key == followed
-        b:SetSize(widths[i], SUB_H)
-        b:ClearAllPoints()
-        b:SetPoint("LEFT", subRow, "LEFT", x, 0)
-        b.ring:SetShown(on)
-        b.ring2:SetShown(on)
-        if on then b:LockHighlight() else b:UnlockHighlight() end
-        local fs = b:GetFontString()
-        fs:SetFontObject(UI.Font(on and (small and "GameFontHighlightSmall" or "GameFontHighlight")
-            or (small and "GameFontNormalSmall" or "GameFontNormal"), b))
-        -- (le losange, le nom, où tu en es : centrés ensemble)
-        local hasExtra = b.extra:GetText() ~= nil and b.extra:GetText() ~= ""
-        local cw = TextW(fs) + (mark and 12 or 0) + (hasExtra and (6 + TextW(b.extra)) or 0)
-        local left = math.floor((widths[i] - cw) / 2)
-        b.dia:SetShown(mark)
-        b.dia:ClearAllPoints()
-        b.dia:SetPoint("LEFT", b, "LEFT", left + 1, 0)
-        fs:ClearAllPoints()
-        fs:SetPoint("LEFT", b, "LEFT", left + (mark and 12 or 0), 0)
-        b.extra:ClearAllPoints()
-        b.extra:SetPoint("LEFT", fs, "RIGHT", 6, 0)
-        b.extra:SetShown(hasExtra)
-        b:Show()
-        x = x + widths[i] + 6
-    end
-    subRow.rb:ClearAllPoints()
-    subRow.rb:SetPoint("LEFT", subRow, "LEFT", x, 0)
+    head.desc:ClearAllPoints()
+    head.desc:SetPoint("LEFT", head.name, "RIGHT", 14, 0)
+    if first then head.desc:SetPoint("RIGHT", head.tour, "LEFT", -14, 0) else head.desc:SetPoint("RIGHT", head, "RIGHT", -4, 0) end
 end
 
 local function Title()
-    if not titleCat then return end
-    local c = CAT[curCat]
-    titleCat:SetText(c and L[c.label] or "")
+    if not who then return end
     local zone, subz = GetRealZoneText and GetRealZoneText() or "", GetSubZoneText and GetSubZoneText() or ""
     local where = subz ~= "" and subz ~= zone and (zone .. ns.SEP .. subz) or zone
     who.name:SetText(UnitName("player") or "")
@@ -393,7 +463,7 @@ local function RefreshAll()
     for _, fn in ipairs(refreshers) do pcall(fn) end
     Title()
     LayoutSide()
-    LayoutSubs()
+    LayoutHead()
     LayoutHints()
     RefreshStatus()
 end
@@ -413,12 +483,11 @@ local function ApplyPad(page)
     padOpts.first = function()
         local f = p.first and p.first()
         if f and f:IsVisible() then return f end
-        for _, b in ipairs(subButtons) do
-            if b:IsShown() and b.key == curSub then return b end
+        for _, b in ipairs(goalButtons) do
+            if curCat == "goals" and b:IsShown() and b.key == curSub then return b end
         end
-        return catButtons[curCat]
+        return catButtons[curCat] or goalButtons[1]
     end
-    padOpts.tabHint = #Subs(curCat) > 1 and "WIN_HINT_SCREEN" or "WIN_HINT_CATEGORY"
 end
 
 -- L'échelle de la fenêtre, qu'elle soit ouverte ou non (2.7.1 : le suivi des
@@ -456,6 +525,26 @@ function UI.EnsurePage(cat, sub)
     return page
 end
 
+-- D'où l'on vient (3.6.0) : B recule d'un pas, toujours le même. Un objectif est
+-- au premier rang ; Réglages, Aide et Découvrir au-dessus de lui ; une famille de
+-- Réglages au-dessus de son entrée. La fenêtre ouverte droit sur une page
+-- (« Régler › » sur la carte) : rien derrière, B la ferme.
+local function Depth(cat, sub)
+    if cat == "goals" then return 0 end
+    return (cat == "settings" and sub ~= "home") and 2 or 1
+end
+
+local function Trail(cat, sub)
+    local d = Depth(cat, sub)
+    if not frame:IsShown() then
+        wipe(trail)
+        return
+    end
+    while #trail > 0 and trail[#trail].depth >= d do trail[#trail] = nil end
+    local was = Depth(curCat, curSub)
+    if was < d then trail[#trail + 1] = { cat = curCat, sub = curSub, depth = was } end
+end
+
 -- La fenêtre sur cette page (sans ouvrir l'écran d'objectif : c'est lui qui
 -- l'appelle, depuis son Open) ; arg : pour Réglages, le sujet à montrer
 function UI.ShowPage(cat, sub, arg)
@@ -468,6 +557,7 @@ function UI.ShowPage(cat, sub, arg)
     else
         sub = "main"
     end
+    Trail(cat, sub)
     curCat, curSub = cat, sub
     remembered[cat] = sub
     ns.db.options.tab = cat
@@ -489,6 +579,12 @@ end
 -- Aller à un écran : celui d'un objectif s'ouvre lui-même (il choisit ce
 -- qu'il montre d'abord)
 Go = function(cat, sub, arg)
+    -- (sans dire lequel : l'écran de ton objectif)
+    if cat == "goals" and not (sub and FindSub(cat, sub)) then
+        local key = ns.Goals and ns.Goals.Active()
+        local list = Subs("goals")
+        sub = key and FindSub("goals", key) and key or (list[1] and list[1].key)
+    end
     local s = sub and FindSub(cat, sub)
     if s and s.screen then
         s.screen.Open(arg)
@@ -497,18 +593,32 @@ Go = function(cat, sub, arg)
     end
 end
 
--- LB / RB : l'écran d'à côté dans la catégorie ; sans écrans, la catégorie
-local function CycleSub(dir)
-    local list = Subs(curCat)
-    if #list > 1 then
-        local at = 1
-        for i, s in ipairs(list) do if s.key == curSub then at = i end end
-        Go(curCat, list[(at - 1 + dir) % #list + 1].key)
-        return
-    end
-    local at = 1
-    for i, c in ipairs(CATS) do if c.key == curCat then at = i end end
-    Go(CATS[(at - 1 + dir) % #CATS + 1].key)
+-- LB / RB : la ligne d'à côté dans la colonne (les objectifs, puis Réglages, et
+-- on revient au premier) ; depuis Aide ou Découvrir, les deux bouts de la colonne
+local function CycleSide(dir)
+    local list = Subs("goals")
+    local n = #list + 1
+    local at = curCat == "settings" and n or (dir > 0 and 0 or n + 1)
+    for i, s in ipairs(list) do if curCat == "goals" and s.key == curSub then at = i end end
+    local to = (at - 1 + dir) % n + 1
+    if to == n then Go("settings", "home") else Go("goals", list[to].key) end
+end
+
+-- LT / RT dans Réglages : la famille d'à côté (depuis l'entrée : la première,
+-- la dernière)
+local function CycleFamily(dir)
+    local list = Subs("settings")
+    local n = #list - 1
+    if n < 1 then return end
+    local at = dir > 0 and 0 or n + 1
+    for i, s in ipairs(list) do if i > 1 and s.key == curSub then at = i - 1 end end
+    Go("settings", list[(at - 1 + dir) % n + 2].key)
+end
+
+-- B : un pas en arrière ; au dernier, la fenêtre se ferme
+local function Back()
+    local t = table.remove(trail)
+    if t then Go(t.cat, t.sub) else frame:Hide() end
 end
 
 ---------------------------------------------------------------------------
@@ -525,40 +635,24 @@ UI.OnMap = OnMap
 ---------------------------------------------------------------------------
 -- La fenêtre
 ---------------------------------------------------------------------------
-local function CategoryButton(parent, c)
-    local b = UI.NavButton(parent, c.h)
-    b:SetLevel(c.small and 2 or 1)
-    b:SetIconTexture(c.icon)
-    local size = c.small and 18 or 30
-    b.icon:SetSize(size, size)
-    b.text:SetText(L[c.label])
-    if not c.small then b.text:SetFontObject(UI.Font("GameFontNormal", b)) end
-    -- (Objectifs : l'objectif suivi dessous, en gris)
-    b.sub = UI.DimText(b, "")
-    b.sub:SetJustifyH("LEFT")
-    b.sub:SetWordWrap(false)
-    b.sub:Hide()
-    if c.key == "goals" then
-        b.text:ClearAllPoints()
-        b.text:SetPoint("BOTTOMLEFT", b.icon, "RIGHT", 8, 1)
-        b.text:SetPoint("RIGHT", b, "RIGHT", -6, 0)
-        b.dia = Diamond(b, 6)
-        b.dia:SetPoint("TOPLEFT", b.icon, "RIGHT", 10, -6)
-        b.sub:SetPoint("TOPLEFT", b.icon, "RIGHT", 20, -2)
-        b.sub:SetPoint("RIGHT", b, "RIGHT", -6, 0)
-        b.sub:Show()
-    end
-    -- (Aide : « nouveau »)
+-- Aide, Découvrir : en petit, dans la barre d'état
+local function SmallButton(parent, c)
+    local b = UI.Button(parent, L[c.label], 80, 26, "grey")
+    b.ico = b:CreateTexture(nil, "ARTWORK")
+    b.ico:SetSize(16, 16)
+    b.ico:SetPoint("LEFT", 8, 0)
+    b.ico:SetTexture(c.icon)
+    b.ico:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    local fs = b:GetFontString()
+    fs:ClearAllPoints()
+    fs:SetPoint("LEFT", 30, 0)
+    b.ring = UI.Border(b, 1, 0.82, 0, 1, 0, "OVERLAY")
     b.new = UI.Tag(b, L.WIN_NEW)
     b.new:SetPoint("RIGHT", -6, 0)
     b.new:Hide()
     b:SetScript("OnClick", function()
-        if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_TAB) end
-        if c.key == "goals" and curCat ~= "goals" then
-            UI.OpenGoals()
-        else
-            Go(c.key)
-        end
+        Click()
+        Go(c.key)
     end)
     return b
 end
@@ -577,6 +671,7 @@ local function MapLink(parent, icon, text, onClick)
     b:SetScript("OnClick", onClick)
     -- (la carte fermée, c'est le jeu qui l'ouvre au clic : UI/MapOpener.lua)
     if ns.MapOpener then ns.MapOpener.Attach(b) end
+    UI.Tip(b, text, L.WIN_ON_MAP_NOTE)
     return b
 end
 
@@ -602,15 +697,11 @@ Build = function()
     end)
     f:Hide()
 
-    -- (le titre : My Map Is Rich | la catégorie ; à droite, ton personnage)
+    -- (le titre : My Map Is Rich et sa version ; à droite, ton personnage)
     local title, close = UI.WindowChrome(f, TITLE_H, L.TITLE, 84)
     f.close = close
-    local sep = f:CreateTexture(nil, "BORDER")
-    sep:SetSize(1, 18)
-    sep:SetPoint("LEFT", title, "RIGHT", 10, 0)
-    UI.Fill(sep, "panelEdge")
-    titleCat = UI.Text(f, "GameFontNormalLarge")
-    titleCat:SetPoint("LEFT", sep, "RIGHT", 10, 0)
+    version = UI.Text(f, "GameFontDisableSmall")
+    version:SetPoint("LEFT", title, "RIGHT", 10, 0)
     UI.Portrait(f, "Interface\\AddOns\\MyMapIsRich\\Media\\Icon")
     who = CreateFrame("Frame", nil, f)
     who:SetSize(1, 20)
@@ -620,24 +711,39 @@ Build = function()
     who.name = UI.Text(who, "GameFontNormal")
     who.name:SetPoint("RIGHT", who.rest, "LEFT", -6, 0)
 
-    -- (la colonne des catégories)
+    -- (la colonne, de haut en bas : les objectifs, posés par LayoutSide)
     side = UI.Inset(f)
     side:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE_X, -TITLE_H)
     side:SetSize(SIDE_W, STATUS_Y - 6 - TITLE_H)
-    local y = -SIDE_TOP
-    for _, c in ipairs(CATS) do
-        if not c.small then
-            local b = CategoryButton(side, c)
-            b:SetPoint("TOPLEFT", side, "TOPLEFT", 6, y)
-            b:SetPoint("RIGHT", side, "RIGHT", -6, 0)
-            catButtons[c.key] = b
-            y = y - c.h - 4
-        end
-    end
-    -- (Sur la carte : la carte s'ouvre là où il faut, la fenêtre se ferme)
-    local label = UI.Label(side, L.WIN_ON_MAP)
-    label:SetPoint("TOPLEFT", side, "TOPLEFT", 10, y - 14)
-    y = y - 14 - 18
+    side.rb = UI.CreateGlyph(side, 18)
+    side.rb:SetPoint("TOPRIGHT", side, "TOPRIGHT", -8, -5)
+    side.rb:SetKey("PADRSHOULDER")
+    side.lb = UI.CreateGlyph(side, 18)
+    side.lb:SetPoint("RIGHT", side.rb, "LEFT", -4, 0)
+    side.lb:SetKey("PADLSHOULDER")
+    side.off = UI.NavButton(side, 30)
+    side.off:SetLevel(3)
+    side.off.text:SetText(L.GOAL_MODULES_BUTTON)
+    side.off:SetScript("OnClick", function() Go("settings", ns.SettingsNav.Resolve("modules")) end)
+    UI.Tip(side.off, L.GOAL_MODULES_BUTTON, function() return L.GOAL_MODULES_OFF:format(side.off.names or "") end)
+    side.off:Hide()
+    -- (tout en bas, Réglages, séparé des autres par un filet)
+    local set = UI.NavButton(side, 34)
+    set:SetLevel(2)
+    set:SetIconTexture(I .. "Trade_Engineering")
+    set.icon:SetSize(20, 20)
+    set.text:SetText(L.TAB_SETTINGS)
+    set:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 6, 6)
+    set:SetPoint("RIGHT", side, "RIGHT", -6, 0)
+    set:SetScript("OnClick", function()
+        Click()
+        Go("settings", "home")
+    end)
+    catButtons.settings = set
+    local rule = UI.Rule(side)
+    rule:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 10, 47)
+    rule:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT", -10, 47)
+    -- (au-dessus, Sur la carte : la carte s'ouvre là où il faut, la fenêtre se ferme)
     side.map = MapLink(side, I .. "INV_Misc_Map_01", L.WIN_OPEN_MAP, function() OnMap() end)
     side.find = MapLink(side, I .. "INV_Misc_Spyglass_02", L.WIN_GOTO, function()
         OnMap(function() if ns.Places then ns.Places.Show("search") end end)
@@ -645,40 +751,32 @@ Build = function()
     side.path = MapLink(side, I .. "Ability_Rogue_Sprint", L.WIN_PATH, function()
         OnMap(function() if ns.QuestPanel and ns.QuestPanel.ShowPath then ns.QuestPanel.ShowPath(false) end end)
     end)
-    for _, b in ipairs({ side.map, side.find, side.path }) do
-        b:SetPoint("TOPLEFT", side, "TOPLEFT", 6, y)
+    local y = 54
+    for _, b in ipairs({ side.path, side.find, side.map }) do
+        b:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 6, y)
         b:SetPoint("RIGHT", side, "RIGHT", -6, 0)
-        y = y - 34
+        y = y + 33
     end
-    local note = UI.Text(side, "GameFontDisableSmall", L.WIN_ON_MAP_NOTE)
-    note:SetPoint("TOPLEFT", side, "TOPLEFT", 10, y - 2)
-    note:SetPoint("RIGHT", side, "RIGHT", -10, 0)
-    note:SetJustifyH("LEFT")
-    -- (en bas : Aide, Découvrir)
-    local yb = 6
-    for i = #CATS, 1, -1 do
-        local c = CATS[i]
-        if c.small then
-            local b = CategoryButton(side, c)
-            b:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 6, yb)
-            b:SetPoint("RIGHT", side, "RIGHT", -6, 0)
-            catButtons[c.key] = b
-            yb = yb + c.h + 4
-        end
-    end
-    local rule = UI.Rule(side)
-    rule:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 10, yb + 2)
-    rule:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT", -10, yb + 2)
+    local label = UI.Label(side, L.WIN_ON_MAP)
+    label:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 10, y + 3)
 
-    -- (la rangée des écrans, au-dessus du contenu)
-    subRow = CreateFrame("Frame", nil, f)
-    subRow:SetPoint("TOPLEFT", f, "TOPLEFT", MAIN_X, -SUB_Y)
-    subRow:SetSize(MAIN_W, SUB_H)
-    subRow.lb = UI.CreateGlyph(subRow, 18)
-    subRow.lb:SetPoint("LEFT", subRow, "LEFT", 0, 0)
-    subRow.lb:SetKey("PADLSHOULDER")
-    subRow.rb = UI.CreateGlyph(subRow, 18)
-    subRow.rb:SetKey("PADRSHOULDER")
+    -- (le nom de l'objectif montré et sa phrase, au-dessus du contenu)
+    head = CreateFrame("Frame", nil, f)
+    head:SetPoint("TOPLEFT", f, "TOPLEFT", MAIN_X, -HEAD_Y)
+    head:SetSize(MAIN_W, HEAD_H)
+    head.name = UI.Text(head, "GameFontNormalLarge")
+    head.name:SetPoint("LEFT", 4, 0)
+    head.desc = UI.DimText(head, "")
+    head.desc:SetJustifyH("LEFT")
+    head.desc:SetWordWrap(false)
+    head.tour = UI.Button(head, L.HOME_TOUR, 100, 26, "grey")
+    head.tour:SetWidth(TextW(head.tour:GetFontString()) + 28)
+    head.tour:SetPoint("RIGHT", 0, 0)
+    head.tour:SetScript("OnClick", function()
+        if ns.db then ns.db.goalsHomeSeen = true end
+        f:Hide()
+        if ns.Tour then ns.Tour.Open("TOUR", 1) end
+    end)
 
     -- (la barre d'état)
     local line = f:CreateTexture(nil, "ARTWORK")
@@ -689,11 +787,13 @@ Build = function()
     status = UI.Text(f, "GameFontHighlightSmall")
     status:SetPoint("BOTTOMLEFT", 16, 10)
     status:SetJustifyH("LEFT")
-    version = UI.Text(f, "GameFontDisableSmall")
-    version:SetPoint("BOTTOMRIGHT", -16, 10)
+    catButtons.donate = SmallButton(f, CAT.donate)
+    catButtons.donate:SetPoint("BOTTOMRIGHT", -10, 5)
+    catButtons.help = SmallButton(f, CAT.help)
+    catButtons.help:SetPoint("RIGHT", catButtons.donate, "LEFT", -6, 0)
     hints = CreateFrame("Frame", nil, f)
     hints:SetSize(1, 18)
-    hints:SetPoint("RIGHT", version, "LEFT", -24, 0)
+    hints:SetPoint("RIGHT", catButtons.help, "LEFT", -10, 0)
     hints.items = {}
     for _, h in ipairs(HINTS) do
         local it = {}
@@ -702,9 +802,9 @@ Build = function()
         if h[3] then
             it.g2 = UI.CreateGlyph(hints, 18)
             it.g2:SetKey(h[3])
-            it.isTab = true
         end
         it.t = UI.Text(hints, "GameFontHighlightSmall", h[2] and L[h[2]] or "")
+        it.only, it.back = h.only, h.back
         hints.items[#hints.items + 1] = it
     end
     status:SetPoint("RIGHT", hints, "LEFT", -12, 0)
@@ -724,22 +824,22 @@ Build = function()
     end)
 
     -- (HookScript : UI.WindowChrome y a mis l'échelle de la taille du texte ;
-    -- la rangée des écrans mesurée encore une image plus tard, la police dessinée)
+    -- la colonne mesurée encore une image plus tard, la police dessinée)
     f:HookScript("OnShow", function()
         Fit()
         RefreshAll()
-        C_Timer.After(0, LayoutSubs)
+        C_Timer.After(0, LayoutSide)
     end)
     f:HookScript("OnHide", function()
-        -- (la première ouverture vue : Tes objectifs ne dit plus « Bienvenue »)
+        -- (la première ouverture vue : plus de « Bienvenue »)
         if ns.db then ns.db.goalsHomeSeen = true end
         if ns.Pad and ns.Pad.Dirty then ns.Pad.Dirty() end
     end)
     -- (carte ouverte, la manette la mène comme les autres fenêtres : la croix,
-    -- A, B la ferme, LB / RB l'écran d'à côté ; Pad/Focus.lua)
-    padOpts.onBack = function() f:Hide() end
-    padOpts.onTab = CycleSub
-    padOpts.tabHint = "WIN_HINT_SCREEN"
+    -- A, B un pas en arrière, LB / RB la ligne d'à côté ; Pad/Focus.lua)
+    padOpts.onBack = Back
+    padOpts.onTab = CycleSide
+    padOpts.tabHint = "HINT_GOAL"
     if F and F.RegisterWindow then F.RegisterWindow(f, padOpts) end
     if ns.Map and ns.Map.Cursor and ns.Map.Cursor.AddRoot then ns.Map.Cursor.AddRoot(f) end
     -- (installé à l'instant : l'Aide n'est pas « nouvelle »)
@@ -750,7 +850,8 @@ end
 ---------------------------------------------------------------------------
 -- Les portes
 ---------------------------------------------------------------------------
--- La fenêtre sur une catégorie et un écran (le dernier, sinon) ; arg : ce que
+-- La fenêtre sur une catégorie et un écran (sinon : l'écran de l'objectif suivi,
+-- la dernière famille de Réglages) ; arg : ce que
 -- l'écran d'objectif reçoit (le donjon à montrer…). Les noms d'avant mènent à
 -- leur place.
 function UI.Show(cat, sub, arg)
@@ -766,20 +867,15 @@ function UI.Show(cat, sub, arg)
         cat = CAT[saved] and saved or "goals"
     end
     if not CAT[cat] then cat = "goals" end
-    sub = sub or remembered[cat] or (cat == "settings" and ns.db.options.rubric) or nil
+    if cat ~= "goals" then sub = sub or remembered[cat] or (cat == "settings" and ns.db.options.rubric) or nil end
     -- (Réglages : un nom d'avant, un sujet, une famille mènent à leur page ;
     -- la page se rend famille, le sujet se rend arg)
     if cat == "settings" and ns.SettingsNav then sub, arg = ns.SettingsNav.Resolve(sub, arg) end
     Go(cat, sub, arg)
 end
 
--- La catégorie Objectifs, sur l'écran de l'objectif suivi (Tes objectifs en
--- quêtes libres ou sans objectif)
-function UI.OpenGoals()
-    local key = ns.Goals and ns.Goals.Active()
-    local sub = key and SCREEN_OF[key]
-    if sub and FindSub("goals", sub) then Go("goals", sub) else UI.ShowPage("goals", "home") end
-end
+-- Les objectifs, sur l'écran de celui que tu suis
+function UI.OpenGoals() if ns.db then Go("goals") end end
 
 function UI.Hide()
     if frame then frame:Hide() end
@@ -821,12 +917,21 @@ ns.On("OPTIONS", function()
     RefreshAll()
 end)
 -- (la taille du texte a changé : la fenêtre a pris sa nouvelle échelle, la
--- rangée des écrans se mesure de nouveau, une image plus tard)
+-- colonne se mesure de nouveau, une image plus tard)
 ns.On("TEXT_SIZE", function()
     if not Live() then return end
     Fit()
-    C_Timer.After(0, LayoutSubs)
+    C_Timer.After(0, LayoutSide)
 end)
-for _, e in ipairs({ "TRACKER", "GOAL", "GOAL_STEPS", "PATH", "MODULES" }) do
+for _, e in ipairs({ "TRACKER", "GOAL", "GOAL_STEPS", "PATH", "MODULES", "DUNGEON_GOAL", "CRAFTS", "RAID", "GEAR" }) do
     ns.On(e, function() if Live() then RefreshAll() end end)
 end
+
+-- À la manette, dans Réglages : LT / RT la famille d'à côté (comme les parties
+-- d'un écran d'objectif) ; le reste comme les autres fenêtres
+ns.Pad.DefineContext("settingspage", 57, function()
+    return Live() and curCat == "settings" and (not F or F.Top() == frame)
+end, "window")
+ns.Pad.SetAction("settingspage", "PADLTRIGGER", function() CycleFamily(-1) end)
+ns.Pad.SetAction("settingspage", "PADRTRIGGER", function() CycleFamily(1) end, "WIN_HINT_CATEGORY")
+if F then F.WINDOW_CONTEXTS.settingspage = true end

@@ -13,7 +13,7 @@
 --                            et banque) ; le coût, aux prix relevés
 --   3 · Où l'avoir           le composant choisi : ses sources (ramasser,
 --                            acheter, tuer), la plus proche d'abord ; le trajet
---                            de la choisie ; View au chemin, Y la carte
+--                            de la choisie ; View au chemin, X la carte
 -- Écarts à la maquette : pas de « ≈ 2 h 40 de jeu » ni de taux par heure
 -- (inconnus) ; pas de « Lié à ton équipement » ; View ajoute au chemin (la
 -- maquette dit X) ; « Monter ce métier » (Menu) en plus ; « › » au lieu de « → »
@@ -638,7 +638,7 @@ local function Build()
     c3.queue = Btn(L.ACT_QUEUE, "red", "PADBACK")
     c3.queue:SetPoint("BOTTOMLEFT", 10, 10)
     c3.queue:SetScript("OnClick", function() CS.AddPath() end)
-    c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD4")
+    c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD3")
     c3.map:SetPoint("LEFT", c3.queue, "RIGHT", 6, 0)
     c3.map:SetScript("OnClick", function() CS.Show() end)
     win.c3 = c3
@@ -692,15 +692,16 @@ if ns.ObjectiveScreens then
 end
 
 -- À la manette : la croix d'un élément à l'autre, A les presse ; View au
--- chemin, Menu Monter ce métier, LT / RT le niveau visé, Y la carte, X y
--- aller, LB / RB l'écran d'à côté, B ferme
+-- chemin, Menu Monter ce métier, LT / RT le niveau visé, X la carte, Y y
+-- aller, LB / RB l'objectif d'à côté, B ferme
 P.DefineContext("craftscreen", 58, function() return OS().Active("craft") end, "window")
 P.SetAction("craftscreen", "PADBACK", function() CS.AddPath() end, "LEVEL_HINT_ADD")
 P.SetAction("craftscreen", "PADFORWARD", function() CS.Make() end, "CRAFT_HINT_MAKE")
 P.SetAction("craftscreen", "PADLTRIGGER", function() CS.Target(-1) end)
 P.SetAction("craftscreen", "PADRTRIGGER", function() CS.Target(1) end, "CRAFT_HINT_TARGET")
--- (X : y aller, ton objectif suivi ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
-P.SetAction("craftscreen", "PAD3", function() OS().GoIf(win) end, function() return OS().CanGo(win) and "SHARE_GO" or nil end)
+-- (Y : y aller, ton objectif suivi ; X : voir sur la carte ; LB / RB : la ligne
+-- d'à côté dans la colonne de la fenêtre)
+if OS() then OS().PadKeys("craftscreen", "craft", function() return win end) end
 P.SetAction("craftscreen", "PAD2", function() CS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.craftscreen = true
 

@@ -1017,15 +1017,15 @@ SlashCmdList.MYMAPISRICH = function(msg)
         -- (ce que le jeu donne de tes métiers et de leurs recettes : le module Métiers)
         if ns.CraftGoal then ns.CraftGoal.Probe() else ns.Modules.Say("craft") end
     elseif cmd == "objectifs" or cmd == "goals" then
-        -- (2.7.0 : Tes objectifs, la première page de la fenêtre : UI/GoalsHome.lua)
-        if ns.UI and ns.UI.ShowPage then ns.UI.ShowPage("goals", "home") end
+        -- (la fenêtre sur l'écran de ton objectif : UI/MainFrame.lua)
+        if ns.UI and ns.UI.OpenGoals then ns.UI.OpenGoals() end
     elseif cmd == "reglages" or cmd == "réglages" or cmd == "settings" or cmd == "options" then
         if ns.UI and ns.UI.Show then ns.UI.Show("settings") end
     elseif cmd == "niveau" or cmd == "level" then
-        -- (l'écran Niveau du module Guide ; sans lui, Tes objectifs)
+        -- (l'écran Niveau du module Guide ; sans lui, l'écran de ton objectif)
         local G = ns.Modules and ns.Modules.Get("guide")
         if G and G.OpenLevel then G.OpenLevel()
-        elseif ns.UI and ns.UI.ShowPage then ns.UI.ShowPage("goals", "home") end
+        elseif ns.UI and ns.UI.OpenGoals then ns.UI.OpenGoals() end
     elseif cmd == "donjon" or cmd == "dungeon" then
         -- (l'écran Donjon : le module MyMapIsRich_Dungeons ; 3.0.0 : décoché, on le dit)
         if ns.DungeonScreen then ns.DungeonScreen.Open() else ns.Modules.Say("dungeon") end

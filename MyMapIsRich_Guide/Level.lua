@@ -1,3 +1,7 @@
+-- (3.6.0) Deux objectifs s'en servent, chacun sa ligne dans la colonne de la
+-- fenêtre : Montée guidée (« level ») et Quêtes libres (« free » : à la place du
+-- rythme, des donjons et des rappels, le tri de tes quêtes ; une zone se met au
+-- chemin, sans lancer le Guide). mode dit lequel est montré.
 -- L'écran Niveau (1.14.0, maquette « Niveau ») : ce que tu vises pour monter,
 -- ta feuille de route zone par zone, et la zone choisie. Depuis la 2.7.0, une
 -- page de la fenêtre du cœur (Objectifs › Niveau ; Plus/UI/MainFrame.lua et
@@ -5,8 +9,8 @@
 -- « Pourquoi ? » et « Ta route de 1 à 60 › » (l'Accueil du Guide) ; ton nom,
 -- ta classe, ton niveau et ta zone sont dans son titre.
 --   1 · Ce que tu vises
---               ton niveau, l'XP qui reste et sa barre ; Montée guidée ou
---               Quêtes libres (l'objectif) ; le rythme (2.6.1 : plus de
+--               ton niveau, l'XP qui reste et sa barre ; en montée guidée,
+--               le rythme (2.6.1 : plus de
 --               « Jusqu'au niveau », la route va toujours jusqu'au 60) ; le
 --               niveau des quêtes (3.2.1 : celui des monstres avant), de −6 à
 --               +3 (levelBelow, levelAbove du cœur : la fourchette du Guide ;
@@ -23,13 +27,13 @@
 --               zone, Plan.Swap, et la suite se recalcule) ; ce qu'il y fait (tes
 --               étapes, ses propositions) ou ce que tu y feras ; les rappels ;
 --               comment y aller (le trajet, par étapes) ; A Reprendre le chemin
---               ou Mettre au chemin, Y Voir sur la carte
+--               ou Mettre au chemin, X Voir sur la carte
 -- (2.6.8) Chaque bloc prend la hauteur de son texte, le suivant se pose dessous
 -- (comme l'Accueil du Guide en 2.6.7) : rien ne se chevauche, à toutes les
 -- tailles du texte ; ce qui ne tient plus dans la colonne n'est pas montré.
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les presse,
--- Y voir la zone sur la carte, View la mettre au chemin, LT / RT l'autre zone,
--- X y aller (la barre d'action du cœur, en bas : suivre la montée guidée, y
+-- X voir la zone sur la carte, View la mettre au chemin, LT / RT l'autre zone,
+-- Y y aller (la barre d'action du cœur, en bas : suivre cet objectif, y
 -- aller, arrêter), B ferme. À la souris, tout se clique.
 -- Écarts : seul l'objectif Niveau a son écran ; les sorts à apprendre n'ont
 -- pas de données (seuls les vols sont rappelés) ; pas d'XP à l'heure pour la
@@ -63,6 +67,7 @@ local KIND_COLORS = { walk = { 1, 0.82, 0 }, flight = { 0.18, 0.42, 0.88 }, boat
 
 local win
 local rows = {}
+local mode = "level"         -- l'objectif montré : "level" ou "free"
 local sel = 1                -- la ligne choisie de la feuille de route
 local route                  -- la route affichée (Plan.Route), jusqu'au 60
 
@@ -173,33 +178,7 @@ local function BuildAim(s)
     bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
     UI.Gradient(bar.fill, "VERTICAL", 0.54, 0.43, 0.16, 1, 1, 0.82, 0, 1)
     s.xpBar = bar
-    -- (les deux façons de monter : l'objectif ; chaque cadre prend la hauteur
-    -- de sa description, FillAim)
-    s.modes = {}
-    for i, m in ipairs({ { "level", L.GOAL_LEVEL, L.LEVEL_GUIDED_DESC }, { "free", L.GOAL_FREE, L.LEVEL_FREE_DESC } }) do
-        local b = CreateFrame("Button", nil, s)
-        b:SetHeight(54)
-        b.key = m[1]
-        b.bg = b:CreateTexture(nil, "BACKGROUND")
-        b.bg:SetAllPoints()
-        UI.Fade(b.bg, "VERTICAL", "panelBottom", 1, "panelTop", 1)
-        b.edge = UI.Border(b, "panelEdge", 1)
-        local hl = b:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 0.82, 0, 0.07)
-        b.name = UI.Text(b, "GameFontNormal", m[2])
-        b.name:SetPoint("TOPLEFT", 12, -8)
-        b.desc = UI.DimText(b, m[3])
-        b.desc:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
-        b.desc:SetPoint("RIGHT", b, "RIGHT", -12, 0)
-        b.desc:SetJustifyH("LEFT")
-        b:SetScript("OnClick", function(self)
-            if ns.Goals then ns.Goals.Set(self.key) end
-            LV.Refresh()
-        end)
-        s.modes[i] = b
-    end
-    -- (les réglages de la montée guidée, dans une zone en retrait)
+    -- (ses réglages, dans une zone en retrait)
     local well = UI.Well(s)
     s.well = well
     well.paceLabel = UI.DimText(well, L.GUIDE_PACE_LABEL)
@@ -215,6 +194,22 @@ local function BuildAim(s)
         b:SetWidth(pw)
         UI.Tip(b, L[key], L[PACE_HELP[pace]])
         well.paces[i] = b
+    end
+    -- (3.6.0, quêtes libres : le tri de tes quêtes, deux par ligne ; le même que
+    -- dans le panneau de la carte)
+    well.sortLabel = UI.DimText(well, L.HOME_CHOICE_FREE)
+    well.sorts = {}
+    local QP = ns.QuestPanel
+    local keys, labels
+    if QP and QP.SortKeys then keys, labels = QP.SortKeys() end
+    for i, key in ipairs(keys or {}) do
+        local b = Tab(well, L[labels[key]] or key, function()
+            QP.SetSort(key)
+            LV.Refresh()
+        end)
+        b.sort = key
+        b:SetWidth(math.floor((COL1 - 20 - 24 - 3) / 2))
+        well.sorts[i] = b
     end
     well.paceHelp = UI.Text(well, "GameFontDisableSmall")
     well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
@@ -300,34 +295,44 @@ local function LayoutAim(s)
     s.xpBar:SetPoint("TOPLEFT", 12, -y)
     s.xpBar:SetPoint("TOPRIGHT", -12, -y)
     y = y + 6 + 14
-    for _, b in ipairs(s.modes) do
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", 10, -y)
-        b:SetPoint("RIGHT", s, "RIGHT", -10, 0)
-        local h = 8 + LineH(b.name) + 3 + TextH(b.desc) + 9
-        b:SetHeight(h)
-        y = y + h + 6
-    end
     local well = s.well
     well:ClearAllPoints()
     well:SetPoint("TOPLEFT", 10, -(y + 4))
     well:SetPoint("RIGHT", s, "RIGHT", -10, 0)
     -- (dans la zone en retrait)
     local w = 12
-    well.paceLabel:ClearAllPoints()
-    well.paceLabel:SetPoint("TOPLEFT", 12, -w)
-    w = w + LineH(well.paceLabel) + 4
-    local tabH = LineH(well.paces[1].text, 16) + 8
-    for i, b in ipairs(well.paces) do
-        b:ClearAllPoints()
-        b:SetHeight(tabH)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * (b:GetWidth() + 3), -w)
+    local guided = mode == "level"
+    for _, f in ipairs({ well.paceLabel, well.paceHelp, well.dungeons, well.reminders }) do f:SetShown(guided) end
+    for _, b in ipairs(well.paces) do b:SetShown(guided) end
+    well.sortLabel:SetShown(not guided)
+    for _, b in ipairs(well.sorts) do b:SetShown(not guided) end
+    if guided then
+        well.paceLabel:ClearAllPoints()
+        well.paceLabel:SetPoint("TOPLEFT", 12, -w)
+        w = w + LineH(well.paceLabel) + 4
+        local tabH = LineH(well.paces[1].text, 16) + 8
+        for i, b in ipairs(well.paces) do
+            b:ClearAllPoints()
+            b:SetHeight(tabH)
+            b:SetPoint("TOPLEFT", 12 + (i - 1) * (b:GetWidth() + 3), -w)
+        end
+        w = w + tabH + 6
+        well.paceHelp:ClearAllPoints()
+        well.paceHelp:SetPoint("TOPLEFT", 12, -w)
+        well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
+        w = w + TextH(well.paceHelp) + 14
+    elseif #well.sorts > 0 then
+        well.sortLabel:ClearAllPoints()
+        well.sortLabel:SetPoint("TOPLEFT", 12, -w)
+        w = w + LineH(well.sortLabel) + 4
+        local tabH = LineH(well.sorts[1].text, 16) + 8
+        for i, b in ipairs(well.sorts) do
+            b:ClearAllPoints()
+            b:SetHeight(tabH)
+            b:SetPoint("TOPLEFT", 12 + ((i - 1) % 2) * (b:GetWidth() + 3), -(w + math.floor((i - 1) / 2) * (tabH + 3)))
+        end
+        w = w + math.ceil(#well.sorts / 2) * (tabH + 3) + 11
     end
-    w = w + tabH + 6
-    well.paceHelp:ClearAllPoints()
-    well.paceHelp:SetPoint("TOPLEFT", 12, -w)
-    well.paceHelp:SetPoint("RIGHT", well, "RIGHT", -12, 0)
-    w = w + TextH(well.paceHelp) + 14
     well.mobLabel:ClearAllPoints()
     well.mobLabel:SetPoint("TOPLEFT", 12, -w)
     well.mobAbs:ClearAllPoints()
@@ -340,7 +345,7 @@ local function LayoutAim(s)
         c:SetPoint("TOPLEFT", 12 + (i - 1) * (c:GetWidth() + 2), -w)
     end
     w = w + cellH + 14
-    for _, cb in ipairs({ well.dungeons, well.reminders }) do
+    for _, cb in ipairs(guided and { well.dungeons, well.reminders } or {}) do
         local h = LineH(cb.text, 20)
         cb:ClearAllPoints()
         cb:SetPoint("TOPLEFT", 8, -(w + (h - 20) / 2))
@@ -354,15 +359,10 @@ local function FillAim(s)
     local cur, max = UnitXP("player") or 0, UnitXPMax("player") or 1
     s.lvl:SetText(L.LEVEL_N:format(level))
     s.xp:SetText(level < 60 and L.GUIDE_XP_LEFT:format(S.Num(max - cur), level + 1) or L.GUIDE_MAX_LEVEL)
-    local goal = ns.Goals and ns.Goals.Active() or "free"
-    local guided = goal == "level"
-    for _, b in ipairs(s.modes) do
-        local on = b.key == goal
-        if on then b.edge:SetColor(1, 0.82, 0, 1) else b.edge:SetColor("panelEdge", 1) end
-        b.bg:SetAlpha(on and 1 or 0.7)
-    end
+    local guided = mode == "level"
     local well = s.well
-    well:SetAlpha(guided and 1 or 0.45)
+    local sortBy = ns.QuestPanel and ns.QuestPanel.SortBy and ns.QuestPanel.SortBy()
+    for _, b in ipairs(well.sorts) do b:SetSelected(b.sort == sortBy) end
     local pace = Opt().guidePace or "balanced"
     for _, b in ipairs(well.paces) do b:SetSelected(b.pace == pace) end
     well.paceHelp:SetText(L[PACE_HELP[pace] or "LEVEL_PACE_BALANCED"])
@@ -536,6 +536,8 @@ end
 -- (une autre zone, rien à y faire dans ta difficulté : son milieu au chemin),
 -- nil (ta zone, rien à y faire)
 local function GoKind(step)
+    -- (3.6.0, quêtes libres : la zone va au chemin, le Guide ne se lance pas)
+    if mode == "free" then return not step.here and "path" or nil end
     if CircuitOf(step) then return "resume" end
     local card, ready = CardOf(step)
     if card or not ready then return "start" end
@@ -641,7 +643,7 @@ local function FillZone(s)
     end
     local here = step.here
     local Gl = ns.Goals
-    local guided = Gl and Gl.Active() == "level"
+    local guided = mode == "level" and Gl and Gl.Active() == "level"
     local bottom = SEC_H - FOOT_H
     s.title:SetText(L.LEVEL_COL3_N:format(here and L.LEVEL_HEAD_HERE or L.LEVEL_HEAD_NEXT))
     -- (3.2.1 : en haut ta tranche, sous le nom les niveaux de la zone)
@@ -838,7 +840,7 @@ function LV.Go()
         return
     end
     if kind == "path" then
-        StopElsewhere()
+        if mode == "level" then StopElsewhere() end
         LV.AddToPath(step)
         return
     end
@@ -863,7 +865,7 @@ function LV.AddToPath(step)
     end
 end
 
--- Y : la zone sur la carte
+-- X : la zone sur la carte
 function LV.Show()
     local step = route and route[sel]
     if not step then return end
@@ -875,8 +877,8 @@ end
 ---------------------------------------------------------------------------
 local function Build()
     if win then return end
-    -- (une page de la fenêtre du cœur, 2.7.0 : Objectifs › Niveau)
-    win = CreateFrame("Frame", nil, OS.Host("level"))
+    -- (une page de la fenêtre du cœur, 2.7.0 ; LV.Open le pose sur la page montrée)
+    win = CreateFrame("Frame", nil, OS.Host(mode))
     win:SetAllPoints()
     -- (les trois colonnes)
     win.aim = Section(0, COL1, L.LEVEL_COL1)
@@ -952,37 +954,31 @@ local function Build()
     z.show:SetPoint("LEFT", z.go, "RIGHT", 6, 0)
     z.show.glyph = UI.CreateGlyph(z.show, 18)
     z.show.glyph:SetPoint("LEFT", 8, 0)
-    z.show.glyph:SetKey("PAD4")
+    z.show.glyph:SetKey("PAD3")
     z.show:SetScript("OnClick", function() LV.Show() end)
     z.show.noGamepad = true
     z.go.noGamepad = true
     -- (en bas : la barre d'action du cœur ; suivre la montée guidée)
     OS.Bar(win, {
         goal = "level",
-        Subject = function()
-            local Gl = ns.Goals
-            local key = Gl and Gl.Active()
-            return (key == "level" or key == "free") and Gl.Name(key) or (Gl and Gl.Name("level"))
-        end,
-        Followed = function()
-            local key = ns.Goals and ns.Goals.Active()
-            return key == "level" or key == "free"
-        end,
-        Follow = function() if ns.Goals then ns.Goals.Set("level") end end,
+        Subject = function() return UI.GoalName(mode) end,
+        Followed = function() return ns.Goals ~= nil and ns.Goals.Active() == mode end,
+        Follow = function() if ns.Goals then ns.Goals.Set(mode) end end,
         yLabel = "LEVEL_SHOW",
         onY = function() LV.Show() end,
     })
-    OS.Pad("level", {
-        onY = function() LV.Show() end,
-        yHint = "LEVEL_SHOW",
-        first = function() return rows[sel] or rows[1] end,
-    })
+    for _, key in ipairs({ "level", "free" }) do
+        OS.Pad(key, {
+            onY = function() LV.Show() end,
+            yHint = "LEVEL_SHOW",
+            first = function() return rows[sel] or rows[1] end,
+        })
+    end
 end
 
 function LV.Refresh()
     if not (win and win:IsVisible()) then return end
-    local Gl = ns.Goals
-    local guided = Gl and Gl.Active() == "level"
+    local guided = mode == "level"
     FillAim(win.aim)
     -- (la route, jusqu'au 60)
     if not route then
@@ -1017,12 +1013,25 @@ local function Forget()
     if win and win:IsVisible() then LV.Refresh() end
 end
 
-function LV.Open(focusHere)
+-- key : "level" ou "free" ; sans lui, celui que tu suis, sinon la montée guidée
+function LV.Open(key)
     if not ns.db then return end
+    if key ~= "level" and key ~= "free" then
+        key = ns.Goals and ns.Goals.Active() == "free" and "free" or "level"
+    end
+    mode = key
     Build()
+    local host = OS.Host(mode)
+    if win:GetParent() ~= host then
+        win:SetParent(host)
+        win:ClearAllPoints()
+        win:SetAllPoints(host)
+    end
+    win:Show()
+    win.bar.spec.goal = mode
     route = nil
     sel = 1
-    OS.Show("level")
+    OS.Show(mode)
     LV.Refresh()
     -- (ta tranche choisie d'office)
     if route then
@@ -1031,7 +1040,7 @@ function LV.Open(focusHere)
     end
 end
 
-function LV.Close() OS.Close("level") end
+function LV.Close() OS.Close(mode) end
 function LV.Shown() return win ~= nil and win:IsVisible() end
 function LV.Toggle() if LV.Shown() then LV.Close() else LV.Open() end end
 
@@ -1049,7 +1058,7 @@ local function OnRow()
     return nil
 end
 
-P.DefineContext("level", 58, function() return OS.Active("level") end, "window")
+P.DefineContext("level", 58, function() return OS.Active("level") or OS.Active("free") end, "window")
 P.SetAction("level", "PAD1", function()
     if OnRow() then LV.Go() else F.Activate("LeftButton") end
 end, function()
@@ -1065,10 +1074,14 @@ P.SetAction("level", "PADRTRIGGER", function() LV.Swap() end, function()
     return step and step.alt and "LEVEL_HINT_SWAP" or nil
 end)
 P.SetAction("level", "PAD2", function() LV.Close() end, "HINT_CLOSE")
--- (X : y aller, la montée suivie ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
-P.SetAction("level", "PAD3", function() OS.GoIf(win) end, function() return OS.CanGo(win) and "SHARE_GO" or nil end)
-OS.Register({ key = "level", label = "LEVEL_TAB", order = 1, Open = function() LV.Open() end,
-    Close = function() LV.Close() end, Shown = function() return LV.Shown() end })
+-- (Y : y aller ; X : la zone sur la carte ; LB / RB : la ligne d'à côté dans la
+-- colonne de la fenêtre)
+OS.PadKeys("level", function() return mode end, function() return win end)
+-- (sans le Guide, les quêtes libres ont une page simple au cœur : UI/GoalsHome.lua)
+OS.Register({ key = "level", label = "LEVEL_TAB", order = 1, Open = function() LV.Open("level") end,
+    Close = function() LV.Close() end, Shown = function() return LV.Shown() and mode == "level" end })
+OS.Register({ key = "free", label = "GOAL_FREE", order = 1.2, Open = function() LV.Open("free") end,
+    Close = function() LV.Close() end, Shown = function() return LV.Shown() and mode == "free" end })
 F.WINDOW_CONTEXTS.level = true
 
 -- (2.6.1 : aussi le calcul du Guide fini et le circuit changé, qui disent ce que fait A)

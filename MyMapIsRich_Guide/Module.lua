@@ -81,7 +81,7 @@ local Goal = {
     glyph = "arrow",
     settings = "guide",
     -- (1.14.0 : « Régler › » ouvre l'écran Niveau, Level.lua)
-    OpenSettings = function() mod.Level.Open() end,
+    OpenSettings = function() mod.Level.Open("level") end,
     -- (son état : la zone de l'étape en cours et sa place, ou le Guide qui propose)
     Status = function()
         local c = C.Active()
@@ -317,7 +317,7 @@ ns.Modules.Register("guide", {
     Toggle = Toggle,
     Command = Command,
     -- (1.14.0 : l'écran Niveau, pour l'objectif Quêtes libres du cœur)
-    OpenLevel = function() mod.Level.Open() end,
+    OpenLevel = function(key) mod.Level.Open(key) end,
     Body = { Attach = GP.Attach, Detach = GP.Detach, Shown = GP.Shown, First = GP.First, Count = GP.Count,
         SetTab = GP.SetTab, Tab = GP.Tab },
     Wheel = { "ACT_GUIDE", "ACT_GUIDE_TIP", ICON, function() SetGuide(true, true) end },

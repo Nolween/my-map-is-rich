@@ -64,7 +64,7 @@ local providers = {
         -- Tes objectifs sur les quêtes libres : leur tri)
         OpenSettings = function()
             local G = ns.Modules and ns.Modules.Get("guide")
-            if G and G.OpenLevel then return G.OpenLevel() end
+            if G and G.OpenLevel then return G.OpenLevel("free") end
             if not (ns.GoalsHome and ns.GoalsHome.Show) then error("no level screen") end
             ns.GoalsHome.Show("free")
         end,

@@ -10,7 +10,7 @@
 --                        tous (Menu) ; dans Ma liste, « Toute ma liste au
 --                        chemin » (Menu) en fait ton objectif
 --   3 · Où l'avoir       l'objet choisi : ce qu'il change, sa meilleure source,
---                        le trajet ; View au chemin, A ★ Ma liste, Y la carte
+--                        le trajet ; View au chemin, A ★ Ma liste, X la carte
 -- Écart à la maquette : View ajoute au chemin et A met l'étoile (la maquette
 -- disait X ; « au chemin » est sur View partout dans l'addon, décision du
 -- 5 décembre 2026, et X y va depuis la 2.7.0). Les chances de butin ne sont
@@ -873,7 +873,7 @@ local function Build()
     c3.star = Btn(L.GEAR_STAR_ADD, "grey", "PAD1", third - 20)
     c3.star:SetPoint("LEFT", c3.queue, "RIGHT", 6, 0)
     c3.star:SetScript("OnClick", function() GS.Star() end)
-    c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD4", third)
+    c3.map = Btn(L.LEVEL_SHOW, "grey", "PAD3", third)
     c3.map:SetPoint("LEFT", c3.star, "RIGHT", 6, 0)
     c3.map:SetScript("OnClick", function() GS.Show() end)
     win.c3 = c3
@@ -936,8 +936,8 @@ end
 -- À la manette (carte ouverte) : la croix d'un élément à l'autre, A les
 -- presse ; sur un objet, la ligne suit déjà la croix (OnEnter) et A le met
 -- dans ★ Ma liste (ou l'en retire) ; View au chemin, Menu les niveaux (dans
--- Ma liste : toute ta liste au chemin), Y la carte, X y aller (2.7.0, la
--- barre d'action des maquettes), LB / RB l'écran d'à côté, B ferme
+-- Ma liste : toute ta liste au chemin), X la carte, Y y aller (la barre
+-- d'action), LB / RB l'objectif d'à côté, B ferme
 local function OnItem()
     local cur = F.Current and F.Current()
     if cur and cur.item and cur.starTex and cur:IsShown() and not cur.item.worn then return cur.item end
@@ -952,8 +952,9 @@ P.SetAction("gearscreen", "PADBACK", function() GS.AddPath() end, "LEVEL_HINT_AD
 P.SetAction("gearscreen", "PADFORWARD", function() GS.Menu() end, function()
     return (slotKey == "wish" and query == "") and "GEAR_HINT_ALL" or "GEAR_HINT_LEVELS"
 end)
--- (X : y aller, ton objectif suivi ; LB / RB : l'écran d'à côté, ceux de la fenêtre)
-P.SetAction("gearscreen", "PAD3", function() OS().GoIf(win) end, function() return OS().CanGo(win) and "SHARE_GO" or nil end)
+-- (Y : y aller, ton objectif suivi ; X : voir sur la carte ; LB / RB : la ligne
+-- d'à côté dans la colonne de la fenêtre)
+if OS() then OS().PadKeys("gearscreen", "gear", function() return win end) end
 P.SetAction("gearscreen", "PAD2", function() GS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.gearscreen = true
 
