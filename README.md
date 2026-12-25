@@ -179,6 +179,7 @@ Depuis la 3.4.0, **les Réglages** (`UI/SettingsNav.lua`, maquettes « Réglages
 - `/mmir objectifs` (ou `goals`) : Tes objectifs ; `/mmir reglages` (ou `settings`, `options`) : les réglages ; `/mmir niveau` (ou `level`) : l'écran Niveau ; `/mmir donjon` (ou `dungeon`) : l'écran Donjon (2.7.0)
 - `/mmir raid` : l'écran Raid (2.3.0)
 - `/mmir metiers` (ou `crafts`) : l'écran Métiers (2.2.0)
+- `/mmir sonde boss` : les boss tués à ton dernier passage dans un donjon, leur butin, qui l'a eu, et ce que le jeu en a dit
 - `/mmir equipement` (ou `gear`) : l'écran Équipement (2.1.0) ; `/mmir sonde equipement` : ta spécialisation et ce que le jeu dit de chaque objet porté (ses caractéristiques, son score)
 - `/mmir tuto` : le tutoriel (1.16.4, maquette « Tuto ») : neuf étapes (bienvenue ; depuis la 3.0.0, ce que tu veux : les modules ; depuis la 2.8.1, ce que tu peux couper ; manette ou clavier et souris, et la taille du texte depuis la 2.3.6 ; ton objectif ; ta carte et ton chemin ; le suivi en jeu ; la touche Objectif, choisie au clavier ; le récapitulatif et le suivi des quêtes), montré au premier lancement et une fois à tous pour la 2.0, la 2.8.1 et la 3.0.0 (`T.VERSION`), aussi par « Revoir le tutoriel » dans l'Aide ; il répond même en veille. Sa dernière étape propose « Faire la visite ». **Ce que tu peux couper** (`SIMILAR`, `ArtAddons`, `BuildAddons` de `UI/Tutorial.lua`) : ce que l'addon fait déjà, et les addons actifs qui font la même chose (OpenMap et OpenMap On Gamepad, les cartes, Questie et pfQuest, le suivi d'EllesmereUI, TomTom, les guides de montée si le module Guide est gardé, GatherMate2, Gatherer et GatherLite si la Récolte l'est : `KindWanted`), cochés ; « Couper et recharger » (ou « Appliquer et recharger » quand des modules changent : `PartsToChange`) les coupe pour ce personnage (`DisableAddOn` sans nom), coupe ou remet les modules, recharge une seule fois et reprend à l'étape 4 (`ns.db.tutorialResume`, lu par `T.Resume`, aussi à la fin de Bienvenue dans la 3)
 - `/mmir visite` (ou `tour`) : la visite (2.5.0, `UI/Tour.lua`), tout l'addon en dix pages de la forme du tutoriel (la carte, les calques, Aller à…, les itinéraires, ton chemin, les objectifs, le suivi, le groupe et les épingles, les réglages) ; jamais d'office, aussi par « La visite » dans l'onglet Aide
@@ -348,6 +349,14 @@ py tools/quests/build_quests.py
 
 ```
 py -I tools/citymap/build_citymap.py [cache] [planche.png]
+```
+
+## Les boss tués et leur butin
+
+`MyMapIsRich_Dungeons/Kills.lua` note, dans un donjon, les boss tués, ce qu'ils ont donné et qui l'a eu (`ns.char.dungeonRuns`, les 10 derniers passages de chaque donjon). Le jeu nomme un boss dans la langue du client : l'addon le reconnaît par le numéro de sa rencontre, dans `MyMapIsRich_Dungeons/Data/Encounters.lua`, écrit par `tools/encounters/build_encounters.py` depuis la table `DungeonEncounter` du client de WoW Forever ([wago.tools](https://wago.tools), produit `wowf`). À refaire quand le jeu ajoute un donjon ou un boss :
+
+```
+py tools/encounters/build_encounters.py
 ```
 
 ## Licence et crédits
