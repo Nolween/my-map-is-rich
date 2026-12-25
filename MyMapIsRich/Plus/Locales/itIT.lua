@@ -1888,11 +1888,11 @@ ns.AddLocale("itIT", {
     GUIDE_TITLE_ZONE = "Missioni · %s",
     GUIDE_THEN_ZONE = "%s, livelli da %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guida: tappa fatta. Ora: %s.",
+    WHATSNEW_MMIR_3_5_3 = "• |cffffd100Più istanze tra cui scegliere|r: in I tuoi obiettivi, Istanza mostra tutte quelle alla tua portata, prima la più vicina al tuo livello. Prima l'elenco si fermava alle quattro più basse.",
     WHATSNEW_MMIR_3_5_2 = "• |cffffd100Gli addon hanno il loro Discord|r: novità, aiuto, bug e idee, in inglese e in francese. Il link da copiare è in alto, in Scopri.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Un solo segnale all'arrivo|r: il suono e la vibrazione del controller non si ripetono più nel luogo di una missione: una volta all'arrivo, poi nulla per i mostri e i PNG intorno a te. Tornano al luogo successivo.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Obiettivo Spedizione: cosa fare, nell'ordine migliore|r: le missioni da prendere, finire e consegnare sono numerate lungo la strada più breve da dove sei, una zona dopo l'altra, poi l'entrata. Un clic su una riga, nel tracciamento o accanto alla mappa, avvia la strada.\n• Aperta con L, la mappa mostra prima l'ordine della spedizione; premi ancora per le tue missioni.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Bussola si può spostare|r: con il tracciamento delle missioni spento, la Bussola resta da sola in alto sullo schermo. Trascinala con il mouse; mantiene il suo posto. Impostazioni, La Bussola, «Rimetti la Bussola al suo posto» (anche col controller) o /mmir boussole la rimettono.",
-    WHATSNEW_MMIR_3_4_1 = "• |cffffd100I pulsanti missione al centro dello schermo sono stati rimossi|r: quello dell'oggetto della missione, quello del bersaglio e le loro due scorciatoie. Gli oggetti delle missioni restano nel tracciamento delle missioni, accanto a ogni missione: Impostazioni, Tracciamento delle missioni, «Mostra gli oggetti delle missioni».",
     WHATSNEW_MMIR_3_4_0 = "• |cffffd100Impostazioni ripensate attorno a ciò che vuoi cambiare|r: /mmir, Impostazioni si apre ora su \"Cosa vuoi regolare?\": cinque famiglie (La mia mappa, Andare da qualche parte, Le mie missioni e obiettivi, Giocare insieme, Comfort e controller), ogni argomento dice il suo stato. Ogni livello ha lì la sua pagina, come sulla barra della mappa, e le due cambiano la stessa impostazione. Cerca un'impostazione per nome (Y con il controller); ogni argomento torna da solo ai suoi valori predefiniti. L'essenziale non c'è più: le sue scelte sono nel loro argomento.",
 })
 

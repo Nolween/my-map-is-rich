@@ -12,6 +12,7 @@
 --                  race, ta classe : Layers/Dungeons.lua, DN.BaseQuests), avec
 --                  leur statut, et combien sont pour d'autres
 --   D.InReach(d, level)  un donjon à ta portée (3 niveaux au plus au-dessus de toi)
+--   D.Near(level)  les donjons à ta portée, le plus proche de ton niveau d'abord
 --   D.Road(id)     la feuille de route d'une quête que tu n'as pas : les
 --                  quêtes à faire avant (sa chaîne, remontée jusqu'à ce que tu
 --                  peux prendre maintenant), le niveau qu'il te faut ; ou
@@ -124,6 +125,22 @@ function D.Later(d, level) return d.lo ~= nil and d.lo > level + REACH end
 function D.TooLow(d, level) return (d.hi or d.lo or level) < level - REACH end
 function D.InReach(d, level)
     return d.lo ~= nil and not D.Later(d, level) and not D.TooLow(d, level)
+end
+
+-- Les donjons à ta portée (sans les raids), le plus proche de ton niveau
+-- d'abord : celui dont le premier niveau est le plus près du tien ; à égalité,
+-- celui d'en dessous. Une liste neuve (3.5.3 : les choix de Tes objectifs)
+function D.Near(level)
+    local out = {}
+    for i, d in ipairs(D.List()) do
+        if not d.raid and D.InReach(d, level) then out[#out + 1] = { d = d, gap = math.abs(d.lo - level), i = i } end
+    end
+    table.sort(out, function(a, b)
+        if a.gap ~= b.gap then return a.gap < b.gap end
+        return a.i < b.i
+    end)
+    for i, x in ipairs(out) do out[i] = x.d end
+    return out
 end
 
 -- Le donjon de cette instance (mapID), ou nil

@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 3.5.3
+
+**Plus de donjons au choix.** (Le joueur : « là je suis niveau 59, je devrais avoir un peu plus de choix ».) Un `/reload` suffit.
+
+- **Tes objectifs, Donjon** montre tous les donjons à ta portée, le plus proche de ton niveau d'abord. Avant, la liste s'arrêtait à quatre, et c'étaient les plus bas : au niveau 59, il manquait Scholomance, Stratholme, la Terrasse du Façonneur et Blackmaw Hold. La liste défile si elle est longue.
+- **Raid** aussi montre tous les raids : il s'arrêtait à quatre sur six.
+
 ## 3.5.2
 
 **Les addons ont leur Discord.** Un `/reload` suffit.

@@ -10,7 +10,7 @@
 --   à droite    l'objectif montré : son nom, sa phrase ; « Ce qui change quand
 --               tu le suis » (la carte, sous la minimap, ton chemin) ; son
 --               choix sur place (ton rythme, le tri de tes quêtes, quel métier,
---               quel donjon, quel raid) et ses premières étapes ; en bas
+--               quel donjon, quel raid ; la liste défile) et ses premières étapes ; en bas
 --               Suivre : X (A), ou Suivre plutôt : Y (le même objectif, un autre
 --               choix), ou « ◆ C'est ton objectif. » ; Tout l'écran X › (Y)
 --               ouvre son écran ; ce que Suivre remplace (Annuler 10 s)
@@ -30,9 +30,9 @@ local BAND_H = 52
 local LIST_W = 300
 local GAP = 6
 local ROW_H = 66
-local CHOICE_H = 34
+local CHOICE_H = 30
+local CHOICE_GAP = 3
 local STEP_H = 30
-local MAX_CHOICES = 4
 local I = "Interface\\Icons\\"
 local ICONS = {
     level = I .. "Spell_Holy_HolyBolt", free = I .. "INV_Misc_Note_01", craft = I .. "Trade_BlackSmithing",
@@ -120,10 +120,10 @@ local CHOICES = {
             local level = UnitLevel("player") or 1
             local chosen = ns.DungeonGoal and ns.DungeonGoal.Chosen()
             if chosen then out[1] = { chosen.mapID, chosen.name, (chosen.lo or "?") .. "-" .. (chosen.hi or chosen.lo or "?") } end
-            for _, d in ipairs(D.List()) do
-                if #out >= MAX_CHOICES then break end
-                if not d.raid and D.InReach(d, level)
-                    and not (chosen and chosen.mapID == d.mapID) then
+            -- (3.5.3 : tous ceux à ta portée, le plus proche de ton niveau d'abord ;
+            -- avant, les quatre premiers par niveau, donc les plus bas)
+            for _, d in ipairs(D.Near(level)) do
+                if not (chosen and chosen.mapID == d.mapID) then
                     out[#out + 1] = { d.mapID, d.name, d.lo .. "-" .. (d.hi or d.lo) }
                 end
             end
@@ -142,7 +142,6 @@ local CHOICES = {
             local RG = ns.RaidGoal
             local out = {}
             for _, d in ipairs(RG and RG.Raids() or {}) do
-                if #out >= MAX_CHOICES then break end
                 out[#out + 1] = { d.mapID, d.name, tostring(d.lo or 60) }
             end
             return out
@@ -313,6 +312,44 @@ local function Where(point)
     return Pl and Pl.ZoneName(point) or ""
 end
 
+-- La ligne n° i des choix (créée à la demande : la liste n'a pas de limite, elle défile)
+local function ChoiceRow(i)
+    local r = choiceRows[i]
+    if r then return r end
+    local list = page.detail.choices
+    r = UI.NavButton(list.child, CHOICE_H)
+    r:SetPoint("TOPLEFT", list.child, "TOPLEFT", 0, -(i - 1) * (CHOICE_H + CHOICE_GAP))
+    r:SetWidth(list.child:GetWidth())
+    r:SetLevel(2)
+    -- (un rond d'or, plein ou vide : la police n'a pas « ● »)
+    r.ring = UI.Disc(r, 11, "ARTWORK", 2)
+    r.ring:ClearAllPoints()
+    r.ring:SetPoint("LEFT", 12, 0)
+    r.ring:SetColorTexture(1, 0.82, 0, 1)
+    r.hole = UI.Disc(r, 8, "ARTWORK", 3)
+    r.hole:ClearAllPoints()
+    r.hole:SetPoint("CENTER", r.ring, "CENTER")
+    UI.Fill(r.hole, "well", 1)
+    r.text:Hide()
+    r.note = UI.DimText(r, "")
+    r.note:SetPoint("RIGHT", -10, 0)
+    r.name = UI.Text(r, "GameFontHighlight")
+    r.name:SetPoint("LEFT", 30, 0)
+    r.name:SetPoint("RIGHT", r.note, "LEFT", -8, 0)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    -- (montrer ce choix : rien ne change tant que tu ne suis pas)
+    r:SetScript("OnClick", function(self)
+        if sel then picked[sel] = self.id end
+        GH.Refresh()
+    end)
+    r:Hide()
+    choiceRows[i] = r
+    return r
+end
+
+local choicesOf              -- l'objectif dont les choix sont montrés (un autre : la liste repart du haut)
+
 local function FillDetail()
     local d = page.detail
     local Gl = G()
@@ -334,8 +371,8 @@ local function FillDetail()
     end
     local shownId = Shown(key)
     d.choiceLabel:SetText(UI.Upper(c and L[c.label] or L.HOME_CHOICE_NONE))
-    for i, row in ipairs(choiceRows) do
-        local x = list[i]
+    for i = 1, math.max(#list, #choiceRows) do
+        local row, x = ChoiceRow(i), list[i]
         row:SetShown(x ~= nil)
         if x then
             row.id = x[1]
@@ -345,6 +382,11 @@ local function FillDetail()
             row.note:SetText(x[3] or "")
             row:SetSelected(x[1] == shownId)
         end
+    end
+    d.choices.child:SetHeight(math.max(1, #list * (CHOICE_H + CHOICE_GAP) - CHOICE_GAP))
+    if choicesOf ~= key then
+        choicesOf = key
+        d.choices:ToTop()
     end
     d.noChoice:SetShown(#list == 0)
     d.noChoice:SetText(c and c.empty and L[c.empty] or L.HOME_NO_CHOICE)
@@ -653,36 +695,11 @@ local function BuildDetail(p, w, h)
     local stepsLabel = UI.Label(d, L.HOME_STEPS)
     stepsLabel:SetPoint("TOPLEFT", 16 + cw + 16, y)
     y = y - 18
-    for i = 1, MAX_CHOICES do
-        local r = UI.NavButton(d, CHOICE_H)
-        r:SetPoint("TOPLEFT", d, "TOPLEFT", 16, y - (i - 1) * (CHOICE_H + 4))
-        r:SetWidth(cw)
-        r:SetLevel(2)
-        -- (un rond d'or, plein ou vide : la police n'a pas « ● »)
-        r.ring = UI.Disc(r, 11, "ARTWORK", 2)
-        r.ring:ClearAllPoints()
-        r.ring:SetPoint("LEFT", 12, 0)
-        r.ring:SetColorTexture(1, 0.82, 0, 1)
-        r.hole = UI.Disc(r, 8, "ARTWORK", 3)
-        r.hole:ClearAllPoints()
-        r.hole:SetPoint("CENTER", r.ring, "CENTER")
-        UI.Fill(r.hole, "well", 1)
-        r.text:Hide()
-        r.note = UI.DimText(r, "")
-        r.note:SetPoint("RIGHT", -10, 0)
-        r.name = UI.Text(r, "GameFontHighlight")
-        r.name:SetPoint("LEFT", 30, 0)
-        r.name:SetPoint("RIGHT", r.note, "LEFT", -8, 0)
-        r.name:SetJustifyH("LEFT")
-        r.name:SetWordWrap(false)
-        -- (montrer ce choix : rien ne change tant que tu ne suis pas)
-        r:SetScript("OnClick", function(self)
-            if sel then picked[sel] = self.id end
-            GH.Refresh()
-        end)
-        r:Hide()
-        choiceRows[i] = r
-    end
+    -- (jusqu'au-dessus du bouton Suivre ; sa barre tient entre les deux colonnes)
+    d.choices = UI.Scroll(d, nil, CHOICE_H + CHOICE_GAP)
+    d.choices:SetPoint("TOPLEFT", d, "TOPLEFT", 16, y)
+    d.choices:SetSize(cw, h - BAND_H - GAP + y - 58)
+    d.choices.child:SetWidth(cw)
     d.noChoice = UI.DimText(d, "")
     d.noChoice:SetPoint("TOPLEFT", 18, y - 4)
     d.noChoice:SetWidth(cw - 4)
