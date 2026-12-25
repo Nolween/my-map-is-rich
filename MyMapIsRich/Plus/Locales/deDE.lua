@@ -235,6 +235,8 @@ ns.AddLocale("deDE", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("deDE", {
+    DISCORD_TITLE = "Komm auf den Discord",
+    DISCORD_TEXT = "Neuigkeiten, Hilfe, Fehler und Ideen, auf Englisch und Französisch.",
     PROJECTS_TITLE = "Meine Projekte",
     PROJECTS_INTRO = "Meine kostenlosen Addons für WoW Forever: kopiere einen Link, um seine CurseForge-Seite zu öffnen.",
     PROJECTS_THIS = "dieses Addon",
@@ -1886,6 +1888,7 @@ ns.AddLocale("deDE", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, Stufe %d bis %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: Schritt geschafft. Als Nächstes: %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100Die Addons haben ihren Discord|r: Neuigkeiten, Hilfe, Fehler und Ideen, auf Englisch und Französisch. Der Link zum Kopieren steht oben in Entdecken.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Nur noch ein Signal bei der Ankunft|r: Ton und Vibration des Controllers wiederholen sich an einem Questort nicht mehr: einmal bei der Ankunft, dann nichts mehr für die Monster und NSCs um dich herum. Am nächsten Ort kommen sie wieder.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Dungeon-Ziel: was zu tun ist, in der besten Reihenfolge|r: Quests zum Annehmen, Abschließen und Abgeben sind auf dem kürzesten Weg ab deiner Position nummeriert, eine Zone nach der anderen, dann der Eingang. Ein Klick auf eine Zeile, in der Questverfolgung oder neben der Karte, startet den Weg dorthin.\n• Mit L geöffnet, zeigt die Karte zuerst die Reihenfolge des Dungeons; ein zweiter Druck zeigt deine Quests.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100Der Kompass lässt sich verschieben|r: Ist der Quest-Tracker aus, steht der Kompass allein oben am Bildschirm. Zieh ihn mit der Maus; er behält seinen Platz. Einstellungen, Der Kompass, „Kompass zurücksetzen“ (auch mit dem Controller) oder /mmir boussole setzt ihn zurück.",

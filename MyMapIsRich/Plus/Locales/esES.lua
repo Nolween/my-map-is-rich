@@ -235,6 +235,8 @@ ns.AddLocale("esES", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("esES", {
+    DISCORD_TITLE = "Únete al Discord",
+    DISCORD_TEXT = "Novedades, ayuda, errores e ideas, en inglés y en francés.",
     PROJECTS_TITLE = "Mis proyectos",
     PROJECTS_INTRO = "Mis addons gratuitos para WoW Forever: copia un enlace para abrir su página de CurseForge.",
     PROJECTS_THIS = "este addon",
@@ -1886,6 +1888,7 @@ ns.AddLocale("esES", {
     GUIDE_TITLE_ZONE = "Misiones · %s",
     GUIDE_THEN_ZONE = "%s, niveles %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guía: etapa hecha. Siguiente: %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100Los addons tienen su Discord|r: novedades, ayuda, errores e ideas, en inglés y en francés. El enlace para copiar está arriba, en Descubrir.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Una sola señal al llegar|r: el sonido y la vibración del mando ya no se repiten en el lugar de una misión: una vez al llegar y nada más por los monstruos y PNJ de alrededor. Vuelven en el lugar siguiente.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Objetivo Mazmorra: qué hacer, en el mejor orden|r: las misiones que recoger, terminar y entregar están numeradas por el camino más corto desde donde estás, una zona tras otra, y luego la entrada. Un clic en una línea, en el seguimiento o junto al mapa, inicia el camino.\n• Abierto con L, el mapa muestra primero el orden de la mazmorra; otra pulsación, tus misiones.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Brújula se puede mover|r: con el seguimiento de misiones desactivado, la Brújula queda sola arriba de la pantalla. Arrástrala con el ratón; guarda su sitio. Ajustes, La Brújula, «Devolver la Brújula a su sitio» (también con mando) o /mmir boussole la devuelven.",

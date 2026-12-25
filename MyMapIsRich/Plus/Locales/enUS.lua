@@ -517,6 +517,8 @@ ns.AddLocale("enUS", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("enUS", {
+    DISCORD_TITLE = "Join the Discord",
+    DISCORD_TEXT = "News, help, bug reports and ideas, in English and in French.",
     PROJECTS_TITLE = "My projects",
     PROJECTS_INTRO = "My free addons for WoW Forever: copy a link to open its CurseForge page.",
     PROJECTS_THIS = "this addon",
@@ -2139,6 +2141,7 @@ ns.AddLocale("enUS", {
     GUIDE_TITLE_ZONE = "Quests · %s",
     GUIDE_THEN_ZONE = "%s, levels %d to %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide: step done. Next: %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100The addons have their Discord|r: news, help, bug reports and ideas, in English and in French. The link to copy is at the top of Discover.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100One signal when you arrive|r: the sound and the controller's vibration no longer repeat while you are at a quest spot: once on arrival, then nothing for the monsters and NPCs around you. They come back at the next place.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Dungeon goal: what to do, in the best order|r: quests to pick up, finish and hand in are numbered along the shortest way from where you are, one zone at a time, then the entrance. A click on a line, in the quest tracker or beside the map, starts the way there.\n• Opened with L, the map shows the dungeon's order first; press again for your quests.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100The Compass can be moved|r: when the quest tracker is off, the Compass stands alone near the top of the screen. Drag it with the mouse; it keeps its place. Settings, The Compass, \"Put the Compass back in place\" (also with a gamepad) or /mmir boussole puts it back.",

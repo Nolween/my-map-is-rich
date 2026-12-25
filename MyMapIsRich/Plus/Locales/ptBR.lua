@@ -235,6 +235,8 @@ ns.AddLocale("ptBR", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("ptBR", {
+    DISCORD_TITLE = "Entre no Discord",
+    DISCORD_TEXT = "Novidades, ajuda, erros e ideias, em inglês e em francês.",
     PROJECTS_TITLE = "Meus projetos",
     PROJECTS_INTRO = "Meus addons gratuitos para WoW Forever: copie um link para abrir a página do CurseForge.",
     PROJECTS_THIS = "este addon",
@@ -1886,6 +1888,7 @@ ns.AddLocale("ptBR", {
     GUIDE_TITLE_ZONE = "Missões · %s",
     GUIDE_THEN_ZONE = "%s, níveis %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guia: etapa feita. Agora: %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100Os addons têm o seu Discord|r: novidades, ajuda, erros e ideias, em inglês e em francês. O link para copiar está no topo de Descobrir.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Um só sinal na chegada|r: o som e a vibração do controle não se repetem mais no local de uma missão: uma vez ao chegar e mais nada para os monstros e PNJs ao redor. Eles voltam no próximo local.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Objetivo Masmorra: o que fazer, na melhor ordem|r: as missões a pegar, terminar e entregar são numeradas pelo caminho mais curto a partir de onde você está, uma zona após a outra, e depois a entrada. Um clique em uma linha, no rastreador ou ao lado do mapa, inicia o caminho.\n• Aberto com L, o mapa mostra primeiro a ordem da masmorra; aperte de novo para ver suas missões.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100A Bússola pode ser movida|r: com o rastreador de missões desligado, a Bússola fica sozinha no alto da tela. Arraste-a com o mouse; ela guarda o lugar. Ajustes, A Bússola, \"Pôr a Bússola de volta no lugar\" (também no controle) ou /mmir boussole a põem de volta.",

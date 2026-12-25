@@ -1,5 +1,11 @@
 # Journal des versions — My Map Is Rich
 
+## 3.5.2
+
+**Les addons ont leur Discord.** Un `/reload` suffit.
+
+- **Découvrir** (`/mmir`, Découvrir) : tout en haut, une bande cadrée d'or, « Rejoins le Discord », avec le lien à copier (https://discord.gg/sSvyWUmXUU). On y trouve les nouveautés, de l'aide, un endroit pour signaler un bug et pour proposer une idée, en français et en anglais.
+
 ## 3.5.1
 
 **Un seul signal à l'arrivée.** (Le joueur : « une fois qu'on est arrivé, c'est bon, on a compris ».) Un `/reload` suffit.

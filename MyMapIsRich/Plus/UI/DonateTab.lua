@@ -1,8 +1,10 @@
--- Onglet « Découvrir » : en haut, « Mes projets », les addons de l'auteur et
--- leur page (UI/Projects.lua) ; dessous, un don PayPal facultatif, par QR
+-- Onglet « Découvrir » : en haut, le Discord des addons ; puis « Mes
+-- projets », les addons de l'auteur et leur page (les deux dans
+-- UI/Projects.lua) ; dessous, un don PayPal facultatif, par QR
 -- code (à scanner avec un téléphone) ou par le lien, à copier (WoW n'ouvre
 -- pas de navigateur).
--- D'après la charte : un panneau ; en haut les projets, un trait doré, puis
+-- D'après la charte : un panneau ; en haut la bande du Discord, les projets,
+-- un trait doré, puis
 -- à gauche le QR code sur fond blanc, cadré d'or, à droite le titre, le
 -- texte, le lien.
 -- Ce fichier est le même dans chaque addon (My Gamepad Is Rich, My Guild Is
@@ -21,7 +23,9 @@ local QR_TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Media\\PayPalQR"
 -- qu'à cinq, pour tenir dans la page)
 local QR_SIZE = 130
 local CONTENT_W = 820
-local GAP = 16                  -- (entre les projets, le trait et le don)
+local GAP = 12                  -- (entre les projets, le trait et le don)
+local BAND_GAP = 10             -- (entre la bande du Discord et les projets)
+local MARGIN = 4                -- (au moins, au-dessus et au-dessous du contenu)
 
 -- L'icône de l'onglet : un coffre au trésor (ce qu'il y a à découvrir) ; une
 -- boîte du jeu si ce client ne connaît pas le coffre
@@ -38,10 +42,11 @@ function UI.BuildDonatePage(page)
     local content = CreateFrame("Frame", nil, box)
     content:SetWidth(CONTENT_W)
 
-    -- (« Mes projets », en haut)
+    -- (« Mes projets », sous la bande du Discord, posée à la fin)
     local projects, links = UI.BuildProjects(content, CONTENT_W)
-    projects:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-    local top = -(projects:GetHeight() + GAP)
+    local top = -(UI.DISCORD_H + BAND_GAP)
+    projects:SetPoint("TOPLEFT", content, "TOPLEFT", 0, top)
+    top = top - projects:GetHeight() - GAP
 
     -- (un trait doré entre les projets et le don)
     local rule = UI.Rule(content)
@@ -98,6 +103,22 @@ function UI.BuildDonatePage(page)
 
     content:SetHeight(-top + donate:GetHeight())
     content:SetPoint("CENTER", 0, 0)
+
+    -- Le Discord, tout en haut (construit en dernier : la recherche de My
+    -- Interface Is Rich retrouve les champs dans l'ordre où ils sont faits)
+    local discord, discordLink = UI.BuildDiscord(content, CONTENT_W)
+    discord:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+    links[#links + 1] = discordLink
+
+    -- (une page trop basse, My Gamepad Is Rich, My Minigame Is Rich : le
+    -- contenu rétrécit juste ce qu'il faut pour tenir)
+    local function Fit()
+        local h, need = box:GetHeight() or 0, content:GetHeight() + 2 * MARGIN
+        content:SetScale((h > 0 and h < need) and h / need or 1)
+    end
+    box:SetScript("OnSizeChanged", Fit)
+    box:SetScript("OnShow", Fit)
+    Fit()
 
     page:SetScript("OnHide", function()
         link:ClearFocus()

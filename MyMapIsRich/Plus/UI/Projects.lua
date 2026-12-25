@@ -79,6 +79,40 @@ function UI.CopyBox(parent, width, url)
     return edit
 end
 
+-- Le Discord des addons : une bande en haut de l'onglet, cadrée d'or, avec
+-- son lien à copier. L'invitation n'expire jamais ; si elle change, la
+-- changer dans tous les addons.
+UI.DISCORD_URL = "https://discord.gg/sSvyWUmXUU"
+UI.DISCORD_H = 44
+
+function UI.BuildDiscord(parent, width)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(width, UI.DISCORD_H)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(1, 0.82, 0, 0.07)
+    UI.Border(f, 0.69, 0.54, 0.24, 1)
+    local iconFrame = CreateFrame("Frame", nil, f)
+    iconFrame:SetSize(32, 32)
+    iconFrame:SetPoint("LEFT", 7, 0)
+    UI.Border(iconFrame, 0.69, 0.54, 0.24, 1)
+    local icon = iconFrame:CreateTexture(nil, "ARTWORK")
+    icon:SetPoint("TOPLEFT", 1, -1)
+    icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    icon:SetTexture("Interface\\Icons\\INV_Misc_GroupNeedMore")
+    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    local link = UI.CopyBox(f, 240, UI.DISCORD_URL)
+    link:SetPoint("RIGHT", f, "RIGHT", -10, 0)
+    local title = UI.Text(f, "GameFontNormal", L.DISCORD_TITLE)
+    title:SetPoint("TOPLEFT", iconFrame, "TOPRIGHT", 10, -1)
+    local text = UI.Text(f, "GameFontHighlightSmall", L.DISCORD_TEXT)
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    text:SetPoint("RIGHT", link, "LEFT", -16, 0)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    return f, link
+end
+
 -- Le récapitulatif, `width` de large ; rend le cadre (sa hauteur est mise)
 -- et la liste des champs de lien (pour leur ôter le focus)
 function UI.BuildProjects(parent, width)

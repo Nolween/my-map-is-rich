@@ -235,6 +235,8 @@ ns.AddLocale("itIT", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("itIT", {
+    DISCORD_TITLE = "Unisciti al Discord",
+    DISCORD_TEXT = "Novità, aiuto, bug e idee, in inglese e in francese.",
     PROJECTS_TITLE = "I miei progetti",
     PROJECTS_INTRO = "I miei addon gratuiti per WoW Forever: copia un link per aprire la sua pagina CurseForge.",
     PROJECTS_THIS = "questo addon",
@@ -1886,6 +1888,7 @@ ns.AddLocale("itIT", {
     GUIDE_TITLE_ZONE = "Missioni · %s",
     GUIDE_THEN_ZONE = "%s, livelli da %d a %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guida: tappa fatta. Ora: %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100Gli addon hanno il loro Discord|r: novità, aiuto, bug e idee, in inglese e in francese. Il link da copiare è in alto, in Scopri.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Un solo segnale all'arrivo|r: il suono e la vibrazione del controller non si ripetono più nel luogo di una missione: una volta all'arrivo, poi nulla per i mostri e i PNG intorno a te. Tornano al luogo successivo.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100Obiettivo Spedizione: cosa fare, nell'ordine migliore|r: le missioni da prendere, finire e consegnare sono numerate lungo la strada più breve da dove sei, una zona dopo l'altra, poi l'entrata. Un clic su una riga, nel tracciamento o accanto alla mappa, avvia la strada.\n• Aperta con L, la mappa mostra prima l'ordine della spedizione; premi ancora per le tue missioni.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Bussola si può spostare|r: con il tracciamento delle missioni spento, la Bussola resta da sola in alto sullo schermo. Trascinala con il mouse; mantiene il suo posto. Impostazioni, La Bussola, «Rimetti la Bussola al suo posto» (anche col controller) o /mmir boussole la rimettono.",

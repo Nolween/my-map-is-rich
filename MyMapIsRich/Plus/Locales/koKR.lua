@@ -235,6 +235,8 @@ ns.AddLocale("koKR", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("koKR", {
+    DISCORD_TITLE = "Discord에 참여하세요",
+    DISCORD_TEXT = "새 소식, 도움말, 버그 제보, 아이디어 (영어와 프랑스어).",
     PROJECTS_TITLE = "내 프로젝트",
     PROJECTS_INTRO = "WoW Forever용 무료 애드온입니다. 링크를 복사해 CurseForge 페이지를 여세요.",
     PROJECTS_THIS = "이 애드온",
@@ -1886,6 +1888,7 @@ ns.AddLocale("koKR", {
     GUIDE_TITLE_ZONE = "퀘스트 · %s",
     GUIDE_THEN_ZONE = "%s, %d~%d레벨",
     GUIDE_CIRCUIT_STEP_DONE = "가이드: 단계 완료. 다음: %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100애드온 Discord가 생겼습니다|r: 새 소식, 도움말, 버그 제보, 아이디어 (영어와 프랑스어). 복사할 링크는 둘러보기 맨 위에 있습니다.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100도착 신호는 한 번만|r: 퀘스트 장소에 있는 동안 소리와 컨트롤러 진동이 더 이상 반복되지 않습니다. 도착할 때 한 번만 울리고, 주변 몬스터와 NPC에는 울리지 않습니다. 다음 장소에서 다시 울립니다.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100던전 목표: 할 일을 가장 좋은 순서로|r: 수락하고, 완료하고, 보고할 퀘스트에 현재 위치에서 가장 짧은 길 순서로 번호가 붙습니다. 지역별로 하나씩, 마지막은 입구입니다. 퀘스트 추적기나 지도 옆의 줄을 클릭하면 길 안내가 시작됩니다.\n• L로 지도를 열면 던전 순서가 먼저 나오고, 한 번 더 누르면 내 퀘스트가 나옵니다.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100나침반을 옮길 수 있습니다|r: 퀘스트 추적기를 끄면 나침반이 화면 위쪽에 따로 놓입니다. 마우스로 끌면 그 자리를 기억합니다. 설정, 나침반, \"나침반을 제자리로\"(게임패드로도) 또는 /mmir boussole로 되돌립니다.",

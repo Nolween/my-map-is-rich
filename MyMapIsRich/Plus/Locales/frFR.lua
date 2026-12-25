@@ -517,6 +517,8 @@ ns.AddLocale("frFR", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("frFR", {
+    DISCORD_TITLE = "Rejoins le Discord",
+    DISCORD_TEXT = "Nouveautés, aide, bugs et idées, en français et en anglais.",
     PROJECTS_TITLE = "Mes projets",
     PROJECTS_INTRO = "Mes addons gratuits pour WoW Forever : copie un lien pour ouvrir sa page CurseForge.",
     PROJECTS_THIS = "cet addon",
@@ -2139,6 +2141,7 @@ ns.AddLocale("frFR", {
     GUIDE_TITLE_ZONE = "Quêtes · %s",
     GUIDE_THEN_ZONE = "%s, niveaux %d à %d",
     GUIDE_CIRCUIT_STEP_DONE = "Guide : étape faite. Ensuite : %s.",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100Les addons ont leur Discord|r : nouveautés, aide, bugs et idées, en français et en anglais. Le lien à copier est en haut de Découvrir.",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100Un seul signal à l'arrivée|r : le son et la vibration de la manette ne se répètent plus quand tu es sur le lieu d'une quête : une fois en arrivant, puis plus rien pour les monstres et les PNJ autour de toi. Ils reviennent à l'endroit suivant.",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100L'objectif Donjon dit quoi faire, dans le meilleur ordre|r : les quêtes à prendre, à finir et à rendre sont numérotées au plus court depuis ta position, une zone après l'autre, puis l'entrée. Un clic sur une ligne, dans le suivi des quêtes ou à droite de la carte, lance le chemin.\n• Ouverte par L, la carte montre d'abord l'ordre du donjon ; un second appui, tes quêtes.",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100La Boussole se déplace|r : le suivi des quêtes coupé, la Boussole est seule en haut de l'écran. Glisse-la à la souris ; elle garde sa place. Réglages, La Boussole, « Remettre la Boussole en place » (à la manette aussi) ou /mmir boussole la remettent.",

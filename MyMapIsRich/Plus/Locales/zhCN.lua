@@ -235,6 +235,8 @@ ns.AddLocale("zhCN", {
 
 -- Mes projets (UI/Projects.lua, onglet Découvrir) : les mêmes textes dans chaque addon
 ns.AddLocale("zhCN", {
+    DISCORD_TITLE = "加入 Discord",
+    DISCORD_TEXT = "新消息、帮助、错误反馈和建议，使用英语和法语。",
     PROJECTS_TITLE = "我的项目",
     PROJECTS_INTRO = "我为 WoW Forever 制作的免费插件：复制链接即可打开其 CurseForge 页面。",
     PROJECTS_THIS = "本插件",
@@ -1886,6 +1888,7 @@ ns.AddLocale("zhCN", {
     GUIDE_TITLE_ZONE = "任务 · %s",
     GUIDE_THEN_ZONE = "%s，%d-%d 级",
     GUIDE_CIRCUIT_STEP_DONE = "指南：这一步完成了。下一步：%s。",
+    WHATSNEW_MMIR_3_5_2 = "• |cffffd100插件有了自己的 Discord|r：新消息、帮助、错误反馈和建议，使用英语和法语。可复制的链接在“发现”的顶部。",
     WHATSNEW_MMIR_3_5_1 = "• |cffffd100到达时只提示一次|r：在任务地点时，声音和手柄振动不再重复：到达时提示一次，周围的怪物和 NPC 不再触发。到下一个地点时会再次提示。",
     WHATSNEW_MMIR_3_5_0 = "• |cffffd100地下城目标：按最佳顺序告诉你做什么|r：要接取、完成和交付的任务按从你所在位置出发的最短路线编号，一个区域接一个区域，最后是入口。点击任务追踪或地图旁的一行，即可开始前往。\n• 用 L 打开地图时先显示地下城顺序；再按一次显示你的任务。",
     WHATSNEW_MMIR_3_4_2 = "• |cffffd100指南针可以移动了|r：关闭任务追踪后，指南针单独显示在屏幕上方。用鼠标拖动，它会记住位置。设置，指南针，“把指南针放回原位”（手柄也可）或 /mmir boussole 可放回原位。",
