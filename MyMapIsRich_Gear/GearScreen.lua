@@ -897,6 +897,16 @@ local function Build()
         onY = function() GS.Show() end,
         yHint = "LEVEL_SHOW",
         first = function() return c2.list.rows[1]:IsShown() and c2.list.rows[1] or c1.wish end,
+        panes = function()
+            return {
+                { frame = c1, at = function()
+                    for _, b in ipairs(slotRows) do if b.key == slotKey then return b end end
+                    return c1.wish
+                end },
+                { frame = c2, at = function() return OS().RowOf(c2.list, function(e) return e.id == sel end) end },
+                { frame = c3, at = function() end },
+            }
+        end,
     })
 end
 

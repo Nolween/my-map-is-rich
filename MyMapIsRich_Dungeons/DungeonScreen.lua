@@ -72,6 +72,7 @@ end
 -- Quel donjon
 ---------------------------------------------------------------------------
 local others = 0
+local guests                     -- en tête, hors de portée : fixés à l'ouverture de l'écran
 local function Collect()
     wipe(dungeons)
     others = 0
@@ -82,16 +83,22 @@ local function Collect()
             dungeons[#dungeons + 1] = d
         end
     end
-    -- (celui que tu suis ou que tu as demandé reste, même loin de ton niveau)
+    -- (celui que tu suis ou que tu as demandé reste, même loin de ton niveau ;
+    -- 3.6.2 : la tête de liste ne change plus quand tu choisis un donjon, la
+    -- ligne sous le cadre de la manette devenait celle d'un autre)
     local level = UnitLevel("player") or 1
-    for _, d in ipairs({ Selected() or false, DG().Chosen() or false }) do
-        if d and not D().InReach(d, level) then Add(d) end
+    if not guests then
+        guests = {}
+        for _, d in ipairs({ Selected() or false, DG().Chosen() or false }) do
+            if d and not D().InReach(d, level) then guests[#guests + 1] = d end
+        end
     end
+    for _, d in ipairs(guests) do Add(d) end
     for _, d in ipairs(D().Near(level)) do Add(d) end
     for _, d in ipairs(D().List()) do
         if not d.raid and d.lo and not seen[d.mapID] then
             others = others + 1
-            if expanded then Add(d) end
+            if expanded or d.mapID == current then Add(d) end
         end
     end
 end
@@ -357,13 +364,15 @@ local function Cross(_, i)
 end
 local function Tip(frame, r) if r.x then LO.Tip(frame, r.x) end end
 
--- Où se pose la manette : la ligne choisie ; sans liste (l'entrée), le donjon
-local function First()
-    local at = win.list:First(sel[want])
-    if at then return at end
+-- Le donjon choisi, dans la liste de gauche
+local function DungeonAt()
     for _, b in ipairs(dRows) do if b:IsShown() and b.mapID == current then return b end end
     return dRows[1]
 end
+
+-- Où se pose la manette en changeant d'envie : la ligne choisie ; sans liste
+-- (l'entrée), le donjon
+local function First() return win.list:First(sel[want]) or DungeonAt() end
 
 local function Build()
     if win then return end
@@ -388,6 +397,7 @@ local function Build()
     s.more:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", 10, 46)
     s.more:SetScript("OnClick", function()
         expanded = not expanded
+        guests = nil
         DS.Refresh()
     end)
     s.list = UI.Scroll(s, nil, ROW_H)
@@ -488,7 +498,14 @@ local function Build()
     OS.Pad("dungeon", {
         onY = function() DS.Show() end,
         yHint = "LEVEL_SHOW",
-        first = First,
+        -- (3.6.2 : l'écran s'ouvre sur le donjon choisi ; droite mène à sa liste)
+        first = DungeonAt,
+        panes = function()
+            return {
+                { frame = win.left, at = DungeonAt },
+                { frame = win.right, at = function() return win.list:First(sel[want]) end },
+            }
+        end,
     })
 end
 
@@ -711,6 +728,7 @@ function DS.Open(mapID, key)
     elseif chosen and ns.Goals and ns.Goals.Active() == "dungeon" then current = chosen.mapID
     elseif not Selected() then current = nil end
     expanded = false
+    guests = nil
     want = key or (Active(Selected()) and DG().Direct(Selected()) and "entrance") or "quests"
     OS.Show("dungeon")
     DS.Refresh(true)

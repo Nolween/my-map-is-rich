@@ -1,5 +1,15 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.2
+
+**À la manette, un volet après l'autre.** (Le joueur : « ça saute, ça passe de 1 à 3 ».) Un `/reload` suffit si la 3.6.0 est déjà en place.
+
+- **Droite ne saute plus de volet** : dans les écrans d'objectif, elle va de la colonne à la première liste, puis au volet suivant. En Donjon : l'objectif, les donjons, puis les quêtes, les boss ou le butin. De même en Métiers, Raid, Équipement et Niveau.
+- **Tu retrouves ce que tu avais choisi** : en revenant dans la liste des donjons, le cadre doré se pose sur ton donjon, même s'il est tout en bas, et la liste défile jusqu'à lui. Avant, il allait au plus proche et changeait ton choix.
+- **« Tous les donjons » garde son ordre** : choisir un donjon loin de ton niveau le remontait en tête de liste, et la ligne sous le cadre devenait celle d'un autre.
+- **Gauche revient par le même chemin**, un volet à la fois, jusqu'à la colonne.
+- **L'écran Donjon s'ouvre sur la liste des donjons** (LB / RB), plus sur le volet de droite. LT / RT mènent toujours à la liste de ce que tu veux y faire.
+
 ## 3.6.1
 
 **La manette dans la fenêtre de l'addon.** (Le joueur : « la navigation à la manette sur cette interface ne marche plus ».) Un `/reload` suffit si la 3.6.0 est déjà en place.

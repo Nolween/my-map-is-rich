@@ -629,6 +629,17 @@ local function Build()
         onY = function() RS.Show() end,
         yHint = "LEVEL_SHOW",
         first = function() return c2.list.rows[1]:IsShown() and c2.list.rows[1] or raidRows[1] end,
+        panes = function()
+            return {
+                { frame = c1, at = function()
+                    local chosen = RG().Chosen()
+                    for _, b in ipairs(raidRows) do if b:IsShown() and chosen and b.mapID == chosen.mapID then return b end end
+                    return raidRows[1]
+                end },
+                { frame = c2, at = function() return OS().RowOf(c2.list, function(_, i) return i == itemSel end) end },
+                { frame = c3, at = function() return srcCards[srcSel] end },
+            }
+        end,
     })
 end
 

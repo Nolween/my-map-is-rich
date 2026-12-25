@@ -153,7 +153,7 @@ Depuis la 2.7.0 (`UI/MainFrame.lua`, maquettes « Une seule fenêtre », page 2)
 - **Les écrans** d'une catégorie, en boutons rouges `UI.Button` de 26 px en haut du contenu (112 px au moins, la largeur suit le nom ; l'écran affiché cerclé d'or). Objectifs : depuis la 3.6.0, dans la colonne ; Niveau (avec le module Guide), Métiers, Donjon, Raid, Équipement ; celui de l'objectif suivi porte le losange et où tu en es. Réglages : pas de rangée depuis la 3.4.0, l'entrée et ses cinq familles (voir « Les réglages de /mmir »). Une catégorie sans écrans (Aide, Découvrir) n'a pas de rangée.
 - **Le losange d'or** (`UI.Diamond`) marque l'objectif suivi, partout : la colonne, le bouton de son écran, la barre d'action. La police n'a pas « ◆ » : c'est un carré tourné.
 - **La fenêtre se souvient** du dernier écran de chaque catégorie. Le bouton de la minimap l'ouvre sur l'écran de l'objectif suivi (le premier sans objectif) ; `/mmir reglages` ouvre Réglages.
-- **À la manette** : la croix va d'un élément à l'autre, colonne comprise ; LB / RB passent à l'écran d'à côté (à la catégorie d'à côté quand elle n'a pas d'écrans) ; A agit, B ferme ; sur un écran d'objectif, X y va (la barre d'action). La barre d'état les annonce avec leurs pastilles.
+- **À la manette** : la croix va d'un élément à l'autre, colonne comprise ; LB / RB passent à l'écran d'à côté (à la catégorie d'à côté quand elle n'a pas d'écrans) ; A agit, B ferme ; sur un écran d'objectif, X y va (la barre d'action), et droite et gauche passent d'un volet au volet d'à côté, sur ce qui y est choisi, sans en sauter ni changer le choix (3.6.2 : `panes` de `OS.Pad`). La barre d'état les annonce avec leurs pastilles.
 
 ## Le suivi des quêtes
 

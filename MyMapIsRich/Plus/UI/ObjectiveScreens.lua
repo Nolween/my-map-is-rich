@@ -52,11 +52,29 @@ function OS.Close(key) if OS.Shown(key) then UI.Hide() end end
 function OS.Active(key) return UI.ScreenActive ~= nil and UI.ScreenActive(key) or false end
 
 -- À la manette : voir sur la carte (onY, son libellé yHint ; sur X depuis la
--- 3.6.0, les noms viennent d'avant), l'élément choisi d'abord (first)
+-- 3.6.0, les noms viennent d'avant), l'élément choisi d'abord (first), et ses
+-- volets de gauche à droite (panes, 3.6.2) : { { frame, at }, ... }, at() rend
+-- l'élément choisi du volet ; la croix passe de l'un à l'autre (UI/MainFrame.lua)
 function OS.Pad(key, opts)
     local host = OS.Host(key)
     host.screenPad = opts
-    host.pad = { first = opts and opts.first }
+    host.pad = { first = opts and opts.first, panes = opts and opts.panes }
+end
+
+-- (3.6.2) La ligne choisie d'une liste aux lignes réutilisées (rows, items,
+-- offset, SetOffset), ramenée à l'écran si elle a défilé ; sinon la première
+function OS.RowOf(list, chosen)
+    for i, item in ipairs(list.items) do
+        if chosen(item, i) then
+            if i <= list.offset then
+                list:SetOffset(i - 1)
+            elseif i > list.offset + list.numRows then
+                list:SetOffset(i - list.numRows)
+            end
+            return list.rows[i - list.offset]
+        end
+    end
+    return list.rows[1]
 end
 
 -- (3.6.0) Les deux boutons communs aux écrans d'objectif, comme sur la carte :

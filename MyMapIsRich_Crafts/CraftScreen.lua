@@ -659,6 +659,18 @@ local function Build()
             if not CG().WalletChosen() then return win.c1.wallets[1] end
             return matRows[matSel] and matRows[matSel]:IsShown() and matRows[matSel] or profRows[1]
         end,
+        panes = function()
+            return {
+                { frame = win.c1, at = function()
+                    if not CG().WalletChosen() then return win.c1.wallets[1] end
+                    local chosen = CG().Chosen()
+                    for _, b in ipairs(profRows) do if b:IsShown() and b.id == chosen then return b end end
+                    return profRows[1]
+                end },
+                { frame = win.c2, at = function() return matRows[matSel] end },
+                { frame = win.c3, at = function() return srcCards[srcSel] end },
+            }
+        end,
     })
 end
 

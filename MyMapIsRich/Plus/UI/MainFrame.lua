@@ -478,13 +478,14 @@ UI.RefreshAll = RefreshAll
 -- Montrer une page
 ---------------------------------------------------------------------------
 -- (à la manette : ce que la page donne à Y, l'élément choisi en premier ;
--- page.pad = { onY, yHint, first }, posé par l'écran)
+-- page.pad = { onY, yHint, first, panes }, posé par l'écran)
 local padOpts = {}
 
 local function ApplyPad(page)
     local p = page and page.pad or {}
     padOpts.onY = p.onY
     padOpts.yHint = p.yHint
+    padOpts.panes = p.panes
     padOpts.first = function()
         local f = p.first and p.first()
         if f and f:IsVisible() then return f end
@@ -653,6 +654,68 @@ local function SideRow()
     return catButtons.settings
 end
 
+-- (3.6.2) Les volets d'un écran d'objectif, de gauche à droite : droite et
+-- gauche passent au volet d'à côté, sur ce qui y est choisi, sans en sauter un.
+-- Le volet de f (son rang), nil dans la barre d'action
+local function PaneOf(panes, f)
+    while f and f ~= frame do
+        for i, p in ipairs(panes) do if f == p.frame then return i end end
+        f = f:GetParent()
+    end
+end
+
+-- Le premier volet qui a quelque chose à choisir, depuis le rang i
+local function Enter(panes, list, i, step)
+    while panes[i] do
+        local at = panes[i].at()
+        local first
+        for _, b in ipairs(list) do
+            if b == at then return b end
+            if not first and PaneOf(panes, b) == i then first = b end
+        end
+        if first then return first end
+        i = i + step
+    end
+end
+
+-- Dans un volet : à droite et à gauche, seulement ce qui est sur la même ligne
+local function Beside(cur, list, dx)
+    local s = cur:GetEffectiveScale()
+    local l, r, t, b = cur:GetLeft() * s, cur:GetRight() * s, cur:GetTop() * s, cur:GetBottom() * s
+    local best, gap
+    for _, f in ipairs(list) do
+        if f ~= cur and f:GetLeft() then
+            local fs = f:GetEffectiveScale()
+            local d = dx > 0 and f:GetLeft() * fs - r or l - f:GetRight() * fs
+            if d > -2 and f:GetBottom() * fs < t and f:GetTop() * fs > b and (not gap or d < gap) then
+                best, gap = f, d
+            end
+        end
+    end
+    return best
+end
+
+local function PickPane(panes, cur, list, dx, dy, x, y)
+    local at = PaneOf(panes, cur)
+    local mine, rest = {}, {}
+    for _, b in ipairs(list) do
+        local p = PaneOf(panes, b)
+        if p == at then mine[#mine + 1] = b end
+        if not p then rest[#rest + 1] = b end
+    end
+    if dx ~= 0 then
+        local to = Beside(cur, mine, dx)
+        if to or not at then return to end
+        return Enter(panes, list, at + dx, dx)
+    end
+    local to = F.Nearest(x, y, mine, dx, dy, cur)
+    if to then return to end
+    if at then return F.Nearest(x, y, rest, dx, dy, cur) end
+    -- (de la barre d'action, on remonte sur ce qui est choisi dans le volet au-dessus)
+    to = F.Nearest(x, y, list, dx, dy, cur)
+    return to and Enter(panes, list, PaneOf(panes, to), 1)
+end
+
 local function Pick(cur, list, dx, dy)
     local zones = { side = {}, page = {}, head = {}, foot = {} }
     for _, b in ipairs(list) do
@@ -664,16 +727,26 @@ local function Pick(cur, list, dx, dy)
     x, y = x * es, y * es
     local function To(zone) return F.Nearest(x, y, zones[zone], dx, dy, cur) end
     local here = Zone(cur)
+    local panes = curCat == "goals" and padOpts.panes and padOpts.panes() or nil
     if here == "side" then
         if dx <= 0 then return dy ~= 0 and To("side") or nil end
-        local f = padOpts.first()
+        local f = panes and Enter(panes, zones.page, 1, 1) or padOpts.first()
         if f and Zone(f) == "page" then return f end
         return To("page") or To("foot") or To("head")
     end
-    local to = To(here)
+    local to
+    if panes and here == "page" then
+        to = PickPane(panes, cur, zones.page, dx, dy, x, y)
+    else
+        to = To(here)
+    end
     if to then return to end
     if dx < 0 then return SideRow() end
-    if here ~= "page" then return dy ~= 0 and To("page") or nil end
+    if here ~= "page" then
+        to = dy ~= 0 and To("page") or nil
+        local p = to and panes and PaneOf(panes, to)
+        return p and Enter(panes, zones.page, p, 1) or to
+    end
     if dy ~= 0 then return To(dy > 0 and "head" or "foot") end
 end
 

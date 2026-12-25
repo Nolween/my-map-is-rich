@@ -972,6 +972,19 @@ local function Build()
             onY = function() LV.Show() end,
             yHint = "LEVEL_SHOW",
             first = function() return rows[sel] or rows[1] end,
+            panes = function()
+                return {
+                    { frame = win.aim, at = function()
+                        local well = win.aim.well
+                        local pace = Opt().guidePace or "balanced"
+                        local sortBy = ns.QuestPanel and ns.QuestPanel.SortBy and ns.QuestPanel.SortBy()
+                        for _, b in ipairs(well.paces) do if b:IsShown() and b.pace == pace then return b end end
+                        for _, b in ipairs(well.sorts) do if b:IsShown() and b.sort == sortBy then return b end end
+                    end },
+                    { frame = win.road, at = function() return rows[sel] end },
+                    { frame = win.zone, at = function() return win.zone.swap end },
+                }
+            end,
         })
     end
 end
