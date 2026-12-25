@@ -37,7 +37,9 @@
 # à la fin (Module.lua). Décoché dans la liste des AddOns, rien n'en est chargé.
 # ---------------------------------------------------------------------------------------------
 Init.lua
+Data\Encounters.lua
 Dungeon.lua
+Kills.lua
 DungeonScreen.lua
 DungeonPanel.lua
 Module.lua

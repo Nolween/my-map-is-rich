@@ -1010,6 +1010,9 @@ SlashCmdList.MYMAPISRICH = function(msg)
     elseif cmd == "sonde equipement" or cmd == "sonde équipement" or cmd == "probe gear" then
         -- (ce que le jeu dit de ton équipement, ta spécialisation : le module Équipement)
         if ns.GearGoal then ns.GearGoal.Probe() else ns.Modules.Say("gear") end
+    elseif cmd == "sonde boss" or cmd == "probe boss" then
+        -- (les boss tués, leur butin, et ce que le jeu en a dit : le module Donjons)
+        if ns.DungeonKills then ns.DungeonKills.Probe() else ns.Modules.Say("dungeon") end
     elseif cmd == "sonde metiers" or cmd == "sonde métiers" or cmd == "probe crafts" then
         -- (ce que le jeu donne de tes métiers et de leurs recettes : le module Métiers)
         if ns.CraftGoal then ns.CraftGoal.Probe() else ns.Modules.Say("craft") end
