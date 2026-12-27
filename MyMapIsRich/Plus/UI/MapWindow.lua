@@ -332,7 +332,9 @@ function W.Refresh()
     elseif win then
         win:Hide()
         sizing = nil
-        if ns.Map.View.SetExtra then ns.Map.View.SetExtra(0, 0) end
+        -- (la carte fermée : sa place à elle reste comptée, la prochaine ouverture garde sa taille. Oubliée,
+        -- la carte agrandie s'ouvrait plus grande, puis changeait de taille à l'image suivante)
+        if ns.Map.View.SetExtra and ns.MapShown() then ns.Map.View.SetExtra(0, 0) end
     end
     local shown = win ~= nil and win:IsShown()
     if shown ~= wasShown then

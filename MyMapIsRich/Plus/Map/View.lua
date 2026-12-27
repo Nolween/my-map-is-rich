@@ -100,6 +100,7 @@ local scaleNow = 1              -- la taille de la carte réduite posée mainten
 local scaleBase, scaleSet       -- l'échelle que le jeu donnait à sa fenêtre, et celle que nous lui avons posée
 local scaleWait = false         -- un changement de taille attend la fin du combat
 local grip                      -- le panneau qui reste à l'écran avec la carte réduite (la liste des quêtes)
+local placedAs                  -- où la vue est posée : « full », ou { l'écart du bas } ou { largeur, hauteur } (PlaceView)
 local ApplyScale
 local area = {}                 -- la zone d'une quête : { frame, quest, map, hoverQ/M, focusQ/M, failed }
 local place = {}                -- le lieu sous le curseur (ou au centre) : { key, fishKey, zone, continent }
@@ -269,9 +270,14 @@ local function Apply()
     if not W or px <= 0 then return end
     zoom = math.max(1, zoom)        -- (pas de plafond ici : MostAt borne les gestes, la vue posée reste où elle est)
     u, v = Clamp(u, 0, 1), Clamp(v, 0, 1)
-    canvas:SetScale(px)
-    canvas:ClearAllPoints()
-    canvas:SetPoint("TOPLEFT", view, "CENTER", -u * W, v * H)     -- (en unités du canevas)
+    -- (déjà là, une carte rouverte sans avoir bougé : le reposer remettrait en page tout ce qu'il porte,
+    -- des milliers de textures)
+    if canvas.atPx ~= px or canvas.atU ~= u or canvas.atV ~= v then
+        canvas.atPx, canvas.atU, canvas.atV = px, u, v
+        canvas:SetScale(px)
+        canvas:ClearAllPoints()
+        canvas:SetPoint("TOPLEFT", view, "CENTER", -u * W, v * H)     -- (en unités du canevas)
+    end
     local dk = DetailK()
     A.SetZoom(zoom * dk, px)
     local hw, hh = view:GetWidth() / 2, view:GetHeight() / 2
@@ -1227,6 +1233,7 @@ end
 -- jeu qui change l'échelle de sa fenêtre : la sienne devient la base
 ---------------------------------------------------------------------------
 local SCALE_MIN, SCALE_MAX = 0.7, 2   -- (2.5.0 : jusqu'à 200 %, 130 % avant)
+local SCALE_SLACK = 0.03              -- la carte limitée par l'écran garde sa taille à si peu près (Wanted)
 local extraW, extraH = 0, 0           -- (2.6.0 : ce que la fenêtre ajoute autour de la carte, UI/MapWindow.lua)
 
 local function SmallScale()
@@ -1234,7 +1241,9 @@ local function SmallScale()
 end
 
 -- (la plus grande taille qui tient dans l'écran, la liste des quêtes à côté :
--- au-delà de 100 %, la carte grandit jusque-là et pas plus ; scaleBase posée)
+-- au-delà de 100 %, la carte grandit jusque-là et pas plus ; scaleBase posée.
+-- La place de la liste compte même quand elle n'est pas là : elle paraît un
+-- dixième de seconde après la carte, et la taille changeait à chaque ouverture)
 local function Fit()
     local w, h = map:GetWidth(), map:GetHeight()
     local mk = map:GetScale()
@@ -1242,7 +1251,7 @@ local function Fit()
     local ue = UIParent:GetEffectiveScale()
     local unit = map:GetEffectiveScale() / mk * scaleBase / ue
     local W, H = UIParent:GetWidth() * 0.98 - extraW, UIParent:GetHeight() * 0.98 - extraH
-    if grip and grip:IsShown() then
+    if grip then
         local gw = (grip:GetWidth() or 0) * grip:GetEffectiveScale() / ue
         W = W - gw
     end
@@ -1256,8 +1265,13 @@ local function Wanted()
     if not (view and small) or away then return 1 end
     if map.IsMaximized and map:IsMaximized() then return 1 end
     local k = SmallScale()
-    if k > 1 then k = math.min(k, Fit()) end
-    return k
+    if k <= 1 then return k end
+    local fit = Fit()
+    if k <= fit then return k end
+    -- (l'écran la limite : la taille déjà posée reste si elle tient, à SCALE_SLACK près. Un pour cent de
+    -- plus ne se voit pas, et changer de taille remet en page toute la carte, à chaque ouverture)
+    if scaleNow > 1 and scaleNow <= fit and fit - scaleNow < SCALE_SLACK then return scaleNow end
+    return fit
 end
 
 ApplyScale = function()
@@ -1302,20 +1316,34 @@ end
 -- fermée). La carte du jeu en plein écran quand même : une fenêtre au milieu
 local function PlaceView()
     if not view then return end
-    view:ClearAllPoints()
+    -- (posée une fois : à chaque ouverture, la reposer au même endroit remettait en page toute la carte)
+    local was = placedAs
     if not small then
-        view:SetAllPoints(UIParent)
+        placedAs = "full"
+        if was ~= "full" then
+            view:ClearAllPoints()
+            view:SetAllPoints(UIParent)
+        end
     elseif not (map.IsMaximized and map:IsMaximized()) then
         -- (la fenêtre du jeu, sans son journal de quêtes : la vue s'en tient à la
         -- carte, du coin haut gauche de la fenêtre au bord droit du canevas,
         -- jusqu'en bas de la fenêtre)
-        view:SetPoint("TOPLEFT", map, "TOPLEFT", 0, 0)
         local mb, sb = map:GetBottom(), sc:GetBottom()
         local gap = (mb and sb) and math.max(0, sb - mb) or 0
-        view:SetPoint("BOTTOMRIGHT", sc, "BOTTOMRIGHT", 0, -gap)
+        if not (type(was) == "table" and was.gap and math.abs(was.gap - gap) < 0.05) then
+            placedAs = { gap = gap }
+            view:ClearAllPoints()
+            view:SetPoint("TOPLEFT", map, "TOPLEFT", 0, 0)
+            view:SetPoint("BOTTOMRIGHT", sc, "BOTTOMRIGHT", 0, -gap)
+        end
     else
-        view:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-        view:SetSize(math.floor(UIParent:GetWidth() * SMALL_W), math.floor(UIParent:GetHeight() * SMALL_H))
+        local w, h = math.floor(UIParent:GetWidth() * SMALL_W), math.floor(UIParent:GetHeight() * SMALL_H)
+        if not (type(was) == "table" and was.w == w and was.h == h) then
+            placedAs = { w = w, h = h }
+            view:ClearAllPoints()
+            view:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+            view:SetSize(w, h)
+        end
     end
     ApplyScale()
     dirty = true

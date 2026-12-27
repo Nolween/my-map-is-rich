@@ -46,6 +46,9 @@ local GREY_PINS = 60            -- les gris les plus proches, en plus des points
 local BEAST_SPOTS = 6
 
 local set
+local drawn                     -- le dernier dessin : { u, v (où tu étais), state (State) }
+local NEAR = 0.002              -- (le monde, 0..1) : tant que tu n'as pas bougé de plus, les points les plus proches restent les mêmes
+local OPEN_AFTER = 0.3          -- s après l'ouverture de la carte : ses premières images d'abord
 
 local function On(key) return Settings.Get(key) ~= false end
 
@@ -109,8 +112,20 @@ function GL.Enter(pin)
     GameTooltip:Show()
 end
 
+-- Ce dont le dessin dépend, à part ta place : les réglages du calque, tes niveaux
+local function State()
+    local parts = { GL.Active() and "1" or "0", GL.Range() }
+    local skills = ns.Gathering and ns.Gathering.Skills() or {}
+    for line, key in pairs(GL.KEYS) do
+        parts[#parts + 1] = ("%d:%s:%s"):format(line, On(key) and "1" or "0", tostring(skills[line]))
+    end
+    table.sort(parts)
+    return table.concat(parts, " ")
+end
+
 local function Redraw()
     if not set then return end
+    drawn = nil
     local P = ns.Map.Pins
     P.Clear(set)
     local Pl = ns.TravelPlanner
@@ -150,8 +165,23 @@ local function Redraw()
         end
     end
     P.SetOn(set, GL.Active())
+    if hu then drawn = { u = hu, v = hv, state = State() } end
 end
 GL.Refresh = Redraw
+
+-- À l'ouverture de la carte : rien à refaire si tu n'as ni bougé ni changé de
+-- niveau ou de réglage (les points sont restés posés)
+local function RedrawAtOpen()
+    if not (set and ns.MapShown()) then return end
+    if drawn and drawn.state == State() then
+        local Pl = ns.TravelPlanner
+        local here = Pl and Pl.PlayerPoint()
+        local hu, hv
+        if here and Pl.UV then hu, hv = Pl.UV(here) end
+        if hu and math.abs(hu - drawn.u) < NEAR and math.abs(hv - drawn.v) < NEAR then return end
+    end
+    Redraw()
+end
 
 ns.On("MAP_BUILT", function()
     -- (de près seulement : des centaines de filons par continent)
@@ -170,4 +200,4 @@ local function Soon()
 end
 ns.On("MAP_REFRESH", Soon)
 ns.On("CRAFTS", function() if ns.MapShown() then Soon() end end)
-ns.On("MAP_SHOW", function() C_Timer.After(0, ns.Timing("Gathering.Redraw", Redraw)) end)
+ns.On("MAP_SHOW", function() C_Timer.After(OPEN_AFTER, ns.Timing("Gathering.Redraw", RedrawAtOpen)) end)

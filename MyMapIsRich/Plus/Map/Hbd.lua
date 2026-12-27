@@ -26,7 +26,8 @@ local REACH = 12                 -- px du curseur où une icône compte comme de
 
 local layer                      -- leurs icônes, sur la vue
 local on = false                 -- la vue a servi : les bibliothèques ne posent plus rien sur la carte du jeu
-local at = setmetatable({}, { __mode = "k" })   -- icône -> { u, v, questie, son drapeau d'affichage }
+local at = setmetatable({}, { __mode = "k" })   -- icône -> { u, v, questie, son drapeau d'affichage, plus de quoi voir si elle a changé (Scan) }
+local scan = 0                   -- le numéro du dernier relevé (Scan)
 local shown = {}                 -- icône -> true : posée sur la vue
 
 local function Plain(v)
@@ -93,20 +94,33 @@ local function IconWorld(icon, data)
     end
 end
 
--- Quelles icônes les addons ont sur la carte maintenant, et où
+-- Quelles icônes les addons ont sur la carte maintenant, et où. Questie en a
+-- des milliers, relues à chaque ouverture puis deux fois par seconde : la place
+-- d'une icône ne se recalcule que si l'addon l'a changée
 function H.Scan()
-    wipe(at)
+    scan = scan + 1
     for name, lib in pairs(Libs()) do
         local pins = lib.worldmapPins
         local questie = name == QUESTIE_LIB or name == QUESTIE_MODULE
         if type(pins) == "table" then
             for icon, data in pairs(pins) do
                 if type(icon) == "table" and type(data) == "table" and icon.SetPoint and not (questie and icon.type == "line") then
-                    local ok, wu, wv = pcall(IconWorld, icon, data)
-                    if ok and wu and wv then at[icon] = { wu, wv, questie, tonumber(data.worldMapShowFlag) or 0 } end
+                    local p = at[icon]
+                    if not (p and p.map == data.uiMapID and p.inst == data.instanceID and p.dx == data.x and p.dy == data.y
+                        and p.imap == icon.UiMapID and p.ix == icon.x and p.iy == icon.y) then
+                        local ok, wu, wv = pcall(IconWorld, icon, data)
+                        p = ok and wu and wv and { wu, wv, map = data.uiMapID, inst = data.instanceID, dx = data.x, dy = data.y,
+                            imap = icon.UiMapID, ix = icon.x, iy = icon.y } or nil
+                        at[icon] = p
+                    end
+                    if p then p[3], p[4], p.scan = questie, tonumber(data.worldMapShowFlag) or 0, scan end
                 end
             end
         end
+    end
+    -- (celles que leur addon a retirées)
+    for icon, p in pairs(at) do
+        if p.scan ~= scan then at[icon] = nil end
     end
 end
 
@@ -149,9 +163,13 @@ function H.Place(u, v, zoom, W, Hh, px, hw, hh)
         if p[3] then show = questieOn else show = zoom >= QUESTIE_FROM or p[4] >= SHOW_CONTINENT end
         if show and x > -hw and x < hw and y > -hh and y < hh then
             if icon:GetParent() ~= layer then icon:SetParent(layer) end
-            icon:ClearAllPoints()
-            icon:SetPoint("CENTER", layer, "CENTER", x, -y)
-            icon:Show()
+            -- (déjà là : pas reposée)
+            local _, to, _, ox, oy = icon:GetPoint(1)
+            if not (to == layer and icon:GetNumPoints() == 1 and math.abs(ox - x) < 0.05 and math.abs(oy + y) < 0.05) then
+                icon:ClearAllPoints()
+                icon:SetPoint("CENTER", layer, "CENTER", x, -y)
+            end
+            if not icon:IsShown() then icon:Show() end
             seen[icon] = true
             if p[3] and not icon.mmirTip then   -- (la souris sur une de Questie : son info-bulle, d'ici)
                 icon.mmirTip = true
