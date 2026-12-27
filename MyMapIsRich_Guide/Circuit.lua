@@ -1616,9 +1616,14 @@ ns.On("QUESTS_CHANGED", function()
                 ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
             end
             Advance(true)
-        else
+        elseif moved then
             Save()
             Changed()
+        elseif ns.Path and ns.Path.Follow then
+            -- (3.6.3 : seul un compteur a bougé, le circuit est le même : ni la
+            -- carte ni les panneaux ne se refont ; leurs textes suivent
+            -- QUESTS_CHANGED. Le trajet repart, si tu t'es éloigné de l'étape)
+            ns.Path.Follow()
         end
     end)
 end)

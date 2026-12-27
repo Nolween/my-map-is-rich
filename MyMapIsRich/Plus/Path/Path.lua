@@ -415,8 +415,7 @@ end)
 -- faite une fois sur place (la quête prise chez son donneur : le trajet s'est
 -- arrêté à l'arrivée) lance aussi le trajet vers la suivante ; un trajet que tu
 -- as annulé ne repart pas)
-ns.On("GOAL_STEPS", function()
-    Refresh()
+function Path.Follow()
     local t = T()
     local goal = t and t.Goal()
     if t and not goal and reached then
@@ -427,6 +426,10 @@ ns.On("GOAL_STEPS", function()
     local step = ns.Goals and ns.Goals.Call("Current")
     if not (type(step) == "table" and step.point) or Same(goal, step.point) then return end
     Path.Drive()
+end
+ns.On("GOAL_STEPS", function()
+    Refresh()
+    Path.Follow()
 end)
 -- (un nouvel objectif : ton chemin se vide (un geste du joueur), puis son
 -- chemin, et le trajet y va tout de suite : choisir, c'est partir)

@@ -282,33 +282,34 @@ end
 -- encore). À la connexion, elle arrive après les premiers calculs : quand ce
 -- nombre change, la signature change aussi (2.5.0), et les écrans qui gardent
 -- leurs listes (l'objectif Donjon, les « ! », le Guide) les refont.
+-- Rend aussi la liste elle-même (all, ou legacy : l'ancienne forme).
 local function DoneCount()
     local all = C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs and Call(C_QuestLog.GetAllCompletedQuestIDs)
-    if type(all) == "table" and #all > 0 then return #all end
+    if type(all) == "table" and #all > 0 then return #all, all end
     local legacy = Call(_G.GetQuestsCompleted)
     if type(legacy) == "table" and next(legacy) then
         local n = 0
         for _, v in pairs(legacy) do if v then n = n + 1 end end
-        return n
+        return n, nil, legacy
     end
 end
 
-function Log.Done(questID)
-    if not done then
-        done = {}
-        -- (une liste vide, juste après la connexion, n'est pas encore la liste : alors une quête à la fois)
-        local all = C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs and Call(C_QuestLog.GetAllCompletedQuestIDs)
-        if type(all) == "table" and #all > 0 then
-            for _, id in ipairs(all) do done[id] = true end
-            done.full = true
-        else
-            local legacy = Call(_G.GetQuestsCompleted)
-            if type(legacy) == "table" and next(legacy) then
-                for id, v in pairs(legacy) do if v then done[id] = true end end
-                done.full = true
-            end
-        end
+-- La table des quêtes faites, depuis une liste déjà lue (DoneCount). n : le
+-- nombre que le jeu comptait alors ; sans liste (juste après la connexion),
+-- une table vide, et une quête à la fois
+local function MakeDone(n, all, legacy)
+    done = {}
+    if not n then return end
+    if all then
+        for _, id in ipairs(all) do done[id] = true end
+    else
+        for id, v in pairs(legacy) do if v then done[id] = true end end
     end
+    done.full, done.n = true, n
+end
+
+function Log.Done(questID)
+    if not done then MakeDone(DoneCount()) end
     if done[questID] or turnedIn[questID] then return true end
     local repeats = ns.char and ns.char.repeatsDone
     if repeats and repeats[questID] then return true end
@@ -403,10 +404,12 @@ local function Settle()
     waiting = false
     cache = nil
     wipe(goals)
-    done = nil                  -- (sur Forever, QUEST_TURNED_IN arrive parfois tard, ou pas)
     -- (la liste des quêtes faites a changé, arrivée après la connexion ou
     -- complétée par le jeu : tout ce qui en dépend se refait)
-    local count = DoneCount()
+    -- (3.6.3 : lue une fois ; la table des quêtes faites n'est refaite que si
+    -- le nombre a changé. Sur Forever, QUEST_TURNED_IN arrive parfois tard, ou pas)
+    local count, all, legacy = DoneCount()
+    if not (count and done and done.full and done.n == count) then MakeDone(count, all, legacy) end
     if count and count ~= doneSeen then
         if doneSeen ~= nil or count > 0 then doneEpoch = doneEpoch + 1 end
         doneSeen = count

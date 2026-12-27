@@ -57,8 +57,8 @@ function Pl.WorldOf(mapID, mx, my)
     return { cont = cont, x = x, y = y, map = mapID, mx = mx, my = my }
 end
 
--- Où est le joueur (nil : dans une instance, ou le jeu ne le dit pas)
-function Pl.PlayerPoint()
+-- Où est le joueur, demandé au jeu
+local function ReadPoint()
     if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
     local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
     mapID = ok and Plain(mapID) or nil
@@ -70,6 +70,21 @@ function Pl.PlayerPoint()
     x, y = Plain(x), Plain(y)
     if not (x and y) or (x == 0 and y == 0) then return end
     return Pl.WorldOf(mapID, x, y)
+end
+
+-- Où est le joueur (nil : dans une instance, ou le jeu ne le dit pas).
+-- (3.6.3 : une seule question au jeu par image, GetTime ne change pas pendant
+-- une image ; chacun reçoit sa propre table, il peut la garder ou la changer)
+local seenAt, seen
+function Pl.PlayerPoint()
+    local now = GetTime()
+    if seenAt ~= now then
+        seen = ReadPoint()
+        seenAt = now
+    end
+    local p = seen
+    if not p then return end
+    return { cont = p.cont, x = p.x, y = p.y, map = p.map, mx = p.mx, my = p.my }
 end
 
 -- La carte (zone ou ville) sous un point du monde (u, v)

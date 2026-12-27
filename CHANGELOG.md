@@ -9,6 +9,14 @@
 - **La carte n'est plus reposée** quand rien n'a bougé, en plein écran comme en fenêtre.
 - **Les points de récolte** arrivent un instant après la carte, et ne se refont que si tu as bougé, ou changé de niveau ou de réglage.
 
+**Moins de travail pendant que tu joues.** (Un tour complet de l'addon, demandé par le joueur.) Rien ne change à l'écran :
+
+- **La Boussole** n'est repeinte que si ce qu'elle dit a changé, au lieu de deux fois par seconde.
+- **Ton chemin sur la minimap** ne se refait que si tu bouges, tournes ou zoomes, ou si le chemin change.
+- **Le Guide** ne refait plus la carte et les panneaux à chaque monstre tué, seulement quand une quête avance vraiment. Les comptes (4 / 10) suivent toujours.
+- **Tes quêtes faites** sont relues une fois au lieu de deux quand le journal bouge, et **ta position** est demandée au jeu une seule fois par image.
+- **La minimap des villes et des cavernes** laisse moins de mémoire à nettoyer au jeu.
+
 Si la carte fige encore chez toi, ouvre-la, attends deux secondes, tape `/mmir carte temps` et envoie-nous ce qui s'affiche.
 
 ## 3.6.2

@@ -284,20 +284,21 @@ end
 -- image où tu bouges)
 local driver = CreateFrame("Frame")
 local wait = 0
-driver:SetScript("OnUpdate", function(_, elapsed)
-    local ok, err = pcall(function()
-        wait = wait - elapsed
-        if wait <= 0 then
-            wait = CHECK
-            local here = On() and ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
-            if here then
-                mode, place = Where(here)
-            else
-                mode, place = nil, nil
-            end
+local function Tick(elapsed)
+    wait = wait - elapsed
+    if wait <= 0 then
+        wait = CHECK
+        local here = On() and ns.TravelPlanner and ns.TravelPlanner.PlayerPoint()
+        if here then
+            mode, place = Where(here)
+        else
+            mode, place = nil, nil
         end
-        if mode or drawnMode then Update() end
-    end)
+    end
+    if mode or drawnMode then Update() end
+end
+driver:SetScript("OnUpdate", function(_, elapsed)
+    local ok, err = pcall(Tick, elapsed)
     if not ok then
         MT.err = err        -- (gardée pour MT.State : le jeu cache les erreurs par défaut)
         driver:Hide()

@@ -35,6 +35,7 @@ local DASH, DASH_GAP = 25, 18            -- yd : les tirets du tracé
 local MAX_DASHES = 40                    -- par segment, au plus
 local MOVED = 10                         -- yd : bougé de plus, le tracé depuis toi est refait
 local MM_EVERY = 0.1                     -- s : la minimap
+local STILL = 1                          -- yd : bougé de moins (et pas tourné), la minimap reste
 local MM_MAX = 8                         -- étapes au plus sur la minimap
 local MM_SIZE = 14                       -- px
 
@@ -226,6 +227,7 @@ end)
 ---------------------------------------------------------------------------
 local mmFrame
 local mmDots = {}
+local lastView, drawn = {}, {}           -- (la vue, le chemin et l'option de la dernière mise à jour)
 
 local function MiniDot(i)
     local d = mmDots[i]
@@ -257,10 +259,15 @@ local function MiniUpdate()
         mmFrame:Hide()
         return
     end
+    -- (3.6.3 : rien à refaire si tu n'as pas bougé ni tourné, et que le chemin
+    -- et ses numéros sont les mêmes ; Path.Steps rend une autre table quand il change)
+    local steps, numbers = ns.Path.Steps(), On("pathNumbers")
+    local moved = MM.Moved(lastView, v, STILL)
+    if not moved and mmFrame:IsShown() and drawn.steps == steps and drawn.numbers == numbers then return end
+    drawn.steps, drawn.numbers = steps, numbers
     mmFrame:Show()
     local n, k = 0, 0
-    local numbers = On("pathNumbers")
-    for _, s in ipairs(ns.Path.Steps()) do
+    for _, s in ipairs(steps) do
         if s.source ~= "travel" and s.point then
             k = k + 1
             if n >= MM_MAX then break end

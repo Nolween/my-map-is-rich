@@ -470,6 +470,33 @@ local function Wanted()
     return true
 end
 
+-- (3.6.3) Ce que Paint lit, comparé à la dernière fois : la même chose, rien
+-- à repeindre (la bande se relit deux fois par seconde). Les boutons du
+-- groupe se mesurent : montrés, on repeint toujours
+local NO_EDGE = {}
+local painted, reading = {}, {}
+local function SamePaint(f, s, combat, dim)
+    local a, e, d = s.accent or GOLD, s.edge or NO_EDGE, s.dots
+    local r = reading
+    r[1], r[2], r[3], r[4], r[5] = s.kind or "", s.line or "", s.sub or "", s.dist or "", s.icon or ""
+    r[6], r[7], r[8] = a[1], a[2], a[3]
+    r[9], r[10], r[11] = e[1] or -1, e[2] or -1, e[3] or -1
+    r[12], r[13], r[14] = s.target ~= nil, s.bar or -1, combat and true or false
+    r[15], r[16] = d and d.at or -1, d and d.total or -1
+    r[17], r[18] = dim and true or false, UI.LineH(BAND_H, f)
+    r[19], r[20], r[21] = UI.RGB("textDim")
+    r[22] = f:GetWidth()
+    local same = s.acts == nil and painted.acts == nil
+    for i = 1, 22 do
+        if painted[i] ~= r[i] then
+            same = false
+            painted[i] = r[i]
+        end
+    end
+    painted.acts = s.acts
+    return same
+end
+
 local function Paint()
     local f = band
     local s = state
@@ -477,6 +504,7 @@ local function Paint()
     -- (2.7.2 : le suivi qui reste en combat, « Il reste », la garde entière :
     -- ni pâlie ni sans sa sous-ligne ; sa hauteur ne bouge pas, comme avant)
     local dim = combat and not (ns.db and ns.db.options.trackerCombatMode == "show")
+    if SamePaint(f, s, combat, dim) then return end
     local a = s.accent or GOLD
     local e = s.edge
     if e then f.edge:SetColor(e[1], e[2], e[3], 1) else f.edge:SetColor(0.23, 0.18, 0.13, 1) end
