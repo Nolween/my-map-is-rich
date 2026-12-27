@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.3
+
+**La carte s'ouvre plus légèrement.** (Un joueur sur CurseForge : le jeu se fige un instant à chaque ouverture de la carte.) Un `/reload` suffit.
+
+- **La carte en fenêtre garde sa taille** : agrandie jusqu'au bord de l'écran, elle changeait deux fois de taille à chaque ouverture. Elle compte maintenant la place de la liste des quêtes dès le départ : à sa plus grande taille, elle peut être un peu plus petite qu'avant.
+- **Les icônes de Questie et des autres addons** ne sont recalculées et reposées que si elles ont changé, au lieu de toutes à chaque ouverture, puis deux fois par seconde.
+- **La carte n'est plus reposée** quand rien n'a bougé, en plein écran comme en fenêtre.
+- **Les points de récolte** arrivent un instant après la carte, et ne se refont que si tu as bougé, ou changé de niveau ou de réglage.
+
+Si la carte fige encore chez toi, ouvre-la, attends deux secondes, tape `/mmir carte temps` et envoie-nous ce qui s'affiche.
+
 ## 3.6.2
 
 **À la manette, un volet après l'autre.** (Le joueur : « ça saute, ça passe de 1 à 3 ».) Un `/reload` suffit si la 3.6.0 est déjà en place.
