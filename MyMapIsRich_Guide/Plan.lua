@@ -232,24 +232,37 @@ end
 -- demandé par le joueur) Une répétable compte une fois : faite, elle ne
 -- rapporte plus assez (Log.Done la sait rendue)
 local Offers = ns.Quests.Offers
-function Plan.Mine(id, me)
-    local q = Db.Quest(id)
+-- (#6 : la quête est pour ce personnage, faite ou non : sa race, sa classe,
+-- un donneur de sa faction, ni de donjon, ni de métier, ni cachée)
+local function ForMe(id, q, me)
     if not q or q.hidden or q.skill or #q.starts == 0 then return false end
-    if q.repeatable and Log.Done(id) then return false end
     if not (Has(q.races, me.race) and Has(q.classes, me.class)) then return false end
     if Db.Instance(id) then return false end
-    local friendly = false
     for _, ref in ipairs(q.starts) do
-        if bit.band(Db.React(ref), me.side) ~= 0 then
-            friendly = true
-            break
-        end
+        if bit.band(Db.React(ref), me.side) ~= 0 then return true end
     end
-    if not friendly then return false end
+    return false
+end
+
+function Plan.Mine(id, me)
+    local q = Db.Quest(id)
+    if not ForMe(id, q, me) then return false end
+    if q.repeatable and Log.Done(id) then return false end
     -- (2.6.3 : une élite écartée par le joueur, sauf déjà dans ton journal)
     if Offers and Offers.EliteOut and not me.inLog[id] and Offers.EliteOut(id) then return false end
     if Offers and Offers.Gone then return not Offers.Gone(id, me.inLog) end
     return not Log.Done(id)
+end
+
+-- (demandé par un joueur, #6) Ce qu'est une quête pour ce personnage, pour
+-- compter ce qui est fait dans une zone : "done" (faite, ou fermée par une
+-- autre), "open" (encore à faire), nil (pas pour lui, ou une élite écartée)
+function Plan.Status(id, me)
+    local q = Db.Quest(id)
+    if not ForMe(id, q, me) then return nil end
+    if Log.Done(id) or (Offers and Offers.Gone and Offers.Gone(id, me.inLog)) then return "done" end
+    if Offers and Offers.EliteOut and not me.inLog[id] and Offers.EliteOut(id) then return nil end
+    return "open"
 end
 
 ---------------------------------------------------------------------------
@@ -257,7 +270,9 @@ end
 ---------------------------------------------------------------------------
 -- Les quêtes de chaque zone pour ce personnage, rangées par niveau :
 -- { [zone] = { { id, level, need }, ... } }
-local function Pools(me)
+-- (#6 : count, tous les niveaux : chaque zone garde aussi pool.total, ses
+-- quêtes pour toi, et pool.done, celles qui sont faites ; Plan.Status)
+local function Pools(me, count)
     local pools, n = {}, 0
     for mapID, list in pairs(mod.QuestZones or {}) do
         local zone = Plan.ZoneOf(mapID)
@@ -267,10 +282,18 @@ local function Pools(me)
             for _, id in ipairs(list) do
                 n = n + 1
                 if n % SLICE_EVERY == 0 then ns.Slice() end
-                if Plan.Mine(id, me) then
+                local mine = Plan.Mine(id, me)
+                if mine then
                     local q = Db.Quest(id)
                     local level = QuestLevel(q)
                     pool[#pool + 1] = { id = id, level = level, need = q.minLevel > 0 and q.minLevel or level }
+                end
+                if count then
+                    local st = mine and "open" or Plan.Status(id, me)
+                    if st then
+                        pool.total = (pool.total or 0) + 1
+                        if st == "done" then pool.done = (pool.done or 0) + 1 end
+                    end
                 end
             end
         end
@@ -334,7 +357,7 @@ end
 
 local function Build()
     local me = Plan.Me()
-    local pools = Pools(me)
+    local pools = Pools(me, Plan.All())
     local level = me.level
     local xpIn = Plain(UnitXP("player")) or 0
     local here, prev = Plan.HereZone(), nil
@@ -404,20 +427,24 @@ local function Build()
         level, xpIn = best.level, best.xpIn
     end
     -- (demandé par un joueur, #6 : tous les niveaux, Plan.All, toutes tes zones,
-    -- pas seulement celles de la route ; celles où il te reste des quêtes de la
-    -- fourchette, des plus basses aux plus hautes. L'écran Niveau en fait sa
-    -- feuille de route : steps.zones = { { zone, n, avg, from, to, here, all }, ... })
+    -- pas seulement celles de la route : toutes celles qui ont des quêtes pour
+    -- toi, finies aussi (« pour savoir que c'est fait »), des plus basses aux
+    -- plus hautes. L'écran Niveau en fait sa feuille de route : steps.zones =
+    -- { { zone, n (à faire maintenant), done, total, avg, from, to, here, all }, ... })
     if Plan.All() then
         local _, hi = Plan.Window(me.level)
         local list = {}
         for zone, pool in pairs(pools) do
-            local n, sum = 0, 0
-            for _, e in ipairs(pool) do
-                if e.level <= hi and e.need <= me.level + NEED_AHEAD then n, sum = n + 1, sum + e.level end
-            end
-            if n > 0 then
-                list[#list + 1] = { zone = zone, n = n, avg = sum / n, from = me.level, to = me.level,
-                    here = zone == here, all = true }
+            local total = pool.total or 0
+            if total > 0 then
+                local n, sum, sumLeft = 0, 0, 0
+                for _, e in ipairs(pool) do
+                    sumLeft = sumLeft + e.level
+                    if e.level <= hi and e.need <= me.level + NEED_AHEAD then n, sum = n + 1, sum + e.level end
+                end
+                local avg = n > 0 and sum / n or (#pool > 0 and sumLeft / #pool) or Plan.Levels(zone) or me.level
+                list[#list + 1] = { zone = zone, n = n, done = math.min(pool.done or 0, total), total = total,
+                    avg = avg, from = me.level, to = me.level, here = zone == here, all = true }
             end
         end
         table.sort(list, function(a, b)

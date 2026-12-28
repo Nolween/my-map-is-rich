@@ -465,6 +465,14 @@ end
 
 -- (3.2.1) La couleur de la ligne : l'écart entre ses quêtes et ton niveau en
 -- arrivant (vert : plus basses que toi)
+-- (tous les niveaux, #6) Ce qui est fait dans la zone : « 12 sur 40 faites »,
+-- « Tout est fait »
+local function ZoneProgress(step)
+    local done, total = step.done or 0, step.total or 0
+    if total > 0 and done >= total then return L.LEVEL_ZONE_COMPLETE end
+    return L.LEVEL_ZONE_PROGRESS:format(done, total)
+end
+
 local function StepColor(step)
     return DiffColor(math.floor((step.avg or step.from) + 0.5) - math.floor(step.from))
 end
@@ -513,10 +521,14 @@ local function FillRoute(s)
             local note = L.LEVEL_ROW_YOU:format(Band(step)) .. ns.SEP
                 .. (here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n))
             if seen[step.zone] then note = note .. ns.SEP .. L.LEVEL_AGAIN end
-            -- (tous les niveaux, #6 : ses quêtes seulement ; ta tranche, c'est ton niveau)
-            if step.all then note = here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n) end
+            -- (tous les niveaux, #6 : ce qui est fait dans la zone ; ta tranche, c'est ton niveau)
+            if step.all then note = ZoneProgress(step) end
             r.note:SetText(note)
             if here then r.note:SetTextColor(1, 0.82, 0) else r.note:SetTextColor(UI.RGB("textDim")) end
+            -- (une zone finie, en vert)
+            if step.all and not here and (step.done or 0) >= (step.total or 1) then
+                r.note:SetTextColor(GOOD[1], GOOD[2], GOOD[3])
+            end
             r.edge:SetShown(here or i == sel)
             r.edge:SetColor(1, 0.82, 0, here and 0.55 or 0.9)
             r.bg:SetColorTexture(1, 0.82, 0, i == sel and 0.12 or 0)
@@ -678,7 +690,7 @@ local function FillZone(s)
     s.side:SetText(L.LEVEL_ROW_YOU:format(Band(step)))
     s.zone:SetText(S.ZoneName(step.zone))
     s.sub:SetText((here and (L.LEVEL_YOU_ARE_HERE .. ns.SEP) or "") .. L.LEVEL_BAND:format(ZoneBand(step))
-        .. ns.SEP .. L.LEVEL_QUESTS:format(step.n or 0))
+        .. ns.SEP .. (step.all and ZoneProgress(step) or L.LEVEL_QUESTS:format(step.n or 0)))
     local y = 44 + LineH(s.zone) + 3 + LineH(s.sub) + 12
     -- (pourquoi)
     local why = Why(step)
@@ -732,6 +744,9 @@ local function FillZone(s)
             if i > 5 then break end
             list[#list + 1] = { n = tostring(i), t = c.title or "", d = "~ " .. S.Duration(c.secs or 0) }
         end
+    elseif #list == 0 and step.all and (step.done or 0) >= (step.total or 1) then
+        -- (tous les niveaux, #6 : une zone finie, plus rien à y faire)
+        list = { { n = "1", t = L.LEVEL_ZONE_COMPLETE, d = "" } }
     elseif #list == 0 then
         list = {
             { n = "1", t = L.LEVEL_NEXT_1:format(step.n or 0), d = "" },
