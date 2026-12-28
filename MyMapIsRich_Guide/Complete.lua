@@ -101,19 +101,33 @@ end
 -- faction. Pas si la route demande un niveau, une quête que commence un objet
 -- (la base ne dit pas lequel), de donjon, de raid ou répétable, une élite
 -- écartée, ou une quête fermée pour autre chose que ses quêtes d'avant (une
--- réputation, un sort). La route, ou nil
+-- réputation, un sort). Ni (le joueur, 28 décembre 2026) une quête de la route
+-- prise ou rendue seulement sur un autre continent que celui de la zone : elle
+-- reste « pas encore », et ses étapes disent toujours la chaîne. La route, ou nil
 local PRE = { WHY_Q_PRE = true, WHY_Q_PRE_ANY = true, WHY_Q_START_WITH = true }
-local function Road(id)
+local function OnCont(refs, side, cont)
+    for _, ref in ipairs(refs or {}) do
+        for _, p in ipairs(bit.band(Db.React(ref), side) ~= 0 and Db.Places(ref) or {}) do
+            if ns.Quests.Where.ContAt(p[1], p[2]) == cont then return true end
+        end
+    end
+    return false
+end
+
+local function Road(id, zone)
     local D = ns.DungeonPlan
     if not (D and PRE[Offers.Check(id) or ""]) then return nil end
     local r = D.Road(id)
     if r.status ~= "lock" or r.level or r.item or #r.quests == 0 then return nil end
     local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    local m = zone and Plan().Middle(zone)
+    local cont = m and ns.Quests.Where.ContAt(m.u, m.v)
     for _, x in ipairs(r.quests) do
         local q, key = Db.Quest(x.id), not x.inLog and Offers.Check(x.id)
         local out = Offers.EliteOut and Offers.EliteOut(x.id)
         if not q or q.repeatable or Db.Instance(x.id) or (key and not PRE[key])
-            or not (x.inLog or (not out and CP.Giver(x.id, side))) then
+            or not (x.inLog or (not out and CP.Giver(x.id, side)))
+            or (cont and not (OnCont(q.ends, side, cont) and (x.inLog or OnCont(q.starts, side, cont)))) then
             return nil
         end
     end
@@ -125,7 +139,7 @@ end
 -- d'abord : Road), "later" (pas encore : un niveau, une quête d'avant) ; nil :
 -- elle ne compte pas (une élite écartée, une quête que tu as cachée, une quête
 -- que tu as dépassée)
-local function State(id, inLog)
+local function State(id, inLog, zone)
     local lq = inLog[id]
     if lq then return lq.complete and "turnin" or "log" end
     if Log.Done(id) or (Offers.Gone and Offers.Gone(id, inLog)) then return "done" end
@@ -133,7 +147,7 @@ local function State(id, inLog)
     local key = Offers.Check(id)
     if not key then return "now" end
     if key == "WHY_Q_LEVEL_HIGH" then return nil end
-    if Road(id) then return "now" end
+    if Road(id, zone) then return "now" end
     return "later"
 end
 
@@ -154,7 +168,7 @@ local function All()
     for zone, ids in pairs(Lists()) do
         local z = { zone = zone, total = 0, done = 0, now = 0, open = 0, states = {} }
         for _, id in ipairs(ids) do
-            local st = State(id, inLog)
+            local st = State(id, inLog, zone)
             if st then
                 z.total = z.total + 1
                 z.states[id] = st
@@ -322,7 +336,7 @@ function CP.Bucket(zone)
         local st = z.states[id]
         if st == "now" or st == "log" or st == "turnin" then
             local before
-            for _, x in ipairs(st == "now" and (Road(id) or {}).quests or {}) do
+            for _, x in ipairs(st == "now" and (Road(id, zone) or {}).quests or {}) do
                 Add(x.id)
                 b.pred[x.id] = b.pred[x.id] or before
                 before = x.id
