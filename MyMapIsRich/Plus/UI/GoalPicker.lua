@@ -47,6 +47,12 @@ function GP.Mark(parent, size, ring)
     m.diamond:SetPoint("CENTER")
     m.diamond:SetColorTexture(1, 1, 1, 1)
     if m.diamond.SetRotation then m.diamond:SetRotation(math.pi / 4) end
+    -- (la coche de la Complétion des quêtes, à sa couleur ; la police n'a pas « ✓ »)
+    m.check = m:CreateTexture(nil, "OVERLAY")
+    m.check:SetSize(math.floor(size * 0.6), math.floor(size * 0.6))
+    m.check:SetPoint("CENTER")
+    m.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    if m.check.SetDesaturated then m.check:SetDesaturated(true) end
     function m:Set(key)
         local G = ns.Goals
         local r, g, b = G.Color(key)
@@ -58,7 +64,9 @@ function GP.Mark(parent, size, ring)
         self.arrow:SetVertexColor(r, g, b, 1)
         self.diamond:SetShown(glyph == "diamond")
         self.diamond:SetVertexColor(r, g, b, 1)
-        local text = glyph ~= "arrow" and glyph ~= "diamond" and glyph ~= "up"
+        self.check:SetShown(glyph == "check")
+        self.check:SetVertexColor(r, g, b, 1)
+        local text = glyph ~= "arrow" and glyph ~= "diamond" and glyph ~= "up" and glyph ~= "check"
         self.text:SetShown(text)
         self.text:SetText(text and glyph or "")
         self.text:SetTextColor(r, g, b)

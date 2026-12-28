@@ -1084,6 +1084,9 @@ end
 -- atoms ; leurs titres
 local function Grow(c, atoms, start, here, r)
     local b = r and r.zones and c.zone and r.zones[c.zone]
+    -- (la Complétion des quêtes : toutes les quêtes de la zone, à tous les
+    -- niveaux, pas seulement celles du rythme ; Complete.lua)
+    if c.goal == "complete" and c.zone and mod.Complete then b = mod.Complete.Bucket(c.zone) end
     if not b then return {}, atoms end
     local first = c.offered == nil
     c.offered = c.offered or {}
@@ -1479,11 +1482,15 @@ function C.Active()
 end
 
 local function Done()
-    ns.Print(L.GUIDE_CIRCUIT_DONE, active.title or "")
+    local c = active
+    -- (celui de la Complétion des quêtes, c.goal : Complete.lua dit ce qui reste)
+    if not c.goal then ns.Print(L.GUIDE_CIRCUIT_DONE, c.title or "") end
     active = nil
     Save()
     Changed()
-    -- (1.12.0 : l'objectif reste la montée guidée ; le Guide propose la suite)
+    -- (1.12.0 : l'objectif reste la montée guidée ; le Guide propose la suite.
+    -- La Complétion des quêtes refait le circuit s'il reste à faire dans la zone)
+    if c.goal and mod.Complete and mod.Complete.Ended then mod.Complete.Ended(c) end
 end
 
 -- L'étape en cours : passée si elle est faite ; sinon le trajet y va, par le
@@ -1533,7 +1540,8 @@ function C.Start(c)
     -- circuit devient ton objectif)
     ns.Print(L.GUIDE_CIRCUIT_STARTED, c.title or "", #c.stops, Duration(C.Remaining()))
     Advance(true, true)
-    if active and ns.Goals then ns.Goals.Set("level") end
+    -- (c.goal : le circuit d'un autre objectif, la Complétion des quêtes)
+    if active and ns.Goals then ns.Goals.Set(c.goal or "level") end
     return true
 end
 

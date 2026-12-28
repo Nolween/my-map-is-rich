@@ -16,7 +16,11 @@
 --   gear    Équipement (2.1.0, MyMapIsRich_Gear/Gear.lua) : ta liste ★, de source en source
 --   craft   Métiers (2.2.0, MyMapIsRich_Crafts/Crafts.lua) : monter un métier, pas à pas
 --   raid    Raid (2.3.0, MyMapIsRich_Raids/Raid.lua) : ta liste de courses pour un raid
--- Lancer un circuit du Guide met « level » ; le finir ou l'arrêter le garde
+--   complete Complétion des quêtes (demandé par un joueur, #6 ;
+--           MyMapIsRich_Guide/Complete.lua) : toutes les quêtes d'une zone
+--           choisie, étape par étape, à tous les niveaux
+-- Lancer un circuit du Guide met « level » (celui de la Complétion des
+-- quêtes : « complete ») ; le finir ou l'arrêter le garde
 -- (le Guide propose la suite).
 -- 1.12.0 : « none » voulait dire « le Guide propose quoi faire » ; ce sens est
 -- passé à « level » sans circuit, et les personnages qui l'avaient y passent.
@@ -77,8 +81,8 @@ local providers = {
 
 -- Les objectifs que l'on choisit, dans l'ordre de la fenêtre « Tes objectifs »
 -- (dans l'ordre des maquettes : Métiers depuis la 2.2.0, Raid depuis la 2.3.0,
--- Équipement depuis la 2.1.0)
-Goals.ORDER = { "level", "free", "craft", "dungeon", "raid", "gear", "none" }
+-- Équipement depuis la 2.1.0 ; la Complétion des quêtes après Niveau, #6)
+Goals.ORDER = { "level", "complete", "free", "craft", "dungeon", "raid", "gear", "none" }
 
 function Goals.Register(key, provider)
     if type(key) ~= "string" or type(provider) ~= "table" then return end
