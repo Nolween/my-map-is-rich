@@ -71,6 +71,7 @@ local rows = {}
 local mode = "level"         -- l'objectif montré : "level" ou "free"
 local sel = 1                -- la ligne choisie de la feuille de route
 local rowTop = 0             -- (#6) la première ligne montrée, quand la feuille de route est plus longue que la colonne
+local pickZone               -- (#6) la zone choisie à la main, gardée d'une ouverture à l'autre (tous les niveaux)
 local rowsShown = 0          -- (#6) le nombre de lignes qui tiennent dans la colonne
 local route                  -- la route affichée (Plan.Route), jusqu'au 60
 
@@ -478,7 +479,14 @@ local function StepColor(step)
 end
 
 local function FillRoute(s)
-    for _, r in ipairs(rows) do r:Hide(); r.line:Hide(); r.dot:Hide() end
+    -- (#6 : une ligne quittée sans que la manette le sache, la fenêtre fermée
+    -- ou la liste refaite, gardait son surlignage ; seule la ligne de la
+    -- manette le garde)
+    local cur = F.Current and F.Current()
+    for _, r in ipairs(rows) do
+        r:Hide(); r.line:Hide(); r.dot:Hide()
+        if r ~= cur then r:UnlockHighlight() end
+    end
     -- (les lignes sous l'intro, à la hauteur de son texte)
     local y = 42 + TextH(s.intro) + 12
     s.empty:ClearAllPoints()
@@ -534,8 +542,10 @@ local function FillRoute(s)
             r.bg:SetColorTexture(1, 0.82, 0, i == sel and 0.12 or 0)
             r.line:SetColorTexture(here and 0.54 or 0.18, here and 0.43 or 0.14, here and 0.16 or 0.1, 1)
             r.line:Show()
-            r.dot:SetSize(here and 12 or 8, here and 12 or 8)
-            if here then r.dot:SetVertexColor(1, 0.82, 0, 1) else r.dot:SetVertexColor(0.35, 0.29, 0.21, 1) end
+            -- (#6, tous les niveaux : le point d'or aussi pour la zone choisie)
+            local lit = here or (step.all and i == sel)
+            r.dot:SetSize(lit and 12 or 8, lit and 12 or 8)
+            if lit then r.dot:SetVertexColor(1, 0.82, 0, 1) else r.dot:SetVertexColor(0.35, 0.29, 0.21, 1) end
             r.dot:Show()
             r:Show()
         end
@@ -837,6 +847,7 @@ Select = function(i)
     if not route or not route[i] then return end
     if sel == i then return end
     sel = i
+    pickZone = route[i].zone
     -- (#6 : une liste plus longue que la colonne défile pour garder une ligne
     -- de plus autour de la ligne choisie ; le cadre de la manette suit la ligne)
     local before = rowTop
@@ -953,6 +964,12 @@ local function Build()
     function road:SetOffset(o)
         rowTop = math.max(0, o)
         LV.Refresh()
+        -- (#6 : à la molette ou au stick, le cadre de la manette reste sur sa
+        -- ligne, qui montre une autre zone : la zone choisie la suit)
+        local cur = F.Current and F.Current()
+        if cur and cur.index and cur:IsShown() and tContains(rows, cur) and cur.index ~= sel then
+            Select(cur.index)
+        end
     end
     road:EnableMouseWheel(true)
     road:SetScript("OnMouseWheel", function(self, delta) self:SetOffset(rowTop - delta) end)
@@ -1070,6 +1087,12 @@ function LV.Refresh()
             end
             -- (au départ, ta tranche)
             if sel > #route then sel = 1 end
+            -- (#6, tous les niveaux : la zone choisie garde sa ligne, la liste refaite)
+            if Plan.All() and pickZone then
+                for i, st in ipairs(route) do
+                    if st.zone == pickZone then sel = i break end
+                end
+            end
         end
     end
     -- (2.6.1 : les propositions du Guide, qui disent ce que fait A ; pas encore
@@ -1117,7 +1140,10 @@ function LV.Open(key)
     LV.Refresh()
     -- (ta tranche choisie d'office)
     if route then
-        for i, st in ipairs(route) do if st.here then sel = i end end
+        -- (#6, tous les niveaux : la zone choisie la dernière fois, sinon la tienne)
+        if not (Plan.All() and pickZone and route[sel] and route[sel].zone == pickZone) then
+            for i, st in ipairs(route) do if st.here then sel = i end end
+        end
         rowTop = math.max(0, sel - 2)
         LV.Refresh()
     end
@@ -1143,6 +1169,11 @@ end
 
 P.DefineContext("level", 58, function() return OS.Active("level") or OS.Active("free") end, "window")
 P.SetAction("level", "PAD1", function()
+    -- (#6 : A fait la zone de la ligne que la manette entoure)
+    local cur = F.Current and F.Current()
+    if cur and cur.index and cur:IsShown() and tContains(rows, cur) and cur.index ~= sel then
+        Select(cur.index)
+    end
     if OnRow() then LV.Go() else F.Activate("LeftButton") end
 end, function()
     local step = OnRow()
