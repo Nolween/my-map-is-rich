@@ -151,10 +151,12 @@ local function Travel(here, point)
     travelCount = travelCount + 1
     return plan.secs
 end
+S.Travel = Travel     -- (le joueur, 28 décembre 2026 : aussi l'ordre des circuits, Circuit.lua)
 
 local function ForgetTravel()
     wipe(travelKept)
     travelCount = 0
+    if mod.Circuit and mod.Circuit.ForgetTravel then mod.Circuit.ForgetTravel() end
 end
 
 ---------------------------------------------------------------------------

@@ -11,6 +11,8 @@
 -- faire les objectifs, et en les faisant avant de la rendre ; puis chaque étape
 -- est essayée ailleurs dans la suite, tant que le circuit raccourcit et que cet
 -- ordre tient. Les quêtes de ton journal y sont, là où il reste à faire.
+-- (le joueur, 28 décembre 2026) D'une zone à une autre, le plus proche compte
+-- le vrai trajet, vols, tram et bateaux compris (Dist, Hops).
 -- (2.6.5) Le circuit d'une zone se range par gestes, au plus court, prévoit
 -- les suites de chaîne et se refait à chaque quête qui bouge : « Le circuit
 -- d'une zone au plus court », plus bas (BuildZone, C.Reoptimize).
@@ -285,8 +287,35 @@ end
 ---------------------------------------------------------------------------
 -- L'ordre
 ---------------------------------------------------------------------------
-local function Dist(a, b)
+local function Line(a, b)
     return math.sqrt((a.u - b.u) ^ 2 + (a.v - b.v) ^ 2)
+end
+
+-- (le joueur, 28 décembre 2026) D'une zone à une autre, le vrai trajet : les
+-- vols, le tram, les bateaux. hops[za][zb] : le rapport de son temps, d'un
+-- centre de zone à l'autre (Suggest.lua : S.Travel), à celui de la ligne
+-- droite ; false tant qu'il n'est pas calculé (la ligne droite compte) : Hops,
+-- plus bas, le calcule en arrière-plan puis refait le circuit en cours
+local hops, want, redo = {}, false, false
+local zoneOf = setmetatable({}, { __mode = "k" })   -- (la zone d'un point, tant qu'il ne bouge pas)
+local function Zone(p)
+    local z = zoneOf[p]
+    if not z or z[1] ~= p.u or z[2] ~= p.v then
+        z = { p.u, p.v, ns.Map.Coords.ZoneAt(p.u, p.v) or 0 }
+        zoneOf[p] = z
+    end
+    return z[3]
+end
+
+local function Dist(a, b)
+    local d = Line(a, b)
+    local za, zb = Zone(a), Zone(b)
+    if za == zb or za == 0 or zb == 0 then return d end
+    if za > zb then za, zb = zb, za end    -- (dans les deux sens, le même : Improve retourne des morceaux)
+    local list = hops[za] or {}
+    hops[za] = list
+    if list[zb] == nil then list[zb], want = false, true end
+    return d * (list[zb] or 1)
 end
 
 -- (l'ordre tient : chaque étape après celles qu'elle demande)
@@ -764,7 +793,8 @@ local function Cands(a)
         if not p.inside then outside[#outside + 1] = p end
     end
     if #outside > 0 then list = outside end
-    for _, p in ipairs(list) do p.d = Dist(a, p) end
+    -- (à vol d'oiseau : un monstre de dix zones n'y demande pas dix trajets)
+    for _, p in ipairs(list) do p.d = Line(a, p) end
     table.sort(list, function(x, y) return x.d < y.d end)
     while #list > CANDS_MAX do table.remove(list) end
     a.cands = list
@@ -1699,3 +1729,60 @@ ns.On("TRAVEL_ARRIVED", function(goal)
         Advance(true)
     end
 end)
+
+-- (le joueur, 28 décembre 2026) Les trajets d'une zone à une autre que le
+-- calcul a croisés (Dist, plus haut), calculés en arrière-plan, quelques ms par
+-- image (Suggest.lua : S.Travel, gardé avec ses temps de trajet) ; puis le
+-- circuit en cours est refait, comme quand une quête bouge
+local hopJob, warmed
+local function Center(z)
+    local l, r, t, b = ns.Map.Coords.Rect(z)
+    return l and Pl().PointAtUV((l + r) / 2, (t + b) / 2)
+end
+
+local function Hops()
+    local S = mod.Suggest
+    -- (un circuit repris après un /reload : les trajets entre ses zones d'abord,
+    -- avant qu'une quête qui bouge ne le refasse à vol d'oiseau)
+    if active and active ~= warmed then
+        warmed = active
+        for _, a in ipairs(active.stops) do
+            for _, b in ipairs(active.stops) do Dist(a, b) end
+        end
+    end
+    if (hopJob and not hopJob.dead) or not want or not (active and S and S.Travel and Pl()) then return end
+    hopJob = ns.Job(function()
+        local todo, all = {}, redo
+        want, redo = false, false
+        for za, list in pairs(hops) do
+            for zb, r in pairs(list) do
+                if all or not r then todo[#todo + 1] = { list, zb, za } end
+            end
+        end
+        for _, t in ipairs(todo) do
+            local pa, pb = Center(t[3]), Center(t[2])
+            local line = pa and pb and Secs(Line(pa, pb), pa)
+            t[1][t[2]] = line and line > 0 and S.Travel(pa, pb) / line or 1
+        end
+        return #todo
+    end, function(n)
+        hopJob = nil
+        if not (n > 0 and active and Insertable(active)) then return end
+        if C.Reoptimize(active, Pl().PlayerPoint(), false) then
+            local nxt = active.stops[active.at]
+            ns.Print(L.GUIDE_CIRCUIT_REORDER, nxt and nxt.label or "")
+            Advance(true)
+        else
+            Save()
+            Changed()
+        end
+    end)
+end
+ns.On("GUIDE_CIRCUIT", Hops)
+
+-- (Suggest.lua, ForgetTravel : un niveau, un vol peut-être appris, un réglage)
+-- Les trajets sont refaits ; d'ici là, les anciens comptent
+function C.ForgetTravel()
+    want, redo = true, true
+    Hops()
+end
