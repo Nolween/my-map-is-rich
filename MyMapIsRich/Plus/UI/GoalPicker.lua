@@ -96,7 +96,14 @@ function GP.Line(key)
     if not label then return G.Status(key) end
     local Pl = ns.TravelPlanner
     local here = Pl and Pl.PlayerPoint()
-    if here and point and point.cont == here.cont and point.x and ns.RouteHud then
+    -- (le joueur, 28 décembre 2026) Le trajet y va déjà : le temps de son
+    -- itinéraire, vols, tram et bateaux compris, plutôt que la ligne droite
+    local T = ns.Travel
+    local goal = T and T.Goal and T.Goal()
+    local left = point and goal and goal.x == point.x and goal.y == point.y and T.Remaining and T.Remaining()
+    if left and ns.RouteHud then
+        label = label .. ns.SEP .. ns.RouteHud.Duration(left)
+    elseif here and point and point.cont == here.cont and point.x and ns.RouteHud then
         local d = math.sqrt((here.x - point.x) ^ 2 + (here.y - point.y) ^ 2)
         label = label .. ns.SEP .. ns.RouteHud.Yards(d)
     elseif point and Pl then

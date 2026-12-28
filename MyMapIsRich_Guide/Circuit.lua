@@ -1335,7 +1335,7 @@ function C.Times(c, here)
         end
         local act = (s.kind == "take" and TAKE_SECS) or (s.kind == "turnin" and TURNIN_SECS)
             or (s.kind == "go" and 0) or GOAL_SECS
-        s.secs = walk + act
+        s.secs, s.walk = walk + act, walk
         prev = s.point or prev
     end
 end
@@ -1454,6 +1454,12 @@ function C.Remaining()
     if not active then return 0 end
     local n = 0
     for i = active.at, #active.stops do n = n + (active.stops[i].secs or 0) end
+    -- (le joueur, 28 décembre 2026) Le trajet va à l'étape en cours : le temps de
+    -- son itinéraire (Travel/Guide.lua : vols, tram, bateaux compris) plutôt que
+    -- la ligne droite
+    local s, goal = active.stops[active.at], T() and T().Goal()
+    local left = s and s.walk and s.point and goal and goal.x == s.point.x and goal.y == s.point.y and T().Remaining()
+    if left then n = n - s.walk + left end
     return n
 end
 
