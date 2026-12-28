@@ -1604,6 +1604,8 @@ ns.AddLocale("enUS", {
     LEVEL_QLV_EASY = "More easy quests: the Guide first goes through zones below your level.",
     LEVEL_QLV_LOW = "Quests always below your level: calmer fights, a slower climb.",
     LEVEL_QLV_CLICK = "Click a box: the nearest edge of the range moves there. The top can go below 0.",
+    LEVEL_QLV_ALL = "Every level, every zone",
+    LEVEL_QLV_ALL_TIP = "For finishing zones: quests from level 1 to the top of the range, in every zone, starting zones too. The Guide starts with the lowest.",
     LEVEL_OPT_DUNGEONS = "Suggest dungeons of your level",
     LEVEL_OPT_REMINDERS = "Reminders: flight paths to learn",
     LEVEL_FOOT_FREE = "With free quests, your zones are only advice. Your path keeps only what you add to it.",

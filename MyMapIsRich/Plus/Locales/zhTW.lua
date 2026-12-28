@@ -1351,6 +1351,8 @@ ns.AddLocale("zhTW", {
     LEVEL_QLV_EASY = "多一些簡單任務：指南先去比你等級低的區域。",
     LEVEL_QLV_LOW = "任務總低於你的等級：戰鬥輕鬆，升級較慢。",
     LEVEL_QLV_CLICK = "點擊一個格子：範圍中最近的一端移到這裡。上限可以低於 0。",
+    LEVEL_QLV_ALL = "所有等級，所有區域",
+    LEVEL_QLV_ALL_TIP = "用於清完區域：從 1 級到範圍上限的任務，所有區域都算，新手區域也算。指南從最低的開始。",
     LEVEL_OPT_DUNGEONS = "推薦你等級的地城",
     LEVEL_OPT_REMINDERS = "提醒：要學的飛行點",
     LEVEL_FOOT_FREE = "自由任務時，你的區域只是建議。你的路徑只保留你加入的內容。",

@@ -15,7 +15,8 @@
 --               niveau des quêtes (3.2.1 : celui des monstres avant), de −6 à
 --               +3 (levelBelow, levelAbove du cœur : la fourchette du Guide ;
 --               2.7.2 : on clique une case, le bord le plus proche y vient, le
---               haut peut passer sous 0 ; le Guide part du bas) ; les donjons,
+--               haut peut passer sous 0 ; le Guide part du bas ; demandé
+--               par un joueur, #6 : la case Tous les niveaux, levelAll) ; les donjons,
 --               les rappels ; (2.6.3) les quêtes élites, pour les deux façons
 --               de monter (questElites du cœur : Quests/Offers.lua, EliteOut)
 --   2 · Ta feuille de route
@@ -148,12 +149,15 @@ local PACE_TAB = { all = "LEVEL_PACE_ALL_SHORT" }
 -- sous le bas, comme Plan.Window)
 local function Bounds()
     local lo, hi = -(tonumber(Opt().levelBelow) or 6), tonumber(Opt().levelAbove) or 3
+    -- (tous les niveaux, levelAll : les cases du bas toutes allumées)
+    if Opt().levelAll then lo = math.min(lo, -6) end
     return lo, math.max(lo, hi)
 end
 
 -- La phrase du niveau des quêtes, selon la fourchette (dans l'info-bulle des
 -- cases ; 2.7.2 : le haut sous 0, des quêtes toujours plus basses que toi)
 local function RangeHelp()
+    if Opt().levelAll then return L.LEVEL_QLV_ALL_TIP end
     local lo, hi = Bounds()
     if hi < 0 then return L.LEVEL_QLV_LOW end
     return hi >= 3 and L.LEVEL_QLV_HARD or (lo <= -5 and L.LEVEL_QLV_EASY or L.LEVEL_QLV_RANGE_HELP)
@@ -240,6 +244,8 @@ local function BuildAim(s)
             local d = self.d
             if d < lo or (d <= hi and d - lo < hi - d) then
                 Opt().levelBelow = -d
+                -- (tous les niveaux : une case du bas ramène le bas de la fourchette)
+                Opt().levelAll = false
             elseif d ~= lo or d > hi then
                 Opt().levelAbove = d
             end
@@ -248,6 +254,14 @@ local function BuildAim(s)
         UI.Tip(c, L.LEVEL_QLV, function() return RangeHelp() .. "\n\n" .. L.LEVEL_QLV_CLICK end)
         well.cells[i] = c
     end
+    -- (demandé par un joueur, #6 : tous les niveaux, toutes les zones, pour finir
+    -- les zones ; levelAll du cœur, Plan.All)
+    well.all = UI.Check(well, L.LEVEL_QLV_ALL, "GameFontHighlightSmall", 20)
+    UI.Tip(well.all, L.LEVEL_QLV_ALL, L.LEVEL_QLV_ALL_TIP)
+    well.all:SetScript("OnClick", function(self)
+        Opt().levelAll = self:GetChecked() and true or false
+        Changed()
+    end)
     -- (les donjons, les rappels)
     well.dungeons = UI.Check(well, L.LEVEL_OPT_DUNGEONS, "GameFontHighlightSmall", 20)
     well.dungeons:SetScript("OnClick", function(self)
@@ -344,8 +358,9 @@ local function LayoutAim(s)
         c:SetHeight(cellH)
         c:SetPoint("TOPLEFT", 12 + (i - 1) * (c:GetWidth() + 2), -w)
     end
-    w = w + cellH + 14
-    for _, cb in ipairs(guided and { well.dungeons, well.reminders } or {}) do
+    -- (la case tous les niveaux, sous les cases, pour les deux objectifs)
+    w = w + cellH + 8
+    for _, cb in ipairs(guided and { well.all, well.dungeons, well.reminders } or { well.all }) do
         local h = LineH(cb.text, 20)
         cb:ClearAllPoints()
         cb:SetPoint("TOPLEFT", 8, -(w + (h - 20) / 2))
@@ -377,6 +392,7 @@ local function FillAim(s)
         if on then c.text:SetTextColor(0, 0, 0) else c.text:SetTextColor(r, g, b) end
         c:SetAlpha(on and 1 or 0.7)
     end
+    well.all:SetChecked(Opt().levelAll == true)
     well.dungeons:SetChecked(Opt().guideDungeons ~= false)
     well.reminders:SetChecked(Opt().guideReminders ~= false)
     s.elites:SetChecked(Opt().questElites ~= false)

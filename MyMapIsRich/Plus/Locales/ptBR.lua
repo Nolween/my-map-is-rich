@@ -1351,6 +1351,8 @@ ns.AddLocale("ptBR", {
     LEVEL_QLV_EASY = "Mais missões fáceis: o Guia passa primeiro pelas zonas mais baixas que você.",
     LEVEL_QLV_LOW = "Missões sempre abaixo do seu nível: lutas tranquilas, subida mais lenta.",
     LEVEL_QLV_CLICK = "Clique numa casa: a borda mais próxima da faixa vai para ela. O máximo pode ficar abaixo de 0.",
+    LEVEL_QLV_ALL = "Todos os níveis, todas as zonas",
+    LEVEL_QLV_ALL_TIP = "Para completar zonas: as missões do nível 1 ao máximo da faixa, em todas as zonas, inclusive as iniciais. O Guia começa pelas mais baixas.",
     LEVEL_OPT_DUNGEONS = "Sugerir masmorras do seu nível",
     LEVEL_OPT_REMINDERS = "Lembretes: voos a aprender",
     LEVEL_FOOT_FREE = "Com missões livres, suas zonas são só um conselho. Seu caminho guarda só o que você adiciona.",

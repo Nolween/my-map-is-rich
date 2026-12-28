@@ -437,8 +437,9 @@ local function Compute()
         Weigh(b, pace, level)
         if zone == hereZone then
             b.travel = 0
-        elseif b.n >= MIN_ZONE and b.hub and not Plan.StartZone(zone) then
-            -- (pas la zone de départ d'une autre race : Plan.StartZone)
+        elseif b.n >= MIN_ZONE and b.hub and (Plan.All() or not Plan.StartZone(zone)) then
+            -- (pas la zone de départ d'une autre race : Plan.StartZone ; sauf
+            -- tous les niveaux, Plan.All)
             b.hubPoint = PointAt(b.hub.spot, Db.Name(b.hub.ref))
             b.travel = Rough(here, b.hubPoint)
             others[#others + 1] = b

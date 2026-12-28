@@ -1604,6 +1604,8 @@ ns.AddLocale("frFR", {
     LEVEL_QLV_EASY = "Des quêtes faciles en plus : le Guide passe d'abord par les zones plus basses que toi.",
     LEVEL_QLV_LOW = "Des quêtes toujours plus basses que toi : des combats tranquilles, une montée plus lente.",
     LEVEL_QLV_CLICK = "Clique une case : le bord le plus proche de la fourchette y vient. Le haut peut passer sous 0.",
+    LEVEL_QLV_ALL = "Tous les niveaux, toutes les zones",
+    LEVEL_QLV_ALL_TIP = "Pour finir les zones : les quêtes du niveau 1 au haut de la fourchette, dans toutes les zones, celles de départ aussi. Le Guide commence par les plus basses.",
     LEVEL_OPT_DUNGEONS = "Proposer les donjons de ton niveau",
     LEVEL_OPT_REMINDERS = "Rappels : vols à apprendre",
     LEVEL_FOOT_FREE = "En quêtes libres, tes zones restent un conseil. Ton chemin ne garde que ce que tu y ajoutes.",

@@ -1351,6 +1351,8 @@ ns.AddLocale("zhCN", {
     LEVEL_QLV_EASY = "多一些简单任务：指南先去比你等级低的区域。",
     LEVEL_QLV_LOW = "任务总低于你的等级：战斗轻松，升级较慢。",
     LEVEL_QLV_CLICK = "点击一个格子：范围中最近的一端移到这里。上限可以低于 0。",
+    LEVEL_QLV_ALL = "所有等级，所有区域",
+    LEVEL_QLV_ALL_TIP = "用于清完区域：从 1 级到范围上限的任务，所有区域都算，新手区域也算。指南从最低的开始。",
     LEVEL_OPT_DUNGEONS = "推荐你等级的地下城",
     LEVEL_OPT_REMINDERS = "提醒：要学的飞行点",
     LEVEL_FOOT_FREE = "自由任务时，你的区域只是建议。你的路径只保留你加入的内容。",

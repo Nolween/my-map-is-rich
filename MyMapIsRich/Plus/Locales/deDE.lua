@@ -1351,6 +1351,8 @@ ns.AddLocale("deDE", {
     LEVEL_QLV_EASY = "Mehr leichte Quests: Der Guide geht zuerst durch Gebiete unter deiner Stufe.",
     LEVEL_QLV_LOW = "Quests immer unter deiner Stufe: ruhigere Kämpfe, langsamerer Aufstieg.",
     LEVEL_QLV_CLICK = "Klicke ein Feld: Die nächste Grenze des Bereichs rückt dorthin. Die obere kann unter 0 gehen.",
+    LEVEL_QLV_ALL = "Alle Stufen, alle Gebiete",
+    LEVEL_QLV_ALL_TIP = "Zum Abschließen von Gebieten: Quests von Stufe 1 bis zur oberen Grenze des Bereichs, in allen Gebieten, auch in Startgebieten. Der Guide beginnt mit den niedrigsten.",
     LEVEL_OPT_DUNGEONS = "Dungeons deiner Stufe vorschlagen",
     LEVEL_OPT_REMINDERS = "Erinnerungen: Flugpunkte lernen",
     LEVEL_FOOT_FREE = "Bei freien Quests sind deine Zonen nur ein Rat. Dein Weg behält nur, was du hinzufügst.",

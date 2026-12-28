@@ -62,6 +62,9 @@ local DEFAULTS = {
     levelAbove = 3,        -- avant) : tant de niveaux sous le tien, et au-dessus (l'écran Niveau,
                            -- MyMapIsRich_Guide : Plan.Fit ; 2.7.2 : levelAbove peut être négatif,
                            -- le haut sous ton niveau)
+    levelAll = false,      -- (demandé par un joueur, #6) tous les niveaux : le bas de la fourchette au
+                           -- niveau 1, et toutes les zones, celles de départ aussi (pour finir les
+                           -- zones ; l'écran Niveau, Plan.All)
     guidePace = "balanced", -- le rythme du guide : fast (le plus rapide), balanced (équilibré), all (toutes les quêtes)
     guideDungeons = true,  -- ... un donjon de ton niveau parmi ses propositions
     guideReminders = true, -- ... les rappels (les vols pas encore appris près de toi)

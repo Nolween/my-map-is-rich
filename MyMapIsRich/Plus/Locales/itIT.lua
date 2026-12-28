@@ -1351,6 +1351,8 @@ ns.AddLocale("itIT", {
     LEVEL_QLV_EASY = "Più missioni facili: la Guida passa prima dalle zone più basse di te.",
     LEVEL_QLV_LOW = "Missioni sempre sotto il tuo livello: scontri tranquilli, salita più lenta.",
     LEVEL_QLV_CLICK = "Clicca una casella: il bordo più vicino della fascia si sposta lì. Il massimo può scendere sotto 0.",
+    LEVEL_QLV_ALL = "Tutti i livelli, tutte le zone",
+    LEVEL_QLV_ALL_TIP = "Per completare le zone: le missioni dal livello 1 al massimo della fascia, in tutte le zone, anche quelle iniziali. La Guida comincia dalle più basse.",
     LEVEL_OPT_DUNGEONS = "Proponi istanze del tuo livello",
     LEVEL_OPT_REMINDERS = "Promemoria: voli da apprendere",
     LEVEL_FOOT_FREE = "Con missioni libere, le tue zone sono solo un consiglio. Il tuo cammino tiene solo ciò che aggiungi.",

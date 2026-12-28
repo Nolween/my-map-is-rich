@@ -17,7 +17,10 @@
 --   Plan.Window(level)    la fourchette : lo, hi, les niveaux des quêtes que tu
 --                         veux faire (le réglage levelBelow / levelAbove du
 --                         cœur, réglé dans l'écran Niveau ; 3.2.1 : le niveau
---                         des quêtes, plus celui des monstres)
+--                         des quêtes, plus celui des monstres ; levelAll : le
+--                         bas au niveau 1)
+--   Plan.All()            (demandé par un joueur, #6) tous les niveaux et toutes
+--                         les zones, celles de départ aussi (levelAll du cœur)
 --   Plan.Fit(id, lo, hi)  une quête dans la fourchette : "ok", "easy" (trop
 --                         basse) ou "hard" (trop haute) ; son niveau seul
 --   Plan.Ease(id, lo, hi) (2.7.2) ce que compte son XP pour choisir : 1 au bas
@@ -78,12 +81,20 @@ local function Level() return Plain(UnitLevel("player")) or 1 end
 ---------------------------------------------------------------------------
 -- La fourchette
 ---------------------------------------------------------------------------
+-- (demandé par un joueur, #6 : pour finir les zones, tous les niveaux et toutes
+-- les zones ; levelAll du cœur, la case de l'écran Niveau)
+function Plan.All()
+    local o = ns.db and ns.db.options
+    return (o and o.levelAll) == true
+end
+
 -- (2.7.2 : le haut peut être sous ton niveau, levelAbove négatif ; jamais sous le bas)
 function Plan.Window(level)
     level = level or Level()
     local o = ns.db and ns.db.options or {}
     local below, above = tonumber(o.levelBelow) or 6, tonumber(o.levelAbove) or 3
-    local lo = math.max(1, level - below)
+    -- (tous les niveaux, Plan.All : le bas au niveau 1)
+    local lo = Plan.All() and 1 or math.max(1, level - below)
     return lo, math.max(lo, level + above)
 end
 
@@ -332,12 +343,14 @@ local function Build()
         if level >= MAX_LEVEL then break end
         local cands, small, mine = {}, nil, nil
         -- (3.2.1 : les zones dont les niveaux croisent ta fourchette, aussi
-        -- celles plus basses que toi)
+        -- celles plus basses que toi ; tous les niveaux, Plan.All : les zones
+        -- de départ aussi)
         local lo, hi = Plan.Window(level)
+        local all = Plan.All()
         for zone, pool in pairs(pools) do
             ns.Slice()
             local zlo, zhi = Plan.Levels(zone)
-            if zlo and zhi >= lo and zlo <= hi + NEED_AHEAD and (zone == here or not Plan.StartZone(zone)) then
+            if zlo and zhi >= lo and zlo <= hi + NEED_AHEAD and (zone == here or all or not Plan.StartZone(zone)) then
                 local lv, rest, n, _, eased, avg = Simulate(pool, level, xpIn, taken)
                 if n > 0 then
                     local gain = (lv + rest / (Plan.XP_LEVEL[lv] or 1)) - (level + xpIn / (Plan.XP_LEVEL[level] or 1))
