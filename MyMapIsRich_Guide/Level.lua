@@ -873,6 +873,24 @@ function LV.Swap(i)
     LV.Refresh()
 end
 
+-- (#6, tous les niveaux : choisir une zone, c'est faire la sienne ; les
+-- « Aller à <zone> » que l'écran Niveau a mis au chemin avant (le milieu d'une
+-- zone, à son nom ; le trajet en cours aussi s'il en est un) en partent, pour
+-- que rien ne passe devant elle, et A pressé deux fois ne l'y met plus deux fois)
+local function DropZoneStops()
+    local T = ns.Travel
+    if not (T and T.Queue and T.Unqueue) then return end
+    local function ZoneStop(g)
+        return g and g.path == "hand" and not g.questID and g.map and g.mx == 0.5 and g.my == 0.5
+            and g.name == S.ZoneName(g.map)
+    end
+    local q = T.Queue()
+    for i = #q, 1, -1 do
+        if ZoneStop(q[i]) then T.Unqueue(i) end
+    end
+    if T.Goal and T.Cancel and ZoneStop(T.Goal()) then T.Cancel(false) end
+end
+
 -- A (2.6.1) : la zone choisie, n'importe laquelle, son circuit remplace celui
 -- d'ailleurs ; ton chemin déjà le sien, il reprend ; rien à y faire, le
 -- circuit d'ailleurs s'arrête et une autre zone a son milieu au chemin
@@ -881,6 +899,7 @@ function LV.Go()
     if not step then return end
     local kind = GoKind(step)
     if not kind then return end
+    if Plan.All() then DropZoneStops() end
     local Ci = mod.Circuit
     local function StopElsewhere()
         if Ci and Ci.Active() and not CircuitOf(step) then Ci.Stop() end
