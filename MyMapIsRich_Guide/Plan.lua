@@ -403,6 +403,31 @@ local function Build()
         prev = best.zone
         level, xpIn = best.level, best.xpIn
     end
+    -- (demandé par un joueur, #6 : tous les niveaux, Plan.All, toutes tes zones,
+    -- pas seulement celles de la route ; celles où il te reste des quêtes de la
+    -- fourchette, des plus basses aux plus hautes. L'écran Niveau en fait sa
+    -- feuille de route : steps.zones = { { zone, n, avg, from, to, here, all }, ... })
+    if Plan.All() then
+        local _, hi = Plan.Window(me.level)
+        local list = {}
+        for zone, pool in pairs(pools) do
+            local n, sum = 0, 0
+            for _, e in ipairs(pool) do
+                if e.level <= hi and e.need <= me.level + NEED_AHEAD then n, sum = n + 1, sum + e.level end
+            end
+            if n > 0 then
+                list[#list + 1] = { zone = zone, n = n, avg = sum / n, from = me.level, to = me.level,
+                    here = zone == here, all = true }
+            end
+        end
+        table.sort(list, function(a, b)
+            local la, lb = Plan.Levels(a.zone) or 0, Plan.Levels(b.zone) or 0
+            if la ~= lb then return la < lb end
+            if a.avg ~= b.avg then return a.avg < b.avg end
+            return a.zone < b.zone
+        end)
+        steps.zones = list
+    end
     return steps
 end
 

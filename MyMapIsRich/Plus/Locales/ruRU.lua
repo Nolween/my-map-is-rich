@@ -1359,6 +1359,7 @@ ns.AddLocale("ruRU", {
     LEVEL_ROUTE_SIDE = "≈ заданий: %d",
     LEVEL_ROUTE_INTRO_GUIDED = "Одна зона на диапазон уровней, с учётом уже сделанного.",
     LEVEL_ROUTE_INTRO_FREE = "Рекомендуемые зоны; в путь ничего не добавляется само.",
+    LEVEL_ROUTE_INTRO_ALL = "Все зоны, где у тебя остались задания, сначала самые низкие. Выбери одну, чтобы пройти её.",
     LEVEL_SWAP_TO = "Выбрать %s вместо этой",
     LEVEL_QUESTS = "заданий: %d",
     LEVEL_QUESTS_LEFT = "осталось заданий: %d",

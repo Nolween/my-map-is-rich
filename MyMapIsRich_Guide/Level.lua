@@ -70,6 +70,8 @@ local win
 local rows = {}
 local mode = "level"         -- l'objectif montré : "level" ou "free"
 local sel = 1                -- la ligne choisie de la feuille de route
+local rowTop = 0             -- (#6) la première ligne montrée, quand la feuille de route est plus longue que la colonne
+local rowsShown = 0          -- (#6) le nombre de lignes qui tiennent dans la colonne
 local route                  -- la route affichée (Plan.Route), jusqu'au 60
 
 local function Opt() return ns.db and ns.db.options or {} end
@@ -482,14 +484,20 @@ local function FillRoute(s)
     end
     s.empty:SetShown(#route == 0)
     s.empty:SetText(L.GUIDE_ROUTE_NONE)
+    -- (demandé par un joueur, #6 : une liste plus longue que la colonne défile,
+    -- à la molette et à la croix ; seulement les lignes qui tiennent dans la
+    -- colonne, à partir de rowTop)
+    local rowH = #route > 0 and LineH(Row(s, 1).zone, 18) + 14 or 0
+    rowsShown = rowH > 0 and math.max(1, math.min(MAX_ROWS, math.floor((SEC_H - 10 - y + 2) / (rowH + 2)))) or 0
+    rowTop = math.max(0, math.min(rowTop, #route - rowsShown))
+    s.offset = rowTop
     local total, seen = 0, {}
     for i, step in ipairs(route) do
         total = total + (step.n or 0)
-        local r = i <= MAX_ROWS and Row(s, i)
-        local rowH = r and LineH(r.zone, 18) + 14
-        -- (seulement les lignes qui tiennent dans la colonne)
-        if r and y + rowH <= SEC_H - 10 then
+        local r = i > rowTop and i - rowTop <= rowsShown and Row(s, i - rowTop)
+        if r then
             local here = step.here
+            r.index = i
             r.step = step
             r:ClearAllPoints()
             r:SetHeight(rowH)
@@ -505,6 +513,8 @@ local function FillRoute(s)
             local note = L.LEVEL_ROW_YOU:format(Band(step)) .. ns.SEP
                 .. (here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n))
             if seen[step.zone] then note = note .. ns.SEP .. L.LEVEL_AGAIN end
+            -- (tous les niveaux, #6 : ses quêtes seulement ; ta tranche, c'est ton niveau)
+            if step.all then note = here and L.LEVEL_QUESTS_LEFT:format(step.n) or L.LEVEL_QUESTS:format(step.n) end
             r.note:SetText(note)
             if here then r.note:SetTextColor(1, 0.82, 0) else r.note:SetTextColor(UI.RGB("textDim")) end
             r.edge:SetShown(here or i == sel)
@@ -589,6 +599,8 @@ local function Why(step)
         end
         if #out > 0 then return out end
     end
+    -- (tous les niveaux, #6 : une liste de zones, pas une route ; rien avant elle)
+    if step.all then return out end
     local i
     for k, st in ipairs(route or {}) do if st == step then i = k end end
     local prev = i and route[i - 1]
@@ -810,7 +822,19 @@ Select = function(i)
     if not route or not route[i] then return end
     if sel == i then return end
     sel = i
+    -- (#6 : une liste plus longue que la colonne défile pour garder une ligne
+    -- de plus autour de la ligne choisie ; le cadre de la manette suit la ligne)
+    local before = rowTop
+    if rowsShown >= 3 then
+        if sel > rowTop + rowsShown - 1 then rowTop = sel - rowsShown + 1 end
+        if sel < rowTop + 2 then rowTop = sel - 2 end
+        rowTop = math.max(0, math.min(rowTop, #route - rowsShown))
+    end
     LV.Refresh()
+    if rowTop ~= before and F.SetCurrent and F.Current and F.Current() then
+        local r = rows[sel - rowTop]
+        if r and r:IsShown() then F.SetCurrent(r) end
+    end
 end
 
 -- ⇄ : l'autre zone de cette tranche ; la route se recalcule
@@ -907,6 +931,16 @@ local function Build()
     road.intro:SetJustifyH("LEFT")
     road.empty = UI.DimText(road, "", "GameFontHighlight")
     road.empty:SetJustifyH("LEFT")
+    -- (#6 : la molette fait défiler une liste plus longue que la colonne ; à la
+    -- croix, Pad/Focus.lua la fait défiler par rows, offset et SetOffset)
+    road.rows = rows
+    road.offset = 0
+    function road:SetOffset(o)
+        rowTop = math.max(0, o)
+        LV.Refresh()
+    end
+    road:EnableMouseWheel(true)
+    road:SetScript("OnMouseWheel", function(self, delta) self:SetOffset(rowTop - delta) end)
     win.zone = Section(COL1 + GAP + COL2 + GAP, COL3, L.LEVEL_COL3)
     local z = win.zone
     z.zone = UI.Text(z, "GameFontNormalLarge")
@@ -987,7 +1021,7 @@ local function Build()
         OS.Pad(key, {
             onY = function() LV.Show() end,
             yHint = "LEVEL_SHOW",
-            first = function() return rows[sel] or rows[1] end,
+            first = function() return rows[sel - rowTop] or rows[1] end,
             panes = function()
                 return {
                     { frame = win.aim, at = function()
@@ -997,7 +1031,7 @@ local function Build()
                         for _, b in ipairs(well.paces) do if b:IsShown() and b.pace == pace then return b end end
                         for _, b in ipairs(well.sorts) do if b:IsShown() and b.sort == sortBy then return b end end
                     end },
-                    { frame = win.road, at = function() return rows[sel] end },
+                    { frame = win.road, at = function() return rows[sel - rowTop] end },
                     { frame = win.zone, at = function() return win.zone.swap end },
                 }
             end,
@@ -1014,8 +1048,10 @@ function LV.Refresh()
         local all = Plan.Route(function() LV.Refresh() end)
         if all then
             route = {}
-            for _, st in ipairs(all) do
-                if st.from < 60 then route[#route + 1] = st end
+            -- (tous les niveaux, #6 : toutes tes zones, au lieu de la route)
+            local list = Plan.All() and all.zones
+            for _, st in ipairs(list or all) do
+                if list or st.from < 60 then route[#route + 1] = st end
             end
             -- (au départ, ta tranche)
             if sel > #route then sel = 1 end
@@ -1024,7 +1060,8 @@ function LV.Refresh()
     -- (2.6.1 : les propositions du Guide, qui disent ce que fait A ; pas encore
     -- calculées, par exemple en donjon : le calcul part, GUIDE_SUGGEST refait l'écran)
     if not S.Ready() then S.Get() end
-    win.road.intro:SetText(guided and L.LEVEL_ROUTE_INTRO_GUIDED or L.LEVEL_ROUTE_INTRO_FREE)
+    win.road.intro:SetText(Plan.All() and L.LEVEL_ROUTE_INTRO_ALL
+        or (guided and L.LEVEL_ROUTE_INTRO_GUIDED or L.LEVEL_ROUTE_INTRO_FREE))
     FillRoute(win.road)
     FillZone(win.zone)
     local pad = ns.PadUI()
@@ -1060,11 +1097,13 @@ function LV.Open(key)
     win.bar.spec.goal = mode
     route = nil
     sel = 1
+    rowTop = 0
     OS.Show(mode)
     LV.Refresh()
     -- (ta tranche choisie d'office)
     if route then
         for i, st in ipairs(route) do if st.here then sel = i end end
+        rowTop = math.max(0, sel - 2)
         LV.Refresh()
     end
 end

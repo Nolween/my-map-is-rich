@@ -1359,6 +1359,7 @@ ns.AddLocale("zhTW", {
     LEVEL_ROUTE_SIDE = "≈ %d 個任務",
     LEVEL_ROUTE_INTRO_GUIDED = "根據你已完成的內容，每個等級段一個區域。",
     LEVEL_ROUTE_INTRO_FREE = "建議的區域；不會自動加入你的路徑。",
+    LEVEL_ROUTE_INTRO_ALL = "所有還有任務的區域，從最低的開始。選一個去完成。",
     LEVEL_SWAP_TO = "改選%s",
     LEVEL_QUESTS = "%d 個任務",
     LEVEL_QUESTS_LEFT = "還剩 %d 個任務",

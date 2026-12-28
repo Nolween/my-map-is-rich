@@ -354,6 +354,7 @@ local function Compute()
     local lo, hi = Plan.Window(level)
     local o = ns.db and ns.db.options or {}
     local pace = o.guidePace or "balanced"
+    local allLevels = Plan.All()   -- (#6 : tous les niveaux, les quêtes grises aussi)
     local here = Pl() and Pl().PlayerPoint()
     local hu, hv
     if here then hu, hv = Pl().UV(here) end
@@ -371,8 +372,9 @@ local function Compute()
             and not (q.repeatable and Log.Done(id)) then
             offered[id] = true
             local fit = Plan.Fit(id, lo, hi)
-            -- (grise : trop facile, sauf pour Toutes les quêtes qui reprend les faciles pas grises)
-            if offer.trivial then fit = "easy" elseif fit == "easy" and pace == "all" then fit = "ok" end
+            -- (grise : trop facile, sauf pour Toutes les quêtes qui reprend les faciles pas grises ;
+            -- #6 : tous les niveaux, Plan.All, les grises aussi)
+            if offer.trivial and not allLevels then fit = "easy" elseif fit == "easy" and pace == "all" then fit = "ok" end
             local ref = Giver(q, id, me.side)
             local spot = ref and Nearest(Db.Places(ref), hu, hv)
             if spot then

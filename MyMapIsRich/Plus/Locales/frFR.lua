@@ -1612,6 +1612,7 @@ ns.AddLocale("frFR", {
     LEVEL_ROUTE_SIDE = "≈ %d quêtes",
     LEVEL_ROUTE_INTRO_GUIDED = "Une zone par tranche de niveaux, depuis ce que tu as déjà fait.",
     LEVEL_ROUTE_INTRO_FREE = "Des zones conseillées ; rien n'entre seul dans ton chemin.",
+    LEVEL_ROUTE_INTRO_ALL = "Toutes les zones où il te reste des quêtes, les plus basses d'abord. Choisis-en une pour la faire.",
     LEVEL_SWAP_TO = "Prendre %s à la place",
     LEVEL_QUESTS = "%d quêtes",
     LEVEL_QUESTS_LEFT = "%d quêtes restent",

@@ -1359,6 +1359,7 @@ ns.AddLocale("koKR", {
     LEVEL_ROUTE_SIDE = "≈ 퀘스트 %d개",
     LEVEL_ROUTE_INTRO_GUIDED = "이미 한 일을 바탕으로, 레벨 구간마다 지역 하나.",
     LEVEL_ROUTE_INTRO_FREE = "추천 지역. 길에 저절로 들어가는 것은 없습니다.",
+    LEVEL_ROUTE_INTRO_ALL = "아직 퀘스트가 남은 모든 지역, 낮은 지역부터. 하나를 골라 진행하세요.",
     LEVEL_SWAP_TO = "대신 %s 선택",
     LEVEL_QUESTS = "퀘스트 %d개",
     LEVEL_QUESTS_LEFT = "퀘스트 %d개 남음",

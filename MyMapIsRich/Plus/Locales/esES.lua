@@ -1359,6 +1359,7 @@ ns.AddLocale("esES", {
     LEVEL_ROUTE_SIDE = "≈ %d misiones",
     LEVEL_ROUTE_INTRO_GUIDED = "Una zona por franja de niveles, desde lo que ya has hecho.",
     LEVEL_ROUTE_INTRO_FREE = "Zonas aconsejadas; nada entra solo en tu camino.",
+    LEVEL_ROUTE_INTRO_ALL = "Todas las zonas donde te quedan misiones, las más bajas primero. Elige una para hacerla.",
     LEVEL_SWAP_TO = "Tomar %s en su lugar",
     LEVEL_QUESTS = "%d misiones",
     LEVEL_QUESTS_LEFT = "quedan %d misiones",

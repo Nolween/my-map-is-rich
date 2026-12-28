@@ -1359,6 +1359,7 @@ ns.AddLocale("zhCN", {
     LEVEL_ROUTE_SIDE = "≈ %d 个任务",
     LEVEL_ROUTE_INTRO_GUIDED = "根据你已完成的内容，每个等级段一个区域。",
     LEVEL_ROUTE_INTRO_FREE = "建议的区域；不会自动加入你的路径。",
+    LEVEL_ROUTE_INTRO_ALL = "所有还有任务的区域，从最低的开始。选一个去完成。",
     LEVEL_SWAP_TO = "改选%s",
     LEVEL_QUESTS = "%d 个任务",
     LEVEL_QUESTS_LEFT = "还剩 %d 个任务",

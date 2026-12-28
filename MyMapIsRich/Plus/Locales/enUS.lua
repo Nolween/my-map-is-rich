@@ -1612,6 +1612,7 @@ ns.AddLocale("enUS", {
     LEVEL_ROUTE_SIDE = "≈ %d quests",
     LEVEL_ROUTE_INTRO_GUIDED = "One zone per level band, from what you have already done.",
     LEVEL_ROUTE_INTRO_FREE = "Suggested zones; nothing goes into your path by itself.",
+    LEVEL_ROUTE_INTRO_ALL = "Every zone where quests are left for you, the lowest first. Pick one to do it.",
     LEVEL_SWAP_TO = "Take %s instead",
     LEVEL_QUESTS = "%d quests",
     LEVEL_QUESTS_LEFT = "%d quests left",

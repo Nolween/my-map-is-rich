@@ -1359,6 +1359,7 @@ ns.AddLocale("deDE", {
     LEVEL_ROUTE_SIDE = "≈ %d Quests",
     LEVEL_ROUTE_INTRO_GUIDED = "Ein Gebiet pro Stufenabschnitt, ausgehend von dem, was du schon erledigt hast.",
     LEVEL_ROUTE_INTRO_FREE = "Empfohlene Gebiete; nichts kommt von selbst in deinen Weg.",
+    LEVEL_ROUTE_INTRO_ALL = "Alle Gebiete, in denen du noch Quests hast, die niedrigsten zuerst. Wähle eines, um es zu erledigen.",
     LEVEL_SWAP_TO = "Stattdessen %s nehmen",
     LEVEL_QUESTS = "%d Quests",
     LEVEL_QUESTS_LEFT = "%d Quests übrig",
