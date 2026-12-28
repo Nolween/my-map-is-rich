@@ -1928,6 +1928,8 @@ ns.AddLocale("koKR", {
     GUIDE_PROGRESS_TAKE = "받을 것: %s",
     GUIDE_PROGRESS_TURNIN = "보고할 것: %s",
     GUIDE_DO_TAKE_ONE = "수락: %s",
+    GUIDE_DO_BUY = "%s 구매",
+    GUIDE_HAVE = "%s: %d / %d",
     GUIDE_DO_TAKE_N = "퀘스트 %d개 수락: %s",
     GUIDE_DO_TURNIN_ONE = "보고: %s",
     GUIDE_DO_TURNIN_N = "퀘스트 %d개 보고: %s",

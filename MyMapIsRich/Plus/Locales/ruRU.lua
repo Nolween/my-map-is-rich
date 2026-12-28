@@ -1928,6 +1928,8 @@ ns.AddLocale("ruRU", {
     GUIDE_PROGRESS_TAKE = "Взять: %s",
     GUIDE_PROGRESS_TURNIN = "Сдать: %s",
     GUIDE_DO_TAKE_ONE = "Взять «%s»",
+    GUIDE_DO_BUY = "Купить: %s",
+    GUIDE_HAVE = "%s: %d / %d",
     GUIDE_DO_TAKE_N = "Взять задания (%d): %s",
     GUIDE_DO_TURNIN_ONE = "Сдать «%s»",
     GUIDE_DO_TURNIN_N = "Сдать задания (%d): %s",

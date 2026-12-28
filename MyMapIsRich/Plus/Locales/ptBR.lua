@@ -1928,6 +1928,8 @@ ns.AddLocale("ptBR", {
     GUIDE_PROGRESS_TAKE = "Para pegar: %s",
     GUIDE_PROGRESS_TURNIN = "Para entregar: %s",
     GUIDE_DO_TAKE_ONE = "Pegar %s",
+    GUIDE_DO_BUY = "Comprar %s",
+    GUIDE_HAVE = "%s: %d / %d",
     GUIDE_DO_TAKE_N = "Pegar %d missões com %s",
     GUIDE_DO_TURNIN_ONE = "Entregar %s",
     GUIDE_DO_TURNIN_N = "Entregar %d missões a %s",

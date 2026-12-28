@@ -15,6 +15,9 @@
 --   Learn.Offers()        -> { { id, ref, spots, level }, ... } : les « ! » appris
 --   Learn.NotOffered(id, ref)  le PNJ ref a démenti la quête id
 --   Learn.Title(id)       le titre d'une quête apprise
+--   Learn.Need(id, item)  combien de cet objet sa page demande (QUEST_PROGRESS),
+--                         gardé pour le compte (MyMapIsRichPlusDB.questNeeds) ;
+--                         le Guide le fait acheter avant (Circuit.lua, ItemsFirst)
 local _, root = ...
 local ns = root.Plus
 local L = ns.L
@@ -261,6 +264,36 @@ function Learn.NotOffered(id, ref)
     return level ~= nil and level >= (UnitLevel("player") or 1)
 end
 
+-- (le joueur, 28 décembre 2026) La page d'une quête à rendre (QUEST_PROGRESS)
+-- dit ce qu'elle demande d'avoir : Applejack Still, 4 Shiny Red Apples
+local function Needs()
+    local id = Plain(Call(_G.GetQuestID))
+    if type(id) ~= "number" or id <= 0 or not ns.db then return end
+    local n = Plain(Call(_G.GetNumQuestItems))
+    local got = {}
+    for i = 1, type(n) == "number" and n or 0 do
+        local link = Plain(Call(_G.GetQuestItemLink, "required", i))
+        local item = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+        local count = Plain((select(3, Call(_G.GetQuestItemInfo, "required", i))))
+        if item and type(count) == "number" and count > 0 then got[item] = count end
+    end
+    if not next(got) then return end
+    ns.db.questNeeds = ns.db.questNeeds or {}
+    local old = ns.db.questNeeds[id]
+    local same = old ~= nil
+    for item, count in pairs(got) do
+        if not old or old[item] ~= count then same = false end
+    end
+    if same then return end
+    ns.db.questNeeds[id] = got
+    ns.Fire("QUEST_NEEDS", id)
+end
+
+function Learn.Need(id, item)
+    local t = ns.db and ns.db.questNeeds and ns.db.questNeeds[id]
+    return t and t[item] or nil
+end
+
 function Learn.Title(id)
     local e = ns.db and ns.db.learnedQuests and ns.db.learnedQuests[id]
     return e and e.title
@@ -293,6 +326,7 @@ events:SetScript("OnEvent", function(_, event, arg, ...)
         Touch()
         Remember()
         pcall(Direct, event)
+        if event == "QUEST_PROGRESS" then pcall(Needs) end
     elseif event == "GOSSIP_SHOW" or event == "QUEST_GREETING" then
         Touch()
         Remember()

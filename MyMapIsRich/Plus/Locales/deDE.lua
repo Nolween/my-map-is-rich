@@ -1928,6 +1928,8 @@ ns.AddLocale("deDE", {
     GUIDE_PROGRESS_TAKE = "Anzunehmen: %s",
     GUIDE_PROGRESS_TURNIN = "Abzugeben: %s",
     GUIDE_DO_TAKE_ONE = "%s annehmen",
+    GUIDE_DO_BUY = "%s kaufen",
+    GUIDE_HAVE = "%s: %d / %d",
     GUIDE_DO_TAKE_N = "%d Quests bei %s annehmen",
     GUIDE_DO_TURNIN_ONE = "%s abgeben",
     GUIDE_DO_TURNIN_N = "%d Quests bei %s abgeben",

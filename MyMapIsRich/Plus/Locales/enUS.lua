@@ -2181,6 +2181,8 @@ ns.AddLocale("enUS", {
     GUIDE_PROGRESS_TAKE = "To pick up: %s",
     GUIDE_PROGRESS_TURNIN = "To turn in: %s",
     GUIDE_DO_TAKE_ONE = "Pick up %s",
+    GUIDE_DO_BUY = "Buy %s",
+    GUIDE_HAVE = "%s: %d / %d",
     GUIDE_DO_TAKE_N = "Pick up %d quests from %s",
     GUIDE_DO_TURNIN_ONE = "Turn in %s",
     GUIDE_DO_TURNIN_N = "Turn in %d quests to %s",

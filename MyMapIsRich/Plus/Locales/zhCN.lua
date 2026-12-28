@@ -1928,6 +1928,8 @@ ns.AddLocale("zhCN", {
     GUIDE_PROGRESS_TAKE = "可接：%s",
     GUIDE_PROGRESS_TURNIN = "待交付：%s",
     GUIDE_DO_TAKE_ONE = "接受：%s",
+    GUIDE_DO_BUY = "购买 %s",
+    GUIDE_HAVE = "%s：%d / %d",
     GUIDE_DO_TAKE_N = "接受 %d 个任务：%s",
     GUIDE_DO_TURNIN_ONE = "交付：%s",
     GUIDE_DO_TURNIN_N = "交付 %d 个任务：%s",
