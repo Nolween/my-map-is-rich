@@ -485,8 +485,6 @@ ns.AddLocale("koKR", {
     GUIDE_COMPLETE_NONE = "아직 퀘스트가 있는 지역이 없습니다.",
     GUIDE_COMPLETE_PROGRESS = "%d / %d 완료",
     GUIDE_COMPLETE_ALL_DONE = "모두 완료",
-    GUIDE_COMPLETE_FOLLOW = "%s 완료하기",
-    GUIDE_COMPLETE_HINT = "이 지역 완료하기",
     GUIDE_COMPLETE_TITLE = "완료 · %s",
     GUIDE_COMPLETE_DONE_TITLE = "%s · 모두 완료",
     GUIDE_COMPLETE_LATER_TITLE = "%s · 지금은 더 없음",

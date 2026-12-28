@@ -485,8 +485,6 @@ ns.AddLocale("ruRU", {
     GUIDE_COMPLETE_NONE = "Пока ни в одной зоне нет заданий для тебя.",
     GUIDE_COMPLETE_PROGRESS = "Выполнено: %d из %d",
     GUIDE_COMPLETE_ALL_DONE = "Всё выполнено",
-    GUIDE_COMPLETE_FOLLOW = "Пройти: %s",
-    GUIDE_COMPLETE_HINT = "Пройти эту зону",
     GUIDE_COMPLETE_TITLE = "Прохождение · %s",
     GUIDE_COMPLETE_DONE_TITLE = "%s · всё выполнено",
     GUIDE_COMPLETE_LATER_TITLE = "%s · пока больше нечего",

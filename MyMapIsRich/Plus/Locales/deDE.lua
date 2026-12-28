@@ -485,8 +485,6 @@ ns.AddLocale("deDE", {
     GUIDE_COMPLETE_NONE = "Noch hat keine Zone Quests für dich.",
     GUIDE_COMPLETE_PROGRESS = "%d von %d erledigt",
     GUIDE_COMPLETE_ALL_DONE = "Alles erledigt",
-    GUIDE_COMPLETE_FOLLOW = "%s abschließen",
-    GUIDE_COMPLETE_HINT = "Diese Zone abschließen",
     GUIDE_COMPLETE_TITLE = "Abschluss · %s",
     GUIDE_COMPLETE_DONE_TITLE = "%s · alles erledigt",
     GUIDE_COMPLETE_LATER_TITLE = "%s · vorerst nichts mehr",

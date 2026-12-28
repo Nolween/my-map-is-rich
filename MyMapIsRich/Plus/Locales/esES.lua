@@ -485,8 +485,6 @@ ns.AddLocale("esES", {
     GUIDE_COMPLETE_NONE = "Aún ninguna zona tiene misiones para ti.",
     GUIDE_COMPLETE_PROGRESS = "%d de %d hechas",
     GUIDE_COMPLETE_ALL_DONE = "Todo hecho",
-    GUIDE_COMPLETE_FOLLOW = "Completar %s",
-    GUIDE_COMPLETE_HINT = "Completar esta zona",
     GUIDE_COMPLETE_TITLE = "Completar · %s",
     GUIDE_COMPLETE_DONE_TITLE = "%s · todo hecho",
     GUIDE_COMPLETE_LATER_TITLE = "%s · nada más por ahora",

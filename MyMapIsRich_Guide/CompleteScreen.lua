@@ -92,6 +92,10 @@ local function Followed()
     return z == nil or z.now == 0
 end
 
+-- Le bouton rouge et l'aide de A / Y : « Suivre : Complétion des quêtes »,
+-- comme sur les autres écrans (le joueur, 28 décembre 2026)
+local function FollowText() return L.WIN_FOLLOW:format(UI.GoalName("complete")) end
+
 ---------------------------------------------------------------------------
 -- Une liste de lignes (la même que celles de l'écran Donjon, Lists.lua :
 -- ce module peut être décoché) : { head, state } un titre ; { note } ou
@@ -510,13 +514,14 @@ local function Build()
     r.detail:SetPoint("TOPLEFT", 14, -10)
     r.detail:SetPoint("BOTTOMRIGHT", -20, 10)
     win.detail = NewList(r.detail, { Click = function() end, Cross = function() end })
-    -- (en bas : la barre d'action ; Compléter <zone> en fait ton objectif)
+    -- (en bas : la barre d'action ; « Suivre : Complétion des quêtes » fait de
+    -- la zone choisie ton objectif)
     OS.Bar(win, {
         goal = "complete",
         Subject = function() return current and S().ZoneName(current) or nil end,
         Followed = Followed,
         Follow = function() CS.Follow() end,
-        FollowLabel = function() return current and L.GUIDE_COMPLETE_FOLLOW:format(S().ZoneName(current)) or nil end,
+        FollowLabel = function() return current and FollowText() or nil end,
         yLabel = "LEVEL_SHOW",
         onY = function() CS.Show() end,
     })
@@ -652,7 +657,7 @@ P.SetAction("completescreen", "PAD1", function()
     CS.Go()
 end, function()
     local b = OnZone()
-    if b then return (b.zone == current and Followed()) and "SHARE_GO" or "GUIDE_COMPLETE_HINT" end
+    if b then return (b.zone == current and Followed()) and "SHARE_GO" or FollowText() end
     return "HINT_SELECT"
 end)
 OS.PadKeys("completescreen", "complete", function() return win end)
@@ -661,7 +666,7 @@ P.SetAction("completescreen", "PAD4", function()
     if OS.CanGo(win) then OS.Go() else CS.Go() end
 end, function()
     if OS.CanGo(win) then return OS.Held() and "LEVEL_GO_RESUME" or "SHARE_GO" end
-    return current and "GUIDE_COMPLETE_HINT" or nil
+    return current and FollowText() or nil
 end)
 P.SetAction("completescreen", "PAD2", function() CS.Close() end, "HINT_CLOSE")
 F.WINDOW_CONTEXTS.completescreen = true

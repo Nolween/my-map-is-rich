@@ -485,8 +485,6 @@ ns.AddLocale("zhCN", {
     GUIDE_COMPLETE_NONE = "还没有区域有适合你的任务。",
     GUIDE_COMPLETE_PROGRESS = "已完成 %d / %d",
     GUIDE_COMPLETE_ALL_DONE = "全部完成",
-    GUIDE_COMPLETE_FOLLOW = "完成 %s",
-    GUIDE_COMPLETE_HINT = "完成这个区域",
     GUIDE_COMPLETE_TITLE = "完成 · %s",
     GUIDE_COMPLETE_DONE_TITLE = "%s · 全部完成",
     GUIDE_COMPLETE_LATER_TITLE = "%s · 暂时没有了",
