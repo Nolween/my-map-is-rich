@@ -188,35 +188,7 @@ local function Objective(chk)
     end
 end
 
--- (le joueur, 28 décembre 2026 : « je n'ai pas les 4 pommes ») Une quête
--- répétable qui se rend là où elle se prend, contre des objets seulement
--- (Applejack Still : 4 Shiny Red Apples) : le jeu ne la donne que si tu les as
--- déjà. Le Guide les fait avoir d'abord (ItemsFirst, plus bas) : une étape
--- marquée chk.have, faite quand tes sacs en ont assez. Combien : appris à la
--- page de la quête (Quests/Learn.lua, Learn.Need), sinon 1
-local function ItemTitle(item)
-    local name = item and ns.Item and ns.Item.Info and ns.Item.Info(item)
-    if type(name) == "string" and name ~= "" then return name end
-end
-
-local function Need(chk)
-    local Learn = ns.Quests.Learn
-    return (Learn and Learn.Need and Learn.Need(chk.quest, chk.item)) or 1
-end
-
-local function Have(chk)
-    local get = (C_Item and C_Item.GetItemCount) or GetItemCount
-    if not get then return 0 end
-    local ok, n = pcall(get, chk.item)
-    return ok and type(n) == "number" and n or 0
-end
-
-local function HaveDone(chk)
-    return Log.Done(chk.quest) or Log.Quests()[chk.quest] ~= nil or Have(chk) >= Need(chk)
-end
-
 local function GoalDone(chk)
-    if chk.have then return HaveDone(chk) end
     local inLog = Log.Quests()[chk.quest]
     -- (plus dans le journal : rendue, abandonnée, ou jamais prise ; l'objectif ne sert plus)
     if not inLog or inLog.complete then return true end
@@ -244,11 +216,7 @@ function C.Progress(s)
         for _, chk in ipairs(s.checks) do
             local q = inLog[chk.quest]
             local o = q and not q.complete and Objective(chk)
-            if chk.have and not q then
-                local need = Need(chk)
-                out[#out + 1] = { text = L.GUIDE_HAVE:format(ItemTitle(chk.item) or "?", math.min(Have(chk), need), need),
-                    done = HaveDone(chk) and true or false }
-            elseif o then
+            if o then
                 out[#out + 1] = { text = o.text, done = o.finished and true or false }
             elseif q and q.complete then
                 out[#out + 1] = { text = Db.Title(chk.quest), done = true }
@@ -309,11 +277,7 @@ function C.StopFinished(s)
     for _, chk in ipairs(s.checks) do
         local q = inLog[chk.quest]
         local o = q and not q.complete and Objective(chk)
-        if chk.have then
-            if not HaveDone(chk) then return false end
-        elseif not (Log.Done(chk.quest) or (q and (q.complete or (o and o.finished)))) then
-            return false
-        end
+        if not (Log.Done(chk.quest) or (q and (q.complete or (o and o.finished)))) then return false end
     end
     return true
 end
@@ -410,16 +374,6 @@ end
 local function Label(s)
     local name = s.name or (s.ref and Db.Name(s.ref)) or ""
     local quests = s.quests or {}
-    -- (ItemsFirst : « Acheter Shiny Red Apple (4) », « Ramasser · … (4) »)
-    local first = s.checks and s.checks[1]
-    if first and first.have and s.kind ~= "take" and s.kind ~= "turnin" then
-        local item = ItemName(first.item)
-        if item then
-            local need = Need(first)
-            local text = s.kind == "use" and L.GUIDE_DO_BUY:format(item) or (L.GUIDE_STEP_LOOT .. ns.SEP .. item)
-            return need > 1 and ("%s (%d)"):format(text, need) or text
-        end
-    end
     if s.kind == "take" or s.kind == "turnin" then
         local up = s.kind:upper()
         if #quests == 1 and Db.Title(quests[1]) then return L["GUIDE_DO_" .. up .. "_ONE"]:format(Db.Title(quests[1])) end
@@ -440,8 +394,7 @@ function C.Who(s)
     if not (s and s.ref) then return end
     local n = #(s.quests or {})
     local chk = s.checks and s.checks[1]
-    if ((s.kind == "take" or s.kind == "turnin") and n == 1) or (s.kind == "loot" and chk and ItemName(chk.item))
-        or (chk and chk.have) then
+    if ((s.kind == "take" or s.kind == "turnin") and n == 1) or (s.kind == "loot" and chk and ItemName(chk.item)) then
         local who = Db.Name(s.ref)
         if who and who ~= "" then return who end
     end
@@ -576,12 +529,6 @@ local function InZone(c, spots)
     return false
 end
 
--- (un PNJ qui t'est amical : un donneur, un marchand)
-local function Friendly(ref)
-    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
-    return bit.band(Db.React(ref), side) ~= 0
-end
-
 -- Les donneurs d'une quête qui te sont amicaux
 local function Givers(id)
     local q = Db.Quest(id)
@@ -629,61 +576,12 @@ end
 
 -- Les gestes d'une quête, ajoutés à atoms : la prendre (giver, gspot : chez
 -- qui, où ; nil si elle est au journal), ses objectifs, la rendre
--- (ItemsFirst, voir Need plus haut) Une répétable qui se rend là où elle se
--- prend, contre des objets seulement, pas encore au journal
-local function ItemsFirst(id)
-    local q = Db.Quest(id)
-    if not (q and q.repeatable and q.items and #q.items > 0) then return false end
-    if (q.goals and #q.goals > 0) or q.explore or Log.Quests()[id] then return false end
-    for _, s in ipairs(q.starts or {}) do
-        for _, e in ipairs(q.ends or {}) do
-            if s == e then return true end
-        end
-    end
-    return false
-end
-
--- Ses objets à avoir avant de la prendre, ajoutés à atoms : chez le marchand
--- ami le plus proche de (u, v), sinon sur ce qui les laisse tomber ; pas ceux
--- que tes sacs ont déjà
-local function FirstAtoms(atoms, id, u, v)
-    local q = Db.Quest(id)
-    for _, item in ipairs(q and q.items or {}) do
-        local chk = { quest = id, item = item, have = true }
-        if not HaveDone(chk) then
-            local vendors, drops = {}, {}
-            for _, s in ipairs(Db.Sources(item)) do
-                if not s.vendor then
-                    drops[#drops + 1] = s[1]
-                elseif Friendly(s[1]) then
-                    vendors[#vendors + 1] = s[1]
-                end
-            end
-            local ref, spot = NearestOf(#vendors > 0 and vendors or drops, u, v)
-            if spot then atoms[#atoms + 1] = Atom(#vendors > 0 and "use" or "loot", ref, spot, id, chk) end
-        end
-    end
-end
-
--- (une étape qui sert à avoir les objets de la quête id avant de la prendre)
-local function HaveFor(a, id)
-    for _, chk in ipairs(a.checks or {}) do
-        if chk.quest == id and chk.have then return true end
-    end
-    return false
-end
-
 local function QuestAtoms(atoms, id, giver, gspot, u, v)
-    -- (ItemsFirst : les objets d'abord, puis la prendre et la rendre au même endroit)
-    local first = giver and gspot and ItemsFirst(id)
-    if first then FirstAtoms(atoms, id, gspot[1], gspot[2]) end
     if giver and gspot then
         atoms[#atoms + 1] = Atom("take", giver, gspot, id)
         u, v = gspot[1], gspot[2]
     end
-    if not first then
-        for _, o in ipairs(Objectives(id, u, v)) do atoms[#atoms + 1] = Atom(o.kind, o.ref, o.spot, id, o.check) end
-    end
+    for _, o in ipairs(Objectives(id, u, v)) do atoms[#atoms + 1] = Atom(o.kind, o.ref, o.spot, id, o.check) end
     local ref, spot = Taker(id, u, v)
     if ref then atoms[#atoms + 1] = Atom("turnin", ref, spot, id) end
 end
@@ -691,7 +589,7 @@ end
 -- Ce que chaque geste demande (a.needs : les gestes d'avant), refait à chaque
 -- calcul (rien n'est gardé : les étapes sauvées n'ont pas de liens entre elles)
 local function Link(atoms, pred)
-    local takeOf, turnOf, goalsOf, firstOf = {}, {}, {}, {}
+    local takeOf, turnOf, goalsOf = {}, {}, {}
     for _, a in ipairs(atoms) do
         a.needs = {}
         for _, id in ipairs(a.quests) do
@@ -702,10 +600,6 @@ local function Link(atoms, pred)
             else
                 goalsOf[id] = goalsOf[id] or {}
                 goalsOf[id][#goalsOf[id] + 1] = a
-                if HaveFor(a, id) then
-                    firstOf[id] = firstOf[id] or {}
-                    firstOf[id][#firstOf[id] + 1] = a
-                end
             end
         end
     end
@@ -719,10 +613,8 @@ local function Link(atoms, pred)
                 end
                 local before = pred and pred[id]
                 if before and turnOf[before] then a.needs[turnOf[before]] = true end
-                -- (ItemsFirst : ses objets avant)
-                for _, f in ipairs(firstOf[id] or {}) do a.needs[f] = true end
             else
-                if takeOf[id] and not HaveFor(a, id) then a.needs[takeOf[id]] = true end
+                if takeOf[id] then a.needs[takeOf[id]] = true end
                 if a.kind == "turnin" then
                     for _, g in ipairs(goalsOf[id] or {}) do a.needs[g] = true end
                 end
@@ -863,11 +755,6 @@ local function Cands(a)
     elseif a.kind == "loot" and #a.checks == 1 and chk and chk.item then
         for _, s in ipairs(Db.Sources(chk.item)) do
             if not s.vendor then Add(s[1]) end
-        end
-    elseif a.kind == "use" and #a.checks == 1 and chk and chk.item and chk.have then
-        -- (ItemsFirst : le marchand ami le plus sur le chemin)
-        for _, s in ipairs(Db.Sources(chk.item)) do
-            if s.vendor and Friendly(s[1]) then Add(s[1]) end
         end
     elseif a.ref then
         Add(a.ref)
@@ -1049,8 +936,7 @@ local function Atomize(c)
             local byQuest, ids = {}, {}
             for _, chk in ipairs(s.checks or {}) do
                 local lq = inLog[chk.quest]
-                if (chk.have and not GoalDone(chk)) or (lq and not lq.complete and not GoalDone(chk))
-                    or (not lq and planned[chk.quest]) then
+                if (lq and not lq.complete and not GoalDone(chk)) or (not lq and planned[chk.quest]) then
                     if not byQuest[chk.quest] then
                         byQuest[chk.quest] = {}
                         ids[#ids + 1] = chk.quest
@@ -1060,25 +946,6 @@ local function Atomize(c)
             end
             for _, id in ipairs(ids) do
                 Keep({ kind = s.kind, ref = s.ref, u = s.u, v = s.v, quests = { id }, checks = byQuest[id] }, i)
-            end
-        end
-    end
-    -- (ItemsFirst : un circuit fait avant, ou des objets à racheter : leurs étapes)
-    local hasFirst = {}
-    for _, a in ipairs(atoms) do
-        for _, id in ipairs(a.quests) do
-            if a.kind ~= "take" and HaveFor(a, id) then hasFirst[id] = true end
-        end
-    end
-    for i = 1, #atoms do
-        local a = atoms[i]
-        local id = a.kind == "take" and a.quests[1]
-        if id and not hasFirst[id] and ItemsFirst(id) then
-            local n = #atoms
-            FirstAtoms(atoms, id, a.u, a.v)
-            for j = n + 1, #atoms do
-                local f = atoms[j]
-                f.u0, f.v0, f.ref0 = f.u, f.v, f.ref
             end
         end
     end
@@ -1109,7 +976,9 @@ local function Predict(c, atoms, me)
             local q = Db.Quest(id)
             local nxt = q and q.nextInChain
             local nq = nxt and Db.Quest(nxt)
-            if nq and not has[nxt] and not inLog[nxt] and not Log.Done(nxt) and Plan.Mine(nxt, me) then
+            -- (la Complétion des quêtes laisse les répétables : Complete.lua)
+            if nq and not has[nxt] and not inLog[nxt] and not Log.Done(nxt) and Plan.Mine(nxt, me)
+                and not (c.goal == "complete" and nq.repeatable) then
                 local need = (nq.minLevel or 0) > 0 and nq.minLevel or (nq.level or 0)
                 local at = turnAt[id]
                 local gref, gspot = NearestOf(Givers(nxt), at.u, at.v)
@@ -1180,9 +1049,12 @@ end
 
 -- Le circuit d'une proposition de zone
 local function BuildZone(card, here, hu, hv)
-    local c = { title = card.title, kind = card.kind, zone = card.zone, pred = {} }
+    local c = { title = card.title, kind = card.kind, zone = card.zone, pred = {}, goal = card.goal }
     local atoms, chosen = {}, {}
     local b = card.bucket or {}
+    -- (la Complétion des quêtes : les chaînes à débloquer, chaque quête prise
+    -- après celle d'avant rendue ; Complete.lua, CP.Bucket)
+    for id, before in pairs(b.pred or {}) do c.pred[id] = before end
     for _, o in ipairs(b.chosen or {}) do
         chosen[o.id] = true
         QuestAtoms(atoms, o.id, o.ref, o.spot, hu, hv)
@@ -1221,6 +1093,8 @@ local function Grow(c, atoms, start, here, r)
     -- niveaux, pas seulement celles du rythme ; Complete.lua)
     if c.goal == "complete" and c.zone and mod.Complete then b = mod.Complete.Bucket(c.zone) end
     if not b then return {}, atoms end
+    c.pred = c.pred or {}
+    for id, before in pairs(b.pred or {}) do c.pred[id] = c.pred[id] or before end
     local first = c.offered == nil
     c.offered = c.offered or {}
     local offered = {}
@@ -1832,70 +1706,6 @@ ns.On("QUESTS_LEARNED", function()
     end
     if s and StopDone(s) then Advance(true) else Changed() end
 end)
--- (ItemsFirst) Une quête à prendre dont les objets manquent, sans étape
--- pour les avoir avant elle (un circuit fait avant ; ou le compte appris à sa
--- page est plus grand que ce que tu as acheté)
-local function MissingFirst(c)
-    local seen = {}
-    for i = c.at, #c.stops do
-        local s = c.stops[i]
-        for _, id in ipairs(s.quests or {}) do
-            if s.kind ~= "take" and HaveFor(s, id) then
-                seen[id] = true
-            elseif s.kind == "take" and not seen[id] and ItemsFirst(id) then
-                local q = Db.Quest(id)
-                for _, item in ipairs(q and q.items or {}) do
-                    if not HaveDone({ quest = id, item = item }) then return true end
-                end
-            end
-        end
-    end
-    return false
-end
-
-local function Refirst()
-    if not (C.Active() and Insertable(active) and MissingFirst(active)) then return end
-    local here = Pl() and Pl().PlayerPoint()
-    if here and C.Reoptimize(active, here, true) then Advance(true) else Save(); Changed() end
-end
-ns.On("READY", function() C_Timer.After(RESUME + 1, Refirst) end)
--- (le compte appris à la page de la quête : les titres « (4) », et l'étape d'achat
--- revient s'il en manque)
-ns.On("QUEST_NEEDS", function()
-    if not C.Active() then return end
-    for i = active.at, #active.stops do
-        local s = active.stops[i]
-        if s.checks and s.checks[1] and s.checks[1].have then
-            s.label = Label(s)
-            if s.point then s.point.name = s.label end
-        end
-    end
-    Refirst()
-    local s = active and active.stops[active.at]
-    if s and StopDone(s) then Advance(true) else Changed() end
-end)
--- (tes sacs ont bougé : l'étape d'achat en cours est peut-être faite ; son compte suit)
-local bags = CreateFrame("Frame")
-local bagsPending = false
-bags:SetScript("OnEvent", function()
-    if bagsPending or not C.Active() then return end
-    local s = active.stops[active.at]
-    if not (s and s.checks and s.checks[1] and s.checks[1].have) then return end
-    bagsPending = true
-    C_Timer.After(NEXT_DELAY, function()
-        bagsPending = false
-        local cur = active and active.stops[active.at]
-        if not (cur and cur.checks and cur.checks[1] and cur.checks[1].have) then return end
-        if StopDone(cur) then
-            while active.stops[active.at] and StopDone(active.stops[active.at]) do active.at = active.at + 1 end
-            if T() and T().Feedback then T().Feedback("step") end
-            Advance(true)
-        else
-            Changed()
-        end
-    end)
-end)
-for _, e in ipairs({ "BAG_UPDATE_DELAYED", "BAG_UPDATE" }) do pcall(bags.RegisterEvent, bags, e) end
 -- (l'entrée d'un donjon atteinte)
 ns.On("TRAVEL_ARRIVED", function(goal)
     local s = active and active.stops[active.at]

@@ -4,7 +4,8 @@
 -- celles qui ont des quêtes pour toi, faites aussi, par niveau puis par nom,
 -- chacune avec « 12 sur 40 faites » ou « Tout est fait » ; à droite, ses quêtes :
 -- à rendre, au journal, à prendre maintenant, pas encore (pourquoi), faites ; à
--- côté, les étapes de celle qui est choisie. En bas, la barre d'action commune
+-- côté, les étapes de celle qui est choisie (une quête pas encore pour toi :
+-- d'abord les quêtes d'avant de sa chaîne). En bas, la barre d'action commune
 -- (UI/ObjectiveScreens.lua) : Compléter <zone> en fait ton objectif, et son
 -- circuit part (Complete.lua).
 -- À la manette : la croix, la ligne choisie la suit (la zone, la quête) ; A sur
@@ -358,7 +359,7 @@ local function QuestRow(e)
     elseif e.state == "log" then
         r.mark, r.sub = ns.DOT, L.DG_Q_LOG
     elseif e.state == "now" then
-        r.mark, r.sub = "!", Who(GiverOf(e.id))
+        r.mark, r.sub = "!", e.why or Who(GiverOf(e.id))
     elseif e.state == "later" then
         r.mark, r.dim, r.sub = "", true, e.why
     else
@@ -395,12 +396,22 @@ local function FillDetail()
     local function Add(x) facts[#facts + 1] = x end
     Add({ title = e.title })
     Add({ note = Join(L.QUESTS_LEVEL:format(e.level or 0), L[WORD[e.state]]) })
-    if e.state == "later" and e.why then Add({ note = e.why }) end
+    if e.why then Add({ note = e.why }) end
     Add({ head = L.DG_ITS_STEPS })
     local done = e.state == "done"
     local taken = done or e.state == "log" or e.state == "turnin"
-    local n = 1
-    Add({ mark = taken and CHECK or "1", mc = taken and GOOD or nil, text = L.DG_STEP_TAKE,
+    -- (le joueur, 28 décembre 2026) Pas encore pour toi, ou à débloquer :
+    -- d'abord les quêtes d'avant de sa chaîne, dans l'ordre, chez qui et où, ou
+    -- « Commence par un objet à trouver » ; comme l'écran Donjon (le cœur : D.Road)
+    local n = 0
+    local road = not taken and ns.DungeonPlan and ns.DungeonPlan.Road(e.id)
+    for _, x in ipairs(road and road.status == "lock" and road.quests or {}) do
+        n = n + 1
+        Add({ mark = tostring(n), text = Db.Title(x.id),
+            sub = x.inLog and L.DG_Q_LOG or x.item and L.DG_ITEM_START or Who(GiverOf(x.id)) })
+    end
+    n = n + 1
+    Add({ mark = taken and CHECK or tostring(n), mc = taken and GOOD or nil, text = L.DG_STEP_TAKE,
         sub = Who(GiverOf(e.id)), dim = taken })
     local goals = (e.state == "log" or e.state == "turnin") and Log.Goals(e.id) or {}
     for _, o in ipairs(goals) do

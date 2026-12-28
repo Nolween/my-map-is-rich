@@ -2,8 +2,11 @@
 -- « Complétion des quêtes » (demandé par un joueur, #6). Tu choisis une zone,
 -- n'importe laquelle, et le Guide te fait faire toutes ses quêtes, étape par
 -- étape : à tous les niveaux (les grises aussi), les élites selon le réglage
--- questElites ; pas celles de donjon, de métier, ni celles que l'addon ne
--- propose jamais. Son écran : CompleteScreen.lua (Objectifs › Complétion).
+-- questElites ; pas celles de donjon ni de raid, de métier, ni les répétables
+-- (aucun titre ne les demande, le joueur le 28 décembre 2026), ni celles que
+-- l'addon ne propose jamais. Une quête fermée par une chaîne que le Guide sait
+-- faire, d'autres zones comprises, est à faire : sa chaîne d'abord (Road).
+-- Son écran : CompleteScreen.lua (Objectifs › Complétion).
 --   CP.Zones()        les zones qui ont des quêtes pour toi, faites comprises :
 --                     { { zone, name, lo, hi, total, done, now, open }, ... },
 --                     par niveau (lo, puis hi), puis par nom
@@ -50,11 +53,11 @@ local function Has(mask, b)
 end
 
 -- (comme Plan.Mine, sans ce qui est fait : la quête est pour ce personnage, sa
--- race, sa classe, un donneur de sa faction ; ni de donjon, ni de métier, ni
--- une de celles que l'addon ne propose jamais)
+-- race, sa classe, un donneur de sa faction ; ni de donjon ou de raid, ni de
+-- métier, ni répétable, ni une de celles que l'addon ne propose jamais)
 local function ForMe(id, me)
     local q = Db.Quest(id)
-    if not q or q.hidden or q.skill or #q.starts == 0 then return false end
+    if not q or q.hidden or q.skill or q.repeatable or #q.starts == 0 then return false end
     if not (Has(q.races, me.race) and Has(q.classes, me.class)) then return false end
     if Db.Instance(id) then return false end
     for _, ref in ipairs(q.starts) do
@@ -91,10 +94,37 @@ local function Lists()
     return out
 end
 
+-- (le joueur, 28 décembre 2026 : « les étapes doivent dire comment débloquer
+-- les quêtes ») Une quête fermée par des quêtes d'avant que le Guide sait
+-- faire faire : sa feuille de route (le cœur, Goals/DungeonData.lua : D.Road),
+-- d'autres zones comprises, chacune au journal ou chez un donneur de ta
+-- faction. Pas si la route demande un niveau, une quête que commence un objet
+-- (la base ne dit pas lequel), de donjon, de raid ou répétable, une élite
+-- écartée, ou une quête fermée pour autre chose que ses quêtes d'avant (une
+-- réputation, un sort). La route, ou nil
+local PRE = { WHY_Q_PRE = true, WHY_Q_PRE_ANY = true, WHY_Q_START_WITH = true }
+local function Road(id)
+    local D = ns.DungeonPlan
+    if not (D and PRE[Offers.Check(id) or ""]) then return nil end
+    local r = D.Road(id)
+    if r.status ~= "lock" or r.level or r.item or #r.quests == 0 then return nil end
+    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    for _, x in ipairs(r.quests) do
+        local q, key = Db.Quest(x.id), not x.inLog and Offers.Check(x.id)
+        local out = Offers.EliteOut and Offers.EliteOut(x.id)
+        if not q or q.repeatable or Db.Instance(x.id) or (key and not PRE[key])
+            or not (x.inLog or (not out and CP.Giver(x.id, side))) then
+            return nil
+        end
+    end
+    return r
+end
+
 -- L'état d'une quête : "turnin" (finie, à rendre), "log" (au journal), "done"
--- (rendue, ou fermée par une autre), "now" (à prendre maintenant), "later"
--- (pas encore : un niveau, une quête d'avant) ; nil : elle ne compte pas (une
--- élite écartée, une quête que tu as cachée, une quête que tu as dépassée)
+-- (rendue, ou fermée par une autre), "now" (à prendre maintenant, ou sa chaîne
+-- d'abord : Road), "later" (pas encore : un niveau, une quête d'avant) ; nil :
+-- elle ne compte pas (une élite écartée, une quête que tu as cachée, une quête
+-- que tu as dépassée)
 local function State(id, inLog)
     local lq = inLog[id]
     if lq then return lq.complete and "turnin" or "log" end
@@ -103,6 +133,7 @@ local function State(id, inLog)
     local key = Offers.Check(id)
     if not key then return "now" end
     if key == "WHY_Q_LEVEL_HIGH" then return nil end
+    if Road(id) then return "now" end
     return "later"
 end
 
@@ -182,7 +213,8 @@ function CP.Quests(zone)
     if not z then return out end
     for id, st in pairs(z.states) do
         local e = { id = id, state = st, level = QuestLevel(id) }
-        if st == "later" then
+        -- (pas encore, ou à débloquer d'abord : pourquoi)
+        if st == "later" or (st == "now" and Offers.Check(id)) then
             e.why = Offers.Why and Offers.Why(id) or nil
             local q = Db.Quest(id)
             e.need = q and (q.minLevel > 0 and q.minLevel or q.level) or 0
@@ -262,24 +294,41 @@ CP.Here = Here
 
 -- Ce que prend le circuit (la forme d'un seau de Suggest.lua) : toutes les
 -- quêtes à prendre maintenant (chosen : le circuit les prend toutes, pas
--- seulement celles du rythme), celles du journal
+-- seulement celles du rythme), celles du journal ; une quête à débloquer,
+-- sa chaîne avant elle (pred : la quête -> celle d'avant, c.pred du circuit)
 function CP.Bucket(zone)
-    local b = { zone = zone, offers = {}, log = {} }
+    local b = { zone = zone, offers = {}, log = {}, pred = {} }
     b.chosen = b.offers
     local z = CP.Count(zone)
     if not z then return b end
     local hu, hv = Here()
     local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    local inLog, seen = Log.Quests(), {}
+    -- (une fois chacune : la même quête d'avant en ouvre parfois plusieurs)
+    local function Add(id)
+        if seen[id] then return end
+        seen[id] = true
+        if inLog[id] then
+            b.log[#b.log + 1] = { id = id, done = inLog[id].complete and true or false, xp = Db.XP(id) or 0 }
+            return
+        end
+        local ref, spot = Giver(id, side, hu, hv)
+        if ref then b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0 } end
+    end
     local ids = {}
     for id in pairs(z.states) do ids[#ids + 1] = id end
     table.sort(ids)
     for _, id in ipairs(ids) do
         local st = z.states[id]
-        if st == "now" then
-            local ref, spot = Giver(id, side, hu, hv)
-            if ref then b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0 } end
-        elseif st == "log" or st == "turnin" then
-            b.log[#b.log + 1] = { id = id, done = st == "turnin", xp = Db.XP(id) or 0 }
+        if st == "now" or st == "log" or st == "turnin" then
+            local before
+            for _, x in ipairs(st == "now" and (Road(id) or {}).quests or {}) do
+                Add(x.id)
+                b.pred[x.id] = b.pred[x.id] or before
+                before = x.id
+            end
+            if before then b.pred[id] = before end
+            Add(id)
         end
     end
     return b
@@ -333,7 +382,8 @@ function CP.Start(zone)
     ns.char.completeZone = zone
     DropZoneStops()
     local hereZone = Plan() and Plan().HereZone()
-    local card = { kind = zone == hereZone and "here" or "zone", zone = zone, title = Name(zone), bucket = CP.Bucket(zone) }
+    local card = { kind = zone == hereZone and "here" or "zone", zone = zone, title = Name(zone), bucket = CP.Bucket(zone),
+        goal = "complete" }
     local ok, c = pcall(Ci().Build, card)
     if not ok then
         if geterrorhandler then geterrorhandler()(c) end

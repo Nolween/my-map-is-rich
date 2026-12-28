@@ -1928,8 +1928,6 @@ ns.AddLocale("esES", {
     GUIDE_PROGRESS_TAKE = "Por aceptar: %s",
     GUIDE_PROGRESS_TURNIN = "Por entregar: %s",
     GUIDE_DO_TAKE_ONE = "Aceptar «%s»",
-    GUIDE_DO_BUY = "Comprar %s",
-    GUIDE_HAVE = "%s: %d / %d",
     GUIDE_DO_TAKE_N = "Aceptar %d misiones de %s",
     GUIDE_DO_TURNIN_ONE = "Entregar «%s»",
     GUIDE_DO_TURNIN_N = "Entregar %d misiones a %s",
