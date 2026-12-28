@@ -11,8 +11,8 @@
 -- faire les objectifs, et en les faisant avant de la rendre ; puis chaque étape
 -- est essayée ailleurs dans la suite, tant que le circuit raccourcit et que cet
 -- ordre tient. Les quêtes de ton journal y sont, là où il reste à faire.
--- (le joueur, 28 décembre 2026) D'une zone à une autre, le plus proche compte
--- le vrai trajet, vols, tram et bateaux compris (Dist, Hops).
+-- (le joueur, 28 décembre 2026) D'une zone à une autre du même continent, le
+-- plus proche compte le vrai trajet, vols et tram compris (Dist, Hops).
 -- (2.6.5) Le circuit d'une zone se range par gestes, au plus court, prévoit
 -- les suites de chaîne et se refait à chaque quête qui bouge : « Le circuit
 -- d'une zone au plus court », plus bas (BuildZone, C.Reoptimize).
@@ -291,11 +291,13 @@ local function Line(a, b)
     return math.sqrt((a.u - b.u) ^ 2 + (a.v - b.v) ^ 2)
 end
 
--- (le joueur, 28 décembre 2026) D'une zone à une autre, le vrai trajet : les
--- vols, le tram, les bateaux. hops[za][zb] : le rapport de son temps, d'un
+-- (le joueur, 28 décembre 2026) D'une zone à une autre du même continent, le
+-- vrai trajet : les vols, le tram. hops[za][zb] : le rapport de son temps, d'un
 -- centre de zone à l'autre (Suggest.lua : S.Travel), à celui de la ligne
 -- droite ; false tant qu'il n'est pas calculé (la ligne droite compte) : Hops,
--- plus bas, le calcule en arrière-plan puis refait le circuit en cours
+-- plus bas, le calcule en arrière-plan puis refait le circuit en cours. D'un
+-- continent à l'autre, la ligne droite, comme avant (la mer de la carte du
+-- monde n'a pas l'échelle d'un trajet : un bateau y semblait tout près)
 local hops, want, redo = {}, false, false
 local zoneOf = setmetatable({}, { __mode = "k" })   -- (la zone d'un point, tant qu'il ne bouge pas)
 local function Zone(p)
@@ -1761,7 +1763,7 @@ local function Hops()
         end
         for _, t in ipairs(todo) do
             local pa, pb = Center(t[3]), Center(t[2])
-            local line = pa and pb and Secs(Line(pa, pb), pa)
+            local line = pa and pb and pa.cont == pb.cont and Secs(Line(pa, pb), pa)
             t[1][t[2]] = line and line > 0 and S.Travel(pa, pb) / line or 1
         end
         return #todo
