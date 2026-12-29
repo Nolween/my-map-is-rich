@@ -379,6 +379,17 @@ local function Before(road, i, id)
     end
 end
 
+-- (x ferme id et id ferme x : deux quêtes au choix, Summon Felsteed à
+-- Ironforge ou à Stormwind ; une qui en ferme une autre sans retour, elles
+-- restent toutes les deux)
+local function Either(id, x)
+    local q = Db.Quest(x)
+    for _, y in ipairs(q and q.exclusive or {}) do
+        if y == id then return true end
+    end
+    return false
+end
+
 -- Ce que prend le circuit (la forme d'un seau de Suggest.lua) : toutes les
 -- quêtes à prendre maintenant (chosen : le circuit les prend toutes, pas
 -- seulement celles du rythme), celles du journal ; une quête à débloquer,
@@ -391,30 +402,53 @@ function CP.Bucket(zone)
     if not z then return b end
     local hu, hv = Here()
     local side = UnitFactionGroup("player") == "Horde" and 2 or 1
-    local inLog, seen = Log.Quests(), {}
-    -- (une fois chacune : la même quête d'avant en ouvre parfois plusieurs)
+    local inLog, seen, kept, same = Log.Quests(), {}, {}, {}
+    -- (une fois chacune : la même quête d'avant en ouvre parfois plusieurs ;
+    -- de deux quêtes au choix, une seule, Either ; same : celle que le circuit
+    -- prend à sa place)
     local function Add(id)
         if seen[id] then return end
         seen[id] = true
+        local q = Db.Quest(id)
+        for _, x in ipairs(q and q.exclusive or {}) do
+            if kept[x] and Either(id, x) then
+                same[id] = x
+                return
+            end
+        end
         if inLog[id] then
+            kept[id] = true
             b.log[#b.log + 1] = { id = id, done = inLog[id].complete and true or false, xp = Db.XP(id) or 0 }
             return
         end
         local ref, spot = Giver(id, side, hu, hv)
-        if ref then b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0 } end
+        if ref then
+            kept[id] = true
+            b.offers[#b.offers + 1] = { id = id, ref = ref, spot = spot, xp = Db.XP(id) or 0 }
+        end
+    end
+    local function Pred(road, i, id)
+        local p = Before(road, i, id)
+        return p and same[p] or p
     end
     local ids = {}
     for id in pairs(z.states) do ids[#ids + 1] = id end
     table.sort(ids)
+    -- (celles de la zone d'abord, puis les chaînes à débloquer : de deux
+    -- quêtes au choix, celle de la zone ; « Camping 101: Cooking » de Dun Morogh
+    -- demande une des « The Great Outdoors », la route prenait celle d'Elwynn)
     for _, id in ipairs(ids) do
         local st = z.states[id]
-        if st == "now" or st == "log" or st == "turnin" then
-            local road = st == "now" and (Road(id, zone) or {}).quests or {}
+        if st == "log" or st == "turnin" or (st == "now" and not Offers.Check(id)) then Add(id) end
+    end
+    for _, id in ipairs(ids) do
+        if z.states[id] == "now" and Offers.Check(id) then
+            local road = (Road(id, zone) or {}).quests or {}
             for i, x in ipairs(road) do
                 Add(x.id)
-                b.pred[x.id] = b.pred[x.id] or Before(road, i, x.id)
+                b.pred[x.id] = b.pred[x.id] or Pred(road, i, x.id)
             end
-            b.pred[id] = Before(road, #road + 1, id) or b.pred[id]
+            b.pred[id] = Pred(road, #road + 1, id) or b.pred[id]
             Add(id)
         end
     end
