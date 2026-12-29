@@ -18,7 +18,7 @@
 -- En fantôme : un itinéraire à pied jusqu'au corps ; le trajet d'avant
 -- reprend après la résurrection.
 -- La destination et la file sont gardées par personnage
--- (MyMapIsRichPlusCharDB.travel, travelQueue ; avant la 3.6.4 dans
+-- (MyMapIsRichPlusCharDB.travel, travelQueue ; avant la 3.6.5 dans
 -- MyMapIsRichPlusDB, sous « Nom-Royaume ») : après un /reload, le trajet est
 -- recalculé depuis où tu es.
 -- Le style de marche (Planner.Style) : celui choisi dans la fiche d'un point
@@ -147,7 +147,7 @@ end
 ---------------------------------------------------------------------------
 -- La destination et la file, gardées par personnage
 ---------------------------------------------------------------------------
--- (3.6.4) Une fois par personnage : ce qui était gardé sous « Nom-Royaume »
+-- (3.6.5) Une fois par personnage : ce qui était gardé sous « Nom-Royaume »
 -- vient dans sa sauvegarde à lui. Le nom du royaume peut être vide (annoncé
 -- sur Forever) : la clé est alors la seule qui commence par son nom
 local function Migrate()

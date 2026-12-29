@@ -1,6 +1,6 @@
 # Journal des versions — My Map Is Rich
 
-## 3.6.4
+## 3.6.5
 
 **Les icônes de Questie reviennent sur la carte.** (Audit de compatibilité, points choisis par le joueur.) Un `/reload` suffit.
 

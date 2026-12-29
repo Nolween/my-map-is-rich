@@ -880,7 +880,7 @@ local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULL
 local STRATA_NAME = {}
 for name, rank in pairs(STRATA) do STRATA_NAME[rank] = name end
 local strataUsed
--- (3.6.4) Les boutons que d'autres addons posent dans le dessin de la carte du
+-- (3.6.5) Les boutons que d'autres addons posent dans le dessin de la carte du
 -- jeu, invisible sous la vue, prendraient la souris à sa place s'ils passaient
 -- par-dessus : ceux de Questie 12.22 sont à un niveau fixe (2016 à 2024), ceux
 -- de RareScanner 110 au-dessus de ce dessin. La vue est toujours plus haut

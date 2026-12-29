@@ -33,7 +33,7 @@ local SCAN_COOLDOWN = 15 * 60            -- (la limite du serveur entre deux rel
 local SCAN_TIMEOUT = 60                  -- (sans réponse : abandon)
 local SCAN_BATCH = 400                   -- (lignes lues par image)
 
--- (3.6.4) Le jeu ne dit plus de royaume : les prix gardés de cette faction,
+-- (3.6.5) Le jeu ne dit plus de royaume : les prix gardés de cette faction,
 -- tous royaumes confondus, le plus récent de chaque objet
 local function Merged(faction)
     local out, tail = {}, "-" .. faction

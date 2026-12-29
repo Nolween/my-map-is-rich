@@ -10,7 +10,7 @@
 -- garde. Celles de Questie gardent leur info-bulle (avec les quêtes des icônes
 -- voisines), et ses chemins de monstres se tracent sur la carte, dans ses
 -- couleurs.
--- Questie 12.22 et après (3.6.4) ne laisse plus prendre ses boutons : ils
+-- Questie 12.22 et après (3.6.5) ne laisse plus prendre ses boutons : ils
 -- restent à lui, sur la carte du jeu, et ne sont jamais touchés. Sa liste se
 -- lit (EnumerateRegisteredWorldMapIcons) et la vue montre des copies à nous
 -- (Copy, Paint), avec la même image, la même info-bulle et ses clics avec Maj
