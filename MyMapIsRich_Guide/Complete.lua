@@ -117,7 +117,11 @@ local function ForMe(id, me)
 end
 
 -- [zone] = { id, ... } : les cartes de Data/Zones.lua, rangées dans leur zone
--- (Plan.ZoneOf) ; fait une fois (la race, la classe, la faction ne changent pas)
+-- (Plan.ZoneOf) ; (le joueur, 29 décembre 2026) une capitale dans la sienne,
+-- celle de Data/Map/Banners.lua (MapCityZones : Hurlevent dans la forêt
+-- d'Elwynn, Orgrimmar dans Durotar...) : son parent est le continent, ses
+-- quêtes n'étaient dans aucune zone. Fait une fois (la race, la classe, la
+-- faction ne changent pas)
 local byZone
 local function Lists()
     if byZone then return byZone end
@@ -125,9 +129,10 @@ local function Lists()
     local _, _, raceID = UnitRace("player")
     local _, _, classID = UnitClass("player")
     local me = { race = Bit(raceID), class = Bit(classID), side = UnitFactionGroup("player") == "Horde" and 2 or 1 }
+    local cities = ns.Map.Data.CityZones() or {}
     local out, seen = {}, {}
     for mapID, list in pairs(mod.QuestZones) do
-        local zone = Plan().ZoneOf(mapID)
+        local zone = Plan().ZoneOf(cities[mapID] or mapID)
         if zone then
             out[zone] = out[zone] or {}
             seen[zone] = seen[zone] or {}
