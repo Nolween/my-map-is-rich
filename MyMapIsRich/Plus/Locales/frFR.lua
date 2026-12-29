@@ -833,6 +833,8 @@ ns.AddLocale("frFR", {
     GUIDE_COMPLETE_IN_LOG = "Dans ton journal",
     GUIDE_COMPLETE_DONE_HEAD = "Faites",
     GUIDE_COMPLETE_NONE_NOW = "Rien à faire ici pour l'instant.",
+    GUIDE_COMPLETE_AFTER_DUNGEON = "Après une quête de donjon : %s",
+    GUIDE_COMPLETE_AFTER_RAID = "Après une quête de raid : %s",
     GUIDE_COMPLETE_ST = "%s · %d sur %d faites",
     GUIDE_COMPLETE_ST_NONE = "choisis une zone",
     GUIDE_COMPLETE_ST_NEXT = "%s · ensuite : %s",
