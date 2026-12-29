@@ -122,6 +122,16 @@ local function SavePosition()
     ns.db.options.travelButtonPos = { point, rel, x, y }
 end
 
+-- Le bouton posé là où il est : la souris relâchée, ou un combat qui commence
+-- (juste avant le verrouillage du jeu ; 3.6.6 : il restait collé à la souris)
+local dragging = false
+local function Drop()
+    if not dragging or InCombatLockdown() then return end
+    dragging = false
+    frame:StopMovingOrSizing()
+    SavePosition()
+end
+
 local function Tooltip(self)
     if not shown then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -163,13 +173,12 @@ local function Build()
     button:SetScript("OnEnter", Tooltip)
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnDragStart", function()
-        if IsShiftKeyDown() and not InCombatLockdown() then frame:StartMoving() end
+        if IsShiftKeyDown() and not InCombatLockdown() then
+            dragging = true
+            frame:StartMoving()
+        end
     end)
-    button:SetScript("OnDragStop", function()
-        if InCombatLockdown() then return end
-        frame:StopMovingOrSizing()
-        SavePosition()
-    end)
+    button:SetScript("OnDragStop", Drop)
     -- (à côté : ce qu'il fait, et son raccourci)
     frame.text = UI.Text(frame, "GameFontNormal")
     frame.text:SetPoint("LEFT", button, "RIGHT", 8, 7)
@@ -345,15 +354,19 @@ events:SetScript("OnEvent", function(_, event)
         taxiOpen = true
     elseif event == "TAXIMAP_CLOSED" then
         taxiOpen = false
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        Drop()
+        return
     elseif event == "SPELL_UPDATE_COOLDOWN" then
         pcall(Cooldown)
         return
-    elseif event == "PLAYER_REGEN_ENABLED" and not pending then
-        return
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        Drop()
+        if not pending then return end
     end
     Soon()
 end)
-for _, e in ipairs({ "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PLAYER_REGEN_ENABLED", "SPELL_UPDATE_COOLDOWN",
+for _, e in ipairs({ "TAXIMAP_OPENED", "TAXIMAP_CLOSED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "SPELL_UPDATE_COOLDOWN",
     "UPDATE_BINDINGS", "PLAYER_ENTERING_WORLD" }) do
     pcall(events.RegisterEvent, events, e)
 end

@@ -1630,7 +1630,8 @@ local function BuildDungeons(dungeons)
     dgw.Go:SetPoint("BOTTOMRIGHT", 0, 2)
     dgw.Go:SetPoint("LEFT", dun, "BOTTOM", 3, 0)
     dgw.Go:SetScript("OnClick", function()
-        local _, _, point = dgSel and mod.Dungeons.Entrance(dgSel)
+        if not dgSel then return end
+        local _, _, point = mod.Dungeons.Entrance(dgSel)
         if point then S.GoTo({ point = point }) end
     end)
 

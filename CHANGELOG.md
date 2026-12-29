@@ -1,5 +1,18 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.6
+
+**Rien ne se perd plus en donjon, et neuf défauts corrigés.** (Audit des erreurs, points choisis par le joueur.) Un `/reload` suffit.
+
+- **Ta destination et ta file attendent la sortie du donjon** : le jeu n'y dit pas où tu es. Avant, un `/reload` en donjon effaçait la destination, « Suivant » vidait la file, et l'itinéraire ne reprenait pas après une mort. Maintenant, tout repart dès que tu sors.
+- **« Y aller » dans la file** ne met plus ta destination en cours en double quand le départ est impossible.
+- **Signaler un problème** (Aide) : la fenêtre s'ouvre de nouveau.
+- **Le suivi des quêtes** ne se vide plus à cause d'une quête absente de la base, et les « ! » de la carte et de la minimap ne manquent plus pour la même raison.
+- **Le Guide, page Donjons** : le bouton vers l'entrée lance bien l'itinéraire.
+- **En groupe**, tu n'es dit « arrivé » que si tu y es. L'avancée des quêtes refusée par le jeu (trop de messages, un boss) est renvoyée un peu plus tard.
+- **Le bouton de voyage** ne reste plus collé à la souris si un combat commence pendant que tu le déplaces.
+- **Les prix de l'hôtel des ventes** (Équipement, Métiers, Raid) disent leur vrai âge, plus « 0 s ».
+
 ## 3.6.5
 
 **Les icônes de Questie reviennent sur la carte.** (Audit de compatibilité, points choisis par le joueur.) Un `/reload` suffit.

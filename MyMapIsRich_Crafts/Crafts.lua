@@ -504,7 +504,8 @@ function CG.Sources(item)
         end
     end
     local P = ns.Prices
-    local price, age = P and P.Get(item)
+    local price, age
+    if P then price, age = P.Get(item) end
     -- (3.1.0 : l'hôtel des ventes pour tout ce qui ne se lie pas, même sans prix
     -- relevé : en « J'achète », c'est là qu'on va, et le relevé y dira le prix)
     local bind = select(14, GetItemInfo(item))

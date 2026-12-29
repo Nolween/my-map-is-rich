@@ -278,7 +278,8 @@ function Learn.Offers()
     for id, e in pairs(all) do
         if not Db.Quest(id) and e.faction == faction and not inLog[id] and not Log.Done(id) and mine >= (e.minLevel or 1) then
             for ref, s in pairs(e.starts or {}) do
-                local u, v = s.map and K.ToWorld(s.map, s.x / 100, s.y / 100)
+                local u, v
+                if s.map then u, v = K.ToWorld(s.map, s.x / 100, s.y / 100) end
                 if u then out[#out + 1] = { id = id, ref = ref, spots = { { u, v } }, level = e.level, name = s.name } end
 
             end

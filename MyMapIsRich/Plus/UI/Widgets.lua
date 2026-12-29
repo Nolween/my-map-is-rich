@@ -1829,7 +1829,8 @@ function UI.ConfirmShown() return confirm ~= nil and confirm:IsShown() end
 -- Un champ à copier (un lien, un code) : il garde son texte (une frappe le
 -- remet tel quel), tout est choisi quand il prend la main, pour Ctrl+C ;
 -- box:SetCopyText(texte) le change. Habillé comme les autres champs.
-function UI.CopyBox(parent, width, height)
+-- (3.6.6 : CopyField ; UI.CopyBox est celui de Projects.lua, partagé entre les addons)
+function UI.CopyField(parent, width, height)
     local box = CreateFrame("EditBox", nil, parent)
     box:SetSize(width or 200, height or 24)
     box:SetAutoFocus(false)

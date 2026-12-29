@@ -108,7 +108,8 @@ function Path.Steps()
     local list = {}
     local t = T()
     if t then
-        local goal = t.Goal()
+        -- (aussi celle qui attend la sortie d'un donjon, 3.6.6)
+        local goal = t.Goal() or t.Waiting()
         if goal and not goal.corpse and goal.path ~= "goal" then
             list[1] = TravelStep(goal, goal.path == "hand" and "hand" or "travel", 0, true)
         end
@@ -181,6 +182,10 @@ function Path.Drive(force)
     if goal then
         if goal.corpse or goal.path == "hand" then return end
         if goal.path ~= "goal" and not force then return end
+    elseif not force then
+        -- (3.6.6 : une destination à toi attend la sortie du donjon : elle repart d'abord)
+        local held = t.Waiting()
+        if held and held.path ~= "goal" then return end
     end
     -- (tes étapes d'abord : la tête de la file)
     if #t.Queue() > 0 then
@@ -257,7 +262,7 @@ end
 local function Snapshot()
     local t = T()
     if not t then return nil, 0 end
-    local goal = t.Goal()
+    local goal = t.Goal() or t.Waiting()
     local travel = goal and not goal.corpse and goal.path ~= "goal" and t.Copy(goal) or nil
     local queue = {}
     for i, g in ipairs(t.Queue()) do queue[i] = t.Copy(g) end
@@ -359,7 +364,11 @@ function Path.Undo()
         if c.travel then
             local goal = t.Goal()
             if goal and goal.path == "goal" then t.Cancel(false) end
-            if not t.Goal() then t.Go(t.Copy(c.travel), true) end
+            if not t.Goal() then
+                local back = t.Copy(c.travel)
+                local ok, why = t.Go(back, true)
+                if not ok and why == "nohere" then t.Wait(back) end
+            end
         else
             -- (tes étapes passent d'abord : la tête de la file repart)
             Path.Drive()
