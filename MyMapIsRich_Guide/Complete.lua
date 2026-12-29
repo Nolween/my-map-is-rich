@@ -2,10 +2,11 @@
 -- « Complétion des quêtes » (demandé par un joueur, #6). Tu choisis une zone,
 -- n'importe laquelle, et le Guide te fait faire toutes ses quêtes, étape par
 -- étape : à tous les niveaux (les grises aussi), les élites selon le réglage
--- questElites ; pas celles de donjon ni de raid, de métier, ni les répétables
--- (aucun titre ne les demande, le joueur le 28 décembre 2026), ni celles que
--- l'addon ne propose jamais. Une quête fermée par une chaîne que le Guide sait
--- faire, d'autres zones comprises, est à faire : sa chaîne d'abord (Road).
+-- questElites ; pas celles de raid, ni de donjon qui se font dedans (Inside),
+-- de métier, ni les répétables (aucun titre ne les demande, le joueur le 28
+-- décembre 2026), ni celles que l'addon ne propose jamais. Une quête fermée
+-- par une chaîne que le Guide sait faire, d'autres zones comprises, est à
+-- faire : sa chaîne d'abord (Road).
 -- Son écran : CompleteScreen.lua (Objectifs › Complétion).
 --   CP.Zones()        les zones qui ont des quêtes pour toi, faites comprises :
 --                     { { zone, name, lo, hi, total, done, now, open }, ... },
@@ -52,14 +53,60 @@ local function Has(mask, b)
     return bit.band(mask, b) ~= 0
 end
 
+-- (un de ces PNJ ou objets a un point hors d'une instance ; side : de ta faction)
+local function Out(refs, side)
+    for _, ref in ipairs(refs) do
+        if not side or bit.band(Db.React(ref), side) ~= 0 then
+            for _, p in ipairs(Db.Places(ref, true)) do
+                if not p.inside then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- Une quête de raid, ou de donjon qui ne se fait que dedans. (le joueur, 28
+-- décembre 2026, de Bandanas de soie rouge : « ce n'est pas une quête de
+-- donjon ») Celle de donjon compte si tout a un point dehors (Db.Places :
+-- inside, l'entrée d'une instance) : un donneur de ta faction (sauf taken : au
+-- journal), un preneur, chaque cible, chaque objet (qui le lâche ou le vend),
+-- ses lieux à explorer. Pas si la base n'y dit rien à faire (ou n'y cite que
+-- son donneur) et qu'on la rend à qui la donne : elle ne dit pas ce qu'elle
+-- demande (des objets du donjon ; « Mother's Milk », le poison de Mère
+-- Smolderweb)
+local function Inside(id, side, taken)
+    local kind = Db.Instance(id)
+    local q = kind == "dungeon" and Db.Quest(id)
+    if not q then return kind == "raid" end
+    if not ((taken or Out(q.starts, side)) and Out(q.ends)) then return true end
+    local said = #q.items
+    for _, refs in ipairs(q.goals) do
+        if not Out(refs) then return true end
+        for _, ref in ipairs(refs) do
+            if ref ~= q.starts[1] and ref ~= q.ends[1] then
+                said = said + 1
+                break
+            end
+        end
+    end
+    if said == 0 and not q.explore and q.starts[1] == q.ends[1] then return true end
+    for _, item in ipairs(q.items) do
+        local refs = {}
+        for _, s in ipairs(Db.Sources(item)) do refs[#refs + 1] = s[1] end
+        if not Out(refs) then return true end
+    end
+    return q.explore ~= nil and #Db.Explore(id) == 0
+end
+
 -- (comme Plan.Mine, sans ce qui est fait : la quête est pour ce personnage, sa
--- race, sa classe, un donneur de sa faction ; ni de donjon ou de raid, ni de
--- métier, ni répétable, ni une de celles que l'addon ne propose jamais)
+-- race, sa classe, un donneur de sa faction ; ni de raid, ni de donjon qui se
+-- fait dedans, ni de métier, ni répétable, ni une de celles que l'addon ne
+-- propose jamais)
 local function ForMe(id, me)
     local q = Db.Quest(id)
     if not q or q.hidden or q.skill or q.repeatable or #q.starts == 0 then return false end
     if not (Has(q.races, me.race) and Has(q.classes, me.class)) then return false end
-    if Db.Instance(id) then return false end
+    if Inside(id, me.side) then return false end
     for _, ref in ipairs(q.starts) do
         if bit.band(Db.React(ref), me.side) ~= 0 then return true end
     end
@@ -99,7 +146,8 @@ end
 -- faire faire : sa feuille de route (le cœur, Goals/DungeonData.lua : D.Road),
 -- d'autres zones comprises, chacune au journal ou chez un donneur de ta
 -- faction. Pas si la route demande un niveau, une quête que commence un objet
--- (la base ne dit pas lequel), de donjon, de raid ou répétable, une élite
+-- (la base ne dit pas lequel), de raid ou de donjon qui se fait dedans
+-- (Inside), répétable, une élite
 -- écartée, ou une quête fermée pour autre chose que ses quêtes d'avant (une
 -- réputation, un sort). Ni (le joueur, 28 décembre 2026) une quête de la route
 -- prise ou rendue seulement sur un autre continent que celui de la zone : elle
@@ -125,7 +173,7 @@ local function Road(id, zone)
     for _, x in ipairs(r.quests) do
         local q, key = Db.Quest(x.id), not x.inLog and Offers.Check(x.id)
         local out = Offers.EliteOut and Offers.EliteOut(x.id)
-        if not q or q.repeatable or Db.Instance(x.id) or (key and not PRE[key])
+        if not q or q.repeatable or Inside(x.id, side, x.inLog) or (key and not PRE[key])
             or not (x.inLog or (not out and CP.Giver(x.id, side)))
             or (cont and not (OnCont(q.ends, side, cont) and (x.inLog or OnCont(q.starts, side, cont)))) then
             return nil
