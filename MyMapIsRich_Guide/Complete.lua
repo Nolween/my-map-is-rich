@@ -73,10 +73,15 @@ end
 -- ses lieux à explorer. Pas si la base n'y dit rien à faire (ou n'y cite que
 -- son donneur) et qu'on la rend à qui la donne : elle ne dit pas ce qu'elle
 -- demande (des objets du donjon ; « Mother's Milk », le poison de Mère
--- Smolderweb)
+-- Smolderweb). Une quête JcJ (l'étiquette 41) suit la règle du donjon : celles
+-- d'Alterac, d'Arathi et du Goulet se font dans leur champ de bataille ; celles
+-- des Maleterres de l'Est ou de Silithus, dehors, comptent
+local PVP = 41
 local function Inside(id, side, taken)
     local kind = Db.Instance(id)
-    local q = kind == "dungeon" and Db.Quest(id)
+    local q = Db.Quest(id)
+    if not kind and q and q.tag == PVP then kind = "dungeon" end
+    q = kind == "dungeon" and q
     if not q then return kind == "raid" end
     if not ((taken or Out(q.starts, side)) and Out(q.ends)) then return true end
     local said = #q.items
