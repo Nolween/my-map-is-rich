@@ -24,7 +24,7 @@
 --                     à faire, sinon il le dit et propose la zone d'après
 -- L'objectif reprend les étapes du circuit comme la montée guidée (Module.lua,
 -- mod.LevelGoal) ; la zone faite, son étape est « Zone suivante » : y arriver
--- lance sa complétion.
+-- lance sa complétion, et tout de suite si tu y es déjà.
 local _, mod = ...
 local ns = MyMapIsRich and MyMapIsRich.Plus
 if not ns then return end
@@ -37,6 +37,7 @@ local Db, Log, Offers = ns.Quests.Db, ns.Quests.Log, ns.Quests.Offers
 local COLOR = { 0.3, 0.85, 0.8 }   -- #4dd9cc, la couleur de l'objectif
 CP.COLOR = COLOR
 local END_DELAY = 1                -- s : le circuit fini, on regarde ce qui reste
+local RESUME = 5                   -- s après que la carte est prête (le trajet reprend à 3 s : Travel/Guide.lua)
 
 local function Pl() return ns.TravelPlanner end
 local function T() return ns.Travel end
@@ -585,6 +586,7 @@ end
 
 local starting = false       -- (CP.Start en cours : Begin ne le refait pas)
 local lastEnd                -- (le dernier circuit refait de lui-même : sa zone et ton journal)
+local Arrived                -- (plus bas : dans la zone d'après, sa complétion commence)
 
 -- Ce qui reste dans la zone, dit dans la discussion
 local function Tell(zone)
@@ -627,7 +629,12 @@ function CP.Start(zone)
     local G = ns.Goals
     if G and G.Active() ~= "complete" then G.Set("complete") end
     starting = false
-    if not started then Tell(zone) end
+    if not started then
+        Tell(zone)
+        -- (rien à y faire maintenant, et déjà dans la zone d'après : elle
+        -- commence ici, comme à la fin d'un circuit)
+        Arrived(nil)
+    end
     if G then G.Changed() end
     return started
 end
@@ -648,6 +655,9 @@ function CP.Ended(c)
             return
         end
         Tell(c.zone)
+        -- (déjà dans la zone d'après, sans changement de zone pour le dire :
+        -- elle commence ici, pas au milieu de sa carte)
+        Arrived(nil)
         G.Changed()
     end)
 end
@@ -675,7 +685,7 @@ local function Offer()
 end
 
 -- (dans la zone proposée, ou arrivé à son point : sa complétion commence)
-local function Arrived(goal)
+function Arrived(goal)
     local G = ns.Goals
     if not (G and G.Active() == "complete") or Mine() then return end
     local o = Offer()
@@ -688,6 +698,9 @@ ns.On("TRAVEL_ARRIVED", function(goal) Arrived(goal) end)
 local zones = CreateFrame("Frame")
 zones:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 zones:SetScript("OnEvent", function() C_Timer.After(END_DELAY, function() Arrived(nil) end) end)
+-- (une connexion, un /reload : aucun changement de zone non plus ; une fois
+-- le trajet gardé repris, comme le circuit, Circuit.lua)
+ns.On("READY", function() C_Timer.After(RESUME, function() Arrived(nil) end) end)
 
 -- (un autre objectif : le circuit de la complétion s'arrête, la montée guidée
 -- ne le reprend pas pour elle)
