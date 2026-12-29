@@ -1,5 +1,13 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.7
+
+**La base des quêtes est à jour.** Un `/reload` suffit. Cette version contient aussi la 3.6.5 et la 3.6.6, ci-dessous, qui n'ont pas été envoyées seules.
+
+- **Les quêtes** (QuestieDB 1.1.19) : 4 de plus et 86 corrigées. Des chaînes sont dans le bon ordre (« On Guard in Stonetalon » aux Serres-Rocheuses, les quêtes de Kum'isha dans les Terres foudroyées), « Egg Collection » dit quel objet ramasser, et deux quêtes cachées à tort sont proposées : « Bleeding Edge » (Maleterres de l'est) et « Praise from the Emerald Circle » (après « Words of the High Chief »).
+- **Dépeçage** : une quarantaine de bêtes de plus dans le calque Récolte (forever-db v2026.12.29.365).
+- **Butin** : quelques objets de plus sur cinq boss de donjon, dont La Bête, le seigneur Incendius et Jandice Barov.
+
 ## 3.6.6
 
 **Rien ne se perd plus en donjon, et neuf défauts corrigés.** (Audit des erreurs, points choisis par le joueur.) Un `/reload` suffit.
