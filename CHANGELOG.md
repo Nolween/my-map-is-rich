@@ -11,6 +11,12 @@
 - **Les PNJ** restent reconnus si le jeu change la forme de leurs identifiants.
 - `/mmir etat` dit si les icônes de Questie se lisent, et combien il y en a.
 
+## 3.6.4
+
+**Plus de demande de don en jeu.** Un `/reload` suffit.
+
+- **Découvrir** : le texte, le lien et le QR code PayPal sont retirés, dans les 10 langues. Les règles de Blizzard interdisent aux addons de demander des dons en jeu. Mes autres addons et leur Discord y restent.
+
 ## 3.6.3
 
 **La carte s'ouvre plus légèrement.** (Un joueur sur CurseForge : le jeu se fige un instant à chaque ouverture de la carte.) Un `/reload` suffit.

@@ -120,8 +120,7 @@ function UI.BuildProjects(parent, width)
     f:SetWidth(width)
     local links = {}
 
-    -- (en haut de l'onglet : pas de trait au-dessus, celui d'en dessous le
-    -- sépare du don, UI/DonateTab.lua)
+    -- (en haut de l'onglet : pas de trait au-dessus)
     local title = UI.Text(f, "GameFontNormalLarge", L.PROJECTS_TITLE)
     title:SetPoint("TOPLEFT", 0, 0)
     local intro = UI.Text(f, "GameFontHighlightSmall", L.PROJECTS_INTRO)
