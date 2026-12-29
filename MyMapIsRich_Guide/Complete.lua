@@ -354,10 +354,36 @@ local function Here()
 end
 CP.Here = Here
 
+-- (la quête id demande-t-elle la quête before : une de ses quêtes d'avant, ou
+-- celle à commencer avant elle ? Une route range ses quêtes d'avant les unes
+-- derrière les autres, pas chacune derrière celle qu'elle demande : deux
+-- routes les rangeaient à l'envers, pred tournait en rond et le circuit
+-- n'était plus rangé, Strangleronce 203 et 204)
+local function Needs(id, before)
+    local q = Db.Quest(id)
+    if not q then return false end
+    if q.startWith == before then return true end
+    for _, p in ipairs(q.preAny) do
+        if p == before then return true end
+    end
+    for _, p in ipairs(q.preAll) do
+        if math.abs(p) == before then return true end
+    end
+    return false
+end
+
+-- (la dernière quête de la route, avant la i-ième, que id demande)
+local function Before(road, i, id)
+    for k = i - 1, 1, -1 do
+        if Needs(id, road[k].id) then return road[k].id end
+    end
+end
+
 -- Ce que prend le circuit (la forme d'un seau de Suggest.lua) : toutes les
 -- quêtes à prendre maintenant (chosen : le circuit les prend toutes, pas
 -- seulement celles du rythme), celles du journal ; une quête à débloquer,
--- sa chaîne avant elle (pred : la quête -> celle d'avant, c.pred du circuit)
+-- sa chaîne avant elle (pred : la quête -> celle d'avant qu'elle demande,
+-- c.pred du circuit)
 function CP.Bucket(zone)
     local b = { zone = zone, offers = {}, log = {}, pred = {} }
     b.chosen = b.offers
@@ -383,13 +409,12 @@ function CP.Bucket(zone)
     for _, id in ipairs(ids) do
         local st = z.states[id]
         if st == "now" or st == "log" or st == "turnin" then
-            local before
-            for _, x in ipairs(st == "now" and (Road(id, zone) or {}).quests or {}) do
+            local road = st == "now" and (Road(id, zone) or {}).quests or {}
+            for i, x in ipairs(road) do
                 Add(x.id)
-                b.pred[x.id] = b.pred[x.id] or before
-                before = x.id
+                b.pred[x.id] = b.pred[x.id] or Before(road, i, x.id)
             end
-            if before then b.pred[id] = before end
+            b.pred[id] = Before(road, #road + 1, id) or b.pred[id]
             Add(id)
         end
     end
