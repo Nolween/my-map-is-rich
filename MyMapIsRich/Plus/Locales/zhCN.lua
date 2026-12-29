@@ -494,6 +494,7 @@ ns.AddLocale("zhCN", {
     GUIDE_COMPLETE_NONE_NOW = "这里暂时没有可做的。",
     GUIDE_COMPLETE_AFTER_DUNGEON = "需先完成地下城任务：%s",
     GUIDE_COMPLETE_AFTER_RAID = "需先完成团队副本任务：%s",
+    GUIDE_COMPLETE_AFTER_PVP = "需先完成战场任务：%s",
     GUIDE_COMPLETE_ST = "%s · 已完成 %d / %d",
     GUIDE_COMPLETE_ST_NONE = "选择一个区域",
     GUIDE_COMPLETE_ST_NEXT = "%s · 下一个：%s",

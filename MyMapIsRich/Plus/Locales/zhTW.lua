@@ -494,6 +494,7 @@ ns.AddLocale("zhTW", {
     GUIDE_COMPLETE_NONE_NOW = "這裡暫時沒有可做的。",
     GUIDE_COMPLETE_AFTER_DUNGEON = "需先完成地城任務：%s",
     GUIDE_COMPLETE_AFTER_RAID = "需先完成團隊副本任務：%s",
+    GUIDE_COMPLETE_AFTER_PVP = "需先完成戰場任務：%s",
     GUIDE_COMPLETE_ST = "%s · 已完成 %d / %d",
     GUIDE_COMPLETE_ST_NONE = "選擇一個區域",
     GUIDE_COMPLETE_ST_NEXT = "%s · 下一個：%s",

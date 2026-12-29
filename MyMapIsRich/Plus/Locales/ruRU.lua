@@ -494,6 +494,7 @@ ns.AddLocale("ruRU", {
     GUIDE_COMPLETE_NONE_NOW = "Здесь пока нечего делать.",
     GUIDE_COMPLETE_AFTER_DUNGEON = "После задания подземелья: %s",
     GUIDE_COMPLETE_AFTER_RAID = "После задания рейда: %s",
+    GUIDE_COMPLETE_AFTER_PVP = "После задания поля боя: %s",
     GUIDE_COMPLETE_ST = "%s · выполнено %d из %d",
     GUIDE_COMPLETE_ST_NONE = "выбери зону",
     GUIDE_COMPLETE_ST_NEXT = "%s · дальше: %s",

@@ -494,6 +494,7 @@ ns.AddLocale("itIT", {
     GUIDE_COMPLETE_NONE_NOW = "Niente da fare qui per ora.",
     GUIDE_COMPLETE_AFTER_DUNGEON = "Dopo una missione di spedizione: %s",
     GUIDE_COMPLETE_AFTER_RAID = "Dopo una missione di incursione: %s",
+    GUIDE_COMPLETE_AFTER_PVP = "Dopo una missione di campo di battaglia: %s",
     GUIDE_COMPLETE_ST = "%s · %d su %d fatte",
     GUIDE_COMPLETE_ST_NONE = "scegli una zona",
     GUIDE_COMPLETE_ST_NEXT = "%s · poi: %s",

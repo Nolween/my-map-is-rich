@@ -494,6 +494,7 @@ ns.AddLocale("koKR", {
     GUIDE_COMPLETE_NONE_NOW = "지금은 여기서 할 일이 없습니다.",
     GUIDE_COMPLETE_AFTER_DUNGEON = "던전 퀘스트를 마친 뒤: %s",
     GUIDE_COMPLETE_AFTER_RAID = "공격대 퀘스트를 마친 뒤: %s",
+    GUIDE_COMPLETE_AFTER_PVP = "전장 퀘스트를 마친 뒤: %s",
     GUIDE_COMPLETE_ST = "%s · %d / %d 완료",
     GUIDE_COMPLETE_ST_NONE = "지역을 고르세요",
     GUIDE_COMPLETE_ST_NEXT = "%s · 다음: %s",

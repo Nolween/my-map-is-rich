@@ -216,7 +216,10 @@ local function After(id)
     for _, x in ipairs(r and r.status == "lock" and r.quests or {}) do
         if not x.inLog and Inside(x.id, side) then
             local d = DungeonOf(Db.Quest(x.id))
-            local key = Db.Instance(x.id) == "raid" and "GUIDE_COMPLETE_AFTER_RAID" or "GUIDE_COMPLETE_AFTER_DUNGEON"
+            -- (dedans sans instance : une quête de champ de bataille, JcJ)
+            local kind = Db.Instance(x.id)
+            local key = kind == "raid" and "GUIDE_COMPLETE_AFTER_RAID"
+                or (not kind and "GUIDE_COMPLETE_AFTER_PVP") or "GUIDE_COMPLETE_AFTER_DUNGEON"
             return L[key]:format(Db.Title(x.id) .. (d and ns.SEP .. d.name or ""))
         end
     end
