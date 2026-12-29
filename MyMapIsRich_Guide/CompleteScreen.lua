@@ -354,10 +354,12 @@ end
 local function QuestRow(e)
     local r = { e = e, pick = true, text = e.title, state = L.QUESTS_LEVEL:format(e.level or 0) }
     r.sc = { LevelColor(e.level) }
+    -- (la note, quand il y en a une : à rendre sur l'autre continent, Far de
+    -- Complete.lua ; la fiche dit toujours chez qui et où)
     if e.state == "turnin" then
-        r.mark, r.sub = "?", Who(TakerOf(e.id))
+        r.mark, r.sub = "?", e.why or Who(TakerOf(e.id))
     elseif e.state == "log" then
-        r.mark, r.sub = ns.DOT, L.DG_Q_LOG
+        r.mark, r.sub = ns.DOT, e.why or L.DG_Q_LOG
     elseif e.state == "now" then
         r.mark, r.sub = "!", e.why or Who(GiverOf(e.id))
     elseif e.state == "later" then

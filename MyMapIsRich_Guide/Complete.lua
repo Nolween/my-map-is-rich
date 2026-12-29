@@ -161,9 +161,11 @@ end
 -- prise ou rendue seulement sur un autre continent que celui de la zone : elle
 -- reste « pas encore », et ses étapes disent toujours la chaîne. La route, ou nil
 local PRE = { WHY_Q_PRE = true, WHY_Q_PRE_ANY = true, WHY_Q_START_WITH = true }
+-- (l'un de ces PNJ ou objets a-t-il un point sur le continent cont ? ceux de
+-- ta faction, side ; nil : tous)
 local function OnCont(refs, side, cont)
     for _, ref in ipairs(refs or {}) do
-        for _, p in ipairs(bit.band(Db.React(ref), side) ~= 0 and Db.Places(ref) or {}) do
+        for _, p in ipairs((not side or bit.band(Db.React(ref), side) ~= 0) and Db.Places(ref) or {}) do
             if ns.Quests.Where.ContAt(p[1], p[2]) == cont then return true end
         end
     end
@@ -228,6 +230,25 @@ local function After(id)
             return L[key]:format(Db.Title(x.id) .. (d and ns.SEP .. d.name or ""))
         end
     end
+end
+
+-- (le joueur, 29 décembre 2026 : elles comptent, avec une note) Une quête de
+-- la zone prise (sauf taken : au journal) ou rendue seulement sur l'autre
+-- continent : ses donneurs de ta faction, ou ses preneurs, y ont un point et
+-- aucun sur celui de la zone (« ... and that note you found », de la marche
+-- de l'Ouest, se rend aux Tarides). Les preneurs de toutes les factions : la
+-- base n'a pas celle de chacun (Krolg, de Raene's Cleansing) ; un preneur
+-- sans point (Freshly Dug Dirt) ne dit rien. Elle compte comme avant ; sa
+-- ligne le dit. La note, ou nil
+local function Far(id, zone, taken)
+    local q = Db.Quest(id)
+    local m = q and Plan().Middle(zone)
+    local cont = m and ns.Quests.Where.ContAt(m.u, m.v)
+    if not cont then return nil end
+    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    -- (deux continents : 0 et 1, Where.ContAt)
+    local function Away(refs, who) return not OnCont(refs, who, cont) and OnCont(refs, who, 1 - cont) end
+    if (not taken and Away(q.starts, side)) or Away(q.ends) then return L.LEVEL_WHY_FAR end
 end
 
 -- L'état d'une quête : "turnin" (finie, à rendre), "log" (au journal), "done"
@@ -326,10 +347,14 @@ function CP.Quests(zone)
     if not z then return out end
     for id, st in pairs(z.states) do
         local e = { id = id, state = st, level = QuestLevel(id) }
-        -- (pas encore, ou à débloquer d'abord : pourquoi ; après une quête de
-        -- donjon faite dedans, laquelle : After)
+        -- (prise ou rendue sur l'autre continent : la note, Far ; pas encore, ou
+        -- à débloquer d'abord : pourquoi, après la note ; après une quête de
+        -- donjon faite dedans, laquelle, seule : After)
+        local far = st ~= "done" and Far(id, zone, st == "log" or st == "turnin") or nil
+        e.why = far
         if st == "later" or (st == "now" and Offers.Check(id)) then
-            e.why = (st == "later" and After(id)) or (Offers.Why and Offers.Why(id)) or nil
+            local why = Offers.Why and Offers.Why(id) or nil
+            e.why = (st == "later" and After(id)) or (far and why and far .. ns.SEP .. why) or far or why
             local q = Db.Quest(id)
             e.need = q and (q.minLevel > 0 and q.minLevel or q.level) or 0
         end
