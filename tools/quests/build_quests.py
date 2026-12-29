@@ -111,7 +111,17 @@ MANY = (60, 120, 200)           # au-delà, on passe au rayon suivant
 # les catégories de quêtes des fêtes du jeu (zoneOrSort < 0) : jamais proposées
 HOLIDAYS = {-22, -364, -366, -369, -370, -374, -375, -376, -1001, -1002, -1003, -1004, -1005,
             -1006, -1007, -1008}
-RACES = 0xFFFF                  # (les races du masque ; QuestieDB y ajoute un bit à lui)
+RACES = 0xFFFF                  # les races du jeu d'origine (bits 2^(raceID - 1))
+# (le joueur, 28 décembre 2026) Les deux races Skyborne de Forever (raceID 95 et 96) sont les bits 32
+# et 33 de QuestieDB (SKYBORNE_ALLIANCE, SKYBORNE_HORDE : src/corrections/enum/expansions.lua), trop
+# haut pour la bibliothèque bit du jeu (32 bits) : ils passent aux bits 16 et 17. Sans eux, une quête
+# des seuls Skyborne (Welcome to Azeroth, Journey to Sentinel Hill...) était proposée à toutes les races.
+SKYBORNE = 0x300000000
+
+
+def races(mask):
+    """Les races d'une quête, en 32 bits : celles du jeu d'origine, les Skyborne aux bits 16 et 17"""
+    return (mask & RACES) | ((mask & SKYBORNE) >> 16)
 
 
 # ---------------------------------------------------------------------------
@@ -529,7 +539,7 @@ def main():
         # (une quête que Questie ne propose jamais sur Forever : sa liste noire, ses fêtes)
         never = sort in HOLIDAYS or qid in blacklist
         quests[qid] = {
-            "rec": [r[1], r.get(5) or 0, r.get(4) or 0, r.get(32) or 0, (r.get(6) or 0) & RACES, r.get(7) or 0, sort,
+            "rec": [r[1], r.get(5) or 0, r.get(4) or 0, r.get(32) or 0, races(r.get(6) or 0), r.get(7) or 0, sort,
                     starts or None, ends or None, goals or None, items or None, signed(r.get(12)) or None,
                     ids(r.get(16)) or None, r.get(27) or None, skill or None, lua_list(r.get(19)) or None,
                     never or None, None, r.get(25) or None, r.get(30) or None, r.get(33) or None, r.get(34) or None,
