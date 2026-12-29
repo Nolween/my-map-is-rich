@@ -18,7 +18,8 @@
 -- En fantôme : un itinéraire à pied jusqu'au corps ; le trajet d'avant
 -- reprend après la résurrection.
 -- La destination et la file sont gardées par personnage
--- (MyMapIsRichPlusDB.travel, travelQueue) : après un /reload, le trajet est
+-- (MyMapIsRichPlusCharDB.travel, travelQueue ; avant la 3.6.4 dans
+-- MyMapIsRichPlusDB, sous « Nom-Royaume ») : après un /reload, le trajet est
 -- recalculé depuis où tu es.
 -- Le style de marche (Planner.Style) : celui choisi dans la fiche d'un point
 -- (goal.style) suit l'itinéraire, ses recalculs et le /reload ; sans choix,
@@ -146,10 +147,32 @@ end
 ---------------------------------------------------------------------------
 -- La destination et la file, gardées par personnage
 ---------------------------------------------------------------------------
-local function CharKey()
-    local name = UnitName and UnitName("player") or "?"
-    local realm = GetRealmName and GetRealmName() or "?"
-    return name .. "-" .. realm
+-- (3.6.4) Une fois par personnage : ce qui était gardé sous « Nom-Royaume »
+-- vient dans sa sauvegarde à lui. Le nom du royaume peut être vide (annoncé
+-- sur Forever) : la clé est alors la seule qui commence par son nom
+local function Migrate()
+    if ns.char.travelOwn then return end
+    ns.char.travelOwn = true
+    local name = UnitName and UnitName("player")
+    if type(name) ~= "string" then return end
+    local realm = GetRealmName and GetRealmName()
+    for _, field in ipairs({ "travel", "travelQueue" }) do
+        local old = ns.db[field]
+        if type(old) == "table" then
+            local key = type(realm) == "string" and realm ~= "" and (name .. "-" .. realm) or nil
+            if not key then
+                local found = 0
+                for k in pairs(old) do
+                    if type(k) == "string" and k:sub(1, #name + 1) == name .. "-" then key, found = k, found + 1 end
+                end
+                if found ~= 1 then key = nil end
+            end
+            if key and old[key] ~= nil then
+                if ns.char[field] == nil then ns.char[field] = old[key] end
+                old[key] = nil
+            end
+        end
+    end
 end
 
 -- (une destination sans ses champs de calcul : ce qui se garde ; spawn : une
@@ -197,19 +220,17 @@ local function Valid(saved)
 end
 
 local function Save(goal)
-    if not ns.db then return end
+    if not ns.char then return end
     -- (le corps n'est pas gardé : la destination d'avant la mort l'est encore)
     if goal and goal.corpse then return end
-    ns.db.travel = ns.db.travel or {}
-    ns.db.travel[CharKey()] = goal and Copy(goal) or nil
+    ns.char.travel = goal and Copy(goal) or nil
 end
 
 local function SaveQueue()
-    if not ns.db then return end
-    ns.db.travelQueue = ns.db.travelQueue or {}
+    if not ns.char then return end
     local list = {}
     for i, g in ipairs(queue) do list[i] = Copy(g) end
-    ns.db.travelQueue[CharKey()] = #list > 0 and list or nil
+    ns.char.travelQueue = #list > 0 and list or nil
 end
 
 ---------------------------------------------------------------------------
@@ -1358,15 +1379,15 @@ end)
 -- Après un /reload : la destination gardée et la file, le trajet recalculé
 -- (en fantôme : d'abord le corps)
 ns.On("READY", function()
-    local key = CharKey()
-    local savedQueue = ns.db and ns.db.travelQueue and ns.db.travelQueue[key]
+    if ns.db and ns.char then Migrate() end
+    local savedQueue = ns.char and ns.char.travelQueue
     if type(savedQueue) == "table" then
         wipe(queue)
         for _, g in ipairs(savedQueue) do
             if Valid(g) then queue[#queue + 1] = Copy(g) end
         end
     end
-    local saved = ns.db and ns.db.travel and ns.db.travel[key]
+    local saved = ns.char and ns.char.travel
     C_Timer.After(RESUME_DELAY, function()
         if state or not ns.db.options.travel then return end
         local goal = Valid(saved) and Copy(saved) or nil

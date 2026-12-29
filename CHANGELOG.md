@@ -1,5 +1,16 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.4
+
+**Les icônes de Questie reviennent sur la carte.** (Audit de compatibilité, points choisis par le joueur.) Un `/reload` suffit.
+
+- **Questie 12.22 et après** ne laisse plus les autres addons prendre ses icônes : elles avaient disparu de la carte. La carte en montre maintenant ses propres copies, à partir du même zoom qu'avant, avec l'info-bulle de Questie. Maj + clic et Ctrl + clic font ce qu'ils font chez Questie. Ses boutons à lui ne sont plus touchés.
+- **À la manette**, LT et RT passent de nouveau d'une icône de Questie à l'autre, et l'aimant les attire.
+- **Les boutons invisibles** que Questie et RareScanner laissent sur la carte du jeu, sous la nôtre, ne peuvent plus prendre la souris à sa place.
+- **Ta destination et ta file** sont rangées dans la sauvegarde de ton personnage, et **les prix vus à l'hôtel des ventes** sont gardés, même si le jeu ne donne plus de nom de royaume (annoncé pour Forever). Ce que tu avais est repris tout seul.
+- **Les PNJ** restent reconnus si le jeu change la forme de leurs identifiants.
+- `/mmir etat` dit si les icônes de Questie se lisent, et combien il y en a.
+
 ## 3.6.3
 
 **La carte s'ouvre plus légèrement.** (Un joueur sur CurseForge : le jeu se fige un instant à chaque ouverture de la carte.) Un `/reload` suffit.

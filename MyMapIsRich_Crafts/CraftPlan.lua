@@ -513,7 +513,7 @@ end
 
 local function NpcId()
     local guid = UnitGUID and UnitGUID("npc")
-    local id = guid and guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+    local id = guid and guid:match("^Creature%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
     return tonumber(id)
 end
 

@@ -78,16 +78,10 @@ end
 -- Les icônes de HereBeDragons (Questie, TomTom, les récolteurs...) que la
 -- vue pose sur la carte (Map/Hbd.lua)
 local function LibIcons(out, seen)
-    if not (LibStub and LibStub.IterateLibraries) then return end
-    for name, lib in LibStub:IterateLibraries() do
-        if type(name) == "string" and type(lib) == "table" and type(lib.worldmapPins) == "table"
-            and (name:match("^HereBeDragons.*%-Pins%-2%.0$") or name == "HereBeDragons-Pins-ZGV") then
-            for icon in pairs(lib.worldmapPins) do
-                if type(icon) == "table" and icon.IsVisible and not seen[icon] and Visible(icon) then
-                    seen[icon] = true
-                    out[#out + 1] = icon
-                end
-            end
+    for icon in pairs(ns.Map.Hbd.Icons()) do
+        if not seen[icon] and Visible(icon) then
+            seen[icon] = true
+            out[#out + 1] = icon
         end
     end
 end

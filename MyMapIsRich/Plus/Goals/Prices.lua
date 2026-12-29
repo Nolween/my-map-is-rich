@@ -8,7 +8,8 @@
 --   un objet ouvert      ITEM_SEARCH_RESULTS_UPDATED (GetItemSearchResultInfo,
 --                        le plus bas de ses enchères) ; un objet qui s'empile :
 --                        COMMODITY_SEARCH_RESULTS_UPDATED (le prix à l'unité)
--- Gardé par royaume et par faction : ns.db.prices["Royaume-Faction"][objet] =
+-- Gardé par royaume et par faction (par faction seule si le jeu ne dit plus de
+-- royaume, annoncé sur Forever : Merged) : ns.db.prices["Royaume-Faction"][objet] =
 -- { p = prix à l'unité en cuivre, t = time() }. Les objets de tes listes : ta
 -- liste ★ de l'Équipement (MyMapIsRich_Gear/Gear.lua) ; Métiers et Raid viendront.
 -- Un relevé de plus de 14 jours ne compte plus.
@@ -32,13 +33,27 @@ local SCAN_COOLDOWN = 15 * 60            -- (la limite du serveur entre deux rel
 local SCAN_TIMEOUT = 60                  -- (sans réponse : abandon)
 local SCAN_BATCH = 400                   -- (lignes lues par image)
 
+-- (3.6.4) Le jeu ne dit plus de royaume : les prix gardés de cette faction,
+-- tous royaumes confondus, le plus récent de chaque objet
+local function Merged(faction)
+    local out, tail = {}, "-" .. faction
+    for key, book in pairs(ns.db.prices) do
+        if type(key) == "string" and type(book) == "table" and key:sub(-#tail) == tail then
+            for id, r in pairs(book) do
+                if type(r) == "table" and (not out[id] or (r.t or 0) > (out[id].t or 0)) then out[id] = r end
+            end
+        end
+    end
+    return out
+end
+
 local function Book()
     if not ns.db then return end
-    local realm = GetRealmName and GetRealmName() or "?"
+    local realm = GetRealmName and GetRealmName() or ""
     local faction = UnitFactionGroup and UnitFactionGroup("player") or "?"
     local key = realm .. "-" .. faction
     ns.db.prices = ns.db.prices or {}
-    ns.db.prices[key] = ns.db.prices[key] or {}
+    ns.db.prices[key] = ns.db.prices[key] or (realm == "" and Merged(faction)) or {}
     return ns.db.prices[key]
 end
 
