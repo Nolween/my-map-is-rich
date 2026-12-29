@@ -99,18 +99,16 @@ local function Inside(id, side, taken)
 end
 
 -- (comme Plan.Mine, sans ce qui est fait : la quête est pour ce personnage, sa
--- race, sa classe, un donneur de sa faction ; ni de raid, ni de donjon qui se
--- fait dedans, ni de métier, ni répétable, ni une de celles que l'addon ne
--- propose jamais)
+-- race, sa classe, un donneur de sa faction là où le Guide peut aller (un
+-- point dehors : pas ceux de l'île de Zephras, hors de la carte du monde) ;
+-- ni de raid, ni de donjon qui se fait dedans, ni de métier, ni répétable, ni
+-- une de celles que l'addon ne propose jamais)
 local function ForMe(id, me)
     local q = Db.Quest(id)
     if not q or q.hidden or q.skill or q.repeatable or #q.starts == 0 then return false end
     if not (Has(q.races, me.race) and Has(q.classes, me.class)) then return false end
     if Inside(id, me.side) then return false end
-    for _, ref in ipairs(q.starts) do
-        if bit.band(Db.React(ref), me.side) ~= 0 then return true end
-    end
-    return false
+    return Out(q.starts, me.side)
 end
 
 -- [zone] = { id, ... } : les cartes de Data/Zones.lua, rangées dans leur zone
