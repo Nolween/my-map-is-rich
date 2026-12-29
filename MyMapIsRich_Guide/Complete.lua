@@ -182,6 +182,43 @@ local function Road(id, zone)
     return r
 end
 
+-- (le donjon d'une quête : le premier point dedans de ses PNJ ou de ses
+-- objets, Db.Places : inside ; nil si la base n'en a pas)
+local function DungeonOf(q)
+    local lists = { q.starts, q.ends, unpack(q.goals) }
+    for _, item in ipairs(q.items) do
+        local from = {}
+        for _, s in ipairs(Db.Sources(item)) do from[#from + 1] = s[1] end
+        lists[#lists + 1] = from
+    end
+    for _, refs in ipairs(lists) do
+        for _, ref in ipairs(refs) do
+            for _, p in ipairs(Db.Places(ref)) do
+                local d = p.inside and ns.DungeonPlan.Find(p.inside)
+                if d then return d end
+            end
+        end
+    end
+end
+
+-- (le joueur, 29 décembre 2026, de la seconde « Destruction in Deadmines » :
+-- « ne les écarte pas, mets juste une note ») Une quête dont la route passe
+-- par une quête de raid, ou de donjon qui se fait dedans (Inside), reste « pas
+-- encore » et compte comme avant ; sa ligne nomme celle-là, et son donjon.
+-- Rien quand elle est faite (elle n'est plus sur la route) ou au journal. La
+-- note, ou nil
+local function After(id)
+    local r = ns.DungeonPlan and ns.DungeonPlan.Road(id)
+    local side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    for _, x in ipairs(r and r.status == "lock" and r.quests or {}) do
+        if not x.inLog and Inside(x.id, side) then
+            local d = DungeonOf(Db.Quest(x.id))
+            local key = Db.Instance(x.id) == "raid" and "GUIDE_COMPLETE_AFTER_RAID" or "GUIDE_COMPLETE_AFTER_DUNGEON"
+            return L[key]:format(Db.Title(x.id) .. (d and ns.SEP .. d.name or ""))
+        end
+    end
+end
+
 -- L'état d'une quête : "turnin" (finie, à rendre), "log" (au journal), "done"
 -- (rendue, ou fermée par une autre), "now" (à prendre maintenant, ou sa chaîne
 -- d'abord : Road), "later" (pas encore : un niveau, une quête d'avant) ; nil :
@@ -275,9 +312,10 @@ function CP.Quests(zone)
     if not z then return out end
     for id, st in pairs(z.states) do
         local e = { id = id, state = st, level = QuestLevel(id) }
-        -- (pas encore, ou à débloquer d'abord : pourquoi)
+        -- (pas encore, ou à débloquer d'abord : pourquoi ; après une quête de
+        -- donjon faite dedans, laquelle : After)
         if st == "later" or (st == "now" and Offers.Check(id)) then
-            e.why = Offers.Why and Offers.Why(id) or nil
+            e.why = (st == "later" and After(id)) or (Offers.Why and Offers.Why(id)) or nil
             local q = Db.Quest(id)
             e.need = q and (q.minLevel > 0 and q.minLevel or q.level) or 0
         end

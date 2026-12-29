@@ -833,6 +833,8 @@ ns.AddLocale("enUS", {
     GUIDE_COMPLETE_IN_LOG = "In your log",
     GUIDE_COMPLETE_DONE_HEAD = "Done",
     GUIDE_COMPLETE_NONE_NOW = "Nothing to do here right now.",
+    GUIDE_COMPLETE_AFTER_DUNGEON = "After a dungeon quest: %s",
+    GUIDE_COMPLETE_AFTER_RAID = "After a raid quest: %s",
     GUIDE_COMPLETE_ST = "%s · %d of %d done",
     GUIDE_COMPLETE_ST_NONE = "choose a zone",
     GUIDE_COMPLETE_ST_NEXT = "%s · next: %s",

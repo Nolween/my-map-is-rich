@@ -492,6 +492,8 @@ ns.AddLocale("ptBR", {
     GUIDE_COMPLETE_IN_LOG = "No seu registro",
     GUIDE_COMPLETE_DONE_HEAD = "Feitas",
     GUIDE_COMPLETE_NONE_NOW = "Nada para fazer aqui por enquanto.",
+    GUIDE_COMPLETE_AFTER_DUNGEON = "Depois de uma missão de masmorra: %s",
+    GUIDE_COMPLETE_AFTER_RAID = "Depois de uma missão de raide: %s",
     GUIDE_COMPLETE_ST = "%s · %d de %d feitas",
     GUIDE_COMPLETE_ST_NONE = "escolha uma zona",
     GUIDE_COMPLETE_ST_NEXT = "%s · depois: %s",
