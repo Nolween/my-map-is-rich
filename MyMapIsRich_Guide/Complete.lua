@@ -186,7 +186,8 @@ end
 -- (rendue, ou fermée par une autre), "now" (à prendre maintenant, ou sa chaîne
 -- d'abord : Road), "later" (pas encore : un niveau, une quête d'avant) ; nil :
 -- elle ne compte pas (une élite écartée, une quête que tu as cachée, une quête
--- que tu as dépassée)
+-- que tu as dépassée, ou que ses quêtes d'avant ferment pour toi : D.Road
+-- "closed", une d'une autre race, une que l'addon ne propose jamais)
 local function State(id, inLog, zone)
     local lq = inLog[id]
     if lq then return lq.complete and "turnin" or "log" end
@@ -196,6 +197,8 @@ local function State(id, inLog, zone)
     if not key then return "now" end
     if key == "WHY_Q_LEVEL_HIGH" then return nil end
     if Road(id, zone) then return "now" end
+    local r = ns.DungeonPlan and ns.DungeonPlan.Road(id)
+    if r and r.status == "closed" and r.closed then return nil end
     return "later"
 end
 
