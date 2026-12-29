@@ -976,9 +976,10 @@ local function Predict(c, atoms, me)
             local q = Db.Quest(id)
             local nxt = q and q.nextInChain
             local nq = nxt and Db.Quest(nxt)
-            -- (la Complétion des quêtes laisse les répétables : Complete.lua)
+            -- (la Complétion des quêtes laisse les répétables, celles qui se font
+            -- dedans, l'autre de deux quêtes au choix : Complete.lua, CP.Leaves)
             if nq and not has[nxt] and not inLog[nxt] and not Log.Done(nxt) and Plan.Mine(nxt, me)
-                and not (c.goal == "complete" and nq.repeatable) then
+                and not (c.goal == "complete" and mod.Complete and mod.Complete.Leaves(nxt, has)) then
                 local need = (nq.minLevel or 0) > 0 and nq.minLevel or (nq.level or 0)
                 local at = turnAt[id]
                 local gref, gspot = NearestOf(Givers(nxt), at.u, at.v)

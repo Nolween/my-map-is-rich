@@ -461,6 +461,19 @@ function CP.Bucket(zone)
     return b
 end
 
+-- Une suite de chaîne que la complétion laisse (Predict, Circuit.lua) :
+-- répétable, de raid, qui se fait dedans (Inside), ou au choix avec une
+-- quête du circuit (has : [id] = vrai)
+function CP.Leaves(id, has)
+    local q = Db.Quest(id)
+    if not q or q.repeatable then return true end
+    if Inside(id, UnitFactionGroup("player") == "Horde" and 2 or 1) then return true end
+    for _, x in ipairs(q.exclusive) do
+        if has[x] and Either(id, x) then return true end
+    end
+    return false
+end
+
 -- Le circuit en cours est-il celui de la complétion ?
 local function Mine()
     local c = Ci() and Ci().Active()
