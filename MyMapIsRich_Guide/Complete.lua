@@ -387,7 +387,7 @@ end
 
 -- (x ferme id et id ferme x : deux quêtes au choix, Summon Felsteed à
 -- Ironforge ou à Stormwind ; une qui en ferme une autre sans retour, elles
--- restent toutes les deux)
+-- restent toutes les deux, la première d'abord : CP.Bucket)
 local function Either(id, x)
     local q = Db.Quest(x)
     for _, y in ipairs(q and q.exclusive or {}) do
@@ -456,6 +456,21 @@ function CP.Bucket(zone)
             end
             b.pred[id] = Pred(road, #road + 1, id) or b.pred[id]
             Add(id)
+        end
+    end
+    -- (x ferme id sans retour, 287 Frostmane Hold ferme 282 Senir's
+    -- Observations : x attend id, sinon id est perdue ; pas si id attend déjà
+    -- x, elle ne se fera pas : une voie d'Ahn'Qiraj, l'autre choisie)
+    local function Waits(id, x)
+        for _ = 1, #b.offers + 1 do
+            id = b.pred[id]
+            if not id or id == x then return id ~= nil end
+        end
+        return true
+    end
+    for _, o in ipairs(b.offers) do
+        for _, x in ipairs(Db.Quest(o.id).exclusive) do
+            if kept[x] and not b.pred[x] and not Either(o.id, x) and not Waits(o.id, x) then b.pred[x] = o.id end
         end
     end
     return b
