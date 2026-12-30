@@ -656,15 +656,16 @@ local function GuideHere()
     return Guide() ~= nil and QP ~= nil and QP.GuideOn() and not QP.Shown() and not Circuit()
 end
 
--- Son échelle (2.7.1) : celle de la fenêtre /mmir (UI.WindowScale), pour que
--- son texte ait la taille de celui des menus. Le suivi grossit d'un bloc
--- (frame.mmirZoom : ses textes à la taille du jeu, ses lignes sans UI.LineH).
--- La fenêtre ne dépasse pas l'écran : le suivi s'arrête au même point. Le
+-- Son échelle (2.7.1) : celle de la fenêtre /mmir à 100 % (UI.WindowScale(1)).
+-- (le joueur, 29 décembre 2026) Le suivi garde sa taille à l'écran quelle que
+-- soit la taille du texte : son texte grossit seul (la famille réglée de
+-- UI.Font, ses lignes par UI.LineH), et passe à la ligne au lieu d'être coupé
+-- (wrap, dans Draw). Jusqu'à la 3.6.7, il grossissait d'un bloc. Le
 -- cadre est à cette échelle : ses coordonnées (GetRight, GetTop...) sont en
 -- unités du suivi, celles de l'écran (UIParent) valent k fois plus. Sa place
 -- gardée reste en unités de l'écran (la même à toutes les tailles)
 local function Scale()
-    local s = UI.WindowScale and UI.WindowScale() or 1
+    local s = UI.WindowScale and UI.WindowScale(1) or 1
     if type(s) ~= "number" or s <= 0 then return 1 end
     return s
 end
@@ -886,8 +887,8 @@ local function Progress(q)
     return ""
 end
 
--- Une quête dans son bloc ; rend sa hauteur
-local function FillQuest(b, q, now, row)
+-- Une quête dans son bloc ; rend sa hauteur (wrap : le titre passe à la ligne)
+local function FillQuest(b, q, now, row, wrap)
     local cw = ContentWidth()
     b.q = q
     b.right = row.right
@@ -911,6 +912,7 @@ local function FillQuest(b, q, now, row)
         b.title:SetTextColor(LevelColor(q.level))
     end
     b.title:SetWidth(cw - MARK_W - dw - (dw > 0 and 8 or 2))
+    b.title:SetWordWrap(wrap)
     b.title:SetText(Prefix(q) .. (q.title or "") .. (tag and (" " .. tag) or ""))
     local h = 2 + math.max(13, b.title:GetStringHeight() or 13)
     local k = 0
@@ -1069,9 +1071,14 @@ local function StepRow(i)
     return r
 end
 
--- (wrap : un indice du Donjon, sur plusieurs lignes ; rend alors sa hauteur)
-local function FillStep(r, row)
+-- (wrap : un indice du Donjon, sur plusieurs lignes ; rend alors sa hauteur.
+-- grow, le texte grossi : une étape plus haute que lineH passe à la ligne,
+-- et rend sa hauteur)
+local function FillStep(r, row, grow, lineH)
+    -- (la colonne des numéros suit la taille du texte : « 12 » y tient)
+    local mark = UI.LineH(MARK_W)
     r:SetWidth(ContentWidth())
+    r.num:SetWidth(mark - 2)
     r.text:ClearAllPoints()
     r.text:SetWordWrap(row.wrap and true or false)
     r.text:SetWidth(row.wrap and ContentWidth() - INDENT - 8 or 0)
@@ -1095,12 +1102,19 @@ local function FillStep(r, row)
     else
         -- (ce qui est prêt : pâle, comme la maquette)
         if row.ok then r.text:SetTextColor(UI.RGB("textFaint")) else r.text:SetTextColor(1, 1, 1) end
-        r.text:SetPoint("LEFT", MARK_W, 0)
+        r.text:SetPoint("LEFT", mark, 0)
     end
     r.side:SetText(row.right or "")
     if row.wrap then return math.ceil(r.text:GetStringHeight()) + 4 end
     if row.ok or row.good then r.side:SetTextColor(0.25, 1, 0.25) else r.side:SetTextColor(UI.RGB("textDim")) end
-    r.text:SetPoint("RIGHT", r, "RIGHT", -(math.ceil(r.side:GetStringWidth()) + 8), 0)
+    local right = math.ceil(r.side:GetStringWidth()) + 8
+    if grow then
+        r.text:SetWordWrap(true)
+        r.text:SetWidth(ContentWidth() - ((row.note or row.sub) and INDENT or mark) - right)
+        local h = math.ceil(r.text:GetStringHeight()) + 4
+        return h > lineH and h or nil
+    end
+    r.text:SetPoint("RIGHT", r, "RIGHT", -right, 0)
 end
 
 -- « La suite » de la montée guidée (maquette « Suivi », dépliée) : les étapes
@@ -1510,9 +1524,8 @@ local function Build()
     if frame then return end
     local f = CreateFrame("Frame", "MyMapIsRichPlusTracker", UIParent)
     frame = f
-    -- (2.7.1 : il grossit d'un bloc, à l'échelle de la fenêtre /mmir ; marqué
-    -- avant d'y créer ses textes, qui prennent alors la taille du jeu)
-    f.mmirZoom = true
+    -- (à l'échelle de la fenêtre /mmir à 100 % ; sans mmirZoom : ses textes
+    -- prennent la taille réglée, Scale)
     f:SetScale(Scale())
     f:SetWidth(TrackW())
     f:SetHeight(HEAD_H)
@@ -2015,9 +2028,9 @@ local function Room(top, below)
     return math.min((TrackH() or UIParent:GetHeight() * MAX_SHARE) / k, ftop - (UIParent:GetBottom() or 0) / k - 20) - top - below
 end
 
--- Les hauteurs de l'en-tête, des tris, du pied et des lignes (2.3.6 ; depuis
--- la 2.7.1 le suivi grossit d'un bloc, UI.LineH y rend la hauteur d'origine) ;
--- aucun de ces cadres n'est protégé : aussi en combat
+-- Les hauteurs de l'en-tête, des tris, du pied et des lignes (2.3.6, à la
+-- taille du texte : UI.LineH) ; aucun de ces cadres n'est protégé : aussi en
+-- combat
 local function SizeChrome(headH, triH, footH, lineH)
     local f = frame
     f.head:SetHeight(headH)
@@ -2044,10 +2057,15 @@ Draw = function()
     end
     Build()
     local f = frame
-    -- (2.3.6 : les hauteurs à la taille du texte ; 2.7.1 : le cadre grossit d'un bloc)
+    -- (2.3.6 : les hauteurs à la taille du texte)
     local HEAD_H, TRI_H, FOOT_H = UI.LineH(HEAD_H, f), UI.LineH(TRI_H, f), UI.LineH(FOOT_H, f)
     local LINE_H, STEP_H = UI.LineH(18, f), UI.LineH(16, f)
     SizeChrome(HEAD_H, TRI_H, FOOT_H, LINE_H)
+    -- (le joueur, 29 décembre 2026) Le texte grossi, le suivi garde sa largeur :
+    -- une ligne trop longue (le titre, la barre, une quête, une étape, le pied)
+    -- passe à la ligne au lieu d'être coupée, et la liste en montre moins.
+    -- Jusqu'à 100 %, rien ne change
+    local wrap = UI.TextScale() > 1
     local now = GetTime()
     local combat = InCombatLockdown()
     local items = ns.TrackerItems ~= nil and ns.TrackerItems.Any()
@@ -2145,6 +2163,7 @@ Draw = function()
     f.title:ClearAllPoints()
     f.title:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE + 2, -y)
     f.title:SetWidth(BoxWidth() - 4)
+    f.title:SetWordWrap(wrap)
     y = y + math.ceil(f.title:GetStringHeight()) + GAP
 
     -- (les tris : quêtes libres)
@@ -2157,6 +2176,7 @@ Draw = function()
 
     -- (la barre d'XP : montée guidée ; les prêts : Donjon)
     local bar = f.bar
+    bar.text:SetWordWrap(wrap)
     if mode == "dungeon" and not folded then
         local pct = (nReady and nReady > 0) and ready / nReady or 0
         bar:ClearAllPoints()
@@ -2335,7 +2355,7 @@ Draw = function()
             local q = row.quest
             q.superTracked = super ~= nil and super == q.id
             local blk = QuestBlock(nQuest)
-            local bh = FillQuest(blk, q, now, row)
+            local bh = FillQuest(blk, q, now, row, wrap)
             blk:ClearAllPoints()
             blk:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -ly)
             blk:Show()
@@ -2345,7 +2365,7 @@ Draw = function()
         else
             nStep = nStep + 1
             local s = StepRow(nStep)
-            local tall = FillStep(s, row)
+            local tall = FillStep(s, row, wrap, LINE_H)
             s:SetHeight(tall or STEP_H)
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(ly + 1))
@@ -2444,6 +2464,13 @@ Draw = function()
     end
     foot:SetAlpha(fade)
     foot:EnableMouse(fade > 0)
+    -- (le texte grossi : le pied grandit pour son texte, qui passe à la ligne)
+    foot.text:SetWordWrap(wrap)
+    if wrap then
+        foot:SetWidth(BoxWidth())
+        FOOT_H = math.max(FOOT_H, math.ceil(foot.text:GetStringHeight()) + 8)
+        foot:SetHeight(FOOT_H)
+    end
 
     -- (les hauteurs : la liste jusqu'à la part de l'écran permise, puis le pied)
     local hasList = ly > 0
@@ -2656,8 +2683,9 @@ ns.On("TRAVEL", Dirty)
 ns.On("PATH", Dirty)
 ns.On("PATH_CLEARED", Dirty)
 ns.On("COMPASS_LAYOUT", Dirty)
--- (son échelle, celle de la fenêtre /mmir, a changé : la taille du texte,
--- l'échelle de l'interface du jeu, la taille de l'écran ; 2.7.1)
+-- (son échelle, celle de la fenêtre /mmir à 100 %, a changé : l'échelle de
+-- l'interface du jeu, la taille de l'écran ; 2.7.1. La taille du texte : la
+-- liste refaite)
 local function Rescale()
     if frame and math.abs(frame:GetScale() - Scale()) > 0.001 then
         frame:SetScale(Scale())

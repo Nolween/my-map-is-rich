@@ -353,8 +353,9 @@ UI.HasAtlas = HasAtlas
 --     la carte), le texte grossit seul : les jumelles « MyMapIsRichText… »
 --     ont la taille du modèle fois le réglage, et les lignes suivent par
 --     UI.LineH et l'avis TEXT_SIZE.
--- Le suivi des quêtes (2.7.1) grossit d'un bloc lui aussi, à l'échelle de la
--- fenêtre /mmir (UI.WindowScale) : son texte a la taille de celui des menus.
+-- Le suivi des quêtes est de la seconde sorte (le joueur, 29 décembre 2026 ;
+-- de la 2.7.1 à la 3.6.7, il grossissait d'un bloc) : il garde sa taille à
+-- l'écran, celle de la fenêtre /mmir à 100 % (UI.WindowScale(1)).
 -- UI.Font(nom, région) choisit d'après la région : dans un cadre UI.Zoom, la
 -- taille du jeu, sinon la taille réglée (sans région : la taille réglée).
 -- Les champs de saisie ont leurs jumelles à eux, UI.InputFont : la police du
@@ -387,8 +388,8 @@ end
 
 -- La hauteur d'une ligne de liste à la taille du texte réglée : jamais moins
 -- que px (les icônes des lignes ont une taille fixe). region (2.7.1) : une
--- ligne dans un cadre qui grossit d'un bloc (UI.Zoom, le suivi des quêtes)
--- garde px, le cadre grossit déjà
+-- ligne dans un cadre qui grossit d'un bloc (UI.Zoom) garde px, le cadre
+-- grossit déjà
 function UI.LineH(px, region)
     if region and UI.InZoom and UI.InZoom(region) then return px end
     local k = UI.TextScale()
@@ -479,8 +480,8 @@ local zoomLater = setmetatable({}, { __mode = "k" })
 local function FitZoom(f)
     local k = UI.TextScale()
     local s = k
-    -- (2.7.1 : logé dans un cadre qui grossit déjà, comme le Guide dans le
-    -- suivi des quêtes, il grossit avec lui, pas deux fois)
+    -- (2.7.1 : logé dans un cadre qui grossit déjà, il grossit avec lui, pas
+    -- deux fois)
     if InZoom(f:GetParent()) then
         s = 1
     elseif f.mmirZoomFit ~= false then

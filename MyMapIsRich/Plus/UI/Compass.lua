@@ -213,8 +213,7 @@ local function Build()
     r.icon:SetPoint("CENTER")
     r.icon:Hide()
     f.ring = r
-    -- (ses textes et leur police : logée dans le suivi, qui grossit d'un bloc
-    -- depuis la 2.7.1, ils reprennent la taille du jeu ; CO.Host, Refont)
+    -- (ses textes et leur police : celle de là où elle est, CO.Host, Refont)
     f.fonts = {}
     local function Text(parent, font, text)
         local fs = UI.Text(parent, font, text)
@@ -525,6 +524,13 @@ local function Paint()
     -- (la bande à la taille du texte réglée, 2.3.6 ; en combat, elle garde sa
     -- hauteur d'avant)
     local bandH = UI.LineH(BAND_H, f)
+    -- (le joueur, 29 décembre 2026) Logée dans le suivi, qui garde sa largeur,
+    -- le texte grossi : la ligne et la sous-ligne trop longues passent à la
+    -- ligne, et la bande grandit pour elles (pas en combat)
+    local wrap = hosted and not combat and UI.TextScale() > 1
+    f.line:SetWordWrap(wrap)
+    f.sub:SetWordWrap(wrap)
+    if wrap then bandH = math.max(bandH, math.ceil(2 * (f.line:GetStringHeight() + f.sub:GetStringHeight()) + 18 - RING)) end
     if not combat then
         f.bg:SetHeight(bandH)
         f.ring:SetPoint("TOPLEFT", 8, -(bandH - RING) / 2)
@@ -616,8 +622,8 @@ end
 
 -- Le suivi la loge sous son titre (host, x, y, width), et lit aussitôt sa
 -- hauteur (CO.Height) ; sans hôte, elle se pose seule en haut de l'écran
--- (ses textes à la police de là où elle est : la taille du jeu dans le suivi,
--- qui grossit d'un bloc ; la taille réglée seule en haut de l'écran ; 2.7.1)
+-- (ses textes à la police de là où elle est : UI.Font d'après son hôte ;
+-- 2.7.1. Le suivi ne grossit plus d'un bloc : la taille réglée, logée ou seule)
 local function Refont()
     for _, t in ipairs(band.fonts) do t[1]:SetFontObject(UI.Font(t[2], band)) end
     band.acts:Layout()

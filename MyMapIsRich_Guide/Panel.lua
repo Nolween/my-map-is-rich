@@ -1965,8 +1965,8 @@ function GP.Attach(parent, opts)
     Build()
     host, hostTitle, hostPad = parent, opts.title, opts.pad and true or false
     root:SetParent(parent)
-    -- (2.7.1 : dans le suivi, qui grossit d'un bloc, il grossit avec lui ;
-    -- ailleurs, à la taille du texte)
+    -- (2.7.1 : dans un cadre qui grossit d'un bloc, il grossit avec lui ;
+    -- ailleurs, dans le suivi des quêtes aussi, à la taille du texte)
     if UI.Rezoom then UI.Rezoom(root) end
     root:ClearAllPoints()
     root:SetAllPoints(parent)
