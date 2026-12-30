@@ -581,7 +581,10 @@ local function DropZoneStops()
     for i = #q, 1, -1 do
         if ZoneStop(q[i]) then t.Unqueue(i) end
     end
-    if t.Goal and t.Cancel and ZoneStop(t.Goal()) then t.Cancel(false) end
+    -- (3.6.6 : aussi celui qui attend que le jeu redise où tu es, en donjon :
+    -- T.Waiting ; il partirait à la sortie, avant les étapes de la zone)
+    local g = t.Goal and t.Goal() or t.Waiting and t.Waiting()
+    if t.Cancel and ZoneStop(g) then t.Cancel(false) end
 end
 
 local starting = false       -- (CP.Start en cours : Begin ne le refait pas)
