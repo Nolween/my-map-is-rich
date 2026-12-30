@@ -389,7 +389,8 @@ function GG.Sources(id)
     end
     -- (l'hôtel des ventes : un prix relevé, au commissaire-priseur le plus proche)
     local P = ns.Prices
-    local price, age = P and P.Get(id)
+    local price, age
+    if P then price, age = P.Get(id) end
     if price then
         out[#out + 1] = { kind = "ah", name = L.GEAR_KIND_AH, where = L.GEAR_KIND_AH, price = price, age = age,
             point = P.Auctioneer() }

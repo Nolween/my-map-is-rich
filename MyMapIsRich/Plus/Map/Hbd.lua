@@ -10,6 +10,11 @@
 -- garde. Celles de Questie gardent leur info-bulle (avec les quêtes des icônes
 -- voisines), et ses chemins de monstres se tracent sur la carte, dans ses
 -- couleurs.
+-- Questie 12.22 et après (3.6.5) ne laisse plus prendre ses boutons : ils
+-- restent à lui, sur la carte du jeu, et ne sont jamais touchés. Sa liste se
+-- lit (EnumerateRegisteredWorldMapIcons) et la vue montre des copies à nous
+-- (Copy, Paint), avec la même image, la même info-bulle et ses clics avec Maj
+-- ou Ctrl.
 local _, root = ...
 local ns = root.Plus
 
@@ -28,7 +33,9 @@ local layer                      -- leurs icônes, sur la vue
 local on = false                 -- la vue a servi : les bibliothèques ne posent plus rien sur la carte du jeu
 local at = setmetatable({}, { __mode = "k" })   -- icône -> { u, v, questie, son drapeau d'affichage, plus de quoi voir si elle a changé (Scan) }
 local scan = 0                   -- le numéro du dernier relevé (Scan)
-local shown = {}                 -- icône -> true : posée sur la vue
+local shown = {}                 -- icône (ou notre copie) -> true : posée sur la vue
+local copies, spare = {}, {}     -- icône de Questie -> notre copie d'elle ; les copies libres
+local QUESTIE_LEVEL = 2016       -- le niveau d'où partent ses icônes : ce qu'elles ont de plus les range entre elles
 
 local function Plain(v)
     if issecretvalue and issecretvalue(v) then return nil end
@@ -61,6 +68,15 @@ local function Libs()
         out[QUESTIE_LIB] = LibStub(QUESTIE_LIB, true)
     end
     return out
+end
+
+-- Les icônes d'une bibliothèque, à parcourir ; et si elles se montrent par
+-- des copies (Questie 12.22 et après, sa liste n'est plus un champ)
+local function PinsOf(lib)
+    if type(lib.worldmapPins) == "table" then return lib.worldmapPins, false end
+    if type(lib.EnumerateRegisteredWorldMapIcons) ~= "function" then return end
+    local ok, _, list = pcall(lib.EnumerateRegisteredWorldMapIcons)
+    if ok and type(list) == "table" then return list, true end
 end
 
 -- (chaque bibliothèque enveloppée une fois : rien sur la carte du jeu tant que la vue est là)
@@ -100,7 +116,7 @@ end
 function H.Scan()
     scan = scan + 1
     for name, lib in pairs(Libs()) do
-        local pins = lib.worldmapPins
+        local pins, copy = PinsOf(lib)
         local questie = name == QUESTIE_LIB or name == QUESTIE_MODULE
         if type(pins) == "table" then
             for icon, data in pairs(pins) do
@@ -113,7 +129,7 @@ function H.Scan()
                             imap = icon.UiMapID, ix = icon.x, iy = icon.y } or nil
                         at[icon] = p
                     end
-                    if p then p[3], p[4], p.scan = questie, tonumber(data.worldMapShowFlag) or 0, scan end
+                    if p then p[3], p[4], p.scan, p.copy = questie, tonumber(data.worldMapShowFlag) or 0, scan, copy end
                 end
             end
         end
@@ -124,10 +140,96 @@ function H.Scan()
     end
 end
 
+-- L'icône de Questie que montre une copie ; une autre icône : elle-même
+local function Source(icon) return icon.mmirOf or icon end
+
+-- La souris ou le curseur quitte une copie : Questie rend leur couleur à ses
+-- icônes et ferme son info-bulle, comme quand la souris quitte la sienne
+local function Leave(copy)
+    local icon, tooltip = copy.tipOf, copy.tipOn
+    if not icon then return end
+    copy.tipOf, copy.tipOn = nil, nil
+    local leave = icon.data and icon:GetScript("OnLeave")
+    if leave then pcall(leave, icon) end
+    if tooltip and tooltip:GetOwner() == copy then tooltip:Hide() end
+end
+
+-- Un clic avec Maj, Ctrl ou Alt sur une copie : ce que Questie en fait (cacher
+-- la quête, le point de TomTom). Sans touche, Questie ouvrirait la carte du
+-- jeu sur la zone, au nom de l'addon : rien
+local function Click(copy, button)
+    local icon = copy.mmirOf
+    if not (icon and icon.data and IsModifierKeyDown()) then return end
+    local click = icon:GetScript("OnClick")
+    if click then pcall(click, icon, button) end
+end
+
+-- Une copie de cette icône, prise parmi les libres
+local function Copy(icon)
+    local copy = copies[icon]
+    if copy then return copy end
+    copy = table.remove(spare)
+    if not copy then
+        copy = CreateFrame("Button", nil, layer)
+        copy.glow = copy:CreateTexture(nil, "ARTWORK", nil, -1)
+        copy.glow:SetPoint("CENTER")
+        copy.face = copy:CreateTexture(nil, "ARTWORK", nil, 0)
+        copy.face:SetAllPoints()
+        copy.badge = copy:CreateTexture(nil, "ARTWORK", nil, 1)
+        copy.badge:SetAllPoints()
+        copy:RegisterForClicks("LeftButtonUp")
+        copy:SetScript("OnEnter", function(self) H.Tip(self, GameTooltip) end)
+        copy:SetScript("OnLeave", Leave)
+        copy:SetScript("OnClick", Click)
+    end
+    copy.mmirOf, copies[icon] = icon, copy
+    copy.painted = nil
+    return copy
+end
+
+local function Free(copy)
+    Leave(copy)
+    copy:Hide()
+    copies[copy.mmirOf] = nil
+    copy.mmirOf = nil
+    spare[#spare + 1] = copy
+end
+
+-- (une image de Questie recopiée : le dessin, son cadrage, sa couleur ; wrap :
+-- hors de l'image, rien, pour l'insigne que Questie réduit par son cadrage)
+local function PaintOne(to, from, wrap)
+    if not (from and from:IsShown() and from:GetTexture()) then to:Hide() return end
+    to:SetTexture(from:GetTexture(), wrap, wrap)
+    to:SetTexCoord(from:GetTexCoord())
+    to:SetVertexColor(from:GetVertexColor())
+    to:SetAlpha(from:GetAlpha())
+    to:Show()
+end
+
+-- Une copie à l'image de son icône : une fois par relevé (Scan). Sa taille est
+-- celle des réglages de Questie, pas celle que son bouton a sur la carte du
+-- jeu (elle change avec la zone que le jeu montre dessous)
+local function Paint(copy, icon, profile)
+    if copy.painted == scan then return end
+    copy.painted = scan
+    PaintOne(copy.face, icon.texture)
+    PaintOne(copy.badge, icon.overlayTexture, "CLAMPTOBLACKADDITIVE")
+    PaintOne(copy.glow, icon.glowTexture)
+    local own = profile and (icon.isManualIcon and profile.globalTownsfolkScale or profile.globalScale)
+    local size = math.max(4, 16 * (tonumber(icon.data and icon.data.IconScale) or 1) * (tonumber(own) or 0.7))
+    copy:SetSize(size, size)
+    copy.glow:SetSize(size * 1.13, size * 1.13)
+    copy:SetAlpha(icon:GetAlpha())
+    local rank = math.max(0, math.min(9, icon:GetFrameLevel() - QUESTIE_LEVEL))
+    copy:SetFrameLevel(layer:GetFrameLevel() + 1 + rank)
+end
+
 -- Une icône de Questie (sur la vue) : son info-bulle, celle de Questie, avec
 -- les quêtes des icônes voisines sur la vue (là où il n'y en a plus sur la
 -- carte du jeu). tooltip : celle de la manette (Questie l'utilise pour elle)
 function H.Tip(icon, tooltip)
+    local source = Source(icon)
+    if not source.data then return end
     local loader = _G.QuestieLoader
     local ok, tips = pcall(function() return loader:ImportModule("MapIconTooltip") end)
     if not ok or type(tips) ~= "table" or type(tips.ShowOnTooltip) ~= "function" or not tooltip then return end
@@ -136,12 +238,19 @@ function H.Tip(icon, tooltip)
     if cx then
         for other in pairs(shown) do
             local ox, oy
-            if at[other] and at[other][3] then ox, oy = other:GetCenter() end
-            if ox and (ox - cx) ^ 2 + (oy - cy) ^ 2 <= CLUSTER ^ 2 then near[#near + 1] = other end
+            local from = Source(other)
+            if at[from] and at[from][3] and from.data then ox, oy = other:GetCenter() end
+            if ox and (ox - cx) ^ 2 + (oy - cy) ^ 2 <= CLUSTER ^ 2 then near[#near + 1] = from end
         end
     end
     tooltip:Hide()                -- (une vide déjà là la retiendrait : sa garde de 0,05 s)
-    pcall(tips.ShowOnTooltip, icon, tooltip, nil, near)
+    if source ~= icon then
+        Leave(icon)
+        icon.tipOf, icon.tipOn = source, tooltip
+        pcall(tips.ShowOnTooltip, source, tooltip, icon, near)
+    else
+        pcall(tips.ShowOnTooltip, icon, tooltip, nil, near)
+    end
     if tooltip ~= GameTooltip and tooltip:IsShown() and tooltip.SetAnchorType then
         pcall(tooltip.SetAnchorType, tooltip, "ANCHOR_RIGHT")
     end
@@ -157,12 +266,18 @@ function H.Place(u, v, zoom, W, Hh, px, hw, hh)
     local profile = _G.Questie and Questie.db and Questie.db.profile
     local questieOn = zoom >= QUESTIE_FROM and not (profile and profile.enabled == false)
     hw, hh = hw + 16, hh + 16
-    for icon, p in pairs(at) do
+    for from, p in pairs(at) do
         local x, y = (p[1] - u) * W * px, (p[2] - v) * Hh * px
         local show
         if p[3] then show = questieOn else show = zoom >= QUESTIE_FROM or p[4] >= SHOW_CONTINENT end
+        -- (cachée par Questie : ses réglages, une zone inexplorée ; reprise pour une autre quête : au prochain relevé)
+        if p.copy and (from.hidden or not from.data) then show = false end
         if show and x > -hw and x < hw and y > -hh and y < hh then
-            if icon:GetParent() ~= layer then icon:SetParent(layer) end
+            local icon = from
+            if p.copy then
+                icon = Copy(from)
+                Paint(icon, from, profile)
+            elseif icon:GetParent() ~= layer then icon:SetParent(layer) end
             -- (déjà là : pas reposée)
             local _, to, _, ox, oy = icon:GetPoint(1)
             if not (to == layer and icon:GetNumPoints() == 1 and math.abs(ox - x) < 0.05 and math.abs(oy + y) < 0.05) then
@@ -171,16 +286,37 @@ function H.Place(u, v, zoom, W, Hh, px, hw, hh)
             end
             if not icon:IsShown() then icon:Show() end
             seen[icon] = true
-            if p[3] and not icon.mmirTip then   -- (la souris sur une de Questie : son info-bulle, d'ici)
+            if p[3] and not p.copy and not icon.mmirTip then   -- (la souris sur une de Questie : son info-bulle, d'ici)
                 icon.mmirTip = true
                 icon:HookScript("OnEnter", function(self) if shown[self] then H.Tip(self, GameTooltip) end end)
             end
         end
     end
     for icon in pairs(shown) do
-        if not seen[icon] and icon:GetParent() == layer then icon:Hide() end
+        if not seen[icon] then
+            if icon.mmirOf then Free(icon) elseif icon:GetParent() == layer then icon:Hide() end
+        end
     end
     shown = seen
+end
+
+-- Les icônes des autres addons posées sur la vue : icône -> true (la manette
+-- va de l'une à l'autre : Pad/MapNav.lua)
+function H.Icons() return shown end
+
+-- Ce que l'addon lit de Questie (/mmir etat) : nil sans Questie ; sinon si ses
+-- icônes se lisent, et combien
+function H.QuestieState()
+    if not _G.QuestieLoader then return end
+    for name, lib in pairs(Libs()) do
+        local pins = (name == QUESTIE_MODULE or name == QUESTIE_LIB) and PinsOf(lib)
+        if pins then
+            local n = 0
+            for _ in pairs(pins) do n = n + 1 end
+            return true, n
+        end
+    end
+    return false, 0
 end
 
 -- L'icône d'un addon la plus proche du curseur (px de l'écran), à portée
@@ -201,7 +337,10 @@ function H.At(x, y)
 end
 
 -- Une icône de Questie posée sur la vue
-function H.IsQuestie(icon) return shown[icon] and at[icon] and at[icon][3] or false end
+function H.IsQuestie(icon)
+    local p = shown[icon] and at[Source(icon)]
+    return p and p[3] or false
+end
 function H.Shown(icon) return shown[icon] and true or false end
 
 ---------------------------------------------------------------------------
@@ -431,7 +570,7 @@ end
 function H.Hide()
     tick:Hide()
     for icon in pairs(shown) do
-        if icon:GetParent() == layer then icon:Hide() end
+        if icon.mmirOf then Free(icon) elseif icon:GetParent() == layer then icon:Hide() end
     end
     wipe(shown)
 end

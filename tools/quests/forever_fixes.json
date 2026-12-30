@@ -16,7 +16,9 @@
         "16560": 16544
     },
     "hideQuests": [],
-    "quests": {},
+    "quests": {
+        "7741": { "1": "Praise from the Emerald Circle" }
+    },
     "npcs": {},
     "objects": {},
     "addQuests": {},

@@ -18,7 +18,8 @@
 -- En fantôme : un itinéraire à pied jusqu'au corps ; le trajet d'avant
 -- reprend après la résurrection.
 -- La destination et la file sont gardées par personnage
--- (MyMapIsRichPlusDB.travel, travelQueue) : après un /reload, le trajet est
+-- (MyMapIsRichPlusCharDB.travel, travelQueue ; avant la 3.6.5 dans
+-- MyMapIsRichPlusDB, sous « Nom-Royaume ») : après un /reload, le trajet est
 -- recalculé depuis où tu es.
 -- Le style de marche (Planner.Style) : celui choisi dans la fiche d'un point
 -- (goal.style) suit l'itinéraire, ses recalculs et le /reload ; sans choix,
@@ -65,6 +66,9 @@ local aimPending = false     -- à poser à la fin du combat
 local lastPlan               -- le dernier calcul (pour /mmir trajet)
 local queue = {}             -- les destinations suivantes
 local stash                  -- la destination d'avant la mort (reprise à la résurrection)
+-- (3.6.6) Ce qui attend que le jeu dise de nouveau où tu es (en donjon, il ne
+-- le dit pas) : { goal } une destination, { } la suite de la file ; nil : rien
+local waiting
 
 ---------------------------------------------------------------------------
 -- Les textes
@@ -146,10 +150,32 @@ end
 ---------------------------------------------------------------------------
 -- La destination et la file, gardées par personnage
 ---------------------------------------------------------------------------
-local function CharKey()
-    local name = UnitName and UnitName("player") or "?"
-    local realm = GetRealmName and GetRealmName() or "?"
-    return name .. "-" .. realm
+-- (3.6.5) Une fois par personnage : ce qui était gardé sous « Nom-Royaume »
+-- vient dans sa sauvegarde à lui. Le nom du royaume peut être vide (annoncé
+-- sur Forever) : la clé est alors la seule qui commence par son nom
+local function Migrate()
+    if ns.char.travelOwn then return end
+    ns.char.travelOwn = true
+    local name = UnitName and UnitName("player")
+    if type(name) ~= "string" then return end
+    local realm = GetRealmName and GetRealmName()
+    for _, field in ipairs({ "travel", "travelQueue" }) do
+        local old = ns.db[field]
+        if type(old) == "table" then
+            local key = type(realm) == "string" and realm ~= "" and (name .. "-" .. realm) or nil
+            if not key then
+                local found = 0
+                for k in pairs(old) do
+                    if type(k) == "string" and k:sub(1, #name + 1) == name .. "-" then key, found = k, found + 1 end
+                end
+                if found ~= 1 then key = nil end
+            end
+            if key and old[key] ~= nil then
+                if ns.char[field] == nil then ns.char[field] = old[key] end
+                old[key] = nil
+            end
+        end
+    end
 end
 
 -- (une destination sans ses champs de calcul : ce qui se garde ; spawn : une
@@ -197,19 +223,17 @@ local function Valid(saved)
 end
 
 local function Save(goal)
-    if not ns.db then return end
+    if not ns.char then return end
     -- (le corps n'est pas gardé : la destination d'avant la mort l'est encore)
     if goal and goal.corpse then return end
-    ns.db.travel = ns.db.travel or {}
-    ns.db.travel[CharKey()] = goal and Copy(goal) or nil
+    ns.char.travel = goal and Copy(goal) or nil
 end
 
 local function SaveQueue()
-    if not ns.db then return end
-    ns.db.travelQueue = ns.db.travelQueue or {}
+    if not ns.char then return end
     local list = {}
     for i, g in ipairs(queue) do list[i] = Copy(g) end
-    ns.db.travelQueue[CharKey()] = #list > 0 and list or nil
+    ns.char.travelQueue = #list > 0 and list or nil
 end
 
 ---------------------------------------------------------------------------
@@ -719,7 +743,9 @@ end
 
 function T.Cancel(say)
     StopSearch()
-    local was = state and state.goal
+    local was = state and state.goal or waiting and waiting.goal
+    -- (le trajet vers le corps fini : ce qui attendait attend encore)
+    if not (was and was.corpse) then waiting = nil end
     if state and OurWaypoint() then ns.Map.Waypoint.Clear() end
     state, lastWaypoint, aimPending = nil, nil, false
     R.Clear()
@@ -739,6 +765,10 @@ local MESSAGES = { resume = "TRAVEL_RESUMED", replan = "TRAVEL_REPLANNED", next 
 
 function T.Start(plan, goal, mode)
     local was = state and state.goal
+    if not goal.corpse then
+        was = was or waiting and waiting.goal
+        waiting = nil
+    end
     state = { plan = plan, index = 1, goal = goal }
     Save(goal)
     R.Show(plan, 1)
@@ -775,14 +805,15 @@ local function SameWay(a, b)
 end
 
 -- Calculer et lancer un trajet du joueur vers `goal` ; faux (et un message)
--- si ce n'est pas possible ; "here" : il y est déjà. mode : voir T.Start ;
+-- si ce n'est pas possible, et la raison ("here" : il y est déjà ; "nohere" :
+-- sa position est inconnue ; "noroute"). mode : voir T.Start ;
 -- "update" (le réglage, le niveau ont changé) et "skip" (une étape passée)
 -- recalculent sans dire qu'on a quitté le chemin
 local function Plan(goal, quiet, mode)
     local here = Pl.PlayerPoint()
     if not here then
         if not quiet then ns.Print(L.TRAVEL_NO_HERE) end
-        return false
+        return false, "nohere"
     end
     local reach = goal.corpse and CORPSE_REACH or GOAL_REACH
     -- (au-dessus d'une destination visée dessous, on n'y est pas encore)
@@ -817,7 +848,7 @@ local function Plan(goal, quiet, mode)
             ns.Print(L.TRAVEL_NO_ROUTE)
             if not goal.corpse and (g and g.known or 0) == 0 then ns.Print(L.TRAVEL_NO_FLIGHTS) end
         end
-        return false
+        return false, "noroute"
     end
     T.Start(plan, goal, mode)
     return true
@@ -847,7 +878,7 @@ end
 function T.Go(goal, quiet, style)
     if not (ns.db and ns.db.options.travel and goal) then return false end
     if style then goal.style = style end
-    return Plan(goal, quiet) and true or false
+    return Plan(goal, quiet)
 end
 
 -- Le réglage du style de marche a changé : l'itinéraire en cours qui le
@@ -1025,6 +1056,7 @@ end
 
 function T.ClearQueue()
     wipe(queue)
+    if waiting and not waiting.goal then waiting = nil end
     SaveQueue()
     ns.Fire("TRAVEL")
 end
@@ -1058,18 +1090,83 @@ function T.GoQueued(i)
     if not goal then return end
     table.remove(queue, i)
     -- (une étape de l'objectif ne passe pas dans tes étapes : le chemin y revient seul)
-    if state and not state.goal.corpse and state.goal.path ~= "goal" then table.insert(queue, 1, state.goal) end
+    local back = state and not state.goal.corpse and state.goal.path ~= "goal"
+    if back then table.insert(queue, 1, state.goal) end
     SaveQueue()
     if not Plan(goal, false) then
-        -- (pas possible : elle reprend sa place)
+        -- (pas possible : elle reprend sa place, et celle en cours continue)
+        if back then table.remove(queue, 1) end
         table.insert(queue, math.min(i, #queue + 1), goal)
         SaveQueue()
     end
     ns.Fire("TRAVEL")
 end
 
+---------------------------------------------------------------------------
+-- Attendre ta position (3.6.6) : en donjon, le jeu ne dit pas où tu es, et
+-- aucun trajet ne peut partir. La destination ou la file attend ; elle part
+-- dès que le jeu redit où tu es, et reste dans la sauvegarde
+---------------------------------------------------------------------------
+local WAIT_EVERY = 2         -- s entre deux regards
+local waitArmed = false
+local NextInQueue, Resume
+
+local function WaitTick()
+    waitArmed = false
+    if not waiting then return end
+    if not ns.db.options.travel or (state and not state.goal.corpse) then
+        waiting = nil
+        return
+    end
+    if state or (UnitIsGhost and UnitIsGhost("player")) or not Pl.PlayerPoint() then
+        waitArmed = true
+        C_Timer.After(WAIT_EVERY, WaitTick)
+        return
+    end
+    local goal = waiting.goal
+    waiting = nil
+    if goal then Resume(goal) else NextInQueue() end
+    -- (rien n'a pu partir : la suite du chemin)
+    if not state and not waiting and ns.Path then ns.Path.Drive() end
+end
+
+local function Wait(goal)
+    waiting = { goal = goal }
+    if goal then Save(goal) end
+    if not waitArmed then
+        waitArmed = true
+        C_Timer.After(WAIT_EVERY, WaitTick)
+    end
+    ns.Fire("TRAVEL")
+end
+T.Wait = Wait
+
+-- La destination qui attend ta position, ou nil
+function T.Waiting() return not state and waiting and waiting.goal or nil end
+
+-- Reprendre une destination gardée (un /reload, une résurrection, la sortie
+-- d'un donjon) : ta position inconnue, elle attend au lieu d'être perdue
+function Resume(goal)
+    local ok, why = Plan(goal, true, "resume")
+    if ok then return end
+    if why == "nohere" then
+        Wait(goal)
+        return
+    end
+    Save(nil)
+    if why == "here" and #queue > 0 then NextInQueue() end
+end
+
 -- La destination suivante de la file (après une arrivée : Path.Drive)
-local function NextInQueue()
+function NextInQueue()
+    if #queue > 0 and not state and not Pl.PlayerPoint() then
+        -- (ta position inconnue : la file attend, entière ; dit une fois)
+        if not waiting then
+            ns.Print(L.TRAVEL_NO_HERE)
+            Wait()
+        end
+        return
+    end
     while #queue > 0 and not state do
         local goal = table.remove(queue, 1)
         SaveQueue()
@@ -1231,7 +1328,7 @@ function T.CheckGhost()
             local goal = stash
             stash = nil
             C_Timer.After(NEXT_DELAY, function()
-                if not state and ns.db.options.travel then Plan(goal, false, "resume") end
+                if not state and ns.db.options.travel then Resume(goal) end
             end)
         end
     end
@@ -1358,15 +1455,15 @@ end)
 -- Après un /reload : la destination gardée et la file, le trajet recalculé
 -- (en fantôme : d'abord le corps)
 ns.On("READY", function()
-    local key = CharKey()
-    local savedQueue = ns.db and ns.db.travelQueue and ns.db.travelQueue[key]
+    if ns.db and ns.char then Migrate() end
+    local savedQueue = ns.char and ns.char.travelQueue
     if type(savedQueue) == "table" then
         wipe(queue)
         for _, g in ipairs(savedQueue) do
             if Valid(g) then queue[#queue + 1] = Copy(g) end
         end
     end
-    local saved = ns.db and ns.db.travel and ns.db.travel[key]
+    local saved = ns.char and ns.char.travel
     C_Timer.After(RESUME_DELAY, function()
         if state or not ns.db.options.travel then return end
         local goal = Valid(saved) and Copy(saved) or nil
@@ -1375,13 +1472,7 @@ ns.On("READY", function()
             T.CheckGhost()
             return
         end
-        if goal then
-            local ok, why = Plan(goal, true, "resume")
-            if not ok then
-                Save(nil)
-                if why == "here" and #queue > 0 then NextInQueue() end
-            end
-        end
+        if goal then Resume(goal) end
     end)
 end)
 

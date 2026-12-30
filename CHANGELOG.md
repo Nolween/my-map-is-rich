@@ -1,5 +1,43 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.7
+
+**La base des quêtes est à jour.** Un `/reload` suffit. Cette version contient aussi la 3.6.5 et la 3.6.6, ci-dessous, qui n'ont pas été envoyées seules.
+
+- **Les quêtes** (QuestieDB 1.1.19) : 4 de plus et 86 corrigées. Des chaînes sont dans le bon ordre (« On Guard in Stonetalon » aux Serres-Rocheuses, les quêtes de Kum'isha dans les Terres foudroyées), « Egg Collection » dit quel objet ramasser, et deux quêtes cachées à tort sont proposées : « Bleeding Edge » (Maleterres de l'est) et « Praise from the Emerald Circle » (après « Words of the High Chief »).
+- **Dépeçage** : une quarantaine de bêtes de plus dans le calque Récolte (forever-db v2026.12.29.365).
+- **Butin** : quelques objets de plus sur cinq boss de donjon, dont La Bête, le seigneur Incendius et Jandice Barov.
+
+## 3.6.6
+
+**Rien ne se perd plus en donjon, et neuf défauts corrigés.** (Audit des erreurs, points choisis par le joueur.) Un `/reload` suffit.
+
+- **Ta destination et ta file attendent la sortie du donjon** : le jeu n'y dit pas où tu es. Avant, un `/reload` en donjon effaçait la destination, « Suivant » vidait la file, et l'itinéraire ne reprenait pas après une mort. Maintenant, tout repart dès que tu sors.
+- **« Y aller » dans la file** ne met plus ta destination en cours en double quand le départ est impossible.
+- **Signaler un problème** (Aide) : la fenêtre s'ouvre de nouveau.
+- **Le suivi des quêtes** ne se vide plus à cause d'une quête absente de la base, et les « ! » de la carte et de la minimap ne manquent plus pour la même raison.
+- **Le Guide, page Donjons** : le bouton vers l'entrée lance bien l'itinéraire.
+- **En groupe**, tu n'es dit « arrivé » que si tu y es. L'avancée des quêtes refusée par le jeu (trop de messages, un boss) est renvoyée un peu plus tard.
+- **Le bouton de voyage** ne reste plus collé à la souris si un combat commence pendant que tu le déplaces.
+- **Les prix de l'hôtel des ventes** (Équipement, Métiers, Raid) disent leur vrai âge, plus « 0 s ».
+
+## 3.6.5
+
+**Les icônes de Questie reviennent sur la carte.** (Audit de compatibilité, points choisis par le joueur.) Un `/reload` suffit.
+
+- **Questie 12.22 et après** ne laisse plus les autres addons prendre ses icônes : elles avaient disparu de la carte. La carte en montre maintenant ses propres copies, à partir du même zoom qu'avant, avec l'info-bulle de Questie. Maj + clic et Ctrl + clic font ce qu'ils font chez Questie. Ses boutons à lui ne sont plus touchés.
+- **À la manette**, LT et RT passent de nouveau d'une icône de Questie à l'autre, et l'aimant les attire.
+- **Les boutons invisibles** que Questie et RareScanner laissent sur la carte du jeu, sous la nôtre, ne peuvent plus prendre la souris à sa place.
+- **Ta destination et ta file** sont rangées dans la sauvegarde de ton personnage, et **les prix vus à l'hôtel des ventes** sont gardés, même si le jeu ne donne plus de nom de royaume (annoncé pour Forever). Ce que tu avais est repris tout seul.
+- **Les PNJ** restent reconnus si le jeu change la forme de leurs identifiants.
+- `/mmir etat` dit si les icônes de Questie se lisent, et combien il y en a.
+
+## 3.6.4
+
+**Plus de demande de don en jeu.** Un `/reload` suffit.
+
+- **Découvrir** : le texte, le lien et le QR code PayPal sont retirés, dans les 10 langues. Les règles de Blizzard interdisent aux addons de demander des dons en jeu. Mes autres addons et leur Discord y restent.
+
 ## 3.6.3
 
 **La carte s'ouvre plus légèrement.** (Un joueur sur CurseForge : le jeu se fige un instant à chaque ouverture de la carte.) Un `/reload` suffit.
