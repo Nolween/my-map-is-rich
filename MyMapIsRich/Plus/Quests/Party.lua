@@ -77,8 +77,24 @@ end
 ---------------------------------------------------------------------------
 -- Envoyer
 ---------------------------------------------------------------------------
-local function Push(...)
-    outbox[#outbox + 1] = table.concat({ ... }, "\t")
+local function Push(kind, id, ...)
+    -- (la même quête attend encore : seul son dernier état part)
+    if kind ~= "D1" then
+        for i = #outbox, 1, -1 do
+            local k, q = strsplit("\t", outbox[i])
+            if (k == "P1" or k == "X1") and q == tostring(id) then table.remove(outbox, i) end
+        end
+    end
+    outbox[#outbox + 1] = table.concat({ kind, id, ... }, "\t")
+end
+
+-- Le jeu a-t-il refusé ce message pour l'instant (trop d'affilée, un combat de
+-- boss) ? Il rend un code (0 : envoyé), en dernier ; un ancien jeu, vrai ou rien
+local RETRY = { [3] = 1, [8] = 1, [11] = 5 }    -- code -> s avant de réessayer
+local function Refused(...)
+    local code = select("#", ...) > 1 and select(select("#", ...), ...) or nil
+    if issecretvalue and issecretvalue(code) then return nil end
+    return type(code) == "number" and RETRY[code] or nil
 end
 
 -- L'avancée d'une quête : fini, et « a/b,a/b »
@@ -185,7 +201,11 @@ ticker:SetScript("OnUpdate", function(self, elapsed)
         wipe(outbox)
         return
     end
-    pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, channel)
+    local again = Refused(pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, channel))
+    if again then
+        table.insert(outbox, 1, msg)
+        wait = again
+    end
 end)
 ticker:Hide()
 

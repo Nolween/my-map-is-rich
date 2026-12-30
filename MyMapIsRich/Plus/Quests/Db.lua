@@ -603,7 +603,8 @@ local function Learn(unit)
     if not data or not UnitExists(unit) or UnitIsPlayer(unit) then return end
     local guid = Plain(UnitGUID(unit))
     if type(guid) ~= "string" then return end
-    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+    -- (seuls le genre et le numéro sont lus : le reste peut ne plus être un nombre, annoncé sur Forever)
+    local kind, id = guid:match("^(%a+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
     if kind ~= "Creature" or not id then return end
     id = tonumber(id)
     if not data.npcs[id] then return end

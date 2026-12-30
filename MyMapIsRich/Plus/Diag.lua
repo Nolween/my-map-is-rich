@@ -50,6 +50,9 @@ function Diag.Status()
     -- (les vibrations d'un itinéraire : le jeu les permet-il ? Pad/Rumble.lua)
     local RB = ns.Rumble
     ns.Print(L.STATUS_RUMBLE, YesNo(RB and RB.Available()), YesNo(ns.db.options.travelRumble ~= false))
+    -- (les icônes de Questie se lisent-elles ? Map/Hbd.lua, 3.6.5)
+    local reads, icons = ns.Map.Hbd.QuestieState()
+    if reads ~= nil then ns.Print(L.STATUS_QUESTIE, YesNo(reads), icons) end
     -- (l'objectif et le chemin, 1.9.0 : Goals/Goals.lua, Path/Path.lua)
     if ns.Goals and ns.Path then
         ns.Print(L.STATUS_GOAL, ns.Goals.Name())

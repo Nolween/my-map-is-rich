@@ -70,7 +70,8 @@ end)
 local function TalkingTo()
     local guid = Plain(UnitGUID("npc"))
     if type(guid) ~= "string" then return end
-    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+    -- (seuls le genre et le numéro sont lus : le reste peut ne plus être un nombre, annoncé sur Forever)
+    local kind, id = guid:match("^(%a+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
     id = tonumber(id)
     if not id or (kind ~= "Creature" and kind ~= "GameObject") then return end
     local name = Plain(UnitName("npc"))
@@ -277,7 +278,8 @@ function Learn.Offers()
     for id, e in pairs(all) do
         if not Db.Quest(id) and e.faction == faction and not inLog[id] and not Log.Done(id) and mine >= (e.minLevel or 1) then
             for ref, s in pairs(e.starts or {}) do
-                local u, v = s.map and K.ToWorld(s.map, s.x / 100, s.y / 100)
+                local u, v
+                if s.map then u, v = K.ToWorld(s.map, s.x / 100, s.y / 100) end
                 if u then out[#out + 1] = { id = id, ref = ref, spots = { { u, v } }, level = e.level, name = s.name } end
 
             end

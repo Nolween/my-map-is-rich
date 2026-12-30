@@ -105,7 +105,8 @@ end)
 local function FromGUID(guid)
     guid = Plain(guid)
     if type(guid) ~= "string" then return end
-    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+    -- (seuls le genre et le numéro sont lus : le reste peut ne plus être un nombre, annoncé sur Forever)
+    local kind, id = guid:match("^(%a+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
     id = tonumber(id)
     if not id then return end
     if kind == "Creature" or kind == "Vehicle" then return id end

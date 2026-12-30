@@ -101,7 +101,8 @@ local function TurnIn(questID, list)
     if #list > 0 then return end
     local e = ns.db and ns.db.learnedQuests and ns.db.learnedQuests[questID]
     for ref, s in pairs(e and e.ends or NONE) do
-        local u, v = s.map and K.ToWorld(s.map, s.x / 100, s.y / 100)
+        local u, v
+        if s.map then u, v = K.ToWorld(s.map, s.x / 100, s.y / 100) end
         if u then Add(list, u, v, ref, nil, s.name) end
     end
 end

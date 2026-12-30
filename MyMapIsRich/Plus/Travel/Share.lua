@@ -160,6 +160,23 @@ local function NameOf(point)
     return point.name or Pl.ZoneName(point) or L.TRAVEL_DEST
 end
 
+-- Partir vers la destination du groupe (3.6.6 : « arrivé » seulement si tu y
+-- es déjà ; ta position inconnue, elle attend que le jeu la redise)
+local function Depart(goal)
+    local ok, why = ns.Travel.Go(goal, true)
+    if ok or not rally then return end
+    if why == "here" then
+        rally.mine.arrived, rally.mine.at = true, GetTime()
+        Send("A1", rally.id)
+        ns.Print(L.TRAVEL_ALREADY)
+    elseif why == "nohere" then
+        ns.Print(L.TRAVEL_NO_HERE)
+        ns.Travel.Wait(goal)
+    elseif why == "noroute" then
+        ns.Print(L.TRAVEL_NO_ROUTE)
+    end
+end
+
 function SH.Propose(point)
     if not point then
         ns.Print(L.TRAVEL_NO_THERE)
@@ -192,11 +209,7 @@ function SH.Propose(point)
     local goal = ns.Travel.Copy(point)
     goal.name, goal.rally = name, id
     StartRally(id, goal, name)
-    if not ns.Travel.Go(goal, true) then
-        -- (déjà sur place : arrivé)
-        rally.mine.arrived, rally.mine.at = true, GetTime()
-        Send("A1", id)
-    end
+    Depart(goal)
 end
 
 ---------------------------------------------------------------------------
@@ -222,10 +235,7 @@ local function Accept()
     CloseInvite()
     if not inv then return end
     StartRally(inv.id, inv.goal, inv.name, inv.colored or inv.from)
-    if not ns.Travel.Go(inv.goal, false) then
-        rally.mine.arrived, rally.mine.at = true, GetTime()
-        Send("A1", inv.id)
-    end
+    Depart(inv.goal)
 end
 
 local function Later()
@@ -354,6 +364,8 @@ local function OnMessage(text, sender, channel)
         return
     end
     if not (rally and id == rally.id) then return end
+    -- (un message d'une autre version, inconnu ici : ignoré)
+    if kind ~= "E1" and kind ~= "A1" and kind ~= "X1" then return end
     local m = rally.members[who] or {}
     rally.members[who] = m
     if kind == "E1" then

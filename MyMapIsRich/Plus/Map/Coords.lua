@@ -167,7 +167,7 @@ end
 local swap
 -- Un point en yards (continent 0 ou 1) vers le monde : u, v
 function K.FromYards(cont, wx, wy)
-    if not Finite(wx, wy) then return end
+    if not (cont and Finite(wx, wy)) then return end
     local c = Corners(cont)
     if not c then return end
     if swap == nil then
