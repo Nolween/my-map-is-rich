@@ -901,6 +901,11 @@ local function FillQuest(b, q, now, row, wrap)
     b:SetAlpha((q.hidden and 0.5) or (q.take and 0.6) or 1)
     b.dist:SetText(row.right == "prog" and Progress(q) or DistText(q))
     local dw = math.min(110, math.max(0, math.ceil(b.dist:GetStringWidth())))
+    -- (wrap : la colonne de droite, si elle a un texte, garde la largeur de la
+    -- plus large distance ; le titre ne change pas de lignes en marchant ni
+    -- quand un compte avance, et en combat les objets de quête restent en
+    -- face de leur quête)
+    if wrap and dw > 0 then dw = math.max(dw, ns.RouteHud.YardsColumn(b.dist)) end
     b.dist:SetWidth(dw + 2)
     -- (élite : le mot en rose vif, à la place de « (Élite) » en gris du jeu)
     local elite = Db.EliteTag(q.id)
@@ -2467,6 +2472,10 @@ Draw = function()
     -- (le texte grossi : le pied grandit pour son texte, qui passe à la ligne)
     foot.text:SetWordWrap(wrap)
     if wrap then
+        -- (posé avant d'être mesuré : au premier dessin, il n'a pas encore de
+        -- place ; sa vraie place, sous la liste, plus bas)
+        foot:ClearAllPoints()
+        foot:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
         foot:SetWidth(BoxWidth())
         FOOT_H = math.max(FOOT_H, math.ceil(foot.text:GetStringHeight()) + 8)
         foot:SetHeight(FOOT_H)

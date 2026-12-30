@@ -222,6 +222,7 @@ local function Build()
     end
     f.dist = Text(f, "GameFontNormal")
     f.dist:SetPoint("RIGHT", f, "TOPRIGHT", -10, -BAND_H / 2)
+    f.dist:SetJustifyH("RIGHT")      -- (dans sa largeur gardée, Paint)
     f.line = Text(f, "GameFontHighlight")
     f.line:SetPoint("TOPLEFT", r, "TOPRIGHT", 10, -2)
     f.line:SetPoint("RIGHT", f.dist, "LEFT", -6, 0)
@@ -523,18 +524,36 @@ local function Paint()
     aimed.target = nil
     -- (la bande à la taille du texte réglée, 2.3.6 ; en combat, elle garde sa
     -- hauteur d'avant)
-    local bandH = UI.LineH(BAND_H, f)
+    local base = UI.LineH(BAND_H, f)
+    local bandH = base
     -- (le joueur, 29 décembre 2026) Logée dans le suivi, qui garde sa largeur,
     -- le texte grossi : la ligne et la sous-ligne trop longues passent à la
-    -- ligne, et la bande grandit pour elles (pas en combat)
-    local wrap = hosted and not combat and UI.TextScale() > 1
-    f.line:SetWordWrap(wrap)
-    f.sub:SetWordWrap(wrap)
-    if wrap then bandH = math.max(bandH, math.ceil(2 * (f.line:GetStringHeight() + f.sub:GetStringHeight()) + 18 - RING)) end
+    -- ligne, et la bande grandit d'autant vers le bas ; le rond et la distance
+    -- restent en haut. Une distance garde la largeur de la plus large : la
+    -- ligne ne change pas de largeur en marchant. En combat, la bande garde sa
+    -- hauteur : le texte passe à la ligne s'il y tient, sinon il est coupé
+    local wrap = hosted and UI.TextScale() > 1
+    f.dist:SetWidth(0)
+    f.line:SetWordWrap(false)
+    f.sub:SetWordWrap(false)
+    if wrap then
+        local col = (s.dist or "") ~= "" and ns.RouteHud and ns.RouteHud.YardsColumn(f.dist) or 0
+        f.dist:SetWidth(math.max(col, math.ceil(f.dist:GetStringWidth())))
+        local one = f.line:GetStringHeight() + f.sub:GetStringHeight()
+        f.line:SetWordWrap(true)
+        f.sub:SetWordWrap(true)
+        local h = math.floor(base + f.line:GetStringHeight() + f.sub:GetStringHeight() - one + 0.5)
+        if combat and h > (f.bg:GetHeight() or BAND_H) + 0.5 then
+            f.line:SetWordWrap(false)
+            f.sub:SetWordWrap(false)
+        else
+            bandH = h
+        end
+    end
     if not combat then
         f.bg:SetHeight(bandH)
-        f.ring:SetPoint("TOPLEFT", 8, -(bandH - RING) / 2)
-        f.dist:SetPoint("RIGHT", f, "TOPRIGHT", -10, -bandH / 2)
+        f.ring:SetPoint("TOPLEFT", 8, -(base - RING) / 2)
+        f.dist:SetPoint("RIGHT", f, "TOPRIGHT", -10, -base / 2)
         f.bar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -bandH)
         f.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -bandH)
     else
