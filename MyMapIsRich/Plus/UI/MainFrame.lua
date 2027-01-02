@@ -496,12 +496,12 @@ local function ApplyPad(page)
     end
 end
 
--- L'échelle de la fenêtre, qu'elle soit ouverte ou non (2.7.1 : le suivi des
--- quêtes la prend, son texte a la taille de celui des menus). Celle de UI.Zoom
+-- L'échelle de la fenêtre, qu'elle soit ouverte ou non. Celle de UI.Zoom
 -- (la taille du texte, sans dépasser l'écran, jamais moins de 100 % sauf
--- sous 100 %), puis la fenêtre tient quand même dans l'écran
-function UI.WindowScale()
-    local k = UI.TextScale()
+-- sous 100 %), puis la fenêtre tient quand même dans l'écran. k : une autre
+-- taille du texte que la réglée (le suivi des quêtes prend celle de 100 %)
+function UI.WindowScale(k)
+    k = k or UI.TextScale()
     local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
     if w <= 0 or h <= 0 then return k end
     local s = math.max(math.min(k, 0.96 * math.min(w / WIDTH, h / HEIGHT)), math.min(k, 1))

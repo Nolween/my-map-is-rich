@@ -37,3 +37,27 @@ function H.Yards(d)
     if d >= 1000 then s = ("%d %03d"):format(math.floor(d / 1000), d % 1000) end
     return L.HUD_YARDS:format(s)
 end
+
+-- (le joueur, 29 décembre 2026) La largeur, à la police de fs, où tient toute
+-- distance de moins de 10 000 yd : le texte grossi qui passe à la ligne (le
+-- suivi des quêtes, la Boussole logée) la garde à la distance, et une ligne
+-- ne change pas de largeur en marchant. Ses chiffres à 0, le plus large de
+-- Marcellus ; mesurée une fois par police, par taille et par unité
+local columns = {}
+function H.YardsColumn(fs)
+    local a, b = H.Yards(999):gsub("%d", "0"), (H.Yards(9999):gsub("%d", "0"))
+    local file, size = fs:GetFont()
+    local key = a .. b .. tostring(file) .. tostring(size)
+    local w = columns[key]
+    if not w then
+        local text = fs:GetText()
+        fs:SetWidth(0)
+        fs:SetText(a)
+        w = fs:GetStringWidth() or 0
+        fs:SetText(b)
+        w = math.ceil(math.max(w, fs:GetStringWidth() or 0))
+        fs:SetText(text)
+        columns[key] = w
+    end
+    return w
+end
