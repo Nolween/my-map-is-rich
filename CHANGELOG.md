@@ -1,5 +1,12 @@
 # Journal des versions — My Map Is Rich
 
+## 3.6.8
+
+**Les quêtes grises se cachent plus facilement.** (Un joueur sur CurseForge : il ne trouvait pas comment cacher les quêtes de bas niveau.) Un `/reload` suffit.
+
+- **Le calque Quêtes** (clic droit sur la carte, Y à la manette) : son dernier niveau, « Tout », s'appelle maintenant « Tout, même les grises ». Pour cacher les quêtes trop faciles pour toi, choisis « Aussi celles à prendre », le niveau d'origine.
+- **L'explication d'une quête grise** nomme ce niveau. Elle parlait encore d'une case retirée dans la 2.4.0.
+
 ## 3.6.7
 
 **La base des quêtes est à jour.** Un `/reload` suffit. Cette version contient aussi la 3.6.5 et la 3.6.6, ci-dessous, qui n'ont pas été envoyées seules.
