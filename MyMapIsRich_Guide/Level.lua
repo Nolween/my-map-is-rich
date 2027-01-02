@@ -521,7 +521,8 @@ end
 -- Le circuit en cours est-il celui de cette zone ?
 local function CircuitOf(step)
     local c = mod.Circuit and mod.Circuit.Active()
-    return c ~= nil and c.kind ~= "dungeon" and c.zone == step.zone
+    -- (pas celui de la Complétion des quêtes, c.goal : la montée guidée lance le sien)
+    return c ~= nil and c.kind ~= "dungeon" and not c.goal and c.zone == step.zone
 end
 
 -- La proposition du Guide pour cette zone (Suggest.lua : S.CardFor), ou nil ;

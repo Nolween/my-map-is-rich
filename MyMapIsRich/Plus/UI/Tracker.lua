@@ -229,6 +229,19 @@ local function LevelColor(level)
     return 1, 0.82, 0
 end
 
+-- (le joueur, 28 décembre 2026 : « je les lis à peine ») En Complétion des
+-- quêtes, presque tout est gris (bien sous ton niveau) et pas encore pris : les
+-- lignes à prendre ne pâlissent pas, et un titre gris se lit (gris clair)
+local function Completing()
+    return ns.Goals ~= nil and ns.Goals.Active ~= nil and ns.Goals.Active() == "complete"
+end
+
+local function TitleColor(level)
+    local r, g, b = LevelColor(level)
+    if Completing() and math.abs(r - g) < 0.02 and math.abs(g - b) < 0.02 then return 0.82, 0.82, 0.82 end
+    return r, g, b
+end
+
 -- « [42+] » : comme le suivi de Forever l'écrit (QuestUtilsOverrides), sinon le niveau
 local function Prefix(q)
     local QUO = _G.QuestUtilsOverrides
@@ -897,7 +910,7 @@ local function FillQuest(b, q, now, row)
     b.mark:SetShown((row.current or Where.Routed(q.id)) and true or false)
     b.diamond:SetShown(row.path and true or false)
     -- (pâle : masquée, ou pas encore prise, montée guidée)
-    b:SetAlpha((q.hidden and 0.5) or (q.take and 0.6) or 1)
+    b:SetAlpha((q.hidden and 0.5) or (q.take and not Completing() and 0.6) or 1)
     b.dist:SetText(row.right == "prog" and Progress(q) or DistText(q))
     local dw = math.min(110, math.max(0, math.ceil(b.dist:GetStringWidth())))
     b.dist:SetWidth(dw + 2)
@@ -908,7 +921,7 @@ local function FillQuest(b, q, now, row)
     if q.complete then
         b.title:SetTextColor(0.25, 1, 0.25)
     else
-        b.title:SetTextColor(LevelColor(q.level))
+        b.title:SetTextColor(TitleColor(q.level))
     end
     b.title:SetWidth(cw - MARK_W - dw - (dw > 0 and 8 or 2))
     b.title:SetText(Prefix(q) .. (q.title or "") .. (tag and (" " .. tag) or ""))

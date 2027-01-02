@@ -300,6 +300,8 @@ local Goal = {
         if zone and here and zone ~= Pl.ZoneName(here) then return zone end
     end,
 }
+-- (la Complétion des quêtes, Complete.lua, en reprend les étapes pour son circuit)
+mod.LevelGoal = Goal
 
 local function Command(sub)
     if sub == "pourquoi" or sub == "why" then

@@ -47,6 +47,12 @@ function GP.Mark(parent, size, ring)
     m.diamond:SetPoint("CENTER")
     m.diamond:SetColorTexture(1, 1, 1, 1)
     if m.diamond.SetRotation then m.diamond:SetRotation(math.pi / 4) end
+    -- (la coche de la Complétion des quêtes, à sa couleur ; la police n'a pas « ✓ »)
+    m.check = m:CreateTexture(nil, "OVERLAY")
+    m.check:SetSize(math.floor(size * 0.6), math.floor(size * 0.6))
+    m.check:SetPoint("CENTER")
+    m.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    if m.check.SetDesaturated then m.check:SetDesaturated(true) end
     function m:Set(key)
         local G = ns.Goals
         local r, g, b = G.Color(key)
@@ -58,7 +64,9 @@ function GP.Mark(parent, size, ring)
         self.arrow:SetVertexColor(r, g, b, 1)
         self.diamond:SetShown(glyph == "diamond")
         self.diamond:SetVertexColor(r, g, b, 1)
-        local text = glyph ~= "arrow" and glyph ~= "diamond" and glyph ~= "up"
+        self.check:SetShown(glyph == "check")
+        self.check:SetVertexColor(r, g, b, 1)
+        local text = glyph ~= "arrow" and glyph ~= "diamond" and glyph ~= "up" and glyph ~= "check"
         self.text:SetShown(text)
         self.text:SetText(text and glyph or "")
         self.text:SetTextColor(r, g, b)
@@ -88,7 +96,14 @@ function GP.Line(key)
     if not label then return G.Status(key) end
     local Pl = ns.TravelPlanner
     local here = Pl and Pl.PlayerPoint()
-    if here and point and point.cont == here.cont and point.x and ns.RouteHud then
+    -- (le joueur, 28 décembre 2026) Le trajet y va déjà : le temps de son
+    -- itinéraire, vols, tram et bateaux compris, plutôt que la ligne droite
+    local T = ns.Travel
+    local goal = T and T.Goal and T.Goal()
+    local left = point and goal and goal.x == point.x and goal.y == point.y and T.Remaining and T.Remaining()
+    if left and ns.RouteHud then
+        label = label .. ns.SEP .. ns.RouteHud.Duration(left)
+    elseif here and point and point.cont == here.cont and point.x and ns.RouteHud then
         local d = math.sqrt((here.x - point.x) ^ 2 + (here.y - point.y) ^ 2)
         label = label .. ns.SEP .. ns.RouteHud.Yards(d)
     elseif point and Pl then

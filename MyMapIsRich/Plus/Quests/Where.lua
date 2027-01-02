@@ -14,6 +14,7 @@
 --   Where.Route(questID)         l'itinéraire jusqu'à lui (sur la quête du trajet en cours : l'annule)
 --   Where.Enqueue(questID)       l'ajouter à la file
 --   Where.Routed(questID)        est-ce la destination du trajet en cours ?
+--   Where.ContAt(u, v)           le continent du jeu (0, 1) d'un point du monde, ou nil
 -- Les endroits d'une quête sont gardés jusqu'à ce que sa part de la signature
 -- du journal change (Log.QuestSig : finie, un objectif fini) : seule la
 -- distance se recalcule quand on bouge, et pas tant qu'on bouge de moins de
@@ -49,6 +50,7 @@ local function ContAt(u, v)
         if l and u >= l and u <= r and v >= t and v <= b then return cont end
     end
 end
+Where.ContAt = ContAt
 
 -- (la projection des yards d'un continent sur le monde est linéaire : son
 -- inverse, une fois par continent)

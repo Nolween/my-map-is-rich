@@ -976,7 +976,10 @@ local function Predict(c, atoms, me)
             local q = Db.Quest(id)
             local nxt = q and q.nextInChain
             local nq = nxt and Db.Quest(nxt)
-            if nq and not has[nxt] and not inLog[nxt] and not Log.Done(nxt) and Plan.Mine(nxt, me) then
+            -- (la Complétion des quêtes laisse les répétables, celles qui se font
+            -- dedans, l'autre de deux quêtes au choix : Complete.lua, CP.Leaves)
+            if nq and not has[nxt] and not inLog[nxt] and not Log.Done(nxt) and Plan.Mine(nxt, me)
+                and not (c.goal == "complete" and mod.Complete and mod.Complete.Leaves(nxt, has)) then
                 local need = (nq.minLevel or 0) > 0 and nq.minLevel or (nq.level or 0)
                 local at = turnAt[id]
                 local gref, gspot = NearestOf(Givers(nxt), at.u, at.v)
@@ -1047,9 +1050,12 @@ end
 
 -- Le circuit d'une proposition de zone
 local function BuildZone(card, here, hu, hv)
-    local c = { title = card.title, kind = card.kind, zone = card.zone, pred = {} }
+    local c = { title = card.title, kind = card.kind, zone = card.zone, pred = {}, goal = card.goal }
     local atoms, chosen = {}, {}
     local b = card.bucket or {}
+    -- (la Complétion des quêtes : les chaînes à débloquer, chaque quête prise
+    -- après celle d'avant rendue ; Complete.lua, CP.Bucket)
+    for id, before in pairs(b.pred or {}) do c.pred[id] = before end
     for _, o in ipairs(b.chosen or {}) do
         chosen[o.id] = true
         QuestAtoms(atoms, o.id, o.ref, o.spot, hu, hv)
@@ -1084,7 +1090,12 @@ end
 -- atoms ; leurs titres
 local function Grow(c, atoms, start, here, r)
     local b = r and r.zones and c.zone and r.zones[c.zone]
+    -- (la Complétion des quêtes : toutes les quêtes de la zone, à tous les
+    -- niveaux, pas seulement celles du rythme ; Complete.lua)
+    if c.goal == "complete" and c.zone and mod.Complete then b = mod.Complete.Bucket(c.zone) end
     if not b then return {}, atoms end
+    c.pred = c.pred or {}
+    for id, before in pairs(b.pred or {}) do c.pred[id] = c.pred[id] or before end
     local first = c.offered == nil
     c.offered = c.offered or {}
     local offered = {}
@@ -1325,7 +1336,7 @@ function C.Times(c, here)
         end
         local act = (s.kind == "take" and TAKE_SECS) or (s.kind == "turnin" and TURNIN_SECS)
             or (s.kind == "go" and 0) or GOAL_SECS
-        s.secs = walk + act
+        s.secs, s.walk = walk + act, walk
         prev = s.point or prev
     end
 end
@@ -1444,6 +1455,12 @@ function C.Remaining()
     if not active then return 0 end
     local n = 0
     for i = active.at, #active.stops do n = n + (active.stops[i].secs or 0) end
+    -- (le joueur, 28 décembre 2026) Le trajet va à l'étape en cours : le temps de
+    -- son itinéraire (Travel/Guide.lua : vols, tram, bateaux compris) plutôt que
+    -- la ligne droite
+    local s, goal = active.stops[active.at], T() and T().Goal()
+    local left = s and s.walk and s.point and goal and goal.x == s.point.x and goal.y == s.point.y and T().Remaining()
+    if left then n = n - s.walk + left end
     return n
 end
 
@@ -1479,11 +1496,15 @@ function C.Active()
 end
 
 local function Done()
-    ns.Print(L.GUIDE_CIRCUIT_DONE, active.title or "")
+    local c = active
+    -- (celui de la Complétion des quêtes, c.goal : Complete.lua dit ce qui reste)
+    if not c.goal then ns.Print(L.GUIDE_CIRCUIT_DONE, c.title or "") end
     active = nil
     Save()
     Changed()
-    -- (1.12.0 : l'objectif reste la montée guidée ; le Guide propose la suite)
+    -- (1.12.0 : l'objectif reste la montée guidée ; le Guide propose la suite.
+    -- La Complétion des quêtes refait le circuit s'il reste à faire dans la zone)
+    if c.goal and mod.Complete and mod.Complete.Ended then mod.Complete.Ended(c) end
 end
 
 -- L'étape en cours : passée si elle est faite ; sinon le trajet y va, par le
@@ -1533,7 +1554,8 @@ function C.Start(c)
     -- circuit devient ton objectif)
     ns.Print(L.GUIDE_CIRCUIT_STARTED, c.title or "", #c.stops, Duration(C.Remaining()))
     Advance(true, true)
-    if active and ns.Goals then ns.Goals.Set("level") end
+    -- (c.goal : le circuit d'un autre objectif, la Complétion des quêtes)
+    if active and ns.Goals then ns.Goals.Set(c.goal or "level") end
     return true
 end
 
